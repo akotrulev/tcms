@@ -20,8 +20,8 @@ import { useCan, useCanInCompany } from '../auth/useCan';
  *     against MUI's Tooltip; Radix's has the identical requirement, so the port changed the
  *     import and nothing else about this.)
  *
- * Deliberately NOT hiding anything: a Viewer seeing a greyed "Delete" learns the capability
- * exists and is worth asking for. A Viewer seeing no button at all learns the product cannot do
+ * Deliberately NOT hiding anything: a Member seeing a greyed "Delete" learns the capability
+ * exists and is worth asking for. A Member seeing no button at all learns the product cannot do
  * it. The second is a lie, and it is also why action cells stop shifting between rows.
  *
  * Every gated control keeps its `data-testid` — a disabled button is still the button under
@@ -49,7 +49,7 @@ export function PermissionGate({
    * The key this action costs — or **several keys, any one of which is enough**.
    *
    * The array form is for an action a caller can reach by more than one route: the `.feature`
-   * import (§255) plans `CREATE` rows and `UPDATE` rows, and either `case:create` or `case:edit`
+   * import (§255) plans `CREATE` rows and `UPDATE` rows, and either `case:create` or `project:contribute`
    * gives a caller work the screen can do. Asking about one of the two would grey the entry point
    * out for somebody the server would serve, which is the failure mode this component exists to
    * prevent, inverted.
@@ -59,7 +59,7 @@ export function PermissionGate({
    */
   permission: PermissionKey | PermissionKey[];
   /**
-   * **The row's author**, for a permission whose grant may be `OWN`-qualified — today `case:delete`
+   * **The row's author**, for a permission whose grant may be `OWN`-qualified — today `project:contribute`
    * and only it (roles spec §A5). Supplying it switches the verdict from "do they hold this" to
    * `Gate.canOnAuthored`, the client half of the server's `canDoOnAuthored`.
    *

@@ -12,7 +12,7 @@ import { SsoProvidersPage } from './SsoProvidersPage'
  * The provider list — and every assertion here is about something no type or gate can see.
  *
  *   1. **A caller without `company:idp` fires no read.** The server refuses this list rather than
- *      narrowing it, so an ungated request would 403 for every Test Lead who opened the page and
+ *      narrowing it, so an ungated request would 403 for every Manager who opened the page and
  *      raise a global "Something didn't load" over a screen behaving correctly.
  *   2. **Disabled providers are listed.** A list that hid them could not be used to enable one,
  *      and registration always produces a disabled provider — so the first row an administrator

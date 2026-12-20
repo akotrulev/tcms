@@ -31,8 +31,8 @@ function mockReads(perProject: Record<string, PermissionKey[]>, company: Permiss
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path === '/projects') {
       return [
-        aProject({ id: P1, key: 'ACME', name: 'Acme Payments', myRole: 'Test Engineer' }),
-        aProject({ id: P2, key: 'BETA', name: 'Beta Checkout', myRole: 'Viewer' }),
+        aProject({ id: P1, key: 'ACME', name: 'Acme Payments', myRole: 'Member' }),
+        aProject({ id: P2, key: 'BETA', name: 'Beta Checkout', myRole: 'Manager' }),
       ]
     }
     // Anchored per project, because the company question is the SAME path without the parameter
@@ -84,14 +84,14 @@ describe('Your access', () => {
     const grants = await screen.findAllByTestId('Access.Grant')
     expect(grants).toHaveLength(2)
     expect(within(grants[0] as HTMLElement).getByText('ACME')).toBeInTheDocument()
-    expect(within(grants[0] as HTMLElement).getByText('Test Engineer')).toBeInTheDocument()
-    expect(within(grants[1] as HTMLElement).getByText('Viewer')).toBeInTheDocument()
+    expect(within(grants[0] as HTMLElement).getByText('Member')).toBeInTheDocument()
+    expect(within(grants[1] as HTMLElement).getByText('Manager')).toBeInTheDocument()
 
     // Grouped by role, which is the sentence somebody says out loud, and it names the company
     // rule the whole page rests on: membership authenticates, a grant is per project.
     const summary = await screen.findByTestId('Access.Summary')
-    expect(summary).toHaveTextContent('a Test Engineer on ACME')
-    expect(summary).toHaveTextContent('a Viewer on BETA')
+    expect(summary).toHaveTextContent('a Member on ACME')
+    expect(summary).toHaveTextContent('a Manager on BETA')
     expect(summary).toHaveTextContent('each project needs its own grant')
   })
 
@@ -120,17 +120,33 @@ describe('Your access', () => {
     renderPage()
 
     const imports = await hiddenEntry('Imports')
-    expect(imports).toHaveTextContent('Project Manager, Test Lead and Company Admin')
+    expect(imports).toHaveTextContent('Member, Manager and Company Admin')
     // The operator of the instance is not somebody in this company to ask.
     expect(imports).not.toHaveTextContent('Instance Admin')
+  })
+
+  it('lists Storage as hidden only from a caller holding neither of its keys (035)', async () => {
+    mockReads({ [P1]: ['project:read'], [P2]: ['project:read'] })
+    renderPage()
+
+    expect(await hiddenEntry('Storage')).toHaveTextContent('Company Admin')
+  })
+
+  it('does not list Storage for a holder of its second key alone (035)', async () => {
+    mockReads({ [P1]: ['project:read'], [P2]: ['project:read'] }, ['system:settings'])
+    renderPage()
+
+    // Waited on an entry that is hidden either way, so the answer has arrived.
+    await hiddenEntry('Billing')
+    expect(screen.queryByText('Storage')).toBeNull()
   })
 
   it('says nothing is hidden when the caller holds every gated key', async () => {
     const everyGate: PermissionKey[] = [
       'project:read',
       'project:audit',
-      'issue:import',
-      'integration:manage',
+      'project:contribute',
+      'project:settings',
     ]
     mockReads({ [P1]: everyGate, [P2]: everyGate }, [
       'client:read',
@@ -138,6 +154,7 @@ describe('Your access', () => {
       'token:issue',
       'company:idp',
       'audit:view',
+      'company:settings',
     ])
     renderPage()
 

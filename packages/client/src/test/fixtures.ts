@@ -83,6 +83,81 @@ export function currentUser(overrides: Partial<Schemas['CurrentUser']> = {}): Sc
   };
 }
 
+export function role(overrides: Partial<Schemas['Role']> = {}): Schemas['Role'] {
+  return {
+    id: 'role-1',
+    name: 'Member',
+    scope: 'PROJECT',
+    builtIn: true,
+    assignable: true,
+    description: 'Does the everyday work on a project.',
+    permissions: ['project:read', 'case:create', 'project:contribute'],
+    ...overrides,
+  };
+}
+
+export function roleAssignmentChange(
+  overrides: Partial<Schemas['RoleAssignmentChange']> = {},
+): Schemas['RoleAssignmentChange'] {
+  return { roleId: 'role-1', ...overrides };
+}
+
+export function projectInvitationInput(
+  overrides: Partial<Schemas['ProjectInvitationInput']> = {},
+): Schemas['ProjectInvitationInput'] {
+  return { email: 'dana@acme.test', displayName: 'Dana', ...overrides };
+}
+
+/** A person just invited onto a project: a Member grant and an `INVITED` membership. */
+export function projectInvitation(
+  overrides: Partial<Schemas['ProjectInvitation']> = {},
+): Schemas['ProjectInvitation'] {
+  return {
+    id: 'ra-1',
+    role: role(),
+    user: userRef(),
+    team: null,
+    projectId: IDS.project,
+    projectName: 'Online Banking',
+    grantedAt: '2026-01-01T00:00:00Z',
+    grantedBy: null,
+    status: 'INVITED',
+    ...overrides,
+  };
+}
+
+export function ciCredentialInput(
+  overrides: Partial<Schemas['CiCredentialInput']> = {},
+): Schemas['CiCredentialInput'] {
+  return { name: 'pipeline', ...overrides };
+}
+
+/** A live credential that never expires. Its role is always `Automation Service`. */
+export function ciCredential(
+  overrides: Partial<Schemas['CiCredential']> = {},
+): Schemas['CiCredential'] {
+  return {
+    id: 'tok-1',
+    name: 'pipeline',
+    tokenPrefix: 'tcms_0000000',
+    ownerId: IDS.user,
+    roleId: 'role-automation',
+    roleName: 'Automation Service',
+    projectId: IDS.project,
+    expiresAt: null,
+    lastUsedAt: null,
+    revokedAt: null,
+    createdAt: '2026-01-01T00:00:00Z',
+    ...overrides,
+  };
+}
+
+export function issuedCiCredential(
+  overrides: Partial<Schemas['IssuedCiCredential']> = {},
+): Schemas['IssuedCiCredential'] {
+  return { ...ciCredential(), secret: 'tcms_0000000-not-a-real-secret', ...overrides };
+}
+
 export function project(overrides: Partial<Schemas['Project']> = {}): Schemas['Project'] {
   return {
     id: IDS.project,
@@ -90,7 +165,7 @@ export function project(overrides: Partial<Schemas['Project']> = {}): Schemas['P
     name: 'Online Banking',
     archived: false,
     caseCount: 3,
-    myRole: 'Test Engineer',
+    myRole: 'Member',
     color: 'project-1',
     ...overrides,
   };
@@ -497,6 +572,7 @@ export function issue(overrides: Partial<Schemas['Issue']> = {}): Schemas['Issue
     agentEligible: false,
     // Null unless the issue is sitting in the project's `blocking` status (021 D-c).
     blockedFromStatus: null,
+    attachments: [],
     ...overrides,
   };
 }
@@ -541,7 +617,54 @@ export function agentTaskContext(
 export function issueComment(
   overrides: Partial<Schemas['IssueComment']> = {},
 ): Schemas['IssueComment'] {
-  return { id: 'ic-1', body: 'Reproduced on staging.', author: userRef(), createdAt: NOW, ...overrides };
+  return {
+    id: 'ic-1',
+    body: 'Reproduced on staging.',
+    author: userRef(),
+    createdAt: NOW,
+    attachments: [],
+    ...overrides,
+  };
+}
+
+/* --------------------------------------------------------------- files (035) ---- */
+
+/** A file an issue holds. A draft is this with `url: ''`, a comment's file with its `commentId`. */
+export function attachment(overrides: Partial<Schemas['Attachment']> = {}): Schemas['Attachment'] {
+  return {
+    id: 'at-1',
+    filename: 'screenshot.png',
+    contentType: 'image/png',
+    sizeBytes: 1024,
+    url: '/api/v1/issues/ACME-124/attachments/at-1/content',
+    uploadedAt: NOW,
+    uploadedBy: null,
+    commentId: null,
+    ...overrides,
+  };
+}
+
+export function uploadLink(overrides: Partial<Schemas['UploadLink']> = {}): Schemas['UploadLink'] {
+  return { url: 'https://tcms.acme.test/api/v1/upload-links/secret', expiresAt: NOW, ...overrides };
+}
+
+export function companyStorage(
+  overrides: Partial<Schemas['CompanyStorage']> = {},
+): Schemas['CompanyStorage'] {
+  return { totalBytes: 0, projects: [], ...overrides };
+}
+
+/** An empty disk with no files on it: enough room, so no warning. */
+export function systemStorage(
+  overrides: Partial<Schemas['SystemStorage']> = {},
+): Schemas['SystemStorage'] {
+  return {
+    diskTotalBytes: 1_000_000,
+    diskFreeBytes: 1_000_000,
+    lowSpace: false,
+    companies: [],
+    ...overrides,
+  };
 }
 
 export function issueDocLink(

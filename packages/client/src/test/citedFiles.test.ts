@@ -25,9 +25,10 @@
  * ## Four corpora, one place
  *
  * **The roots and the walker moved to `corpus.ts` in §212**, when a second rule started reading the
- * same four trees — see that file for the argument for each root and for why a rule about
- * `frontend/`, `docs/specs` and `backend/` prose lives in `packages/`. What follows is this check's
- * own half: which citation notation each corpus is read with.
+ * same four trees (the backend's is three roots since 033 S1) — see that file for the argument for
+ * each root and for why a rule about `frontend/`, `docs/specs` and `backend/` prose lives in
+ * `packages/`. What follows is this check's own half: which citation notation each corpus is read
+ * with.
  *
  * `frontend/src` is scanned here rather than by a copy over there, and that is deliberate. The
  * walker in `contractBodies.ts` had to be copied and paired because a Vite `?raw` import and two npm
@@ -53,9 +54,17 @@
  * So the generated pair stays excluded, now for the reason that always applied: a copy reports its
  * source's defect a second time and cannot be the place it is fixed.
  *
- * ## `backend/src` is the fourth, and it is scanned from here on purpose
+ * ## The backend is the fourth, and it is scanned from here on purpose
  *
- * §205 left it out saying the same question there *"belongs to a rule of its own"*, which is true of
+ * **Since 033 S1 it is C#**: `backend/src`, `backend/tests` and `backend/tools`, read with backticks,
+ * `<c>path</c>` and `<c>SomethingTests</c>`. A `.java` name there resolves against the frozen
+ * inventory of the Java tree ({@link JAVA_FILES}), because a port comment naming its source is
+ * history and history stays true. `<see cref>` is not scanned: the compiler checks it.
+ *
+ * ~~Javadoc's three patterns and the Gradle argument for where the rule lives, both about
+ * `backend/src` when it was Java:~~ → superseded (033 S1). What follows is kept as the record.
+ *
+ * ~~§205 left it out saying the same question there *"belongs to a rule of its own"*, which is true of
  * the **scanner** — javadoc writes `{@code}` where the others write a backtick, so this file grew a
  * second pattern — and false of the **home**. A Java rule was the obvious place and it is the one
  * place the rule cannot work, for a reason this repository already owns: §185's Gradle-cache trap.
@@ -72,7 +81,7 @@
  *    re-run — §206's own nine repairs did — so this half is a trap, not a wall.)
  * 2. **A stale citation is usually not caused by an edit to the citing file at all.** It is caused
  *    by a rename somewhere else, and `backend/`'s declared inputs are a Dockerfile, two compose
- *    files, `deploy`, `docs/specs` and exactly one `.ts` file. Delete ~~handlers.ts~~ — which is
+ *    files, `deploy`, `docs/specs` and exactly one `.ts` file. Delete handlers.ts — which is
  *    what happened — and no backend input changes by one byte, whichever way the line numbers fall.
  *
  * Which is worse than §185's case, where the rules at least fail when their subject changes: there
@@ -84,7 +93,7 @@
  *
  * `{@link}` is deliberately not scanned. It resolves against the compiler's symbol table, so a
  * stale one is already a build failure — and that is the whole shape of this corpus's finding, since
- * what javadoc gets wrong is what it writes in the form nothing reads.
+ * what javadoc gets wrong is what it writes in the form nothing reads.~~
  *
  * ## The escape hatch is the repository's own notation
  *
@@ -133,9 +142,10 @@
  *
  * ## A class named as a check is the same claim again, and the biggest population of the three
  *
- * {@link JAVADOC_TEST_CLASS} takes `{@code SomethingTest}`, appends the extension, and asks the
- * filesystem for the file that would declare it. **Eight of sixty-five did not resolve** — more than both path halves found
- * together, in the corpus where a comment names the check that guards it most often.
+ * {@link XML_TEST_CLASS} takes `<c>SomethingTests</c>` and asks the filesystem for the file that
+ * would declare it. ~~It was javadoc's `{@code SomethingTest}`, and the figures below are from that
+ * corpus~~ → superseded (033 S1) as notation; the finding is why the pattern was carried over.
+ * **Eight of sixty-five did not resolve** — more than both path halves found together, in the corpus where a comment names the check that guards it most often.
  *
  * Six were a name that had drifted: `ArchitectureTest` for `ArchitectureRulesTest`,
  * `PlanStatisticsTest` for `PlanStatisticsEndpointTest`, `AttachmentOwnerTest` for the assertion
@@ -170,7 +180,7 @@ import { CORPUS as CORPUS_ROOTS, REPO, filesOf, repoRelative, struckSpans, walk 
  * `backend/` is what surfaced `pom.xml` in `frontend/src/lib/labels.ts`, which had been outside the
  * pattern and is one of the two entries below.
  */
-const EXTENSIONS = 'ts|tsx|yaml|yml|json|sql|java|md|css|html|xml|kts|properties';
+const EXTENSIONS = 'ts|tsx|yaml|yml|json|sql|java|md|css|html|xml|kts|properties|cs|csproj|slnx|props';
 
 /**
  * A path, either kind — a filename with one of those extensions, or anything ending in `/`.
@@ -197,71 +207,57 @@ const PATH = `([A-Za-z0-9_][A-Za-z0-9_./-]*(?:\\.(?:${EXTENSIONS})|/))`;
 const BACKTICKED = new RegExp('`' + PATH + '`', 'g');
 
 /**
- * Javadoc's spelling of exactly that claim, and the reason `backend/` needed a second pattern.
+ * XML documentation's spelling of the same claim, and why the .NET roots need a second pattern.
  *
- * `{@code}` is the markup a Java comment reaches for where the other three corpora reach for a
- * backtick — and it is the *unchecked* one. `{@link Foo}` resolves against the compiler's own symbol
- * table, so a stale one is already a build failure; `{@code Foo.java}` is a formatting instruction
- * and means nothing to anybody. So the citations javadoc can get wrong are precisely the ones
- * written in the form nothing reads, which is why §205 predicted this corpus would be the
- * non-empty one. Backticks are scanned there too — a handful of comments use them — for the cost of
- * one array element.
+ * `<see cref="Foo"/>` resolves against the compiler's symbol table, so a stale one is already a
+ * build failure; `<c>Foo.cs</c>` is formatting and means nothing to anybody. So the citations a C#
+ * comment can get wrong are precisely the ones written in the form nothing reads.
+ *
+ * ~~`{@code Foo.java}`, javadoc's spelling.~~ → superseded (033 S1) with the Java tree.
  */
-const JAVADOC_CODE = new RegExp('\\{@code\\s+' + PATH + '\\}', 'g');
+const XML_CODE = new RegExp('<c>' + PATH + '</c>', 'g');
 
 /**
- * `{@code SomethingTest}` — a Java class named as a check, resolved against the file that would
- * declare it.
+ * `<c>SomethingTests</c>` — a test class named as a check, resolved against the file that declares it.
  *
  * A class is not a path, so this is a third pattern rather than a branch of {@link PATH}: the
- * citation is `SuiteScopeAgreementTest` and what has to exist is the file declaring it, so the
- * extension is appended before the lookup. Anywhere in the repository — a Java class's file
- * lives at a path determined by its package, and this rule is not the place to re-implement that.
+ * citation is `HealthTileOrderTests` and what has to exist is the file declaring it, so the lookup
+ * supplies the extension — see {@link filesNamed}.
  *
- * **Only `*Test`, and the boundary is the point.** 739 class-shaped `{@code}` tokens occur in
- * `backend/src` and 392 of them name nothing in this repository — enum constants (`ABORTED`), SQL
- * keywords (`CASE`, `DISTINCT`), migrations (`V26`), contract schemas (`TestCaseSummary`), JDK and
- * Spring types (`HttpHeaders`, `ProblemDetail`). A rule over all of them needs an ignore list
- * bigger than the finding, which is the shape that gets a check silenced rather than fixed.
+ * **Only `*Test` and `*Tests`, and the boundary is the point.** Most class-shaped tokens name
+ * nothing in this repository — enum members, SQL keywords, contract schemas, framework types — and a
+ * rule over all of them needs an ignore list bigger than the finding. Test classes are the tractable
+ * subset because **`<see cref>` is impossible for them**: no project under `src/` references a test
+ * project, so a comment naming the check that guards it *cannot* use the checked form.
  *
- * `*Test` is the tractable subset for a reason that is not convenience: **it is the subset where
- * `{@link}` is impossible.** Test classes are not on `src/main`'s compile classpath, so a javadoc
- * in `main` that wants to name the check guarding it *cannot* use the checked form — and this
- * repository names its checks from the code they guard constantly. That is precisely a population
- * of references the compiler is structurally unable to see, which is the same argument the header
- * makes for `{@code}` over `{@link}`, one turn tighter.
- *
- * It found eight of sixty-five, and one of them was not a name at all — see
- * {@link CITED_BUT_ABSENT_BY_DECISION}.
+ * ~~`{@code SomethingTest}`~~ → superseded (033 S1): the same rule, over javadoc.
  */
-const JAVADOC_TEST_CLASS = /\{@code\s+([A-Z][A-Za-z0-9]*Test)\}/g;
+const XML_TEST_CLASS = /<c>([A-Z][A-Za-z0-9]*Tests?)<\/c>/g;
 
 /** Where comments are read from. Generated files are not in it — see the header. */
 type Pattern = {
   /** Captures the cited name in group 1. */
   find: RegExp;
-  /**
-   * Appended before the name is looked up, so a class citation resolves to the file that declares
-   * it. Empty for the patterns that already capture a path.
-   */
-  suffix: string;
 };
 
-const CITED_PATH = { find: BACKTICKED, suffix: '' };
-const CITED_PATH_IN_JAVADOC = { find: JAVADOC_CODE, suffix: '' };
-const CITED_TEST_CLASS = { find: JAVADOC_TEST_CLASS, suffix: '.java' };
+const CITED_PATH = { find: BACKTICKED };
+const CITED_PATH_IN_XML_DOC = { find: XML_CODE };
+const CITED_TEST_CLASS = { find: XML_TEST_CLASS };
+const CSHARP = [CITED_PATH, CITED_PATH_IN_XML_DOC, CITED_TEST_CLASS];
 
 /**
  * Which patterns each root is read with. The roots themselves — and the argument for each — are
  * `corpus.ts`'s, shared with `tierClaims.test.ts` since §212; what stays here is the half that is
- * about *citations*, which is the per-language notation. `backend/src` needs three because javadoc
- * writes `{@code}` where the other three write a backtick.
+ * about *citations*, which is the per-language notation. The .NET roots need three because XML
+ * documentation writes `<c>` where the others write a backtick.
  */
 const PATTERNS: Record<string, Pattern[]> = {
   'packages': [CITED_PATH],
   'frontend/src': [CITED_PATH],
   'docs/specs': [CITED_PATH],
-  'backend/src': [CITED_PATH, CITED_PATH_IN_JAVADOC, CITED_TEST_CLASS],
+  'backend/src': CSHARP,
+  'backend/tests': CSHARP,
+  'backend/tools': CSHARP,
 };
 
 const CORPUS = CORPUS_ROOTS.map((entry) => ({
@@ -269,6 +265,41 @@ const CORPUS = CORPUS_ROOTS.map((entry) => ({
   patterns: PATTERNS[entry.root] ?? [CITED_PATH],
 }));
 
+/**
+ * Every Java source the port read, from the inventory frozen when the tree was deleted (033 D6).
+ *
+ * A `.java` name in a .NET comment is mostly history — the file a class was ported from — and history
+ * stays true after the file is gone. This is what tells it from a name nobody ever wrote: the
+ * inventory's `file` column is the list of what existed. A comment naming a Java file as *today's*
+ * authority is a different defect, one no filesystem question reaches, and is repointed by hand.
+ */
+const INVENTORY = 'docs/dotnet-port/java-inventory.tsv';
+
+const JAVA_FILES: ReadonlySet<string> = (() => {
+  const [header, ...rows] = readFileSync(join(REPO, INVENTORY), 'utf8').trimEnd().split('\n');
+  const column = header?.split('\t').indexOf('file') ?? -1;
+  if (column < 0) throw new Error(`${INVENTORY} has no \`file\` column`);
+  return new Set(rows.map((row) => row.split('\t')[column] ?? ''));
+})();
+
+/** The directories those files sat in, from the source root down: a comment cites a package too. */
+const JAVA_PATHS: ReadonlySet<string> = new Set([...JAVA_FILES].flatMap((file) => [
+  file,
+  ...[...file.matchAll(/\//g)]
+    .map((slash) => file.slice(0, slash.index + 1))
+    .filter((directory) => /\/src\/(?:main|test)\/java\//.test(directory)),
+]));
+
+/**
+ * What a cited name may be on disk. A path is itself. A class — the only citation with neither a dot
+ * nor a slash — is a `.cs` file, or the Java file it was ported from: .NET names its test classes
+ * `*Tests` and Java named its own `*Test`, and both spellings are in these comments.
+ */
+const filesNamed = (name: string): string[] => (/[./]/.test(name) ? [name] : [`${name}.cs`, `${name}.java`]);
+
+/** A path equal to the name or ending in `/<name>`. */
+const anyNamed = (paths: ReadonlySet<string>, name: string): boolean =>
+  paths.has(name) || [...paths].some((path) => path.endsWith(`/${name}`));
 
 /**
  * Citations that name no file in this repository on purpose, with the reason.
@@ -278,11 +309,11 @@ const CORPUS = CORPUS_ROOTS.map((entry) => ({
  * striking the name would say the opposite. The fourth names a file in a dependency's own source.
  * The fifth is a file this repository deleted and whose deletion is the subject.
  *
- * Three of the rest are the kind the widened corpus found, and they are the one this product is
- * *for*: **a path in the caller's project, not in ours.** A test management system reads other
+ * ~~Three~~ Two of the rest are the kind the widened corpus found, and they are the one this product
+ * is *for*: **a path in the caller's project, not in ours.** A test management system reads other
  * people's build output and is configured against other people's build files, so
- * `testng-results.xml`, `pom.xml` and `allure-results/` are named correctly, precisely, and by
- * comments that are doing their job. There is no notation for that — striking them would say the
+ * `testng-results.xml` and `pom.xml` are named correctly, precisely, and by comments that are doing
+ * their job. There is no notation for that — striking them would say the
  * format does not exist — so they are entries.
  *
  * `dist/` is the one entry that is none of those: the path is this repository's and the scanner is
@@ -311,29 +342,42 @@ const CITED_BUT_ABSENT_BY_DECISION: Record<string, string> = {
   'pom.xml':
     'Maven\'s build file, named by `lib/labels.ts` to say why the four ingestion-format labels keep '
     + 'each project\'s own capitalisation — a person matches the label against the tool they '
-    + 'configured. Also the caller\'s file, and this repository builds with Gradle.',
-  'allure-results/':
-    'Allure\'s own output directory, named by `AllureReportParser` as the thing this product ingests '
-    + '— the third entry of that kind, after `testng-results.xml` and `pom.xml`, and the reason that '
-    + 'kind is worth naming: a test management system cites the caller\'s tree constantly.',
+    + 'configured. Also the caller\'s file; this repository has no Maven build.',
   'dist/':
     'This repository\'s, and pruned by the walk above along with `node_modules` — it holds build '
     + 'output, exists only after `npm run build`, and is absent on a fresh checkout. Cited by both '
     + '`harness.ts` copies for where the compiled entry point a spawned CLI runs comes from. The '
     + 'entry says the scanner cannot see it, not that it is missing.',
-  'UnmatchedTest.java':
-    'NOT A CLASS — a contract schema whose name happens to end in Test, cited by `UnmatchedTestView` '
-    + 'and saying so in the same sentence ("in `docs/specs/openapi.yaml`"). The `*Test` pattern '
-    + 'cannot tell a JUnit class from a noun phrase about a test that could not be placed, and '
-    + 'narrowing the regex to exclude it would exclude real classes too.',
   'src/mocks/':
-    'Deleted with the whole mock layer on 2026-08-06 (§107), and `ContractParameterBindingTest` '
-    + 'names it because the deletion is what removed the last legitimate reason for a declared '
-    + 'operation to have no handler — which is why that test stopped skipping them. The one comment '
-    + 'in `backend/` that names the mock layer and is right about it.',
+    'Deleted with the whole mock layer on 2026-08-06 (§107). `corpus.ts` and this file\'s header name '
+    + 'it as the example of a directory citation, so the deletion is the subject.',
 
   /*
-    The twelve below are one event: `19376dd6` ("Refresh claude files", 2026-08-28) removed the whole
+    Five names a .NET comment or this package cites that no inventory answers for. The first two are
+    the Java tree's own files that are not Java sources, cited as the record of what was ported; the
+    third is a Java source with no type in it, so the inventory has no row. The last two are files that
+    exist only in output: an export archive, and a test run's copy of the repository.
+  */
+  'application.yml':
+    'The Java backend\'s configuration, deleted with its tree in plan 033 I1. The .NET options classes '
+    + 'name it as where their defaults came from, which stays true of a deleted file.',
+  'build.gradle.kts':
+    'The Java build, deleted with its tree in plan 033 I1. `corpus.ts` names it for why `docs/specs` '
+    + 'is a corpus: the reason was first written down there.',
+  'package-info.java':
+    'Where the Java modules declared their allowed dependencies, deleted in plan 033 I1. '
+    + '`ModuleRules.cs` names it as the source of its own table.',
+  'manifest.json':
+    'An entry inside the archive `export-company` writes, named by the code that writes and reads it. '
+    + 'A file in the operator\'s output, never in this repository.',
+  'repo/docs/specs/openapi.yaml':
+    'The integration tests\' copy of the contract inside their build output, which the walk prunes — '
+    + 'the same case as `dist/`. `RepositoryFiles.cs` names the path it reads at run time.',
+
+  /*
+    ~~The twelve below~~ → superseded (033 S1): the entries only the Java cited left with it, and what
+    follows is about the rest. They were one event: `19376dd6` ("Refresh claude files", 2026-08-28)
+    removed the whole
     historical documentation tree — `docs/audits/`, `docs/agent-context/`, the dated plans and
     `docs/plans/001-unified-step-model/` — deliberately, leaving `docs/specs/`, `docs/plans/003…006`
     and `docs/business-model/` as the authorities. Twenty-odd comments across `backend/` and
@@ -371,47 +415,14 @@ const CITED_BUT_ABSENT_BY_DECISION: Record<string, string> = {
     + 'built — the unified step model IS the schema — so the citations are historical attributions '
     + 'for shapes that now live in `docs/specs/openapi.yaml`, and the sentences around them are '
     + 'about code that exists.',
-  'data-model.md':
-    'The same document set and the same event — see `api-surface.md`. Cited by the feature-import '
-    + 'and gherkin-backfill files for where the step model was specified before it was built.',
-  'integrations.md':
-    'The same document set and the same event — see `api-surface.md`. Cited for the automation-key '
-    + 'contract, which `AutomationKeyMapping` now holds outright.',
   'docs/audits/2026-08-15-flow-review-and-improvements.md':
     'Removed with the whole of `docs/audits/` in `19376dd6`. Its findings are implemented — E2 is '
     + '`V66`\'s idempotency key, and `DataFreshness` is the freshness half — so the citations name '
     + 'the origin of a decision rather than a document a reader has to open.',
-  'docs/plans/2026-08-18-unplanned-gaps.md':
-    'Removed with the dated plans in `19376dd6`. Its gaps are closed: run scheduling is `V68` and '
-    + '`RunScheduleEndpointTest` is what checks it, which is the file that cites it.',
   'docs/plans/2026-08-26-authoring-shape-catalogue.md':
     'Removed with the dated plans in `19376dd6`. The catalogue it specified is `core/shapes.ts` and '
     + '`mcp/src/shape.ts`, which are the two files that cite it — the specification became the '
     + 'implementation, and those two are now the authority on it.',
-  'docs/audits/2026-07-30-v1-schema-first-execution.md':
-    'Removed with the whole of `docs/audits/` in `19376dd6`. It is where the SYSTEM-scope RLS trap '
-    + 'was measured rather than reasoned, and all three citations — `RoleAssignment`, '
-    + '`RoleGrantService` and `identity/package-info` — say exactly that about a split that is still '
-    + 'how the schema is built: `instance_role_assignment` is a separate table because a nullable '
-    + '`company_id` is permanently unreachable under RLS.',
-  'docs/handoff/':
-    'The directory the entry below belonged to, named by that entry\'s own reason so the removal '
-    + 'reads as one event — the same shape as `docs/audits/` above and for the same reason: this '
-    + 'file is in the corpus it scans, and a trailing slash is a claim. Removed in `19376dd6`.',
-  'docs/handoff/35-m1-s12-case-versions.md':
-    'Removed with `docs/handoff/` in `19376dd6`. `CaseController` cites it for a divergence that is '
-    + 'still open — the contract declares only a 200 for the versions path and the endpoint serves a '
-    + '404 as well — so the sentence describes today\'s behaviour and the missing document is the '
-    + 'record of who owns closing it, which is the contract holder either way.',
-  'docs/plans/2026-07-30-tcms-invitation-activation-login.md':
-    'Removed with the dated plans in `19376dd6`. `SessionTokens` cites it for why the `sys`/`cmp`/'
-    + '`prj` grant claims are reserved and not issued — an unmeasured optimization against a second '
-    + 'authorization-resolution path — and that is still the token\'s shape, so the reasoning is '
-    + 'live and only its transcript is gone.',
-  'docs/plans/2026-08-04-m2.5-reporting-slice-plan.md':
-    'Removed with the dated plans in `19376dd6`. `reporting/package-info` cites it for the R4–R8 '
-    + 'decomposition of §6e\'s ten reports; R3 is what shipped, so the citation names the plan the '
-    + 'unbuilt half came from rather than a document a reader has to open to understand the module.',
   'docs/plans/2026-08-08-mcp-server-wip-plan.md':
     'Removed with the dated plans in `19376dd6`. Its phases are built — `@tcms/client` is phase 4, '
     + 'the CLI 5 and 7, the MCP server 8 — and `client/src/index.ts` cites it beside '
@@ -428,6 +439,9 @@ describe('a file a comment names', () => {
   const files = perCorpus.flatMap((entry) => entry.files);
 
   const everything = new Set(walk(REPO).map(repoRelative));
+  /** On disk today, or — for a Java file or package only — on disk when the port read it. */
+  const resolves = (name: string): boolean => filesNamed(name).some((file) =>
+    anyNamed(everything, file) || (/(?:\.java|\/)$/.test(file) && anyNamed(JAVA_PATHS, file)));
 
   const cited = perCorpus.flatMap((corpus) => corpus.files.flatMap((path) => {
     const text = readFileSync(join(REPO, path), 'utf8');
@@ -448,7 +462,7 @@ describe('a file a comment names', () => {
 
     return corpus.patterns.flatMap((pattern) => [...text.matchAll(pattern.find)]
       .filter((match) => !struck.some((span) => match.index >= span.from && match.index < span.to))
-      .map((match) => ({ path, root: corpus.root, name: `${match[1] ?? ''}${pattern.suffix}` })));
+      .map((match) => ({ path, root: corpus.root, name: match[1] ?? '' })));
   }));
 
   it('reads every corpus, and finds citations in each', () => {
@@ -482,7 +496,7 @@ describe('a file a comment names', () => {
     const names = [...new Set(cited.map((entry) => entry.name))].sort();
     const unresolved = names
       .filter((name) => CITED_BUT_ABSENT_BY_DECISION[name] === undefined)
-      .filter((name) => ![...everything].some((path) => path === name || path.endsWith(`/${name}`)))
+      .filter((name) => !resolves(name))
       .map((name) => `  \`${name}\` — named by `
         + [...new Set(cited.filter((entry) => entry.name === name).map((entry) => entry.path))].join(', '));
 
@@ -499,10 +513,7 @@ describe('a file a comment names', () => {
     // §162's rule. A one-directional ignore list cannot report a member that came back.
     for (const [name, reason] of Object.entries(CITED_BUT_ABSENT_BY_DECISION)) {
       expect(reason.length, `${name} is excused without a reason`).toBeGreaterThan(40);
-      expect(
-        [...everything].some((path) => path === name || path.endsWith(`/${name}`)),
-        `${name} is excused as absent and now exists — take the entry out`,
-      ).toBe(false);
+      expect(resolves(name), `${name} is excused as absent and resolves — take the entry out`).toBe(false);
       expect(
         cited.some((entry) => entry.name === name),
         `${name} is excused and nothing cites it any more — take the entry out`,

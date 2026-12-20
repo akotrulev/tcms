@@ -143,7 +143,7 @@ describe('failures', () => {
     expect(await mainWith(['project', 'list'], out, stub.fetch)).toBe(EXIT.notFound);
     // The copy is the core's now, so this asserts §4.5's boundary on the CLI as well as the MCP:
     // a 404 must not distinguish "exists but you cannot see it" from "does not exist".
-    expect(out.stderr).not.toMatch(/permission|role|Viewer|Test Lead/i);
+    expect(out.stderr).not.toMatch(/permission|role|Manager/i);
   });
 });
 
@@ -161,16 +161,60 @@ describe('whoami', () => {
       '/projects': { status: 200, body: [PROJECT] },
       '/me/permissions': {
         status: 200,
-        body: permissions(['case:read', 'case:delete'], { 'case:delete': 'OWN' }, null),
+        body: permissions(['project:read', 'project:contribute'], { 'project:contribute': 'OWN' }, null),
       },
     });
 
     expect(await mainWith(['whoami'], out, stub.fetch)).toBe(EXIT.ok);
     expect(out.stdout).not.toContain('[object Object]');
-    expect(out.stdout).toContain('case:read');
+    expect(out.stdout).toContain('project:read');
     // The qualifier is the difference between "may I change this" and "may I change this one",
     // which is the question the command exists to answer.
-    expect(out.stdout).toContain('case:delete (OWN)');
+    expect(out.stdout).toContain('project:contribute (OWN)');
+  });
+
+  it('asks for the project’s permissions only when a project is named', async () => {
+    const out = recorder();
+    const stub = api({
+      '/me': { status: 200, body: currentUser({ isSystemAdmin: true }) },
+      '/projects': { status: 200, body: [PROJECT] },
+      '/me/permissions': { status: 200, body: permissions(['project:members']) },
+    });
+
+    expect(await mainWith(['whoami', '--project', PROJECT.key], out, stub.fetch)).toBe(EXIT.ok);
+
+    expect(stub.urls.find((url) => url.includes('/me/permissions'))).toContain(`projectId=${PROJECT.id}`);
+    expect(out.stdout).toContain(`${PROJECT.key} — ${PROJECT.name}`);
+    expect(out.stdout).toContain('project:members');
+  });
+
+  it('says a caller with no project and no permission has none, and lists no keys', async () => {
+    const out = recorder();
+    const stub = api({
+      '/me': { status: 200, body: currentUser() },
+      '/projects': { status: 200, body: [] },
+      '/me/permissions': { status: 200, body: permissions([], {}, null) },
+    });
+
+    expect(await mainWith(['whoami'], out, stub.fetch)).toBe(EXIT.ok);
+
+    expect(stub.urls.find((url) => url.includes('/me/permissions'))).not.toContain('projectId');
+    expect(out.stdout).toContain('(none)');
+    expect(out.stdout).toContain('no project (company-wide terms only)');
+    expect(out.stdout).not.toContain('project:');
+  });
+
+  it('answers --json with the three reads and no table', async () => {
+    const out = recorder();
+    const stub = api({
+      '/me': { status: 200, body: currentUser() },
+      '/projects': { status: 200, body: [PROJECT] },
+      '/me/permissions': { status: 200, body: permissions(['project:read'], {}, null) },
+    });
+
+    expect(await mainWith(['whoami', '--json'], out, stub.fetch)).toBe(EXIT.ok);
+
+    expect(Object.keys(JSON.parse(out.stdout) as object)).toEqual(['me', 'projects', 'permissions']);
   });
 });
 
@@ -307,6 +351,19 @@ describe('reads', () => {
     // library was retired, and the assertion that used to sit here — that `type`, a
     // conditions-only filter, did not leak onto that second read — went with it.
     expect(stub.urls.filter((url) => url.includes('/shared-steps'))).toEqual([]);
+  });
+
+  it('reads the whole library when no filter is given, and answers --json', async () => {
+    const out = recorder();
+    const stub = api({
+      '/projects': { status: 200, body: [PROJECT] },
+      '/conditions': { status: 200, body: [] },
+    });
+
+    expect(await mainWith(['library', 'list', '--json'], out, stub.fetch)).toBe(EXIT.ok);
+
+    expect(stub.urls.find((url) => url.includes('/conditions'))).not.toContain('?');
+    expect(JSON.parse(out.stdout)).toEqual({ conditions: [] });
   });
 
   /*

@@ -16,8 +16,8 @@ import { UtilisationPanel } from './UtilisationPanel';
  *
  * <h2>The gate is `staffing:directory`, and the mockup's own role badge is wrong</h2>
  *
- * `staffing.html` carries `data-role="Project Manager"`. The roles spec does not give a Project
- * Manager `staffing:directory` — their staffing keys are the PROJECT-scope pair (017 D-g, plan
+ * `staffing.html` carries `data-role="Project Manager"`. The roles spec does not give a Manager
+ * `staffing:directory` — their staffing key is the PROJECT-scope one (017 D-g, plan
  * correction 3) — so this screen refuses them, and the refusal **names the screen they can use**:
  * a project's own Staffing, which is T5's and answers their actual question, *who is on this
  * project*. It is the only refusal in this product that can point at a page the reader wants.
@@ -42,7 +42,7 @@ import { UtilisationPanel } from './UtilisationPanel';
  *
  * <h2>`+ Allocate` is disabled here, and that is the task boundary rather than an omission</h2>
  *
- * Writing an allocation is `staffing:allocate` on a **project**, and this screen names no project.
+ * Writing an allocation is `time:approve` on a **project**, and this screen names no project.
  * The button is therefore rendered disabled with the reason on it rather than hidden (§31) or wired
  * to a dialog that would have to ask which project first and then refuse most answers.
  */
@@ -113,7 +113,7 @@ export function StaffingPage() {
             <>
               {/*
                 Disabled rather than absent, and the title says which screen has the write. See the
-                file header: `staffing:allocate` is PROJECT scope and this page names no project.
+                file header: `time:approve` is PROJECT scope and this page names no project.
               */}
               <Button
                 size="sm"

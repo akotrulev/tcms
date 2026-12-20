@@ -53,7 +53,7 @@ export function ImportsListPage() {
   const runs = useImportRuns(projectId);
 
   const startButton = (size: 'sm' | undefined) => (
-    <PermissionGate projectId={projectId} permission="issue:import">
+    <PermissionGate projectId={projectId} permission="project:contribute">
       {({ allowed, reason }) => (
         <Button
           variant="primary"

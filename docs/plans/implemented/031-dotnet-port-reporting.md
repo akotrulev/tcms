@@ -1,0 +1,1070 @@
+# 031 — .NET port: reporting — plan (2026-12-16)
+
+**Goal:** Port the Java module `reporting` (`backend/src/main/java/com/tcms/reporting/`, 4,434 lines of code, and its
+tests, 8,361) to `backend-dotnet/src/Tcms.Reporting`. When it lands, the .NET backend keeps the execution fact log
+and the two rollups current, by a per-company job and on every `execution.results_changed` event. It computes the
+three report types (aggregate execution, run summary, coverage matrix) and renders them as HTML, Markdown and JSON
+through a queued report job. It saves report definitions and serves the three delivery analytics (burn-up, cycle
+time, cumulative flow). Every one of the 12 operations the module owns is ported, and none is left on the `501`
+stub.
+
+**Status:** Delivered and gated whole (G1, 2026-12-19). `src/Tcms.Reporting` keeps the fact log and the two rollups
+current by a per-company job and on `execution.results_changed`, computes the three report types, renders them as HTML,
+Markdown and JSON through a queued report job, saves definitions and serves the three delivery analytics. All 12
+operations are ported; every test this plan wrote passes on .NET, the `BothBackends` ones against Java too, with 91.2%
+of branches covered and every §4 signal seen in the local telemetry stack. No Java file changed.
+
+**Still unverified:**
+- A superseded job completion (`ReportJobRunner.cs:181-184`) and a failure that cannot be recorded (`:210-213`) have
+  run nowhere.
+- A `\u0000` inside `parameters` was not tried against `jsonb`; an explicit `"parameters": null` is refused and was not
+  compared with Java.
+- No test runs the flow or burn-up SQL against a soft-deleted or non-story issue.
+- Checked only by temporary tests, so no committed test reaches them: the outbox dispatcher delivering to the results
+  handler, both jobs firing on their own timers, a 201-character `Idempotency-Key`, concurrent requests with one key,
+  an unexplained failure's message, and a download with no renderer or no bytes.
+- The .NET image builds; no container was started from it.
+
+**Plan 032's starting facts (read 2026-12-19):**
+- `ContractRouteTableTests`: **stubbed 56 of 310; ported 254**.
+- `Awaits-*`: **0 tests for every plan**, `Awaits-032` included (026 wrote none; 032 §2 expects some). The only matches
+  for `Category("Awaits-0` in `tests/` are two doc comments.
+- `PendingClientDirectory` (`NotImplementedException("032")`) still answers `IClientDirectory`.
+- `Tcms.Project`'s `ProjectGate`/`GateResult` are internal: each module has its own `ProjectScope` (D10).
+- `TcmsAppFactory` sets `Tcms:Reporting:Enabled=false` (`Harness/TcmsAppFactory.cs:110`); a fixture that wants the jobs
+  and the handler builds its own host with `UseSetting("Tcms:Reporting:Enabled", "true")`.
+- `Harness/ReportJobCompletion` finishes a report job on either target (D8).
+- `check.py`: ok, 2,972 rows, 245 `pending`: `billing` 81, `staffing` 50, `time` 43, `root` 36, `crm` 26, `contract` 8,
+  `config` 1. `reporting` 197 (174 `ported`, 11 `generated`, 3 `scaffolded`, 9 `dropped`). Every module of 026–031 has
+  0 `pending`.
+- The three boundary-rule rows 032 owns (`BillingReadsAndNeverWritesTest`, `StaffingReadsNoTimeEntryTest`,
+  `TimeWritesNoIssueFactTest`) are `dropped` with a re-file note, not `pending` as 032 §1 says.
+
+030's facts are applied (D9–D13). The Java backend at `1564e33d` and its tests were the specification.
+
+**Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
+
+**Gates run locally** (CLAUDE.md "Run the gates locally"). Docker must be running. The integration suite boots
+Postgres 17 through Testcontainers, the `BothBackends` runs start the Java stack in compose, and G1 starts the
+local telemetry stack (`deploy/local/`, 026 O1).
+
+**Test design:** no `TD` tasks. This plan ports existing behaviour with no feature spec. The acceptance tests are
+the Java suite's intent, ported test class by test class (025 D10). The HTTP ones are proven against the Java
+backend first (025 D17); the service-driven ones carry the Java test's literals (D2).
+
+**Documentation task: none** — nothing a user or an operator can see changes. The .NET backend serves no
+traffic until the cutover plan (033), which owns every documentation change.
+
+---
+
+## 1. What already exists, and what is missing
+
+Read in the code on 2026-12-16 at `00c77aab`. Sizes are lines of code from `backend-dotnet/port/java-inventory.tsv`
+(comments, blanks and imports stripped; the Java carries more comment than code, so a file reads longer than its
+number). Operations are from `backend-dotnet/port/endpoint-map.tsv`, queries from `backend-dotnet/port/queries.tsv`.
+
+| Need | Today | Gap |
+|---|---|---|
+| The module's 3 tables mapped in house style | `report_definition`, `report_artifact`, `report_job` (`V1__initial_schema.sql:2476-2560`); the only `@Table`s in `reporting/`; none scaffolded. No `lock_version` column on any of them | B1 |
+| `Tcms.Reporting` as a module project | No project. It may reference the foundation only (`Tcms.Http`, `Tcms.Tenancy`, `Tcms.Storage`, `Tcms.Identity`, `Tcms.Project`; 025 D8, 026 D6). The Java imports only `api`, `project`, `storage`, `tenancy` (`grep -rhoE '^import com\.tcms\.[a-z]+' backend/src/main/java/com/tcms/reporting`) | B1 |
+| The fact log and the two rollups, refreshed per company and on results | `ExecutionSource` (406; 11 native statements writing `execution_fact`, `case_health`, `case_flake`, `suite_run_summary`, `plan_snapshot`), `ExecutionFactRefreshService`, `RollupRefreshService`, `FactRefreshOnResultsChanged` (outbox handler for `execution.results_changed`), `ExecutionFactScheduler` (`@Scheduled` PT3M / PT15M, per company), `ReportingProperties` (`tcms.reporting.*`, four bounds with refusal sentences) | Q1, B2 |
+| 028's `RollupAgreementTests` green | `[Category("Awaits-031")]`, DotnetOnly; drives the refresh through `Harness/ReportingRollupBinding`, whose `RefreshFactsAsync`/`RefreshRollupsAsync` throw `NotImplementedException("031")` (028 D7) | Q1 (category), B2 (binding) |
+| Reads of other modules' documents for reports | `DocumentationSource` (3 native reads over `doc_page`, `doc_block`, `doc_link`) | Q1, B2 |
+| The aggregate execution report | `AggregateExecutionReport` (731; 8 native queries over `execution_fact` and `repository`'s tables), `AggregateSelection`, `AggregationPolicy` (reporting's own copy; `execution` has another), `ReportParameters`, `ReportModel`, `ReportHeaders`, `ReportComputations`, `ReportTypes` | Q2, B3 |
+| The run summary and coverage matrix reports | `RunSummaryReport` (323; 4 native queries), `CoverageMatrixReport` (279; 1 native query, reads `DocumentationSource`) | Q2, B4 |
+| Saved report definitions | `ReportDefinitionService`, `ReportDefinition`, `ReportDefinitionController` (3 operations) | Q3, B5 |
+| Delivery analytics | `analytics/DeliveryFacts` (4 native reads over 030's `issue_fact` and `release`), `BurnUpService`, `CycleTimeService`, `FlowService`, `AnalyticsController` (3 operations), `AnalyticsViews` (6 records already `generated` as contract models) | Q3, B5 |
+| The rule that reporting writes no tracker table and names them in one file | `architecture/ReportingReadsAndNeverWritesTest` (source-text scan of `reporting/`; 026 §3 gives it to this plan) | B5 (D6) |
+| Rendering: HTML, Markdown, JSON | `HtmlReportRenderer` (hand-built, CSS-bar charts, its own five-character escape), `MarkdownReportRenderer`, `JsonReportRenderer`, `ReportRenderers` (registry; `PDF`, `CSV`, `XLSX` have no renderer and are refused) | B6 (D4) |
+| Report jobs: request, run, poll, model, download, capabilities | `ReportJobService` (`Idempotency-Key`, `MAX_IDEMPOTENCY_KEY = 200`), `ReportJobRunner` (claim, compute after a synchronous fact refresh, render, store through `storage.ReportStore`, complete; reaps stuck jobs), `ReportReadService`, `ReportController` (6 operations), `ReportJobScheduler` (`@Scheduled` PT1M / PT30S, per company), `ReportJob`, `ReportArtifact` | Q3, B6, B7 |
+| Every Java type of the module accounted for | `ledger.tsv`: `reporting` 197 rows (191 `pending`, 6 `generated`); `com.tcms.architecture.ReportingReadsAndNeverWritesTest` (`pending`, or `dropped` naming 031 if 026 B1 wrote that) | every task; G1 `--strict` |
+
+## 2. Where this plan sits
+
+The rewrite's plans run strictly one after another: 025 (filed) foundation · 026 auth, identity, project,
+provisioning · 027 repository · 028 execution · 029 documentation and integration · 030 tracker and work ·
+**031 reporting** · 032 crm, staffing, time, billing · 033 seeding, contract tests, parity and cutover. Each starts
+only after the one above it is filed, because all of them share one solution and one build tree.
+
+**This plan follows 026's rules, by reference, not restated:**
+
+- **The Awaits rule** (026 §2, 026 D3). A test whose subject a later plan ports carries
+  `[Category("Awaits-0NN")]`, the plan that ports the subject. Gates here filter with `TestCategory!~Awaits`. The
+  plan named in the category removes the category in its first `Q` task; that removal is the only edit a later plan
+  makes to an earlier plan's acceptance test.
+- **What this plan removes:** every `[Category("Awaits-031")]` in `backend-dotnet/tests/`, found by
+  `grep -rln 'Awaits-031' backend-dotnet/tests` (computed, never listed by hand). 028 Q4 wrote it on
+  `RollupAgreementTests`; 030 may have written more (029 wrote none: its §3 says so). Q1 removes them all.
+- **What this plan creates:** no `Awaits-*` category. Nothing in `reporting` or its tests imports `crm`,
+  `staffing`, `time` or `billing`, and no type there implements a `reporting` interface (§3, computed).
+- **The earlier plans as dependencies:** this plan assumes 027 ported all of `repository` (including the case-health
+  recompute and `case_health`/`case_flake` scaffolded), 028 all of `execution` (including `IPlanStatistics`,
+  `ISuiteHistory` and `ReportingRollupBinding`), 029 all of `documentation` and `integration`, and 030 all of
+  `tracker` and `work` (including the `issue_fact` and `release` tables' writers and a tracker test seed). Where a
+  plan named a type differently, its `As built` wins and B1 records the difference (D1).
+
+## 3. What this plan ports
+
+| .NET project | Java | Main | Tests (Java) | Tables |
+|---|---|---|---|---|
+| `src/Tcms.Reporting` (module) | `reporting`, `reporting/analytics` | 4,434 | 7,623 integration (15 classes) + 738 unit (5 classes and the `AnalyticsFacts` fixture) | `report_definition`, `report_artifact`, `report_job` |
+| `tests/Tcms.Reporting.UnitTests` | the 5 unit classes and `AnalyticsFacts` | — | 738 | — |
+| `tests/Tcms.ArchitectureTests` | `architecture/ReportingReadsAndNeverWritesTest` | — | (the `architecture` module's) | — |
+
+**The Java tests, classified** (integration = `extends IntegrationTestBase` or `TrackerEndpointTestBase`; HTTP = the
+test calls the API; the code lines are the inventory's):
+
+| Java class | Lines | Kind | .NET home | Task | Target |
+|---|---|---|---|---|---|
+| `ExecutionFactRefreshTest` | 573 | integration, drives `ExecutionFactRefreshService` | `Reporting/ExecutionFactRefreshTests` | Q1 → B2 | DotnetOnly |
+| `FailingRepeatedlyTest` | 444 | integration, drives the refresh and 027's case-health recompute | `Reporting/FailingRepeatedlyTests` | Q1 → B2 | DotnetOnly |
+| `FlakeScoreTest` | 548 | integration, drives the refresh | `Reporting/FlakeScoreTests` | Q1 → B2 | DotnetOnly |
+| `PlanSnapshotRefreshTest` | 498 | integration, drives `RollupRefreshService` | `Reporting/PlanSnapshotRefreshTests` | Q1 → B2 | DotnetOnly |
+| `SuiteRunSummaryRefreshTest` | 480 | integration, drives `RollupRefreshService` | `Reporting/SuiteRunSummaryRefreshTests` | Q1 → B2 | DotnetOnly |
+| `SiblingProjectReadsTest` | 287 | integration, drives `ExecutionSource`, `DocumentationSource` | `Reporting/SiblingProjectReadsTests` | Q1 → B2 | DotnetOnly |
+| `AggregateSelectionTest` | 538 | integration, drives `AggregateExecutionReport` | `Reporting/AggregateSelectionTests` | Q2 → B3 | DotnetOnly |
+| `AggregateVariabilityTest` | 570 | integration, same | `Reporting/AggregateVariabilityTests` | Q2 → B3 | DotnetOnly |
+| `AggregateVersionDivergenceTest` | 465 | integration, same | `Reporting/AggregateVersionDivergenceTests` | Q2 → B3 | DotnetOnly |
+| `AggregateExecutionCrossCheckTest` | 401 | integration, the report against 028's plan statistics | `Reporting/AggregateExecutionCrossCheckTests` | Q2 → B3 | DotnetOnly |
+| `CoverageMatrixReportTest` | 544 | integration, drives `CoverageMatrixReport` | `Reporting/CoverageMatrixReportTests` | Q2 → B4 | DotnetOnly |
+| `RunSummaryReportTest` | 526 | integration, drives `RunSummaryReport` | `Reporting/RunSummaryReportTests` | Q2 → B4 | DotnetOnly |
+| `ReportEndpointTest` | 1,008 | integration, HTTP, 8 nested classes | `Reporting/ReportEndpointTests` (nested fixtures keep the Java names) | Q3 → `Definitions` B5; `Generating`, `Polling`, `Model`, `Listing`, `Capabilities`, `Downloading`, `Regenerating` B7 | BothBackends |
+| `ReportJobPipelineTest` | 569 | integration, drives the job service, runner, reads and store | `Reporting/ReportJobPipelineTests` | Q3 → B7 | DotnetOnly |
+| `analytics/AnalyticsIsolationTest` | 172 | integration, HTTP | `Reporting/Analytics/AnalyticsIsolationTests` | Q3 → B5 | BothBackends |
+| `ReportRenderingTest` | 373 | unit, 7 nested classes | `Tcms.Reporting.UnitTests` | B6 | — |
+| `ReportCapabilitiesTest` | 33 | unit (reads the contract) | `Tcms.Reporting.UnitTests` | B6 | — |
+| `analytics/BurnUpServiceTest` | 104 | unit | `Tcms.Reporting.UnitTests` | B5 | — |
+| `analytics/CycleTimeServiceTest` | 89 | unit | `Tcms.Reporting.UnitTests` | B5 | — |
+| `analytics/FlowServiceTest` | 98 | unit | `Tcms.Reporting.UnitTests` | B5 | — |
+| `analytics/AnalyticsFacts` | 41 | test fixture (a hand-rolled `DeliveryFacts`) | `Tcms.Reporting.UnitTests` (`AnalyticsFacts : IDeliveryFacts`) | B5 | — |
+| `architecture/ReportingReadsAndNeverWritesTest` | — | unit (source text) | `Tcms.ArchitectureTests/ReportingReadsAndNeverWritesTests` | B5 | — |
+
+**The 12 operations, each owned by exactly one `B` task:**
+
+| Task | Operations |
+|---|---|
+| B5 (6) | `GET /projects/{projectId}/reports` (`listReportDefinitions`), `POST /projects/{projectId}/reports` (`createReportDefinition`), `DELETE /projects/{projectId}/reports/{definitionId}` (`deleteReportDefinition`), `GET /projects/{projectId}/analytics/burn-up` (`getBurnUp`), `GET …/analytics/cycle-time` (`getCycleTime`), `GET …/analytics/flow` (`getCumulativeFlow`) |
+| B7 (6) | `POST /projects/{projectId}/reports/generate` (`generateReport`), `GET …/reports/capabilities` (`getReportCapabilities`), `GET …/reports/jobs` (`listReportJobs`), `GET …/reports/jobs/{jobId}` (`readReportJob`), `GET …/reports/jobs/{jobId}/model` (`readReportModel`), `GET …/reports/artifacts/{artifactId}/content` (`downloadReportArtifact`) |
+
+The endpoint map's `java_only` section has no `reporting` row. B2, B3, B4 and B6 own no operation: their subjects
+are reached by the DotnetOnly tests and by B7's job.
+
+**The ports this plan touches** (the 026 §3 shape: directories resolve as `IEnumerable<T>`; single-valued ones have
+a `Pending<T>` that throws `NotImplementedException("<plan>")` until the porting plan replaces the registration):
+
+| Interface | Declared in | Implementer | Plan | What 031 does |
+|---|---|---|---|---|
+| `IReportStore` | `Tcms.Storage` (025 B6, D37) | `Tcms.Storage` | 025 | B7 stores and opens artifacts through it; the `Storage:Reports:Root` harness root is 027 D8's |
+| `IPeopleDirectory`, the project gate behind `project.ProjectService` (`GateResult`), the `Project`, `ClassificationValue` and `StatusKind` types | `Tcms.Project` / `Tcms.Identity` (026) | 026 | 026 | ~~Used as 026 left them; 026's `As built` names the .NET gate~~ → superseded 2026-12-19 (D10): 026's gate is internal, so reporting has its own `ProjectScope` over `IProjectAccess`. 404 before 403, as the Java answers |
+| `IReportComputation` | `Tcms.Reporting` (Q2, B3) | `AggregateExecutionReport`, `RunSummaryReport`, `CoverageMatrixReport` | **031** | `IEnumerable<IReportComputation>` behind `ReportComputations` (B3, B4) |
+| `IReportRenderer` | `Tcms.Reporting` (B6) | `HtmlReportRenderer`, `MarkdownReportRenderer`, `JsonReportRenderer` | **031** | `IEnumerable<IReportRenderer>` behind `ReportRenderers` (B6) |
+| `IDeliveryFacts` | `Tcms.Reporting` (B5) | `DeliveryFacts` (SQL over `issue_fact`, `release`); the unit tests' `AnalyticsFacts` | **031** | B5 |
+| `ReportingRollupBinding` | `tests/…/Harness` (028 D7) | — | 028 → **031** | B2 replaces its two bodies with calls to `IExecutionFactRefresh`/`IRollupRefresh` and edits no test file |
+
+**Interfaces 032's modules implement, or that `reporting` needs from them: none.** Computed on 2026-12-16:
+`grep -rlE "implements[^{]*\b(ReportComputation|ReportRenderer)\b" backend/src/main/java/com/tcms` names only files in
+`reporting/`, and no file in `reporting/` (main or test) imports from `crm`, `staffing`, `time` or `billing`. The only
+mention of `reporting` under those modules is a comment in `staffing/StaffingService.java:363`. So this plan
+registers no `Pending*` for 032 and writes no `Awaits-032` test.
+
+**The outbox events** (025 D36: the consumer reads the payload into its own type, and the JSON member names stay the
+ones the Java writes):
+
+| Event (wire name; .NET constant) | Direction | Java | .NET in this plan | Other side (plan) |
+|---|---|---|---|---|
+| `execution.results_changed` (`OutboxEvents.ResultsChanged`, coalesced) | consumed here | `FactRefreshOnResultsChanged` | outbox handler (B2), registered only when `Tcms:Reporting:Enabled` (D5) | produced by 028 (`ExecutionService`, `IngestionService`); also consumed by 027's `HealthRecomputeOnResultsChanged` (the dispatcher hands an event to every handler of its type, `OutboxDispatcher.cs:109`) |
+| — | produced here | none: `reporting` records no event | — | — |
+
+**The tables `reporting` reads by SQL and never maps** (D7): `test_case`, `test_case_version`, `case_status`,
+`case_tag`, `case_classification`, `suite`, `suite_case`, `suite_tag_rule`, `suite_version` (027);
+`test_execution`, `test_run`, `test_plan`, `plan_scope_item` (028); `doc_page`, `doc_block`, `doc_link` (029);
+`issue_fact`, `release` (030); `classification_dimension` (026). **The read models it writes by statement** (D3):
+`execution_fact`, `suite_run_summary`, `plan_snapshot` (no Java entity, no .NET mapping), and the
+`failing_repeatedly` column of `case_health` and the rows of `case_flake` (027's mapped tables, written by the
+Java's `INSERT … ON CONFLICT` at `ExecutionSource.java:578`, `:758`).
+
+## 4. Telemetry
+
+026 §4's scheme, unchanged: one `ActivitySource` and one `Meter` named `Tcms.Reporting` from
+`TcmsTelemetry.For("Reporting")`; span names `reporting.<op>` in snake case; metric names `tcms.reporting.<thing>`
+with a unit. Spans may carry `tcms.company.id`, `tcms.project.id`, `tcms.user.id`. **Metrics never carry an id**,
+only the bounded attributes named below. No report name, definition name, parameter value, document text, issue
+key or file name goes into any attribute or log message.
+
+Signals named by this plan's tasks (G1's telemetry smoke checks each):
+
+| Task | Spans | Metrics |
+|---|---|---|
+| B2 | `reporting.facts.refresh`, `reporting.rollups.refresh` (inside 026 O2's `job.company` or `outbox.dispatch`) | `tcms.reporting.facts.projected` (`{fact}`), `tcms.reporting.rollups.written` (`{row}`, `table` = `suite_run_summary`\|`plan_snapshot`) |
+| B3 | `reporting.compute` (attribute `report_type`) | `tcms.reporting.compute.duration` (histogram, `s`, `report_type` = `aggregate_execution`\|`run_summary`\|`coverage_matrix`) |
+| B4 | (B3's span and histogram, for its two types) | — |
+| B5 | `reporting.analytics.burn_up`, `reporting.analytics.cycle_time`, `reporting.analytics.flow` | — |
+| B6 | `reporting.render` (attribute `format`) | — |
+| B7 | `reporting.job.request`, `reporting.job.run` | `tcms.reporting.jobs` (`{job}`, `outcome` = `accepted`\|`replayed`\|`completed`\|`failed`\|`abandoned`), `tcms.reporting.artifact.size` (histogram, `By`, `format` = `md`\|`html`\|`json`) |
+
+## 5. How reporting is built
+
+Every task follows 025 §3's method, as 026 §5 applies it: scaffold the tables, have `Q` tasks port the Java
+integration tests, then `B` tasks port the code, add unit tests, take their operations off the stub table and move
+their ledger rows.
+
+- **Authentication and permissions are 026's** (026 §5). Every endpoint maps into `app.MapGroup(TcmsApp.ApiPrefix)`
+  before `MapContractStubs`. The Java checks `report:view` and `report:export` inside its services, through
+  `project.ProjectService`'s gate (`ReportJobService.java:70`, `ReportReadService.java:58-61`,
+  `ReportDefinitionService.java:56`, `AnalyticsController`'s `GateResult` switch). The port checks them in the same
+  place ~~through 026's port of that gate~~ → superseded 2026-12-19 (D10): through reporting's own `ProjectScope` over
+  `IProjectAccess`, so the unreachable-project `404` comes before the `403`, as the Java answers.
+  Code checks permissions, never role names.
+- **One endpoint class per Java controller** (025 D9): `ReportDefinitionEndpoints`, `AnalyticsEndpoints` (B5),
+  `ReportEndpoints` (B7).
+- **Reads of other modules' tables are SQL in reporting's own query classes, never a project reference** (D7):
+  `ExecutionSource`, `DocumentationSource`, `analytics/DeliveryFacts` and the three computations. 31 of the 32
+  `queries.tsv` rows for `reporting` are native. Each ports as `Database.SqlQueryRaw<T>`/`ExecuteSqlRawAsync` with
+  the SQL text kept and its Java `file:line` in a comment. The one JPQL row (`ReportJobRepository#findByArtifact`)
+  ports as LINQ.
+- **The read models are statements, not entities** (D3). The refresh services run the Java's set-based statements,
+  each service's statements in one transaction (`BeginTransactionAsync`), in the Java's order. Every refresh first
+  requires a company: an instance scope (`ICompanyContext.EnterInstance`) sets the GUC to `''`, and the statements then
+  match zero rows and report success. That is the silent failure `CompanyContext.require()` exists for in the Java,
+  so the port refuses such a scope explicitly.
+- **Two hosted jobs on `CompanyJobScope.ForEachCompanyAsync`** (025 D36; D5): `ExecutionFactJob` (B2) and
+  `ReportJobWorker` (B7), both switched by `Tcms:Reporting:Enabled` (default `true`). The integration host sets it
+  `false`, as the Java's `IntegrationTestBase.java:160` does; Q1 adds it to `TcmsAppFactory`.
+- **Options:** `ReportingOptions` ← `Tcms:Reporting` (`FailingRepeatedlyWindow` 3, `FlakeWindow` 90 days,
+  `FlakeMinimumTransitions` 4, `StuckJobTimeout` 15 min, `Enabled` true; the Java's defaults in
+  `application.yml:378-390`), validated on start with the Java's four refusal sentences (`ReportingProperties.java`),
+  their option names in .NET spelling.
+- **Rendering** is the Java's: hand-built HTML, Markdown and JSON, no template engine, no PDF library (D4).
+- **Storage:** report bytes and the JSON model go through `IReportStore` (025 D37), the model written for every job
+  beside the requested format (`report_artifact.format` comment, V27).
+- **The `Idempotency-Key` cap** follows 028 D5: `ReportJobService` declares its own `const int MaxIdempotencyKey = 200`,
+  which `IdempotencyKeyCapTests` checks (B7).
+- **Each Java test class is one .NET class citing it** (025 D10). The DotnetOnly tests drive services through
+  interfaces the `Q` task declares in `src/Tcms.Reporting`, each with a `Pending*` implementation throwing
+  `NotImplementedException("B<n>")`, which the named `B` task replaces (028's pattern, D2).
+- **A bound test that reaches an operation or service a later `B` task builds** is red on that `501` or
+  `NotImplementedException`. The task names it in `As built`, and the task that builds the subject runs it green. Such
+  a test is never edited.
+
+**What a halfway stop leaves:** each landed task's tests and coverage are green over its own files. The whole
+suite has not run, and the acceptance tests written by `Q` tasks have not run together until G1.
+
+## Decisions
+
+**D1 — 030's facts win over this plan's blocks (026 D1, applied).** All eight porting plans were written on
+2026-12-16, before 027–030 ran. B1 reads 030's `Status:` starting facts and its `Decisions` first, and the
+`As built` notes of 027–030 where a block below names their types (the case-health recompute, `IPlanStatistics`,
+`ReportingRollupBinding`, the tracker seed). Where they contradict a block here, they win. The difference is recorded
+as a dated `D<n>` in this plan, and the blocks below are rewritten in place.
+
+**D2 — The service-driven Java tests port as DotnetOnly tests over interfaces the `Q` tasks declare, not as HTTP
+tests.** 13 of the 15 integration classes call services directly (`ExecutionFactRefreshService`,
+`RollupRefreshService`, the three computations, `ReportJobService`/`ReportJobRunner`/`ReportReadService`); only
+`ReportEndpointTest` and `AnalyticsIsolationTest` call the API.
+
+| Option | Verdict | Why |
+|---|---|---|
+| Rewrite each as HTTP over `generateReport` and `readReportModel`, so it runs on Java too | rejected | The fact refresh has no HTTP surface at all; every computation test would wait on B7's job, poll a worker, and assert through a JSON model, which changes what each test proves |
+| DotnetOnly over interfaces declared in `src/Tcms.Reporting` with `Pending*` implementations (028 Q4's `IPlanStatistics` pattern) | **chosen** | One .NET class per Java class with the Java's literals. Each test turns green in the task that ports its subject. The Java test itself is the reference: it passes in the Java suite, and its literals are what the port asserts |
+
+Q1 declares `IExecutionFactRefresh`, `IRollupRefresh`, `IExecutionSource` and `IDocumentationSource` (pending → B2).
+Q2 declares `IReportComputation`, `IAggregateExecutionReport` (pending → B3), `IRunSummaryReport` and
+`ICoverageMatrixReport` (pending → B4), plus the data the tests construct and read: the `ReportModel` record family
+with the Java's member names (`Section`, `Table`, `Entry`, `Series`, `Point`), and `ReportParameters` (`Parse`, `None`,
+bodies throwing `NotImplementedException("B3")`). Q3 declares `IReportJobService`, `IReportJobRunner` and
+`IReportReadService` (pending → B7). Each interface carries only the members its tests call, named after the Java
+methods (`caseLabels` → `CaseLabelsAsync`).
+
+**D3 — The read models stay statement-written SQL; `execution_fact`, `suite_run_summary` and `plan_snapshot` are not
+scaffolded.** The Java has no entity for them. It writes them with idempotent `INSERT … ON CONFLICT` / `UPDATE` /
+`DELETE` statements keyed on the primary key (`ExecutionSource.java:202`, `:867`, `:939`, `:1035`, `:1117`), which
+are their rebuild path (`RollupRefreshService`'s header). 028 reads two of them by SQL (`RollupFacts`).
+
+| Option | Verdict | Why |
+|---|---|---|
+| Scaffold them and write through EF entities | rejected | Row-by-row tracking of a whole company's facts, and the `ON CONFLICT` set-lists (`ExecutionFactRefreshTest`'s "seven columns move and fifteen must not") have no EF spelling |
+| Postgres materialized views | rejected | A schema change (025 D4 forbids one before cutover), and `FORCE ROW LEVEL SECURITY` does not apply to a materialized view |
+| The Java statements verbatim through `ExecuteSqlRawAsync`, one transaction per service | **chosen** | The same rebuild-by-recompute property, the same SQL the tests' literals were taken against, and `SchemaModelTests` is unaffected (it checks mapped tables only) |
+
+The writes to 027's `case_health` (`failing_repeatedly`) and `case_flake` stay statements too, as the Java has them,
+although 027 maps both tables. If 033 needs every table mapped, it records that against this decision.
+
+**D4 — Reports are rendered by hand as HTML, Markdown and JSON, with the Java's own escaping and CSS-bar charts; no
+template engine and no PDF, CSV or XLSX library.** The Java ships exactly three renderers
+(`ReportRenderingTest`: "MD, HTML and JSON are supported; the three with no renderer are not"). A `PDF` request is a
+`400` naming the renderer as not installed, at request time (`ReportEndpointTest` `Generating`). `getReportCapabilities`
+lists what is installed, not the enum.
+
+| Option | Verdict | Why |
+|---|---|---|
+| Add PDF (QuestPDF, or a headless browser printing the HTML) | rejected | A behaviour change: capabilities and `generateReport`'s `400` would answer differently from the Java, which the contract and `ReportCapabilitiesTest` pin. PDF is a product decision for after cutover |
+| A template engine (Razor, Scriban, Fluid) for the HTML | rejected | The Java chose hand-built output over Thymeleaf on purpose (`HtmlReportRenderer.java`'s header): one `text()` function is the only path a string takes into the page, and `everyFieldIsEscaped` checks it over a fully hostile model |
+| `HtmlEncoder.Default` for escaping | rejected | It encodes non-ASCII as numeric references, so a client's own status name would not "appear verbatim" (`ReportRenderingTest` `The header`) |
+| A `StringBuilder` renderer per format; HTML escapes exactly `&`, `<`, `>`, `"`, `'` (`HtmlReportRenderer.java:227-231`); charts are labelled `div` bars; `\n` line ends, `CultureInfo.InvariantCulture` numbers; JSON through `System.Text.Json` indented with `\n`, the Java record member names | **chosen** | Deterministic bytes, a self-contained file (no `<script>`, `<link>`, `<img>` or absolute URL; `HtmlIsSelfContained`), and the same escaping surface the Java tests attack |
+
+**D5 — Both schedulers are `BackgroundService`s over `CompanyJobScope.ForEachCompanyAsync`, on `TimeProvider`, with
+the Java's timing, sharing one switch.** `ExecutionFactJob`: first pass 3 minutes after start, then every 15 minutes;
+per company, the fact refresh and then the rollup refresh, each in its own transaction
+(`ExecutionFactScheduler.java`). `ReportJobWorker`: first pass 1 minute after start, then every 30 seconds; per
+company, `RunPendingJobsAsync` (`ReportJobScheduler.java`). Both run for suspended companies too, as the Java does.
+`Tcms:Reporting:Enabled` (default `true`, the Java's `matchIfMissing = true`) switches both jobs and the
+`execution.results_changed` handler, because the Java's handler shares the scheduler's switch on purpose
+(`FactRefreshOnResultsChanged.java`'s header).
+
+| Option | Verdict | Why |
+|---|---|---|
+| Quartz.NET or Hangfire | rejected | A second scheduler and store; neither gets a company except through `CompanyJobScope`, the only way a job gets one (025 D36) |
+| One job doing both refresh and report runs | rejected | The Java keeps two cadences (15 min vs 30 s) for stated reasons: the worker's interval is the whole latency of a report |
+| Two `BackgroundService` + `PeriodicTimer` jobs on `TimeProvider`, per company through `ForEachCompanyAsync` | **chosen** | Inherits the per-company catch and 026 O2's `job.company` span (028 D4's shape) |
+
+**D6 — `ReportingReadsAndNeverWritesTests` ports the Java rule as a computed scan of the .NET source text.** The Java
+rule (`architecture/ReportingReadsAndNeverWritesTest`) has three parts: the corpus is the whole module and not empty
+(more than 20 files, `DeliveryFacts` among them); no file writes `issue_fact` or `release` (an `INSERT INTO`,
+`UPDATE`, `DELETE FROM`, `MERGE INTO` or `TRUNCATE` followed by either name, comments stripped); and only
+`DeliveryFacts` names those tables. Its scope is the two tracker tables, not every other module's tables: the Java
+module writes `case_health` and `case_flake` by design (D3).
+
+| Option | Verdict | Why |
+|---|---|---|
+| A type-reference rule (`ModuleReferenceTests` style) | rejected | The crossing is SQL text; there is no type reference for a reference rule to see, and `ModuleReferenceTests` already refuses a project reference |
+| The same three checks over `backend-dotnet/src/Tcms.Reporting/**/*.cs`, C# comments (`//`, `///`, `/* */`) stripped, the corpus check first | **chosen** | The Java's intent, computed (CLAUDE.md "a computed check, not a careful reading"); the vacuity check stops a moved folder from passing silently |
+
+**D7 — `Tcms.Reporting` reads other modules' tables through SQL in its own query classes, never through a project
+reference (028 D8, applied).** The Java `reporting` imports nothing from `repository`, `execution`, `documentation`
+or `tracker`; it reads their tables with native SQL. `Tcms.Reporting.csproj` references foundation projects only.
+The integration test project may reference `Tcms.Repository` and `Tcms.Execution` (`FailingRepeatedlyTests` drives
+027's case-health recompute, `AggregateExecutionCrossCheckTests` 028's `IPlanStatistics`); `src/` may not. Reporting
+ports its own `AggregationPolicy`, as the Java keeps two copies (`reporting/` and `execution/`).
+
+**D8 — A `BothBackends` test that needs a finished report job reaches it through `Harness/ReportJobCompletion`.** On
+.NET it runs `IReportJobRunner.RunPendingJobsAsync` in the project's company scope, as the Java test calls
+`runner.runPendingJobs()`. On Java in compose the worker is on, so it polls `GET …/reports/jobs/{jobId}` until the
+status is terminal.
+
+| Option | Verdict | Why |
+|---|---|---|
+| Make every completion test DotnetOnly | rejected | The download bytes, the model URL and the regenerate-after-delete behaviour would never be proven against the Java (025 D17) |
+| Shorten the Java worker's interval for the test run | rejected | The interval is a literal in `ReportJobScheduler.java` (`PT1M`, `PT30S`) with no property; changing it edits `backend/` |
+| Poll on Java, bounded at 120 s (the first tick is 60 s after start, then every 30 s), and drive the runner on .NET | **chosen** | Both targets run the real pipeline; the bound fails loudly rather than waiting for ever. The Java run is slower, and Q3 records its time |
+
+**D9 — The registration method is `AddTcmsReporting()` (B1, 2026-12-19; 028 D9, 029 D9, 030 D9).** Reading 1: task B1,
+`AddReporting()`. Reading 2, **chosen**: every module's is `AddTcms<Module>()`.
+
+**D10 — Reporting gates through its own internal `ProjectScope` over `IProjectAccess` (B1, 2026-12-19; 028 D10, 029 D10,
+030 D10).** Reading 1: §3 and §5, 026's port of `ProjectService`'s gate. `Tcms.Project`'s `ProjectGate`/`GateResult` are
+internal, and `RequirePermission`'s `403` names the key and answers an unreachable project with a `403`. Reading 2,
+**chosen**: B5 creates `Tcms.Reporting/ProjectScope.cs`, shaped like `Tcms.Documentation/ProjectScope.cs`, and B7 reuses
+it. The Java's `readGranted` and `writeGranted` make the same two checks, reach then key. `StatusKind` is
+`Tcms.Http.Contract.StatusKind` (the column is a string).
+
+**D11 — `Awaits-031` is one attribute, and its check is over attributes (B1, 2026-12-19; 030 D11, D18).** Reading 1: §2
+and task Q1, `grep -rln 'Awaits-031' backend-dotnet/tests` prints nothing. It cannot: `Harness/ReportingRollupBinding.cs`
+and `Execution/RollupAgreementTests.cs` name the category in doc comments that no task may edit. Reading 2, **chosen**:
+`grep -rn 'Category("Awaits-031")' backend-dotnet/tests --include='*.cs'` prints nothing. Today it finds one attribute,
+`RollupAgreementTests.RollupFixture` (12 tests, `DotnetOnly`), so Q1 takes no other class out and runs no Java for it.
+
+**D12 — G1 expects 56 stubs, and its coverage base is the merge of 030, `c6ae2ca9` (B1, 2026-12-19; 027 D30, 030 D14).**
+Reading 1: task G1, the base is the commit that added this plan file, `454d405c`, which predates 027–030 and so lists
+their files too. Reading 2, **chosen**: `git diff --name-only --diff-filter=d c6ae2ca9 HEAD -- backend-dotnet/src`. 030
+left 68 of 310 operations stubbed; this plan ports 12.
+
+**D13 — B1 edits `TcmsModelTests` (B1, 2026-12-19).** Reading 1: task B1, whose gate names no `Server.UnitTests` run.
+`TcmsModelTests` pins the host's exact table and company-filtered sets, so three new tables turn it red. Reading 2,
+**chosen**: add the three to both sets and run `Tcms.Server.UnitTests` with the gate.
+
+**D14 — `RollupAgreementTests` is 10 red and 2 green without its category, not 12 red (Q1, 2026-12-19).** Reading 1:
+task Q1, 12 tests red on `NotImplementedException("031")`. Reading 2, **observed**:
+`Should_DiscriminateLatestFromWorstAndTheUnionFromTheFiledArm_When_TheFixtureIsSeeded` and
+`Should_FallBackToLive_When_TheRollupIsCold` never refresh, so they pass before and after. The class is left as it was.
+
+**D15 — Q1's tests are not one-to-one with the Java's, and four are green (Q1, 2026-12-19).** Reading 1: task Q1, every
+new test is red. Reading 2, **chosen**: the three Java fixture controls (`SiblingProjectReadsTest.Reachability`,
+`PlanSnapshotRefreshTest.Fixture` twice, `SuiteRunSummaryRefreshTest.Fixture`: four tests) assert only the seeded rows,
+so they are ported as they are and pass now; making them call a stub would tie a control to the code it controls for.
+Two tests are added: `Should_Refuse_When_TheScopeIsTheInstance` in the fact and suite-summary classes, for §5's
+explicit refusal of an instance scope.
+
+**D16 — Two points of the computation seam that B3 and B4 must meet (Q2, 2026-12-19).** (a) A bad parameter. Reading 1:
+the Java throws `IllegalArgumentException`, and D2 names only the members. Reading 2, **chosen**: `ReportParameters` and
+the three computations throw `ArgumentException` (or a subclass) carrying the Java's sentence; the tests use
+`Assert.CatchAsync<ArgumentException>`, and B7 maps it where the Java maps its own. (b) The severity ladder. Reading 1:
+D2 declares `IReportComputation`'s two members. Reading 2, **chosen**: `IAggregateExecutionReport` also has
+`IReadOnlyList<StatusKind> WorstFirst`, the Java's package-visible `WORST_FIRST`, because `theLadderNamesEveryKind` reads
+it.
+
+**D17 — The analytics rows are written by SQL (Q3, 2026-12-19).** Reading 1: task Q3, the seed 030 made of the Java
+`TrackerEndpointTestBase`. Reading 2, **chosen**, as that task allows: 030 left no seed for `release` or `issue_fact`,
+and neither the API (which stamps now) nor the outbox delivery can date a release 30 days back, so `Harness/
+Seed.Delivery.cs` inserts both as the Java test does.
+
+**D18 — Each of the 12 operations has an anonymous 401 test the Java classes did not (Q3, 2026-12-19).** Reading 1:
+task Q3, red on .NET for every ported test and nothing else. Reading 2, **chosen**: `qa-dotnet`'s API rule wants one
+per endpoint; the 12 pass on .NET already, because the stubs authenticate first. Every other test is red.
+
+**D19 — Two test-side differences from the Java (Q3, 2026-12-19).** (a) Reading 1: `anUnfinishedJobHasNoModelUrl` polls
+right after the request. Reading 2, **chosen**: on Java the compose worker can finish the job in between, so the test
+first waits for one tick to complete another job; on .NET nothing waits. (b) Reading 1: the Java context holds its two
+custom roles for the class. Reading 2, **chosen**: the `ReportEndpointTests` fixtures are `[NonParallelizable]` and drop
+their roles after each test, since roles are instance-level.
+
+**D20 — Where B2 is built differently from its block (B2, 2026-12-19).** (1) Reading 1: task B2 and D2, the sources are
+reached through Q1's interfaces. Those carry only what Q1's tests call. Reading 2, **chosen**: `FindRunAsync`,
+`BlocksAsync` and `VerifyingCasesByBlockAsync`, with `RunHeader` and `BlockRow`, are on the internal classes
+`ExecutionSource` and `DocumentationSource`, which are registered themselves; B4 injects the classes. (2) Reading 1: the
+B2 prompt, "each service opens its own" transaction. Reading 2, **chosen**: it opens one when none is open and joins the
+caller's otherwise, as the Java `@Transactional` does, because B7's compute transaction refreshes inside itself; the
+counters then wait for that commit (`AfterCommit`). (3) Reading 1: §4, `tcms.reporting.rollups.written`. Reading 2,
+**chosen**: it counts inserted, corrected and pruned rows, the sum the Java's `refresh()` returns. (4) Reading 1: §4's
+coverage commands, Cobertura. ReportGenerator merging two Cobertura files keeps the larger branch count of a line, not
+the union (75% read where 81.2% are covered). Reading 2, **chosen**: collect OpenCover
+(`-- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover`) before merging.
+
+**D21 — Where B3 is built differently from its block (B3, 2026-12-19).** (1) Reading 1: task B3 and Q2's seam,
+`IReportComputation` is `Type` and `ComputeAsync`. `ReportHeaders` also reads the Java's `description()` and
+`freshness()`. Reading 2, **chosen**: both are members, `Freshness` defaulting to `Live`, and `DataFreshness` is public
+with them. (2) Reading 1: D7, the SQL verbatim. Npgsql binds arrays, so as built: `IN (:ids)` is `= ANY(@ids)`, the
+feature literal `ARRAY[:feature0, …]::uuid[]` is one `@featureIds`, and the empty quarantine set is an empty array
+instead of the literal `false`. Column aliases are quoted to the row records. (3) Reading 1: the Java refuses two
+computations claiming one type at startup. Reading 2, **chosen**: the computations are scoped services, so
+`ReportComputations` refuses them when a scope first resolves it; a startup probe would be a second path for a mistake
+only a code change can make. (4) Reading 1: the Java's parsers. As built, `ReportParameters` refuses three inputs Jackson
+or Java accepts and no client of this product sends: text after the closing brace, a UUID not written 8-4-4-4-12, and an
+instant with more than seven fraction digits. Each is a refusal with the Java's sentence, never a different number.
+
+**D22 — Where B5 is built differently from its block (B5, 2026-12-19).** (1) Reading 1: the Java's `compute` is an
+instance method its tests call on a service built with a null gate. Reading 2, **chosen**: `ComputeAsync` is static and
+takes the facts and the clock, so no .NET test builds a service around a `null!`. (2) Reading 1: task B5, the windows
+are integers. Reading 2, **chosen**: `days` and `weeks` bind as strings, because Spring reads an empty `?days=` as absent
+and an ASP.NET `int?` answers it `400`. A value that is not a number is a `400` naming the field, where Java's is the
+container's. (3) Reading 1: the B5 prompt, "Commit". Reading 2, **chosen**: the queue commits, so B5 ran no `git commit`.
+(4) Reading 1: D6, the Java's verb-then-table check. Reading 2, **chosen**: the .NET scan also matches across line
+breaks, `TRUNCATE TABLE`, `ONLY` and `public.`, which is stricter over the same two tables.
+
+**D23 — Where B6 is built differently from its block (B6, 2026-12-19).** (1) Reading 1: §4, a `reporting.render` span;
+the Java's registry hands out a renderer and the runner calls it. Reading 2, **chosen**: the span is on
+`ReportRenderers.Render(format, document)`, the one door B7's runner calls, so it exists and is tested before the runner
+does. (2) Reading 1: task B6, the capabilities view is ported as its own record. Reading 2, **chosen**: the contract
+already generates `ReportCapabilities`, so `ReportCapabilitiesView` is only the static `Of` that fills it. (3) Reading 1:
+the Java refuses two renderers for one format at startup. Reading 2, **chosen**: `ReportRenderers` refuses them when it is
+first resolved, as D21(3) does for computations. (4) Reading 1: B3's `ReportModel` and `ReportHeader` kept the lists they
+were given. Reading 2, **chosen**: they copy them, as the Java's `List.copyOf` does and the ported `Model` test asks.
+(5) Reading 1: the Java's JSON bytes. Reading 2, **chosen**: the same values and member names, indented as
+`System.Text.Json` does it (`"a": 1`, where Jackson writes `"a" : 1`); D4 asks for nothing more. (6) Reading 1: the B6
+prompt, "Commit". Reading 2, **chosen**: the queue commits, so B6 ran no `git commit`.
+
+**D24 — Where B7 is built differently from its block or from Java (B7, 2026-12-19).** (1) Reading 1: the Java makes any
+`IllegalArgumentException`'s message the job's `error`. Reading 2, **chosen**: only a sentence written for the requester
+(`ReportRefusal.Because`, used by `ReportParameters` and the computations) is stored; any other `ArgumentException`, a
+library's included, is the unexplained-failure message. (2) Reading 1: B3's `ComputeTrace` puts every exception on
+`reporting.compute`, and the Java logs a refused job's sentence and stack. Reading 2, **chosen**: a refusal may quote a
+parameter value, which §4 keeps out of spans and logs, so the span is marked `refused` with no exception and the log
+names the job id only. (3) Reading 1: the Java claims, completes and fails a job by id, on its one-replica assumption.
+Reading 2, **chosen**: each is an update conditional on the state it moves from, so an overlapping worker cannot claim a
+job twice or overwrite a reaped one; a superseded completion records no artifact rows. There is no lease. (4) Reading 1:
+the Java keys on an empty `Idempotency-Key`. Reading 2, **chosen**: blank is absent, as in the other .NET services.
+(5) Reading 1: the Java lets the unique index refuse the second of two concurrent requests with one key. Reading 2,
+**chosen**: it answers as a replay of the first. (6) Reading 1: the B7 prompt, "Commit". Reading 2, **chosen**: the
+queue commits, so B7 ran no `git commit`.
+
+**D25 — G1's close-out under Plan Queue (G1, 2026-12-19).** (1) Reading 1: the G1 prompt, "Commit: `chore(dotnet): 031
+gated whole (031 G1)`", and close-out steps 5–7's two commits and merge. Reading 2, **chosen**: the queue commits, so G1
+ran no `git commit` and no merge; `master` held nothing the branch lacked. (2) Reading 1: a gate changes code only to fix
+a red. Reading 2, **chosen**: nothing was red, and G1 rewrote one doc comment in `Harness/ReportingRollupBinding.cs` that
+still said the refresh types did not exist (B2 left it).
+
+## Open questions
+
+None.
+
+## 6. Tasks
+
+### B1 — `Tcms.Reporting`, its tables and its unit test project
+
+**Stack:** `be` · **Agent:** `be-dotnet`
+**Deliverable:** `src/Tcms.Reporting` exists with `AddReporting()` called by `TcmsApp`, registering its assembly as a
+model module. Its `.csproj` references only foundation projects. `report_definition`, `report_artifact` and
+`report_job` are scaffolded into `src/Tcms.Reporting/Persistence/` by `tools/scaffold.sh`.
+`tests/Tcms.Reporting.UnitTests` exists in `Tcms.slnx` with a registration test. `SchemaModelTests` (025 Q2) and
+`Tcms.ArchitectureTests` stay green.
+**Depends on:** — (030 filed; D1).
+**Budget:** ~80k — floor 25k, `be-dotnet` skills 8k, 030 Status and Decisions 6k, plan §1 §3 §5 D1 D3 D7 4k,
+`be-dotnet.md` "Entities", `tools/scaffold.sh`, `TcmsPluralizer.cs` 6k, the 3 Java entities (~280 lines) 4k, scaffold
+read-back 6k, project and test files 8k, churn ×1.2
+**Gate: own tests** — `cd backend-dotnet && dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
+`dotnet test tests/Tcms.ArchitectureTests`, `dotnet test tests/Tcms.Reporting.UnitTests`, `dotnet test
+tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Schema"`, from the repo root `uv run
+scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
+
+- Read 030's `Status:` and `Decisions` first, and the 027–030 `As built` notes for the names §2 and §3 rely on (D1).
+  Record every difference from this plan as a dated `D<n>`, and rewrite the affected blocks below in place.
+- `tools/scaffold.sh Reporting report_artifact report_definition report_job`. Each table's singular is its Java
+  name, so no `TcmsPluralizer.JavaNames` row. `report_job` has two foreign keys to `report_artifact` (`artifact_id`,
+  `model_artifact_id`): two `HasOne<ReportArtifact>().WithMany()` relationships, no navigations (025 D27).
+- `parameters` and `filter_snapshot` are `jsonb`. Keep whatever type the template maps them to (the Java holds them
+  as JSON text), and say which in `As built`.
+- Do not scaffold `execution_fact`, `suite_run_summary` or `plan_snapshot` (D3).
+- Ledger: `ReportDefinition`, `ReportArtifact`, `ReportJob` → `scaffolded` with their `dotnet_type`.
+- **Not in B1:** any behaviour on the entities, any endpoint (B2–B7).
+- **As built (2026-12-19):** `src/Tcms.Reporting/ReportingServiceCollectionExtensions.cs` has `AddTcmsReporting()` (D9),
+  called in `src/Tcms.Server/TcmsApp.cs` after `AddTcmsWork()`. The project references Http, Tenancy, Storage, Identity
+  and Project, has the same row in `ModuleRules.Declarations` (not a leaf), and has
+  `InternalsVisibleTo Tcms.Reporting.UnitTests`. `tools/scaffold.sh Reporting report_artifact report_definition
+  report_job` wrote the three entities and configurations in `Persistence/` with no template or pluralizer change. All
+  three are `ICompanyOwned`; `report_job` has two navigation-free relationships to `ReportArtifact`. `parameters` and
+  `filter_snapshot` are `string` with `HasColumnType("jsonb")` (Postgres re-spaces `jsonb`, so compare parsed values).
+  `format` and `status` are `string`, the `timestamptz` columns `DateTime`; no table has `lock_version`.
+  `tests/Tcms.Reporting.UnitTests` holds `ReportingServices.Build()` and 5 tests, all seen red with `RegisterModule`
+  removed. Ledger: the three → `scaffolded`. Gate: build with 0 warnings, format clean, architecture 52/52, reporting
+  unit 5/5, Schema 100/100, `check.py` ok (reporting: 188 pending, 6 generated, 3 scaffolded); also `Server.UnitTests`
+  66/66 (D13). No hand-written branch exists, so there is no coverage figure. **Unverified:** the Docker image was not
+  rebuilt (its `Dockerfile` globs `src/`).
+
+### Q1 — The fact log, the rollups and the sibling reads; the `Awaits-031` categories removed
+
+**Stack:** `qa` · **Agent:** `qa-api-dotnet`
+**Deliverable:** In `tests/Tcms.IntegrationTests/Reporting/`, the intent of `ExecutionFactRefreshTest`,
+`FailingRepeatedlyTest`, `FlakeScoreTest`, `PlanSnapshotRefreshTest`, `SuiteRunSummaryRefreshTest` and
+`SiblingProjectReadsTest` is ported, one DotnetOnly .NET class per Java class, each citing it. They drive
+`IExecutionFactRefresh`, `IRollupRefresh`, `IExecutionSource` and `IDocumentationSource`, declared in
+`src/Tcms.Reporting` with `Pending*` implementations (`NotImplementedException("B2")`, D2). Every new test is red on
+`NotImplementedException` and nothing else. The one `[Category("Awaits-031")]` attribute, on
+`RollupAgreementTests`, is removed (`grep -rn 'Category("Awaits-031")' backend-dotnet/tests --include='*.cs'` prints
+nothing; D11), and that class is then red on `NotImplementedException("031")` from `ReportingRollupBinding`.
+`TcmsAppFactory` sets `Tcms:Reporting:Enabled = false`.
+**Depends on:** B1 (the project the interfaces live in; same solution).
+**Budget:** ~140k — floor 25k, `qa-dotnet` skills 16k, plan §2 §3 §5 D2 D3 4k, the 6 Java classes (2,830 lines) 32k,
+the harness (`Seed.cs`, `DotnetOnlyTest.cs`, `TcmsAppFactory.cs`, `ReportingRollupBinding.cs`, 028's plan/run/execution
+seeds) 6k, the `Awaits-031` tests read for their category 2k, ~11 files written 24k, runs 6k, churn ×1.2
+**Gate: own tests** — in `backend-dotnet/`: `dotnet build Tcms.slnx`; `dotnet test tests/Tcms.IntegrationTests
+--filter "FullyQualifiedName~ExecutionFactRefresh|FullyQualifiedName~FailingRepeatedly|FullyQualifiedName~FlakeScore|FullyQualifiedName~PlanSnapshotRefresh|FullyQualifiedName~SuiteRunSummaryRefresh|FullyQualifiedName~SiblingProjectReads"`
+(red only on `NotImplementedException`, counted from the TRX); `dotnet test tests/Tcms.IntegrationTests --filter
+"FullyQualifiedName~RollupAgreement"` (12 red on `"031"`); `dotnet test tests/Tcms.IntegrationTests --filter
+"FullyQualifiedName~Tenancy|FullyQualifiedName~Schema|FullyQualifiedName~Ops"` (green). No Java run: every class here is
+`DotnetOnly`. Do not run the unfiltered suite.
+
+- Results are seeded with 028's plan, run and execution seeds in `Harness/Seed.cs`; add fact-free seeds only where
+  they are missing (as `tcms_owner`, the company set on each insert). Q2 and Q3 reuse them.
+- `FailingRepeatedlyTests` drives 027's port of `repository.CaseHealthRecomputeService` (027's `As built` names it);
+  the test project may reference `Tcms.Repository`, `src/Tcms.Reporting` may not (D7).
+- `ExecutionFactRefreshTest`'s `ON CONFLICT` set-list nested class asserts which columns move. Keep its column lists
+  as the Java test's literals.
+- Ledger: each Java test class → `ported` to its .NET class.
+- **Not in Q1:** making any test green (B2).
+- **As built (2026-12-19):** `tests/Tcms.IntegrationTests/Reporting/` holds `ExecutionFactRefreshTests` (13),
+  `FailingRepeatedlyTests` (16), `FlakeScoreTests` (15), `PlanSnapshotRefreshTests` (13),
+  `SuiteRunSummaryRefreshTests` (13) and `SiblingProjectReadsTests` (5), nested fixtures with the Java names.
+  `src/Tcms.Reporting` declares `IExecutionFactRefresh.RefreshAsync`, `IRollupRefresh.RefreshAsync` (both
+  `Task<int>`), `IExecutionSource` (`CaseLabelsAsync`, `CaseVersionNumbersAsync`, `QuarantinedCasesAsync`),
+  `IDocumentationSource.FindPageAsync`, the records `CaseLabel`, `QuarantinedCase`, `PageHeader`, and four
+  `Pending/*` classes (`"B2"`, `TryAddScoped` in `AddTcmsReporting()`). Harness: `ReportingSeeder` →
+  `ReportingProject`, `Seed.Reporting.cs`, one `*Seeder`/`*World` per class, `ReportingProbe`,
+  `ReportingRefreshFlow`, `ReportingReadFlow`; `TcmsAppFactory` sets `Tcms:Reporting:Enabled=false`. Gate: build with
+  0 warnings, format clean; the six classes 75 = 71 red, all on `NotImplementedException: B2` (4 of them as the
+  actual of a `CompanyContextMissingException` refusal), 4 green (D15); `RollupAgreement` 10 red on `"031"`, 2 green
+  (D14); 025 filter 188/188; the `Awaits-031` grep prints nothing; also architecture 52/52, reporting unit 5/5,
+  `check.py` ok (29 rows `ported`, `FlakeScoreTest.ColumnReader` `dropped`). No coverage figure: the gate names none
+  and every new path ends in a stub. **Unverified:** no assertion past a first refresh or read has run; the seeds and
+  probe queries behind them were run once by a temporary test, then deleted.
+
+### Q2 — The three report computations
+
+**Stack:** `qa` · **Agent:** `qa-api-dotnet`
+**Deliverable:** In `tests/Tcms.IntegrationTests/Reporting/`, the intent of `AggregateSelectionTest`,
+`AggregateVariabilityTest`, `AggregateVersionDivergenceTest`, `AggregateExecutionCrossCheckTest`,
+`CoverageMatrixReportTest` and `RunSummaryReportTest` is ported, one DotnetOnly class each, citing it. They drive
+`IAggregateExecutionReport` (pending → B3), `IRunSummaryReport` and `ICoverageMatrixReport` (pending → B4) through
+`IReportComputation`, and build and read the `ReportModel` records and `ReportParameters` Q2 declares in
+`src/Tcms.Reporting` (D2). Every test is red on `NotImplementedException` and nothing else (the Arrange step's fact
+refresh, `"B2"`, is the right reason too).
+**Depends on:** Q1 (the seeds; same test project).
+**Budget:** ~135k — floor 25k, `qa-dotnet` skills 16k, plan §3 §5 D2 3k, the 6 Java classes (3,044 lines) 34k, the
+Java `ReportModel` and `ReportParameters` for the declared shapes 3k, Q1's harness changes 3k, ~10 files written 24k,
+runs 6k, churn ×1.2
+**Gate: own tests** — in `backend-dotnet/`: `dotnet build Tcms.slnx`; `dotnet test tests/Tcms.IntegrationTests
+--filter "FullyQualifiedName~AggregateSelection|FullyQualifiedName~AggregateVariability|FullyQualifiedName~AggregateVersionDivergence|FullyQualifiedName~AggregateExecutionCrossCheck|FullyQualifiedName~CoverageMatrixReport|FullyQualifiedName~RunSummaryReport"`
+(red for the right reason, counted from the TRX); Q1's filters (unchanged counts); the 025 filter
+`FullyQualifiedName~Tenancy|FullyQualifiedName~Schema|FullyQualifiedName~Ops` (green). Do not run the unfiltered suite.
+
+- Counts, percentages and orderings are the Java test's literals for its staged results; never a formula.
+- `AggregateExecutionCrossCheckTests` compares the report with 028's `IPlanStatistics` (028 B7). Name the comparison
+  exactly as the Java does: the report and the plan screen agree on recorded executions.
+- `ReportModel` is data only: records with the Java member names, no logic. `ReportParameters.Parse`/`None` bodies
+  throw `NotImplementedException("B3")`.
+- Ledger: each Java test class → `ported`.
+- **Not in Q2:** making any test green (B3, B4).
+- **As built (2026-12-19):** `tests/Tcms.IntegrationTests/Reporting/` holds `AggregateSelectionTests` (18),
+  `AggregateVariabilityTests` (20), `AggregateVersionDivergenceTests` (13), `AggregateExecutionCrossCheckTests` (8: the
+  agreement test runs once per policy), `CoverageMatrixReportTests` (18) and `RunSummaryReportTests` (20), every Java
+  method mapped, nested fixtures with the Java names. `src/Tcms.Reporting` declares `IReportComputation`,
+  `IAggregateExecutionReport` (plus `WorstFirst`, D16), `IRunSummaryReport`, `ICoverageMatrixReport`, `ReportModel`,
+  `ReportParameters` and three `Pending/Pending*Report` classes, `TryAddScoped` in `AddTcmsReporting()`. Refusals are
+  asserted as `ArgumentException` with the Java's message fragment (D16). Harness: `ReportComputationFlow`,
+  `ReportModelReader`, `PlanStandingFlow`, one `*Seeder`/`*World` per class, `BlockRow`, five methods in
+  `Seed.Reporting.cs`, `ResultRow.ExecutedBy`. Gate: build with 0 warnings, format clean; the six classes 97 = 96 red on
+  `NotImplementedException: B2`, 1 on `B3` (the severity ladder), none green; Q1's filters 75 = 71 red, 4 green;
+  `RollupAgreement` 10 red, 2 green; 025 filter 188/188; also architecture 52/52, reporting unit 5/5, `check.py` ok
+  (29 rows `ported`). No coverage figure: the gate names none and every new path ends in a stub. **Unverified:** no
+  assertion past the refresh has run. The six seeders were compared with the Java fixtures by reading; the writes the
+  tests make after their refresh, and `IPlanStatistics` over the cross-check seed (`LATEST` 3 passed, 1 failed,
+  1 blocked; `ALL` 4, 2, 2), were run once by a temporary test, then deleted.
+
+### Q3 — Report jobs, saved definitions and analytics, proven against Java
+
+**Stack:** `qa` · **Agent:** `qa-api-dotnet`
+**Deliverable:** In `tests/Tcms.IntegrationTests/Reporting/`, the intent of `ReportEndpointTest` (its 8 nested
+classes as nested NUnit fixtures with the Java names: `Generating`, `Polling`, `Model`, `Listing`, `Capabilities`,
+`Downloading`, `Definitions`, `Regenerating`), `ReportJobPipelineTest` (DotnetOnly over `IReportJobService`,
+`IReportJobRunner`, `IReportReadService`, pending → B7) and `analytics/AnalyticsIsolationTest` (in
+`Reporting/Analytics/`) is ported. `Harness/ReportJobCompletion` finishes a job on either target (D8). The
+`BothBackends` tests pass against the Java backend in compose, and on .NET are red on `501`/`NotImplementedException`
+and nothing else.
+**Depends on:** Q2 (same test project).
+**Budget:** ~125k — floor 25k, `qa-dotnet` skills 16k, plan §3 §5 D8 3k, the 3 Java classes (1,749 lines) 22k, the
+contract's `/reports` and `/analytics` paths 5k, 030's tracker seed and 026's role-assignment seeds 3k, ~8 files
+written 22k, two targets' runs 8k, churn ×1.2
+**Gate: own tests** — from the repo root `cp -n .env.example .env && docker compose up -d --build`, wait for
+`curl -fsS localhost:8080/actuator/health`; in `backend-dotnet/`: `dotnet build Tcms.slnx`; `TCMS_TEST_TARGET=java
+dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Reporting.&TestCategory=BothBackends"` (all
+pass); `dotnet test tests/Tcms.IntegrationTests --filter
+"FullyQualifiedName~ReportEndpoint|FullyQualifiedName~ReportJobPipeline|FullyQualifiedName~AnalyticsIsolation"` (red
+for the right reason, counted from the TRX); Q1's and Q2's filters (unchanged counts); `docker compose down` (`-v`
+only if this session created `.env`). Do not run the unfiltered suite.
+
+- The roles the Java test names (a lead holding `report:export`, the screen-only role holding `report:view`, a role
+  holding neither, a member with no project grant) are seeded through 026's role-assignment seeds; the permission
+  names are roles spec §A3's literals.
+- `AnalyticsIsolationTests` seeds `issue_fact` and `release` rows with the seed 030 made of the Java
+  `tracker/TrackerEndpointTestBase` (030's `As built` names it). If 030 left none reusable, seed them by SQL in `Seed`
+  and record a `D<n>`.
+- `ReportJobCompletion` on Java polls at most 120 s (D8); record the Java run's duration in `As built`.
+- The `PDF` refusal, the capability list and the download's `Content-Disposition` and media type are the Java test's
+  literals.
+- Ledger: each Java test class → `ported`.
+- **Not in Q3:** making any test green (B5, B7).
+- **As built (2026-12-19):** `Reporting/ReportEndpointTests` (the eight nested fixtures, 69 tests),
+  `Reporting/Analytics/AnalyticsIsolationTests` (9) and `Reporting/ReportJobPipelineTests` (`Requesting`, `Pipeline`,
+  `Reaping`, `Isolation`, 18): the 84 Java tests plus 12 anonymous 401s, one per operation (D18).
+  `src/Tcms.Reporting` declares `IReportJobService.RequestAsync(userId, projectId, definitionId, type, format,
+  parameters, idempotencyKey)` → `ReportJobRequest` (`NotFound`, `Forbidden`, `Invalid(Errors)`, `Accepted(Job)`,
+  `Replayed(Job)`), `IReportJobRunner.RunPendingJobsAsync` (returns the count) and `IReportReadService.PollAsync` →
+  `ReportRead<ReportJob>` (`NotFound`, `Forbidden`, `Found(Value)`), each `Pending*` on `"B7"`; for all three the caller
+  has set the company and opened no transaction, and `parameters` is the raw JSON text. Harness: `ReportClient`,
+  `AnalyticsClient`, `ReportJobCompletion`, `ReportRequestFlow`, `ReportJobFlow`, the three seeders and their worlds,
+  `ReportJobProbe`, `Seed.Delivery.cs`; `RunRow` takes a `Name`. Proof: `dotnet build` 0 warnings, `dotnet format`
+  clean; against Java in compose 78 of 78 in 7 m 29 s (D8); on .NET 96 = 66 red on `501`, 18 on `"B7"`, 12 green
+  (the 401s); Q1's filter 75 (71 red on `"B2"`, 4 green) and Q2's 97 (96 `"B2"`, 1 `"B3"`), both unchanged; the 025
+  filter 188 of 188; `check.py` ok, `reporting` 114 `pending`. The first .NET run stopped in host setup on a
+  Testcontainers reaper timeout with no test run; the rerun is the one counted. `docker compose down` without `-v`:
+  `tcms_pgdata` and `tcms_tcmsblobs` existed before this session, so they were kept, with the run's per-test companies
+  in them. Built and unverified: no `DotnetOnly` assertion has run past the stubs.
+
+### B2 — The fact log, the rollups and the job that refreshes them
+
+**Stack:** `be` · **Agent:** `be-dotnet`
+**Deliverable:** Q1's six classes pass on .NET, and so does 028's `RollupAgreementTests` (now that
+`ReportingRollupBinding` calls `IExecutionFactRefresh` and `IRollupRefresh`). `ExecutionSource`,
+`DocumentationSource`, `ExecutionFactRefreshService`, `RollupRefreshService`, `ReportingOptions` (validated on start),
+the `execution.results_changed` handler and `ExecutionFactJob` (D5) are ported. The `Pending*` refresh and source
+classes are deleted. `Tcms.Reporting.UnitTests` tests the job and the handler on `FakeTimeProvider` and the options'
+four refusals. §4's B2 signals are emitted.
+**Depends on:** Q3 (every `Q` test exists; same solution).
+**Budget:** ~130k — floor 25k, `be-dotnet` skills 8k + `dotnet-jobs.md` 2k, plan §3 §4 §5 D3 D5 D7 5k, the Java
+(~620 lines: `ExecutionSource` with 11 native statements, the two refresh services, `FactRefreshOnResultsChanged`,
+`ExecutionFactScheduler`, `ReportingProperties`, `DocumentationSource`) 18k, the `queries.tsv` rows 3k, Q1's tests 6k,
+`ReportingRollupBinding` and `RollupAgreementTests` 3k, ~14 files written 28k, runs 8k, churn ×1.2
+**Gate: own tests** — `cd backend-dotnet && dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
+`dotnet test tests/Tcms.Reporting.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
+"(FullyQualifiedName~ExecutionFactRefresh|FullyQualifiedName~FailingRepeatedly|FullyQualifiedName~FlakeScore|FullyQualifiedName~PlanSnapshotRefresh|FullyQualifiedName~SuiteRunSummaryRefresh|FullyQualifiedName~SiblingProjectReads|FullyQualifiedName~RollupAgreement)&TestCategory!~Awaits"`
+(green), B1's gate tests, the coverage floor over the files B2 touched, from the repo root `uv run
+scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
+
+- The statements are the Java's text, kept with their `file:line` (D3): `projectRecordedExecutions`,
+  `recomputeFailingRepeatedly`, `recomputeFlakeScores` in one transaction, in that order
+  (`ExecutionFactRefreshService.refresh`); `insertNewSuiteRunSummaries`, `correctSuiteRunCounts`,
+  `refreshPlanSnapshot`, `prunePlanSnapshot` in one transaction, in that order (`RollupRefreshService.refresh`).
+- The handler calls the fact refresh, then the rollup refresh, and nothing else (`FactRefreshOnResultsChanged`). It is
+  registered with `AddOutboxHandler<TEvent, THandler>(OutboxEvents.ResultsChanged)` (025 D36), into its own payload
+  type, only when `Tcms:Reporting:Enabled`.
+- Time comes from `TimeProvider` (`now` for `recomputeFailingRepeatedly` and the flake window), never a direct
+  clock call (025 D11).
+- `ReportingRollupBinding` is harness: replace its two bodies and change nothing else in `tests/`.
+- Ledger: every type B2 ported → `ported`.
+- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
+  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
+  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+- **Not in B2:** any computation (B3, B4); the report job (B7).
+- **As built (2026-12-19):** in `src/Tcms.Reporting/`: `ExecutionSource` (internal, partial: `ExecutionSource.cs` the
+  reads with `FindRunAsync`, `.Facts.cs`, `.Rollups.cs`; the statements carry `queries.tsv`'s `file:line`),
+  `DocumentationSource` (`FindPageAsync`, `BlocksAsync`, `VerifyingCasesByBlockAsync`), `RunHeader`, `BlockRow`,
+  `ExecutionFactRefreshService`, `RollupRefreshService`, `WriteTransaction`, `ReportingOptions` and its validator,
+  `FactRefreshOnResultsChanged` (payload `ResultsChanged`), `ExecutionFactJob` → `IExecutionFactPass` =
+  `ExecutionFactPass`, `ReportingTelemetry`; the four `Pending*` refresh and source classes are deleted.
+  `AddTcmsReporting(IConfiguration? = null)`, `TcmsApp` passing `builder.Configuration`. `ReportingRollupBinding`'s two
+  bodies call the refreshes (two `using`s added; its class remark "Neither type exists until plan 031" is now stale and
+  was left). 12 ledger rows → `ported`. Gate: build 0 warnings, format clean, reporting unit 35/35, the seven classes
+  87/87 (75 Q1, 12 `RollupAgreement`), architecture 52/52, Schema 100/100, `check.py` ok (reporting: 102 `pending`);
+  also `Server.UnitTests` 66/66. Coverage over the 16 `src/` files B2 touched: 92.3% lines, 81.2% branches (39 of 48),
+  from OpenCover output of both runs (D20(4)); `DocumentationSource`'s two block reads and `FindRunAsync` wait for B4's
+  tests. One of seven integration-filter runs failed all 87 after 1 m, the four fixture controls among them; the message
+  was not captured and the rerun passed. A temporary test, then deleted, showed: the run's test host registers neither
+  job nor handler and an `Enabled=true` host registers both (the `UseSetting` arrives in time); that host's handler
+  and job pass fill the fact log; a refresh inside a caller's transaction works; `FindRunAsync`, `BlocksAsync` and
+  `VerifyingCasesByBlockAsync` run against the seeded schema. **Unverified:** no run has started the job on its own
+  timer against a database, the outbox dispatcher has not delivered an event to the handler, the signals have not been
+  seen in Tempo or Prometheus, and the Docker image was not rebuilt.
+
+### B3 — The aggregate execution report and the computation seam
+
+**Stack:** `be` · **Agent:** `be-dotnet`
+**Deliverable:** Q2's `AggregateSelectionTests`, `AggregateVariabilityTests`, `AggregateVersionDivergenceTests` and
+`AggregateExecutionCrossCheckTests` pass on .NET. `AggregateExecutionReport` (type `aggregate_execution`),
+`AggregateSelection`, `AggregationPolicy`, `DataFreshness`, `ReportParameters`, `ReportHeaders`/`ReportHeader`,
+`ReportComputations` and `ReportTypes` are ported, and `IAggregateExecutionReport`'s pending class is deleted. §4's B3
+signals are emitted.
+**Depends on:** B2 (the fact refresh the tests arrange with; same solution).
+**Budget:** ~140k — floor 25k, `be-dotnet` skills 8k, plan §3 §4 D2 D7 4k, the Java (~1,250 lines:
+`AggregateExecutionReport` 731 with 8 native queries, `AggregateSelection`, `ReportParameters`, `ReportModel`,
+`ReportComputation`, `ReportComputations`, `ReportTypes`, `ReportHeaders`, `ReportHeader`, `AggregationPolicy`,
+`DataFreshness`) 26k, Q2's four aggregate classes 8k, ~16 files written 34k, runs 8k, churn ×1.2
+**Gate: own tests** — `cd backend-dotnet && dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
+`dotnet test tests/Tcms.Reporting.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
+"(FullyQualifiedName~AggregateSelection|FullyQualifiedName~AggregateVariability|FullyQualifiedName~AggregateVersionDivergence|FullyQualifiedName~AggregateExecutionCrossCheck)&TestCategory!~Awaits"`
+(green), B2's integration filter (green), the coverage floor over the files B2 and B3 touched, `uv run
+scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
+
+- The 8 native queries (`AggregateExecutionReport#totals`, `#statuses`, `#groups`, `#featureGroups`,
+  `#inconsistentCases`, `#versionDivergence`, `#automationSplit`, `#retryOutcomes`) keep their SQL verbatim with
+  their `file:line`.
+- `AggregationPolicy` is reporting's own (D7); never reference `Tcms.Execution`.
+- `ReportComputations` takes `IEnumerable<IReportComputation>` and refuses two computations claiming one type, with
+  the Java's message; `ReportTypes`' refusal sentences list the supported types sorted, as the Java does.
+- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
+  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
+  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+- **Not in B3:** the run summary and coverage matrix (B4); rendering (B6).
+- **As built (2026-12-19):** in `src/Tcms.Reporting/`: `AggregateExecutionReport` (`.cs`, `.Sections.cs`, `.Queries.cs`
+  with the eight statements under their `file:line`), `AggregateSelection`, `AggregationPolicy`, `DataFreshness`,
+  `ReportParameters`, `ReportHeader`, `ReportHeaders`, `ReportComputations`, `ReportTypes`, and two the Java has no class
+  for, `ComputeTrace` (§4's span and histogram) and `ReportFigures` (`Count`, `Share`). `ReportModel` gained
+  `Section.Of`/`Section.Text` and `Table`'s row-width refusal; `IReportComputation` gained `Description` and
+  `Freshness` (D21). `PendingAggregateExecutionReport` is deleted; the two other pending computations gained a
+  `Description` that throws `"B4"`. The report is one scoped instance under `IAggregateExecutionReport` and
+  `IReportComputation`. 23 ledger rows → `ported`. Gate: build 0 warnings, format clean, reporting unit 103/103, the
+  four aggregate classes 59/59, B2's seven 87/87, `check.py` ok (reporting: 79 `pending`); also `ArchitectureTests`
+  52/52, `Server.UnitTests` 66/66. Coverage over the 31 `src/` files B2 and B3 touched: 93.8% lines, 86.2% branches
+  (238 of 276), OpenCover. Seven rules were broken on purpose and each failed a unit test. A temporary integration
+  test, then deleted, ran what no committed test reaches: the `sources` and `automationStatuses` facets, and
+  `ReportHeaders.OfAsync` over a seeded `report_job` row. **Unverified:** that last read has no standing test, and
+  `reporting.compute` and its histogram have not been seen in Tempo or Prometheus.
+
+### B4 — The run summary and the coverage matrix
+
+**Stack:** `be` · **Agent:** `be-dotnet`
+**Deliverable:** Q2's `RunSummaryReportTests` and `CoverageMatrixReportTests` pass on .NET. `RunSummaryReport` (type
+`run_summary`) and `CoverageMatrixReport` (type `coverage_matrix`) are ported as `IReportComputation`s, their pending
+classes are deleted, and `ReportComputations` lists all three types. B3's span and histogram carry both types.
+**Depends on:** B3 (the computation seam; same solution).
+**Budget:** ~100k — floor 25k, `be-dotnet` skills 8k, plan §3 §4 3k, the Java (~600 lines: `RunSummaryReport` 323
+with 4 native queries, `CoverageMatrixReport` 279 with 1) 12k, B3's seam 4k, Q2's two classes 5k, ~8 files written 18k,
+runs 6k, churn ×1.2
+**Gate: own tests** — `cd backend-dotnet && dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
+`dotnet test tests/Tcms.Reporting.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
+"(FullyQualifiedName~RunSummaryReport|FullyQualifiedName~CoverageMatrixReport)&TestCategory!~Awaits"` (green), B2's
+and B3's integration filters (green), the coverage floor over the files B2–B4 touched, `uv run
+scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
+
+- `RunSummaryReport#totals`, `#statuses`, `#testers`, `#suites` and `CoverageMatrixReport#latestResults` keep their
+  SQL verbatim with their `file:line`. Tester names come through 026's `IPeopleDirectory`, as the Java's
+  `PeopleDirectory`.
+- `CoverageMatrixReport` reads the documentation side through B2's `DocumentationSource`.
+- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
+  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
+  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+- **Not in B4:** rendering (B6); the job (B7).
+- **As built (2026-12-19):** in `src/Tcms.Reporting/`: `RunSummaryReport` (`.cs`, `.Sections.cs`, `.Queries.cs` with
+  the four statements under their `file:line`), `CoverageMatrixReport` (the orchestration and `latestResults`),
+  `CoverageMatrix` (pure: the spine, the ladder and the sections) and `LatestResult`. Each report is one scoped instance
+  under its own interface and `IReportComputation`; both `Pending*` classes are deleted. Helpers the reports share moved
+  out of B3's classes: `ReportProjects.ProjectLabelAsync` (also used by `ReportHeaders`), `CaseLabel.Display`, and
+  `ReportFigures.Duration`/`Plural`/`KindOrder`. 10 ledger rows → `ported`. Gate: build 0 warnings, format clean,
+  reporting unit 133/133, the integration filter 184/184 (20 run summary, 18 coverage matrix), `check.py` ok
+  (reporting: 69 `pending`); also `ArchitectureTests` 52/52, `Server.UnitTests` 66/66. Coverage over the 45 `src/` files
+  B2–B4 touched: 97.4% lines, 89.0% branches (317 of 356), OpenCover. Nine rules were broken on purpose and 13 unit
+  tests failed. **Unverified:** `ReportHeaders.OfAsync`, which now reads the project through the shared helper, still has
+  no committed test (B7's job); `reporting.compute` and its histogram have not been seen in Tempo or Prometheus for any
+  report type, and no test asserts the histogram's `report_type`; the Docker image was not rebuilt.
+
+### B5 — Saved report definitions, the delivery analytics and the tracker-table rule
+
+**Stack:** `be` · **Agent:** `be-dotnet`
+**Deliverable:** Q3's `AnalyticsIsolationTests` and the `ReportEndpointTests` `Definitions` fixture pass on .NET.
+`listReportDefinitions`, `createReportDefinition`, `deleteReportDefinition`, `getBurnUp`, `getCycleTime` and
+`getCumulativeFlow` are ported in `ReportDefinitionEndpoints` and `AnalyticsEndpoints`, and their stubs are gone.
+`Tcms.Reporting.UnitTests` ports `BurnUpServiceTest`, `CycleTimeServiceTest`, `FlowServiceTest` and the `AnalyticsFacts`
+fixture. `Tcms.ArchitectureTests` holds `ReportingReadsAndNeverWritesTests` (D6), and its ledger row is `ported`. §4's
+B5 spans are emitted.
+**Depends on:** B4 (same solution).
+**Budget:** ~125k — floor 25k, `be-dotnet` skills 8k, plan §3 §4 §5 D6 4k, the Java (~720 lines:
+`ReportDefinitionService`, `ReportDefinition`, `ReportDefinitionController`, `ReportDefinitionView`; `DeliveryFacts`
+with 4 native reads, `BurnUpService`, `CycleTimeService`, `FlowService`, `AnalyticsController`, `AnalyticsViews`) 14k,
+the three unit tests and `AnalyticsFacts` 4k, `architecture/ReportingReadsAndNeverWritesTest` 2k, Q3's two bound
+fixtures 5k, ~18 files written 34k, runs 8k, churn ×1.2
+**Gate: own tests** — `cd backend-dotnet && dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
+`dotnet test tests/Tcms.Reporting.UnitTests`, `dotnet test tests/Tcms.ArchitectureTests`, `dotnet test
+tests/Tcms.IntegrationTests --filter
+"(FullyQualifiedName~AnalyticsIsolation|(FullyQualifiedName~ReportEndpoint&FullyQualifiedName~Definitions.))&TestCategory!~Awaits"`
+(green), B2–B4's integration filters (green), the coverage floor over the files B2–B5 touched, `uv run
+scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
+
+- `IDeliveryFacts` is the seam the unit tests fake (`AnalyticsFacts : IDeliveryFacts`, the Java's hand-rolled
+  subclass). `DeliveryFacts#release`, `#releaseScope`, `#completedSince`, `#flowPopulation` keep their SQL verbatim
+  with their `file:line`, and `DeliveryFacts.cs` is the only file in `src/Tcms.Reporting` naming `issue_fact` or
+  `release` (D6).
+- The analytics answers are the generated contract models (`Tcms.Http.Contract.BurnUpReport`, `CycleTimeReport`,
+  `CumulativeFlowReport` and their point and band records, already `generated` in the ledger).
+- A saved definition belongs to its owner: the list is the caller's, someone else's definition is `404`, and
+  `report:view` is enough to save (`ReportEndpointTest` `Definitions`). `deleteReportDefinition` leaves the jobs and
+  artifacts it produced (`ON DELETE SET NULL`).
+- `ReportingReadsAndNeverWritesTests`: three checks over `backend-dotnet/src/Tcms.Reporting/**/*.cs`, C# comments
+  stripped, the corpus check first (more than 20 files, `DeliveryFacts.cs` among them). Find the source tree the way
+  `ProjectGraph` finds `src/`.
+- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
+  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
+  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+- **Not in B5:** regenerating from a definition (`ReportEndpointTests` `Regenerating`, B7), which needs
+  `generateReport`.
+- **As built (2026-12-19):** `src/Tcms.Reporting` gained `ProjectScope` (`GateAsync` → `Gate.Unreachable`/`Denied`/
+  `Allowed`), `ReportPermissions` (`View`, `MayNotView`), `ReportDefinitionService` over the sealed `DefinitionOutcome`
+  with `ReportDefinitionRules` (pure) and `ReportDefinitionBody`, `ReportDefinitionEndpoints`,
+  `Persistence/ReportDefinition.Behaviour.cs` (`Create`), and `Analytics/`: `IDeliveryFacts`, `DeliveryFacts` (four
+  statements, `DeliveryFacts.java:99`, `:118`, `:155`, `:185`), the four row records, `BurnUpService`,
+  `CycleTimeService`, `FlowService`, `AnalyticsEndpoints`, `AnalyticsRead<T>`, `AnalyticsTrace`. `TcmsApp` maps
+  `MapReportDefinitionEndpoints().MapAnalyticsEndpoints()`; `ContractRouteTableTests` prints `stubbed 62 of 310; ported
+  248`. `Tcms.ArchitectureTests/ReportingReadsAndNeverWritesTests` passes, and failed on a planted `UPDATE release`.
+  28 ledger rows moved; `check.py` is `ok`; 42 `reporting` rows are still `pending` (B6, B7). Differences: D22.
+  Gate: build and format clean; `Reporting.UnitTests` 180/180 (nine guarded behaviours broken on purpose turned 12
+  red); `ArchitectureTests` 70/70; `AnalyticsIsolation` + `Definitions` 25/25; B2–B4's filter 184/184;
+  `Server.UnitTests` 66/66; 89.6% branches (418/466) over the files B2–B5 touched, 100% on B5's classes.
+  Unverified: the three analytics spans are asserted by unit tests and have not been seen in the telemetry stack; the
+  .NET image was not rebuilt; no test runs the flow or burn-up SQL against a soft-deleted or non-story issue.
+
+### B6 — The renderers: HTML, Markdown and JSON
+
+**Stack:** `be` · **Agent:** `be-dotnet`
+**Deliverable:** `HtmlReportRenderer`, `MarkdownReportRenderer`, `JsonReportRenderer` (D4), the `IReportRenderer`
+seam, `ReportRenderers` (the registry, refusing two renderers for one format), `ReportFormat`, `ReportDocument` and the
+capabilities view are ported. `Tcms.Reporting.UnitTests` ports `ReportRenderingTest` (its 7 nested classes) and
+`ReportCapabilitiesTest`, green. §4's B6 span is emitted.
+**Depends on:** B5 (same solution).
+**Budget:** ~95k — floor 25k, `be-dotnet` skills 8k, plan §4 D4 3k, the Java (~300 lines, comment-heavy:
+`HtmlReportRenderer`, `MarkdownReportRenderer`, `JsonReportRenderer`, `ReportRenderers`, `ReportRenderer`,
+`ReportFormat`, `ReportDocument`, `ReportCapabilitiesView`) 10k, the two unit tests (406 lines) 6k, the contract's
+`generateReport` format enum and `ReportCapabilities` 3k, ~10 files written 22k, runs 4k, churn ×1.2
+**Gate: own tests** — `cd backend-dotnet && dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
+`dotnet test tests/Tcms.Reporting.UnitTests`, B2–B5's integration filters (green), the coverage floor over the files
+B2–B6 touched, `uv run scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
+
+- HTML escapes exactly `&`, `<`, `>`, `"`, `'` in one `Text` function that every string goes through
+  (`HtmlReportRenderer.java:209-231`); a blank value renders `—`. No `<script>`, `<link>`, `<img>` or absolute URL; the
+  CSS is the Java's inline block; charts are labelled `div` bars with the number beside each.
+- Markdown escapes pipes and flattens newlines in cells (`MarkdownReportRenderer.java:127-133`); a series degrades to
+  a table.
+- Every renderer writes `\n` line ends and invariant-culture numbers, and takes no timestamp from a clock: every time
+  on the page comes from the document. The HTML media type is `text/html; charset=utf-8`.
+- `ReportCapabilitiesTests` reads `docs/specs/openapi.yaml` linked into the unit test output (the `RepositoryFiles`
+  way, as 028 B8 linked `report.json`), never a copy.
+- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
+  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
+  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+- **Not in B6:** storing, serving or queuing anything (B7).
+- **As built (2026-12-19):** in `src/Tcms.Reporting/`: `ReportFormat` (public; the Java's upper-case names, which are
+  the stored text), `ReportDocument` (public; `HeaderBlock()`), and internal `IReportRenderer` (`Format`, `ContentType`,
+  `FileExtension`, `Render`), `HtmlReportRenderer`, `MarkdownReportRenderer`, `JsonReportRenderer`, `ReportRenderers`
+  (`Supported`, `Supports`, `Find`, `Require`, and `Render(format, document)`, which opens span `reporting.render` with
+  `format` = `md`|`html`|`json`) and `ReportCapabilitiesView.Of(supported, types)`, which answers the contract's
+  `ReportCapabilities`. `AddTcmsReporting()` registers the three renderers and the registry as singletons.
+  `ReportModel` and `ReportHeader` now copy their lists. In `Tcms.Reporting.UnitTests`: `ReportRenderingTests` (the
+  seven nested classes), `ReportCapabilitiesTests` (reads `repo/docs/specs/openapi.yaml`, linked into the output, with
+  YamlDotNet) and `ReportRenderSpanTests`. 17 ledger rows → `ported`; 25 `reporting` rows are still `pending` (B7).
+  Differences: D23. Gate: `dotnet build` 0 warnings, format clean; `Reporting.UnitTests` 270/270; `ArchitectureTests`
+  70/70; the integration filter 209/209; `check.py` ok; also `Server.UnitTests` 66/66. Coverage over the `src/` files
+  B2–B6 touched: 98% lines, 90.6% branches (468 of 516), OpenCover; every B6 class is at 100% lines. Fourteen guarded
+  behaviours were broken one at a time and each turned at least one test red. A temporary test and a `javac` of the
+  Java renderers into a temporary directory, both deleted, rendered one hostile document on both sides: the Markdown
+  and HTML bytes are identical, and the JSON is equal in value with the same top-level order. **Unverified:**
+  `reporting.render` has not been seen in Tempo; no host code calls a renderer until B7; the .NET image was not rebuilt.
+
+### B7 — Report jobs: request, worker, poll, model, download and capabilities
+
+**Stack:** `be` · **Agent:** `be-dotnet`
+**Deliverable:** Q3's `ReportEndpointTests` (every nested fixture) and `ReportJobPipelineTests` pass on .NET.
+`generateReport`, `getReportCapabilities`, `listReportJobs`, `readReportJob`, `readReportModel` and
+`downloadReportArtifact` are ported in `ReportEndpoints`, and their stubs are gone. `ReportJobService`,
+`ReportJobRunner`, `ReportReadService` and `ReportJobWorker` (D5) are ported, and the three pending classes are
+deleted. Artifacts go through `IReportStore`. `ReportJobService` declares `MaxIdempotencyKey = 200` and
+`IdempotencyKeyCapTests` stays green. §4's B7 signals are emitted. Every `reporting` ledger row is non-`pending`.
+**Depends on:** B6 (the renderers; same solution).
+**Budget:** ~140k — floor 25k, `be-dotnet` skills 8k + `dotnet-jobs.md` 2k, plan §3 §4 §5 D5 D8 5k, the Java (~950
+lines: `ReportJobRunner`, `ReportJobService`, `ReportController`, `ReportReadService`, `ReportJob`, `ReportArtifact`,
+`ReportJobScheduler`, `ReportJobView`, `ReportJobStatus`, the three repositories) 22k, Q3's two classes 10k, B2's
+refresh seam and B6's registry 3k, ~16 files written 34k, runs 8k, churn ×1.2
+**Gate: own tests** — `cd backend-dotnet && dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
+`dotnet test tests/Tcms.Reporting.UnitTests`, `dotnet test tests/Tcms.Server.UnitTests --filter
+"FullyQualifiedName~IdempotencyKeyCap"`, `dotnet test tests/Tcms.IntegrationTests --filter
+"(FullyQualifiedName~ReportEndpoint|FullyQualifiedName~ReportJobPipeline)&TestCategory!~Awaits"` (green), `dotnet test
+tests/Tcms.IntegrationTests --filter "(FullyQualifiedName~.Reporting.|FullyQualifiedName~RollupAgreement)&TestCategory!~Awaits"`
+(every reporting class green), the coverage floor over the files B2–B7 touched, `uv run scripts/dotnet-port/check.py
+--module reporting --strict`. Do not run the unfiltered suite.
+
+- The runner's steps keep the Java's boundaries (`ReportJobRunner.java`): reap jobs `RUNNING` longer than
+  `StuckJobTimeout` to `FAILED` with the Java's message; claim one `PENDING` job (oldest first) in its own transaction;
+  compute in a transaction that first runs the fact refresh synchronously, so the watermark is exact; render and
+  store outside any transaction; complete in a last one. `artifact_id` is set last, after the bytes are stored.
+- Every job also stores the JSON model beside the requested format; `readReportModel` is `404` when the job has no
+  model, and `ReportJob.modelUrl` is null in exactly those cases.
+- A refusal the parameters cause (`ReportParameters`' sentences) is the job's `error`; anything else is the Java's
+  unexplained-failure message, never the exception text.
+- A replayed `Idempotency-Key` answers `200` with the first job; a new one answers `202` with a `Location` that
+  resolves (`ReportEndpointTest` `Generating`).
+- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
+  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
+  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+- **Not in B7:** anything outside `reporting`.
+- **As built (2026-12-19):** the six operations are mapped in `src/Tcms.Reporting/ReportEndpoints.cs:22-27`
+  (`MapReportEndpoints`, `src/Tcms.Server/TcmsApp.cs:171`). `ReportJobService` (`MaxIdempotencyKey = 200`, `:27`; its
+  sentences in `ReportJobRules`), `ReportJobRunner`, `ReportReadService`, and `ReportJobWorker` →
+  `IReportJobPass`/`ReportJobPass` → `CompanyJobScope`, registered under `Tcms:Reporting:Enabled`. Job state moves in
+  `ReportJobRows`. `Pending/` is deleted. `ReportPermissions` gained `Export`. 25 ledger rows left `pending`.
+  `ComputeTrace` (B3's) and `ReportingSwitchTests` (B2's, now expecting both jobs) changed. Differences: D24.
+  Gate: `dotnet build` 0 warnings, format clean; `Reporting.UnitTests` 314/314; `IdempotencyKeyCap` 3/3 (the whole of
+  `Server.UnitTests` 66/66); `ReportEndpoint|ReportJobPipeline` 87/87; `.Reporting.|RollupAgreement` 280/280;
+  `ArchitectureTests` 70/70; `ContractRouteTableTests` "stubbed 56 of 310; ported 254"; `check.py --module reporting
+  --strict` ok (197 rows, 0 pending); 91.2% branches (615/674, OpenCover merged) over the files B2–B7 touched.
+  Checked once by a temporary integration test, then deleted: a host on the real clock completed two companies' jobs on
+  the worker's own timer after 62 s; a 201-character key is `400`; eight concurrent requests with one key, five times
+  over, gave one `202` and seven replays each; an unexplained failure stores the Java's message; a download whose stored
+  format has no renderer is `application/octet-stream`, and one whose bytes are gone is `404`. So no committed test
+  reaches those paths. Built and unverified: a superseded completion (`ReportJobRunner.cs:181-184`) and a failure that
+  cannot be recorded (`:210-213`) have run nowhere; a `\u0000` inside `parameters` was not tried against `jsonb`; an
+  explicit `"parameters": null` is refused as not an object, not compared with Java; no B7 signal has been seen in the
+  telemetry stack; the .NET image was not rebuilt.
+
+### G1 — The whole plan, gated once
+
+**Stack:** `be` · **Agent:** `be-dotnet`
+**Deliverable:** Every test this plan wrote passes in one run, except `Awaits-*`. The `BothBackends` tests pass
+against Java as well. The tests that left `Awaits-031` pass on .NET. Branch coverage is ≥ 80% over the plan's
+hand-written `src/` files. `check.py --module
+api,tenancy,storage,identity,project,auth,provisioning,repository,execution,documentation,integration,tracker,work,reporting
+--strict` passes, and the `com.tcms.architecture.ReportingReadsAndNeverWritesTest` ledger row is `ported`.
+`ContractRouteTableTests` reports **56 of 310 stubbed** (030's 68 minus 12; D12). The telemetry smoke finds every §4 signal.
+`Status:` names what is built, what is unverified, and plan 032's starting facts.
+**Depends on:** B7 (and through it every task above).
+**Budget:** ~115k — floor 25k, `be-dotnet` skills 8k, plan §4 4k, the whole set's read-back 14k + 2k × 10 tasks,
+the fix loop ~20k, churn ×1.2
+**Gate (this is the last runnable task, so it runs the whole set once more across the plan, in run order):**
+
+```bash
+uv run scripts/dotnet-port/inventory.py && uv run scripts/dotnet-port/check.py --module api,tenancy,storage,identity,project,auth,provisioning,repository,execution,documentation,integration,tracker,work,reporting --strict
+awk -F'\t' '$1=="com.tcms.architecture.ReportingReadsAndNeverWritesTest"' backend-dotnet/port/ledger.tsv   # → ported
+cd backend-dotnet
+dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
+for p in ArchitectureTests Server.UnitTests Reporting.UnitTests; do dotnet test tests/Tcms.$p || break; done
+dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Reporting.&TestCategory!~Awaits"
+dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~RollupAgreement&TestCategory!~Awaits"   # the one class Q1 took out of Awaits-031
+(cd .. && cp -n .env.example .env && docker compose up -d --build) && TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Reporting.&TestCategory=BothBackends"
+git diff --name-only --diff-filter=d c6ae2ca9 HEAD -- backend-dotnet/src   # D12
+#   → the coverage floor over exactly those files, minus *.g.cs and scaffolded Persistence/ mappings, ≥ 80% branches
+docker compose -f ../deploy/local/docker-compose.yml up -d
+OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317 dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Reporting.&TestCategory!~Awaits"
+../deploy/local/smoke.sh <trace-id> tcms.reporting.facts.projected tcms.reporting.rollups.written tcms.reporting.compute.duration tcms.reporting.jobs tcms.reporting.artifact.size
+docker compose -f ../deploy/local/docker-compose.yml down -v
+```
+
+- The smoke checks the spans `reporting.facts.refresh`, `reporting.rollups.refresh`, `reporting.compute`,
+  `reporting.analytics.burn_up`, `reporting.analytics.cycle_time`, `reporting.analytics.flow`, `reporting.render`,
+  `reporting.job.request`, `reporting.job.run` by name in Tempo, as well as the metrics above.
+- The fix loop of plan-format §5: reproduce each failure with the narrowest filter, fix it, rerun only what
+  failed, then the whole set once to close. A failure that moves between runs is an isolation defect fixed in the
+  harness, never retried until green.
+- This gate runs this plan's tests and the tests this plan took out of `Awaits-031`. It runs no other plan's tests.
+- Write plan 032's starting facts into `Status:`: the stub count, the `Awaits-*` counts per plan (`Awaits-032` and any
+  left by 026–030), `Tcms:Reporting:Enabled` in `TcmsAppFactory`, `ReportJobCompletion`, and `check.py`'s per-module
+  counts.
+- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
+  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
+  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+- **Filing duty:** G1 is the last task (Documentation task: none — see the header). When its prompt block is
+  deleted, it files the plan (close-out step 8).
+- **As built (2026-12-19):** the gate ran once, green on the first pass; no `src/` or test logic changed (D25).
+  `check.py --strict` over the fourteen modules `ok (strict)`; the `ReportingReadsAndNeverWritesTest` row is `ported`.
+  Build 0 warnings, format clean. `ArchitectureTests` 70/70, `Server.UnitTests` 66/66, `Reporting.UnitTests` 314/314,
+  `.Reporting.` integration 268/268, `RollupAgreement` 12/12. `BothBackends` against Java in compose 78/78 in 7 m 34 s.
+  Coverage over the 98 hand-written files changed since `c6ae2ca9` (D12): 97.6% lines, 91.2% branches (615/674; four
+  OpenCover runs merged). `stubbed 56 of 310; ported 254`. Telemetry: `deploy/local/smoke.sh span:reporting.job.request`
+  with the nine §4 spans and five metrics printed `smoke: OK`; metric labels are `report_type`, `format`, `table` and
+  `outcome` only, spans carry ids, `report_type` and `format`, and the module's log lines carry ids. A temporary test,
+  then deleted, ran a host with `Tcms:Reporting:Enabled=true`: a coalesced `execution.results_changed` reached the
+  handler after 1 fake minute and a result with no event was projected by the job at 3; Tempo showed
+  `reporting.facts.refresh` and `reporting.rollups.refresh` under `job.company`, on the dispatcher's path under
+  `outbox.dispatch` too. `docker compose --profile dotnet build backend-dotnet` built the image; it was not started. The
+  `tcms_pgdata` and `tcms_tcmsblobs` volumes existed before the run and were kept; the `.env` this run made was removed.
+
+## Close-out — every task
+
+Before you stop, in this order, in this file. Another task may be running in this working tree:
+re-read this file immediately before these edits, and touch only your own task block, your own prompt
+block and the line that says which have landed.
+
+1. **As built** — append a dated `**As built (YYYY-MM-DD):**` bullet to your task block: what differed
+   from the plan, the ids and names you assigned, what is built but unverified, and the `file:line` or
+   command output that proves the deliverable exists. Never edit an earlier note.
+2. **Decisions** — where you built something differently from the plan, append a dated `D<n>` to
+   `## Decisions` with both readings. A divergence is recorded, never absorbed.
+3. **The blocks below yours** — rewrite, in place, every prompt block whose assumptions your work
+   changed (a renamed file, a changed signature, a moved gate), and write any block left
+   `Blocked on <your id>` from what you now know.
+4. **Status** — rewrite the header `**Status:**` line: what is built, what is next, what is built but
+   unverified. When a task is running beside you, leave it: the next task that waits for you rewrites it.
+5. **Commit the work** — the code, its tests and these plan edits together, on the current branch (under
+   Plan Queue, the plan's branch in its worktree; never check out the default branch), adding only your
+   own files, by path — never `git add -A`. Your prompt block is still in the plan.
+6. **Merge, gate task only** — if you are the task that ran the whole set and this plan runs on its own
+   branch, merge the default branch into it now, resolve every conflict by keeping both sides' rows,
+   re-run the failing suites if code conflicted, and commit the merge, so the plan merges back cleanly
+   and the documentation task after you documents the merged code.
+7. **Your own block** — only now delete it, and update the line above the blocks that says which have
+   landed, in a follow-up commit of its own: `docs: delete <id>'s prompt (<plan>)`. Do not stop between
+   the two commits. Stopping mid-task: keep it, with a `Picking up from:` line. Blocked: keep it, naming
+   the blocker and its owner. When the queue says other tasks of this plan are running beside you, do
+   not commit, stash, reset or check out at all: make this deletion your last edit, and the queue
+   commits the work and the deletion together.
+8. **Filing** — if your deletion left no blocks, rewrite `**Status:**` one final time (what the plan
+   delivered, what is still unverified), `git mv` this plan into `docs/plans/implemented/`, same name and
+   number, and add its row to that folder's README where there is one, in the same follow-up commit.
+
+## Prompts — one per task
+
+Run them one session each; each block is complete on its own. Every gate runs **locally** with Docker running;
+no task uses shanks or `~/bin/tcms-remote`, and no task pushes. No task edits anything under `backend/` (the Java
+stays exactly as it is; `Q` tasks and G1 only run it). This plan starts only after plan 030 is filed; plan 032
+starts only after this one is filed.
+
+What runs together: nothing. Every task shares one solution and one build tree, so each waits for the one above.
+
+| # | Stack | Agent | Depends on | Runs beside | Budget |
+|---|---|---|---|---|---|
+| B1 | `be` | `be-dotnet` | none | — | ~80k |
+| Q1 | `qa` | `qa-api-dotnet` | B1 | — | ~140k |
+| Q2 | `qa` | `qa-api-dotnet` | Q1 | — | ~135k |
+| Q3 | `qa` | `qa-api-dotnet` | Q2 | — | ~125k |
+| B2 | `be` | `be-dotnet` | Q3 | — | ~130k |
+| B3 | `be` | `be-dotnet` | B2 | — | ~140k |
+| B4 | `be` | `be-dotnet` | B3 | — | ~100k |
+| B5 | `be` | `be-dotnet` | B4 | — | ~125k |
+| B6 | `be` | `be-dotnet` | B5 | — | ~95k |
+| B7 | `be` | `be-dotnet` | B6 | — | ~140k |
+| G1 | `be` | `be-dotnet` | B7 | — | ~115k |
+
+B1, Q1, Q2, Q3, B2, B3, B4, B5, B6, B7 and G1 have landed (2026-12-19); no prompt is left.
+

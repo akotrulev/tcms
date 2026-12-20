@@ -29,7 +29,7 @@ import { WorkflowSettingsPage } from './WorkflowSettingsPage'
  * 4. **The last `DONE` status cannot be removed from the screen at all.** Every percentage in the
  *    product counts that kind, and the reason belongs on the disabled control rather than in a 409
  *    the person reaches by trying.
- * 5. **A caller without `issue:workflow` sees the workflow and cannot change it.** Disable, don't
+ * 5. **A caller without `project:settings` sees the workflow and cannot change it.** Disable, don't
  *    hide: this is the only screen that says what a status in their project means.
  */
 
@@ -60,7 +60,7 @@ const WORKFLOW: ProjectWorkflow = {
 }
 
 function mockReads({
-  permissions = ['project:read', 'issue:read', 'issue:workflow'],
+  permissions = ['project:read', 'project:settings'],
   workflow = WORKFLOW,
   held = [],
 }: {
@@ -347,9 +347,9 @@ describe('A caller who may not change the workflow', () => {
 
   it('sees the statuses and every control disabled', async () => {
     // The GET is gated on project visibility alone, deliberately: this is the only screen that says
-    // what a status in their project means, and hiding it would leave a Test Engineer unable to
+    // what a status in their project means, and hiding it would leave a Member unable to
     // find out. §31's disable-don't-hide.
-    mockReads({ permissions: ['project:read', 'issue:read'] })
+    mockReads({ permissions: ['project:read'] })
     renderPage()
 
     await waitFor(() =>

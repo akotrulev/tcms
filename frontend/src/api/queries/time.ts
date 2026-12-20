@@ -53,7 +53,7 @@ export function useTimesheetPeriods(limit = 6): UseQueryResult<TimesheetPeriod[]
   });
 }
 
-/** One period by id — the caller's own for `time:log`, anybody else's for `time:read`. */
+/** One period by id — the caller's own for `time:log`, anybody else's for `time:approve`. */
 export function useTimesheetPeriod(periodId: string): UseQueryResult<TimesheetPeriod> {
   return useQuery({
     queryKey: keys.time.period(periodId),

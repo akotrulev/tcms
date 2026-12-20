@@ -218,7 +218,7 @@ export function AllocationDialog({
               help={
                 editing ?
                   'An allocation cannot move between people — that is a removal and a new one, because the overlap rule keys on the person and the project.'
-                : 'Anybody with a grant on this project. Someone who is not here needs the grant first, on Access & roles.'
+                : 'Anybody with a grant on this project. Someone who is not here needs adding first, under Settings → People.'
               }
             >
               <NativeSelect

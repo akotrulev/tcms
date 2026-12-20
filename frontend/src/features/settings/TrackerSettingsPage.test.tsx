@@ -49,18 +49,18 @@ describe('TrackerSettingsPage', () => {
     vi.restoreAllMocks()
   })
 
-  it('shows the bindings to a caller who holds integration:manage', async () => {
-    mockApi(['integration:manage'])
+  it('shows the bindings to a caller who holds project:settings', async () => {
+    mockApi(['project:settings'])
     renderPage()
 
     expect(await screen.findByTestId('TrackerSettings.BindingsTable')).toHaveTextContent('PAY')
   })
 
   it('says who can configure it rather than showing an empty table, for a caller without the key', async () => {
-    // The reads themselves cost `integration:manage`, so there is no read-only view. An empty
+    // The reads themselves cost `project:settings`, so there is no read-only view. An empty
     // table would claim this project has no bindings, which is a fact this caller is not entitled
     // to — the same argument `NotificationSettingsPage` records.
-    mockApi(['case:read'])
+    mockApi(['project:read'])
     renderPage()
 
     expect(await screen.findByTestId('TrackerSettings.Denied')).toBeInTheDocument()
@@ -69,7 +69,7 @@ describe('TrackerSettingsPage', () => {
 
   it('fetches nothing at all while the caller may not read it', async () => {
     const get = vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
-      if (path.startsWith('/me/permissions')) return heldPermissions(['case:read'])
+      if (path.startsWith('/me/permissions')) return heldPermissions(['project:read'])
       if (path === `/projects/${PROJECT}`) return aProject({ id: PROJECT })
       throw new Error(`unmocked read: ${path}`)
     }) as never)
@@ -82,7 +82,7 @@ describe('TrackerSettingsPage', () => {
   })
 
   it('renders a member’s name and state, and nothing else about their credential (D19)', async () => {
-    mockApi(['integration:manage'], {
+    mockApi(['project:settings'], {
       members: [
         aTrackerConnectedMember({
           user: aUserRef({ id: 'u9', displayName: 'Dana Reed' }),
@@ -115,7 +115,7 @@ describe('TrackerSettingsPage', () => {
   })
 
   it('says why the connected list is empty rather than implying nobody has connected', async () => {
-    mockApi(['integration:manage'], { members: [] })
+    mockApi(['project:settings'], { members: [] })
     renderPage()
 
     await waitFor(() => expect(screen.getByTestId('TrackerSettings.Members.Empty')).toBeInTheDocument())

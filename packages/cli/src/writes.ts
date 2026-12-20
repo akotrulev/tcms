@@ -27,10 +27,18 @@ import { createHash } from 'node:crypto';
 
 import {
   CASE_SHAPE,
+  COMMENT_DELETE_RULE,
+  COMMENT_EDIT_RULE,
+  FILE_REMOVE_RULE,
   ISSUE_SHAPE,
   TcmsClientError,
   anchorsFor,
+  attachFiles,
   blocksFromMarkdown,
+  bodyWithFiles,
+  deleteComment,
+  editComment,
+  removeFile,
   caseInputFrom,
   classify,
   docPageInputFrom,
@@ -66,7 +74,7 @@ import {
   type CommandContext,
 } from './context.js';
 import { boardOf, labelIds, memberIdOf, releaseOf } from './reads.js';
-import { fields, show, showAuthor, type Output } from './output.js';
+import { fields, show, showAuthor, table, type Output } from './output.js';
 
 type TestCaseInput = components['schemas']['TestCaseInput'];
 
@@ -261,7 +269,7 @@ const caseEdit: Command = {
   usage: `tcms case edit TC-42\n\n${usageFor(CASE_SHAPE, 'edit')}\n\n`
     + '  --file BODY.json\n      A whole TestCaseInput, instead of the flags. Needs --lock-version.',
   options: { ...optionSpecFor(CASE_SHAPE, 'edit'), file: { type: 'string' } },
-  write: { kind: 'edit', permission: 'case:edit' },
+  write: { kind: 'edit', permission: 'project:contribute' },
   run: async (context) => {
     const { client, out, json, options, request } = context;
     const projectId = await projectOf(context);
@@ -543,7 +551,7 @@ const suiteCreate: Command = {
     postcondition: { type: 'string', multiple: true },
     'idempotency-key': { type: 'string' },
   },
-  write: { kind: 'create', permission: 'suite:manage' },
+  write: { kind: 'create', permission: 'project:contribute' },
   run: async (context) => {
     const { client, out, json, options, request } = context;
     const projectId = await projectOf(context);
@@ -593,7 +601,7 @@ const suiteEdit: Command = {
     file: { type: 'string' },
     'lock-version': { type: 'string' },
   },
-  write: { kind: 'edit', permission: 'suite:manage' },
+  write: { kind: 'edit', permission: 'project:contribute' },
   run: async (context) => {
     const { client, out, json, options, request } = context;
     const projectId = await projectOf(context);
@@ -669,11 +677,9 @@ const suiteStatus: Command = {
   summary: 'Submit, approve, withdraw, deprecate or revive a suite',
   usage: 'tcms suite status TS-7 --status DRAFT|IN_REVIEW|APPROVED|DEPRECATED',
   options: { status: { type: 'string' } },
-  // `suite:manage` carries the forward moves an Agent can reach; APPROVED and DEPRECATED cost
-  // `suite:approve`, which the server checks per edge. The declaration names the lower key
-  // because it is what the command needs to be *listed*, and the refusal for the rest is the
-  // server's to make — §6g's ladder is not copied here. See the note beside `LADDER`.
-  write: { kind: 'state', permission: 'suite:manage' },
+  // One key for every move (plan 034). Which moves are legal from where the suite stands is the
+  // server's to decide — §6g's ladder is not copied here. See the note beside `LADDER`.
+  write: { kind: 'state', permission: 'project:contribute' },
   run: async (context) => {
     const { client, out, json, request } = context;
     const projectId = await projectOf(context);
@@ -757,7 +763,7 @@ const docCreate: Command = {
     file: { type: 'string' },
     'idempotency-key': { type: 'string' },
   },
-  write: { kind: 'create', permission: 'doc:edit' },
+  write: { kind: 'create', permission: 'project:contribute' },
   run: async (context) => {
     const { client, out, json, options, request } = context;
     const projectId = await projectOf(context);
@@ -821,7 +827,7 @@ const docEdit: Command = {
     file: { type: 'string' },
     'lock-version': { type: 'string' },
   },
-  write: { kind: 'edit', permission: 'doc:edit' },
+  write: { kind: 'edit', permission: 'project:contribute' },
   run: async (context) => {
     const { client, out, json, options, request } = context;
     const projectId = await projectOf(context);
@@ -896,7 +902,7 @@ const docEdit: Command = {
 /**
  * `tcms doc adopt` — the page becomes a plan's document, or stops being one.
  *
- * It is a **doc** verb and not a plan one because the contract says the gate is `doc:edit`, *"the
+ * It is a **doc** verb and not a plan one because the contract says its gate is *"the
  * same key as editing the page, because it is the same act seen from the other end"*: it writes
  * the page's `subjectType`/`subjectId` and nothing on the plan. `tcms_write_doc_page`'s `adopt`
  * arm is the same decision on the other surface.
@@ -910,7 +916,7 @@ const docAdopt: Command = {
     + '  --none\n      Unlinks the page from the plan it documents. The PAGE is kept — its blocks,\n'
     + '      its history and its links are untouched. Relinking is --none then --plan, two steps.',
   options: { plan: { type: 'string' }, none: { type: 'boolean' } },
-  write: { kind: 'state', permission: 'doc:edit' },
+  write: { kind: 'state', permission: 'project:contribute' },
   run: async (context) => {
     const { client, out, json, options, request } = context;
     const projectId = await projectOf(context);
@@ -969,7 +975,7 @@ const docLink: Command = {
   // A create by shape — it allocates a `doc_link` — but the contract offers no `Idempotency-Key`
   // here and needs none: linking the same source to the same block twice writes nothing and
   // answers 200 with the existing link, which is the property a key would have bought.
-  write: { kind: 'state', permission: 'doc:edit' },
+  write: { kind: 'state', permission: 'project:contribute' },
   run: async (context) => {
     const { client, out, json, options, request } = context;
     const projectId = await projectOf(context);
@@ -1018,7 +1024,7 @@ const docUnlink: Command = {
   summary: 'Withdraw a link from a block',
   usage: 'tcms doc unlink DOC-1 --link UUID',
   options: { link: { type: 'string' } },
-  write: { kind: 'delete', permission: 'doc:edit' },
+  write: { kind: 'delete', permission: 'project:contribute' },
   run: async (context) => {
     const { client, out, json, request } = context;
     const projectId = await projectOf(context);
@@ -1046,9 +1052,9 @@ const docUnlink: Command = {
  * ## Why this is the CLI's alone
  *
  * Design §4.5 and §6, and the reason is the one surface spec §3.3 already gives for excluding
- * `POST …/cases/bulk` from MCP: **a composite spans four gates** — `doc:edit`, `case:create`,
- * `plan:create`, `doc:edit` again — and a tool whose 403 could come from any of four is a tool no
- * caller can predict. A person at a terminal reads which step's refusal it was, off the ledger
+ * `POST …/cases/bulk` from MCP: **a composite spans several gates** — `project:contribute` for
+ * the page and the plan, `case:create` for the proposals — and a tool whose 403 could come from
+ * any of them is a tool no caller can predict. A person at a terminal reads which step's refusal it was, off the ledger
  * this prints. On the other surface the same work is three processes with a check between each,
  * which is what having them written down buys.
  *
@@ -1075,7 +1081,7 @@ const specImport: Command = {
     + '  they exist. `tcms process ingest-spec` is what produces the bundle.\n\n'
     + '  A step\'s refusal stops the run and prints what landed. Re-running an unchanged bundle\n'
     + '  replays what already happened rather than duplicating it.',
-  write: { kind: 'create', permission: 'doc:edit' },
+  write: { kind: 'create', permission: 'project:contribute' },
   run: async (context) => {
     const { client, out, json, request } = context;
     const projectId = await projectOf(context);
@@ -1263,7 +1269,7 @@ const planCreate: Command = {
     file: { type: 'string' },
     'idempotency-key': { type: 'string' },
   },
-  write: { kind: 'create', permission: 'plan:create' },
+  write: { kind: 'create', permission: 'project:contribute' },
   run: async (context) => {
     const { client, out, json, options, request } = context;
     const projectId = await projectOf(context);
@@ -1314,7 +1320,7 @@ const planEdit: Command = {
     file: { type: 'string' },
     'lock-version': { type: 'string' },
   },
-  write: { kind: 'edit', permission: 'plan:edit' },
+  write: { kind: 'edit', permission: 'project:contribute' },
   run: async (context) => {
     const { client, out, json, options, request } = context;
     const projectId = await projectOf(context);
@@ -1385,7 +1391,7 @@ const planStatus: Command = {
   summary: 'Submit, approve or withdraw a test plan',
   usage: 'tcms plan status TP-1 --status DRAFT|IN_REVIEW|APPROVED',
   options: { status: { type: 'string' } },
-  write: { kind: 'state', permission: 'plan:edit' },
+  write: { kind: 'state', permission: 'project:contribute' },
   run: async (context) => {
     const { client, out, json, request } = context;
     const projectId = await projectOf(context);
@@ -1430,7 +1436,7 @@ const runCreate: Command = {
     commit: { type: 'string' },
     'idempotency-key': { type: 'string' },
   },
-  write: { kind: 'create', permission: 'run:create' },
+  write: { kind: 'create', permission: 'result:submit' },
   run: async (context) => {
     const { client, out, json, options, request } = context;
     const projectId = await projectOf(context);
@@ -1471,12 +1477,10 @@ const runStatus: Command = {
   summary: 'Complete, abort or reopen a run',
   usage: 'tcms run status TR-1 --status COMPLETED|ABORTED|IN_PROGRESS|NOT_STARTED',
   options: { status: { type: 'string' } },
-  // ~~`run:close` is Lead and up and an Agent token does not hold it — the command exists because
-  // this CLI is a person's tool too.~~ → **false since `V52`** (§210): `run:close` is a
-  // contributor's and an `Agent` token holds it. The command needed no change, which is the point
-  // of gating on the server; what was wrong was the sentence. Same call as `suite status`, one
-  // noun over.
-  write: { kind: 'state', permission: 'run:close' },
+  // ~~Ending a run was above an Agent token — the command exists because this CLI is a person's
+  // tool too.~~ → **false since §210**: every Member and `Agent` token may end a run. The command
+  // needed no change, which is the point of gating on the server.
+  write: { kind: 'state', permission: 'project:contribute' },
   run: async (context) => {
     const { client, out, json, request } = context;
     const projectId = await projectOf(context);
@@ -1509,7 +1513,10 @@ const resultRecord: Command = {
     'duration-ms': { type: 'string' },
     'lock-version': { type: 'string' },
   },
-  write: { kind: 'edit', permission: 'result:submit' },
+  // Every call on an execution costs `project:contribute`, and a first record `result:submit`
+  // beside it. The contribute key is named because it is the one a refused caller lacks: the only
+  // role without it, `Automation Service`, holds `result:submit`.
+  write: { kind: 'edit', permission: 'project:contribute' },
   run: async (context) => {
     const { client, out, json, options, request } = context;
     const projectId = await projectOf(context);
@@ -1596,10 +1603,8 @@ const reviewComment: Command = {
     body: { type: 'string' },
     reply: { type: 'string' },
   },
-  // One key for all three subjects: §A3 has `case:comment` and deliberately no `suite:comment`
-  // or `plan:comment`. It is also why commenting and verdicts are two tools on the MCP side —
-  // a Viewer-owned agent token holds this and no `*:review` at all.
-  write: { kind: 'state', permission: 'case:comment' },
+  // One key for all three subjects, the one every other change to them costs (plan 034).
+  write: { kind: 'state', permission: 'project:contribute' },
   run: async (context) => {
     const { client, out, json, options, request } = context;
     const projectId = await projectOf(context);
@@ -1705,7 +1710,7 @@ const issueCreate: Command = {
   // Rendered from the catalogue, so a field added there cannot be a flag this command refuses in
   // strict mode — the defect `format.test.ts`'s header records finding on three commands at once.
   options: optionSpecFor(ISSUE_SHAPE, 'create'),
-  write: { kind: 'create', permission: 'issue:create' },
+  write: { kind: 'create', permission: 'issue:write' },
   run: async (context) => {
     const { client, out, json, options, request } = context;
     const projectId = await projectOf(context);
@@ -1754,7 +1759,7 @@ const issueMove: Command = {
   usage: 'tcms issue move ACME-124 --status "In Review"',
   options: { status: { type: 'string' } },
   // There is no `board:move`: dragging a card changes the issue's status and costs exactly this.
-  write: { kind: 'state', permission: 'issue:edit' },
+  write: { kind: 'state', permission: 'issue:write' },
   run: async (context) => {
     const { client, out, json, request } = context;
     const key = requireArg(context, 'issue');
@@ -1783,28 +1788,117 @@ const issueMove: Command = {
 const issueComment: Command = {
   name: 'issue comment',
   summary: 'Say something about an issue, and start watching it',
-  usage: 'tcms issue comment ACME-124 --body TEXT',
-  options: { body: { type: 'string' } },
+  usage: 'tcms issue comment ACME-124 --body TEXT [--file PATH]...',
+  options: { body: { type: 'string' }, file: { type: 'string', multiple: true } },
   // `state`, not `create`: the endpoint declares no `Idempotency-Key`, so a create kind would send
   // a header nothing reads. `review comment` is declared the same way for the same reason.
-  write: { kind: 'state', permission: 'issue:comment' },
+  write: { kind: 'state', permission: 'issue:write' },
   run: async (context) => {
-    const { client, out, json, request } = context;
+    const { client, out, json, options, request } = context;
     const key = requireArg(context, 'issue');
 
+    const body = await bodyWithFiles(
+      client, key, requireOption(context, 'body'), all(options['file']), request,
+    );
     const written = await client.POST('/issues/{key}/comments', {
       params: { path: { key } },
-      body: { body: requireOption(context, 'body') },
+      body: { body },
       tcms: request,
     });
 
     reportWrite(out, json, written, [
       ['Commented on', key],
+      ['Comment', written.id],
+      ['Files', written.attachments.map((file) => file.filename).join(', ') || '(none)'],
       ['Author', showAuthor(written)],
       // Story H8: commenting makes you a watcher, so a person who has said something hears about
       // what happens next. Printed because it is a side effect nobody asked for by name.
       ['Watching', 'yes — you are notified of status and assignee changes'],
     ]);
+  },
+};
+
+/* ------------------------------------------------------- files and comments ---- */
+
+/**
+ * `tcms issue attach ACME-1 shot.png` — the files go up as drafts and are claimed by id.
+ *
+ * Every path is opened before anything is sent, so a mistyped second name uploads nothing.
+ */
+const issueAttach: Command = {
+  name: 'issue attach',
+  summary: 'Attach files to an issue',
+  usage: 'tcms issue attach ACME-124 PATH [PATH...]',
+  write: { kind: 'state', permission: 'issue:write' },
+  run: async (context) => {
+    const { client, out, json, args, request } = context;
+    const key = requireArg(context, 'issue');
+    const paths = args.slice(1);
+    if (paths.length === 0) throw new UsageError('Which file? Give one or more paths after the key.');
+
+    const { issue, attached } = await attachFiles(client, key, paths, request);
+
+    if (json) return out.json(issue);
+    table(out, attached, [
+      { header: 'ID', value: (row) => row.id },
+      { header: 'NAME', value: (row) => row.filename },
+      { header: 'BYTES', value: (row) => String(row.sizeBytes) },
+    ]);
+  },
+};
+
+const issueFileRemove: Command = {
+  name: 'issue file-remove',
+  summary: 'Remove a file from an issue or its comments',
+  usage: 'tcms issue file-remove ACME-124 FILE_ID [--yes]',
+  write: { kind: 'delete', permission: 'project:contribute', rule: FILE_REMOVE_RULE },
+  run: async (context) => {
+    const { client, out, json, request } = context;
+    const key = requireArg(context, 'issue');
+    const fileId = requireArg(context, 'file', 1);
+
+    await removeFile(client, key, fileId, request);
+
+    reportWrite(out, json, { deleted: fileId }, [['Removed', fileId]]);
+  },
+};
+
+const commentEdit: Command = {
+  name: 'comment edit',
+  summary: 'Replace the text of a comment you wrote',
+  usage: 'tcms comment edit ACME-124 COMMENT_ID --body TEXT [--file PATH]...',
+  options: { body: { type: 'string' }, file: { type: 'string', multiple: true } },
+  write: { kind: 'edit', permission: 'issue:write', rule: COMMENT_EDIT_RULE },
+  run: async (context) => {
+    const { client, out, json, options, request } = context;
+    const key = requireArg(context, 'issue');
+    const commentId = requireArg(context, 'comment', 1);
+
+    const body = await bodyWithFiles(
+      client, key, requireOption(context, 'body'), all(options['file']), request,
+    );
+    const edited = await editComment(client, key, commentId, body, request);
+
+    reportWrite(out, json, edited, [
+      ['Edited', `${key} — ${edited.id}`],
+      ['Files', edited.attachments.map((file) => file.filename).join(', ') || '(none)'],
+    ]);
+  },
+};
+
+const commentDelete: Command = {
+  name: 'comment delete',
+  summary: 'Delete a comment and its files',
+  usage: 'tcms comment delete ACME-124 COMMENT_ID [--yes]',
+  write: { kind: 'delete', permission: 'project:contribute', rule: COMMENT_DELETE_RULE },
+  run: async (context) => {
+    const { client, out, json, request } = context;
+    const key = requireArg(context, 'issue');
+    const commentId = requireArg(context, 'comment', 1);
+
+    await deleteComment(client, key, commentId, request);
+
+    reportWrite(out, json, { deleted: commentId }, [['Deleted', commentId]]);
   },
 };
 
@@ -1823,9 +1917,9 @@ const boardMove: Command = {
   summary: 'Move a card to a column, and report a WIP breach it caused',
   usage: 'tcms board move ACME-124 --column "In test" [--board "QA board"]',
   options: { column: { type: 'string' }, board: { type: 'string' } },
-  // `issue:edit`, and there is no `board:move`: dragging a card changes the issue's status and a
+  // `issue:write`, and there is no `board:move`: dragging a card changes the issue's status and a
   // second key for the same act would be one somebody could hold without being able to use it.
-  write: { kind: 'state', permission: 'issue:edit' },
+  write: { kind: 'state', permission: 'issue:write' },
   run: async (context) => {
     const { client, out, json, options, request } = context;
     const key = requireArg(context, 'issue');
@@ -1910,7 +2004,7 @@ const rank: Command = {
   summary: 'Place an issue immediately after or before another in the backlog order',
   usage: 'tcms rank ACME-124 --after ACME-99 | --before ACME-98',
   options: { after: { type: 'string' }, before: { type: 'string' } },
-  write: { kind: 'state', permission: 'board:rank' },
+  write: { kind: 'state', permission: 'project:contribute' },
   run: async (context) => {
     const { client, out, json, options, request } = context;
     const key = requireArg(context, 'issue');
@@ -1949,7 +2043,7 @@ const labelAdd: Command = {
   options: { name: { type: 'string' }, color: { type: 'string' } },
   // No `Idempotency-Key`: `POST …/labels` declares none, and a duplicate name is a 409 rather than
   // a second row, which is the property a key would have bought.
-  write: { kind: 'state', permission: 'board:configure' },
+  write: { kind: 'state', permission: 'project:settings' },
   run: async (context) => {
     const { client, out, json, request } = context;
 
@@ -1977,7 +2071,7 @@ const labelSet: Command = {
   summary: 'Replace an issue\'s labels with exactly the ones named',
   usage: 'tcms label set ACME-124 --labels Flaky,Regression',
   options: { labels: { type: 'string', multiple: true } },
-  write: { kind: 'state', permission: 'issue:edit' },
+  write: { kind: 'state', permission: 'issue:write' },
   run: async (context) => {
     const { client, out, json, options, request } = context;
     const key = requireArg(context, 'issue');
@@ -2010,7 +2104,7 @@ const releaseCreate: Command = {
     description: { type: 'string' },
     'idempotency-key': { type: 'string' },
   },
-  write: { kind: 'create', permission: 'release:manage' },
+  write: { kind: 'create', permission: 'project:contribute' },
   run: async (context) => {
     const { client, out, json, options, request } = context;
     const projectId = await projectOf(context);
@@ -2052,7 +2146,7 @@ const releaseEdit: Command = {
     costs — the same wall `tcms_write_issue.update` meets, and bounded the same way, because the
     endpoint is a true delta and an absent key means *leave it*.
   */
-  write: { kind: 'edit', permission: 'release:manage' },
+  write: { kind: 'edit', permission: 'project:contribute' },
   run: async (context) => {
     const { client, out, json, options, request } = context;
     const chosen = await releaseOf(context, requireArg(context, 'release', 0));
@@ -2095,7 +2189,7 @@ const releasePublish: Command = {
   name: 'release publish',
   summary: 'Mark a release released',
   usage: 'tcms release publish 2.4',
-  write: { kind: 'state', permission: 'release:publish' },
+  write: { kind: 'state', permission: 'release:cut' },
   run: async (context) => {
     const { client, out, json, request } = context;
     const chosen = await releaseOf(context, requireArg(context, 'release', 0));
@@ -2124,7 +2218,7 @@ const releaseDelete: Command = {
   name: 'release delete',
   summary: 'Delete a release, leaving its issues unscheduled',
   usage: 'tcms release delete 2.6 [--yes]',
-  write: { kind: 'delete', permission: 'release:manage' },
+  write: { kind: 'delete', permission: 'project:contribute' },
   run: async (context) => {
     const { client, out, json, request } = context;
     const chosen = await releaseOf(context, requireArg(context, 'release', 0));
@@ -2160,7 +2254,7 @@ const issueRelease: Command = {
   summary: 'Target an issue at a release, or take it off one',
   usage: 'tcms issue release ACME-118 --release 2.4 | --none',
   options: { release: { type: 'string' }, none: { type: 'boolean' } },
-  write: { kind: 'edit', permission: 'issue:edit' },
+  write: { kind: 'edit', permission: 'issue:write' },
   run: async (context) => {
     const { client, out, json, options, request } = context;
     const key = requireArg(context, 'issue');
@@ -2204,8 +2298,8 @@ const issueCasesSet: Command = {
   summary: 'Replace the test cases a story is proven by',
   usage: 'tcms issue cases set ACME-118 --case TC-311 --case TC-308',
   options: { case: { type: 'string', multiple: true } },
-  // `issue:edit`: linking a case to a story edits the story, and there is no `link:*` key.
-  write: { kind: 'state', permission: 'issue:edit' },
+  // `issue:write`: linking a case to a story edits the story, and there is no `link:*` key.
+  write: { kind: 'state', permission: 'issue:write' },
   run: async (context) => {
     const { client, out, json, options, request } = context;
     const key = requireArg(context, 'issue');
@@ -2250,7 +2344,7 @@ const issueAttachPr: Command = {
   summary: 'Report the pull request opened for an issue',
   usage: 'tcms issue attach-pr ACME-124 --pr-url https://github.com/northwind/acme-storefront/pull/482',
   options: { 'pr-url': { type: 'string' } },
-  write: { kind: 'edit', permission: 'issue:edit' },
+  write: { kind: 'edit', permission: 'issue:write' },
   run: async (context) => {
     const { client, out, json, request } = context;
     const key = requireArg(context, 'issue');
@@ -2445,7 +2539,7 @@ const timeApprove: Command = {
 /**
  * `tcms staffing allocate --person "Dana Petrov" --percent 50 --from 2026-09-01 --to 2026-11-30`
  *
- * **A percentage of a person over a range, on the project in scope**, costing `staffing:allocate`,
+ * **A percentage of a person over a range, on the project in scope**, costing `time:approve`,
  * which is a PROJECT-scope key. Allocating the same person to a *second* project over the same days
  * is the ordinary case and is exactly what over-allocation reports; allocating them to **this**
  * project twice over overlapping days is a `409` rather than a silent merge (017 D-n), because one
@@ -2474,7 +2568,7 @@ const staffingAllocate: Command = {
     note: { type: 'string' },
     'idempotency-key': { type: 'string' },
   },
-  write: { kind: 'create', permission: 'staffing:allocate' },
+  write: { kind: 'create', permission: 'time:approve' },
   run: async (context) => {
     const { client, out, json, options, request } = context;
     const intent = createIntent({ key: text(options['idempotency-key']) });
@@ -2770,7 +2864,7 @@ const billingDraft: Command = {
  * `tcms billing issue <invoiceId>`
  *
  * Costs `billing:issue` — its own key, separate from `billing:invoice`, for the reason
- * `release:publish` is separate from `release:manage`: issuing moves a state, so it is its own gate
+ * `release:cut` is separate from `project:contribute`: issuing moves a state, so it is its own gate
  * and its own audit row.
  *
  * **This is the one command in this product that writes an invoice line, and nothing updates one
@@ -2844,7 +2938,7 @@ const billingDiscard: Command = {
  * `tcms budget set --project ACME --basis HOURS --amount 600`
  *
  * Costs `billing:budget` at **company** scope, not a project grant: a budget is a money decision
- * and the seven money keys are company-wide. A Project Manager sets no budget and reads the burn,
+ * and the seven money keys are company-wide. A project's Manager sets no budget and reads the burn,
  * as a percentage and never as a currency (019 D-h).
  *
  * A `MONEY` basis requires `--currency` and an `HOURS` basis forbids it. `ck_budget_shape` holds
@@ -3144,6 +3238,10 @@ export const WRITES: readonly Command[] = [
   issueCreate,
   issueMove,
   issueComment,
+  issueAttach,
+  issueFileRemove,
+  commentEdit,
+  commentDelete,
   boardMove,
   rank,
   labelAdd,

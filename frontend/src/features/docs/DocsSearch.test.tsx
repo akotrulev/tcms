@@ -41,7 +41,7 @@ function detail(): DocPage {
 function mockReads(hits: DocPageSearchHit[]) {
   const searched: string[] = []
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
-    if (path.startsWith('/me/permissions')) return heldPermissions(['doc:edit'])
+    if (path.startsWith('/me/permissions')) return heldPermissions(['project:contribute'])
     // Anchored ahead of the detail arm: `/doc-pages/search?q=…` is caught by any `includes`
     // test for `/doc-pages/`, and would then be answered with a whole page.
     if (path.includes('/doc-pages/search')) {

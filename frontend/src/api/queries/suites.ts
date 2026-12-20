@@ -85,7 +85,7 @@ export function useDeleteSuite(projectId: string) {
  * header, because a name typed over a stale copy really does lose the other author's words.
  *
  * `handled`, because both refusals are sentences the caller has to read next to the folder they are
- * about: a 403 (this edge is a lead's) and a 409 (the ladder does not have this move).
+ * about: a 403 (no `project:contribute` here) and a 409 (the ladder does not have this move).
  */
 export function useSetSuiteStatus(projectId: string) {
   const client = useQueryClient();

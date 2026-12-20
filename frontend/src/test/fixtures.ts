@@ -28,6 +28,10 @@ import type {
   AgentTaskContext,
   Artifact,
   Assistant,
+  Attachment,
+  CompanyStorage,
+  SystemStorage,
+  UploadLink,
   BillingSummary,
   Budget,
   BudgetBurn,
@@ -84,6 +88,12 @@ import type {
   SsoProviderChoice,
   Role,
   RoleAssignment,
+  RoleAssignmentChange,
+  ProjectInvitationInput,
+  ProjectInvitation,
+  CiCredentialInput,
+  CiCredential,
+  IssuedCiCredential,
   Suite,
   Team,
   TrackerBinding,
@@ -174,7 +184,7 @@ export function aProject(overrides: Partial<Project> = {}): Project {
     name: 'Project',
     archived: false,
     caseCount: 0,
-    myRole: 'Viewer',
+    myRole: 'Member',
     color: 'project-1',
     ...overrides,
   }
@@ -960,12 +970,41 @@ export function anIssue(overrides: Partial<Issue> = {}): Issue {
     agentEligible: false,
     // Null unless the issue is sitting in the project's `blocking` status (021 D-c).
     blockedFromStatus: null,
+    attachments: [],
     ...overrides,
   }
 }
 
 export function anIssueComment(overrides: Partial<IssueComment> = {}): IssueComment {
-  return { id: 'c1', body: 'A comment', author: aUserRef(), createdAt: AT, ...overrides }
+  return { id: 'c1', body: 'A comment', author: aUserRef(), createdAt: AT, attachments: [], ...overrides }
+}
+
+/** A file an issue holds. A draft is this with `url: ''`, a comment's file with its `commentId`. */
+export function anAttachment(overrides: Partial<Attachment> = {}): Attachment {
+  return {
+    id: 'at1',
+    filename: 'screenshot.png',
+    contentType: 'image/png',
+    sizeBytes: 1024,
+    url: '/api/v1/issues/PRJ-1/attachments/at1/content',
+    uploadedAt: AT,
+    uploadedBy: null,
+    commentId: null,
+    ...overrides,
+  }
+}
+
+export function anUploadLink(overrides: Partial<UploadLink> = {}): UploadLink {
+  return { url: 'https://tcms.acme.test/api/v1/upload-links/secret', expiresAt: AT, ...overrides }
+}
+
+export function aCompanyStorage(overrides: Partial<CompanyStorage> = {}): CompanyStorage {
+  return { totalBytes: 0, projects: [], ...overrides }
+}
+
+/** An empty disk with no files on it: enough room, so no warning. */
+export function aSystemStorage(overrides: Partial<SystemStorage> = {}): SystemStorage {
+  return { diskTotalBytes: 1_000_000, diskFreeBytes: 1_000_000, lowSpace: false, companies: [], ...overrides }
 }
 
 /** A spec link as `tracker` projects it — `stale` false, which is the state a fresh link is in. */
@@ -1018,12 +1057,12 @@ export function aUser(overrides: Partial<User> = {}): User {
 export function aRole(overrides: Partial<Role> = {}): Role {
   return {
     id: 'r1',
-    name: 'Test Engineer',
+    name: 'Member',
     scope: 'PROJECT',
     builtIn: true,
     assignable: true,
-    description: 'Writes and maintains cases.',
-    permissions: ['project:read', 'case:read', 'case:edit'],
+    description: 'Does the everyday work on a project.',
+    permissions: ['project:read', 'case:create', 'project:contribute'],
     ...overrides,
   }
 }
@@ -1049,6 +1088,66 @@ export function aRoleAssignment(overrides: Partial<RoleAssignment> = {}): RoleAs
   }
 }
 
+export function aRoleAssignmentChange(
+  overrides: Partial<RoleAssignmentChange> = {},
+): RoleAssignmentChange {
+  return { roleId: 'r1', ...overrides }
+}
+
+export function aProjectInvitationInput(
+  overrides: Partial<ProjectInvitationInput> = {},
+): ProjectInvitationInput {
+  return { email: 'dana@acme.test', displayName: 'Dana', ...overrides }
+}
+
+/** A person just invited onto a project: a Member grant and an `INVITED` membership. */
+export function aProjectInvitation(
+  overrides: Partial<ProjectInvitation> = {},
+): ProjectInvitation {
+  return {
+    id: 'ra1',
+    role: aRole(),
+    user: aUserRef(),
+    team: null,
+    projectId: 'p1',
+    projectName: 'Project',
+    grantedAt: AT,
+    grantedBy: null,
+    status: 'INVITED',
+    ...overrides,
+  }
+}
+
+export function aCiCredentialInput(
+  overrides: Partial<CiCredentialInput> = {},
+): CiCredentialInput {
+  return { name: 'pipeline', ...overrides }
+}
+
+/** A live credential that never expires. Its role is always `Automation Service`. */
+export function aCiCredential(overrides: Partial<CiCredential> = {}): CiCredential {
+  return {
+    id: 'tok1',
+    name: 'pipeline',
+    tokenPrefix: 'tcms_0000000',
+    ownerId: 'u1',
+    roleId: 'r-automation',
+    roleName: 'Automation Service',
+    projectId: 'p1',
+    expiresAt: null,
+    lastUsedAt: null,
+    revokedAt: null,
+    createdAt: AT,
+    ...overrides,
+  }
+}
+
+export function anIssuedCiCredential(
+  overrides: Partial<IssuedCiCredential> = {},
+): IssuedCiCredential {
+  return { ...aCiCredential(), secret: 'tcms_0000000-not-a-real-secret', ...overrides }
+}
+
 export function aUserInvitation(overrides: Partial<UserInvitation> = {}): UserInvitation {
   return { user: aUser(), issued: true, emailed: false, expiresAt: AT, ...overrides }
 }
@@ -1065,7 +1164,7 @@ export function anOrgChartProject(overrides: Partial<OrgChartProject> = {}): Org
 export function anOrgChartAssignment(
   overrides: Partial<OrgChartAssignment> = {},
 ): OrgChartAssignment {
-  return { projectId: 'p1', roleName: 'Test Engineer', via: 'DIRECT', viaTeam: null, ...overrides }
+  return { projectId: 'p1', roleName: 'Member', via: 'DIRECT', viaTeam: null, ...overrides }
 }
 
 /**

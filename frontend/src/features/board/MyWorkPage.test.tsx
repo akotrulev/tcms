@@ -44,7 +44,7 @@ import { drivingAFailedRead } from '../../test/renderFailures'
  *    case detail and 404 on the one affordance the card exists to offer.
  * 5. **Every issue row says which project it is from.** Two issues titled the same from two
  *    products are indistinguishable without it, and this screen has no rail heading to fall back on.
- * 6. **The private note is the VIEWER's.** The endpoint keys the row on the caller, and this screen
+ * 6. **The private note is the MEMBER's.** The endpoint keys the row on the caller, and this screen
  *    is where that has to be visible — a panel that showed a teammate's note would be a leak the
  *    server did not commit.
  * 7. **Empty is not an error and not a 404.** A member holding no project grants is the normal

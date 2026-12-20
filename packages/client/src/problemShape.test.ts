@@ -83,7 +83,7 @@ const PROBLEM = {
   title: 'Validation failed',
   status: 400,
   detail: 'The case could not be saved.',
-  permission: 'case:approve',
+  permission: 'project:contribute',
   scope: 'PROJECT',
   line: 4,
   errors: { gherkinSource: ['must not be blank'] },

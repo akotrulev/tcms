@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Java `repository` module (plan 027 B1): suites, test cases and their steps, versions, drafts, conditions, AI proposals and case health. References what the Java imported: api, tenancy, project, storage, identity. -->
+  <PropertyGroup>
+    <RootNamespace>Tcms.Repository</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Tcms.Http/Tcms.Http.csproj" />
+    <ProjectReference Include="../Tcms.Tenancy/Tcms.Tenancy.csproj" />
+    <ProjectReference Include="../Tcms.Storage/Tcms.Storage.csproj" />
+    <ProjectReference Include="../Tcms.Identity/Tcms.Identity.csproj" />
+    <ProjectReference Include="../Tcms.Project/Tcms.Project.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Gherkin" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Tcms.Repository.UnitTests" />
+    <!-- SuiteScopeAgreementTests compares the suite union with execution's (plan 028 D14). -->
+    <InternalsVisibleTo Include="Tcms.IntegrationTests" />
+  </ItemGroup>
+</Project>

@@ -71,7 +71,7 @@ describe('the process catalogue', () => {
     // A step's `permission` is the sentence an agent hands to an administrator when it is refused,
     // so a key the catalogue does not hold is an ask nobody can grant. The first cut named
     // `report:generate` — a plausible spelling of a key that has never existed (the report tool's
-    // arms cost `report:view` and `report:export`) — and nothing here read it until this did.
+    // arms cost another key) — and nothing here read it until this did.
     const catalogued = new Set(specRows().flatMap((row) => row.keys));
     for (const process of PROCESSES) {
       for (const step of process.steps) {
@@ -144,7 +144,7 @@ describe('the renderers', () => {
     expect(guide).toContain('- `spec` **required**');
     expect(guide).toContain('### 1.');
     expect(guide).toContain('- MCP: `tcms_whoami`');
-    expect(guide).toContain('- Costs `doc:edit`');
+    expect(guide).toContain('- Costs `project:contribute`');
     expect(guide).toContain('- Trap:');
   });
 

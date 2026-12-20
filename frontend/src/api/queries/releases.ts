@@ -100,7 +100,7 @@ export function useRoadmap(projectId: string): UseQueryResult<Roadmap> {
 }
 
 /**
- * Create a release — `release:manage`.
+ * Create a release — `project:contribute`.
  *
  * `meta.handled` because the 409 on a duplicate version lands on the version field as the server's
  * own sentence, which is strictly more useful than the global handler's "couldn't save".
@@ -118,7 +118,7 @@ export function useCreateRelease(projectId: string) {
 }
 
 /**
- * Edit a version, a date or a description — `release:manage`, and **never the status** (D-m).
+ * Edit a version, a date or a description — `project:contribute`, and **never the status** (D-m).
  *
  * Renaming the version recomputes the server's ordering key, so an edit from `1.9` to `1.10` moves
  * the row: both list readers are invalidated rather than patched in place.
@@ -137,7 +137,7 @@ export function useUpdateRelease(projectId: string) {
 }
 
 /**
- * Delete a release — `release:manage`.
+ * Delete a release — `project:contribute`.
  *
  * **The issues pointing at it keep existing and lose their target release**: the foreign key is
  * `ON DELETE SET NULL`, so they return to the backlog's Unscheduled section. That is why the issue
@@ -158,7 +158,7 @@ export function useDeleteRelease(projectId: string) {
 }
 
 /**
- * Mark a release released — `release:publish`, a key `release:manage` does not imply (D-m).
+ * Mark a release released — `release:cut`, a key `project:contribute` does not imply (D-m).
  *
  * **Idempotent, and readiness does not gate it.** A team may ship a version with a known failure
  * and record that they did; a client that refused would be asserting a release policy this product
@@ -196,7 +196,7 @@ export function useIssueTestCases(key: string): UseQueryResult<IssueTestCase[]> 
 }
 
 /**
- * Replace the cases a story is proven by — `issue:edit`, because linking a case edits the story.
+ * Replace the cases a story is proven by — `issue:write`, because linking a case edits the story.
  *
  * A `PUT` of the whole set rather than add/remove pairs, for `usePutIssueLabels`' reason: the
  * control is a multi-select whose state *is* the set, and pairs let a stale client unlink a case

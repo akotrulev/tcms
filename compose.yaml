@@ -20,23 +20,59 @@
 #
 # Passwords are required rather than defaulted (`${VAR:?}`), so this file contains no
 # credential and cannot be copied to a server with a password someone forgot to change.
+#
+# A `pgdata` volume the Java backend created cannot be migrated by this stack (plan 025 D2):
+# `docker compose down -v` once, then `up --build`.
+#
+# The four operator verbs that write as the schema's owner run on their own service:
+#
+#   docker compose run --rm operator provision-company --slug=acme --name="Acme" \
+#     --admin-email=ops@acme.test --admin-name="A. Admin"
+#   (also issue-invitation, grant-instance-admin, export-company)
+#
+# Every other verb runs on the serving one: `docker compose run --rm backend seed-demo-data`.
 
 # Overridable so a second lane gets its own project namespace — and therefore its own
 # `pgdata` volume, since Compose prefixes volume names with the project. Two lanes sharing
-# one volume would have the second one's Flyway run against the first one's schema, which
+# one volume would have the second one's migrator run against the first one's schema, which
 # is the same class of failure as two agents claiming migration version V13.
 name: ${COMPOSE_PROJECT_NAME:-tcms}
+
+# One image, three services: `migrate`, `backend` and `operator`. They share one tag, so
+# `up --build` also refreshes the image the operator verbs run.
+x-backend-image: &backend-image
+  image: ${COMPOSE_PROJECT_NAME:-tcms}-backend
+  build:
+    # The repo root, because Tcms.Server embeds docs/specs/openapi.yaml.
+    context: .
+    dockerfile: backend/Dockerfile
+    args:
+      VERSION: ${TCMS_VERSION:-0.1.0-SNAPSHOT}
+      REVISION: ${TCMS_REVISION:-dev}
+
+# What an invitation needs, wherever one is sent from: the server, or `provision-company` and
+# `issue-invitation` on `operator`.
+x-invitation-env: &invitation-env
+  # Where an invitee's browser can reach the SPA. NOT derivable from the request: behind a
+  # reverse proxy the container only ever sees its own address, and a link built from that
+  # would send every invitee to localhost:8080.
+  Tcms__Invitation__BaseUrl: ${TCMS_BASE_URL:-http://localhost:5173}
+  Tcms__Invitation__FromAddress: ${TCMS_MAIL_FROM:-tcms@localhost}
+  # Mail is optional locally. With no relay the application logs a warning and the
+  # provisioning CLI still prints the activation link, so onboarding works by hand.
+  Tcms__Mail__Host: ${SMTP_HOST:-}
+  Tcms__Mail__Port: ${SMTP_PORT:-25}
 
 services:
   postgres:
     image: postgres:17
-    # Pinned to the same tag IntegrationTestBase boots. Drift here is the one that matters:
-    # a local database on a different major than the 124-test suite runs against turns
-    # "green in CI" into a claim about a version nobody deploys.
+    # Pinned to the same tag the integration suite's Testcontainers boots. Drift here is the
+    # one that matters: a local database on a different major than the suite runs against
+    # turns "green in CI" into a claim about a version nobody deploys.
     restart: unless-stopped
     environment:
       # The superuser exists only to run initdb and the role script. Nothing connects as
-      # it afterwards — not the app, not Flyway.
+      # it afterwards — not the app, not the migrator.
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?set it in .env — copy .env.example}
       POSTGRES_DB: postgres
@@ -61,74 +97,63 @@ services:
       retries: 20
       start_period: 30s
 
-  backend:
-    build:
-      context: ./backend
-      args:
-        VERSION: ${TCMS_VERSION:-0.1.0-SNAPSHOT}
-        REVISION: ${TCMS_REVISION:-dev}
-    restart: unless-stopped
+  migrate:
+    # One shot: `Tcms.Server migrate` applies db/migrations/V*.sql through DbUp as tcms_owner and
+    # exits 0 (applied or nothing to do), 1 (a script failed) or 2 (configuration refused).
+    <<: *backend-image
+    restart: "no"
+    command: ["migrate"]
     depends_on:
       postgres:
         condition: service_healthy
     environment:
-      DB_HOST: postgres
-      DB_PORT: 5432
-      DB_NAME: tcms
-      # The application pool: unprivileged, RLS in force.
-      DB_USER: tcms_app
-      DB_PASSWORD: ${DB_PASSWORD:?set it in .env — copy .env.example}
-      # Flyway only. Owns the schema; never serves a request.
-      DB_MIGRATION_USER: tcms_owner
-      DB_MIGRATION_PASSWORD: ${DB_MIGRATION_PASSWORD:?set it in .env — copy .env.example}
-      # Session signing. Required with no default in application.yml, deliberately: a
-      # signing key committed to the repository is a forged session for anyone who can
-      # read it, and it is the class of default that survives to production because
-      # nothing ever fails because of it.
-      TCMS_JWT_SECRET: ${TCMS_JWT_SECRET:?set it in .env — copy .env.example}
-      # Encrypts every notification-channel credential in the instance. Required with no
-      # default for TCMS_JWT_SECRET's reason exactly: a webhook URL IS the authentication,
-      # so a key committed to this repository is every client's release channel open to
-      # anyone who can read it. Base64 of 32 bytes — openssl rand -base64 32.
-      TCMS_INTEGRATION_SECRET_KEY: ${TCMS_INTEGRATION_SECRET_KEY:?set it in .env — copy .env.example}
+      # The owner connection and nothing else.
+      ConnectionStrings__Owner: "Host=postgres;Port=5432;Database=tcms;Username=tcms_owner;Password=${DB_MIGRATION_PASSWORD:?set it in .env — copy .env.example}"
+
+  backend:
+    <<: *backend-image
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      <<: *invitation-env
+      # The application pool: unprivileged, RLS in force. No owner string here (plan 025 D24):
+      # the process that serves traffic never migrates, so it never holds that password.
+      ConnectionStrings__App: "Host=postgres;Port=5432;Database=tcms;Username=tcms_app;Password=${DB_PASSWORD:?set it in .env — copy .env.example}"
+      # The next three are required at start-up and have no default anywhere: a key committed
+      # to this repository would survive to production, because nothing ever fails because of it.
+      #
+      # Session signing. A known signing key is a forged session for anyone who can read it.
+      Tcms__Auth__Jwt__Secret: "${TCMS_JWT_SECRET:?set it in .env — copy .env.example}"
       # Encrypts every OIDC client secret in the instance. A SECOND key rather than the one
-      # above because `identity` may not depend on `integration` and so cannot reach it — and
-      # separate keys keep a rotation's blast radius to one subsystem. Base64 of 32 bytes.
-      TCMS_IDENTITY_SECRET_KEY: ${TCMS_IDENTITY_SECRET_KEY:?set it in .env — copy .env.example}
+      # below, so a rotation's blast radius is one subsystem. Base64 of 32 bytes.
+      Tcms__Auth__ProviderSecretKey: "${TCMS_IDENTITY_SECRET_KEY:?set it in .env — copy .env.example}"
+      # Encrypts every notification-channel credential. A webhook URL IS the authentication,
+      # so a known key is every client's release channel open. Base64 of 32 bytes —
+      # openssl rand -base64 32.
+      Tcms__Integration__SecretKey: "${TCMS_INTEGRATION_SECRET_KEY:?set it in .env — copy .env.example}"
       # This API's own public origin — what an OIDC redirect_uri is built from, and what a
       # client's administrator registers with their issuer. The SPA's origin is TCMS_BASE_URL
-      # below and is a different host in development.
-      TCMS_API_BASE_URL: ${TCMS_API_BASE_URL:-http://localhost:8080}
-      # Where an invitee's browser can reach the SPA. NOT derivable from the request:
-      # behind a reverse proxy the container only ever sees its own address, and a link
-      # built from that would send every invitee to localhost:8080.
-      TCMS_BASE_URL: ${TCMS_BASE_URL:-http://localhost:5173}
-      # Mail is optional locally. With no relay the application logs a warning and the
-      # provisioning CLI still prints the activation link, so onboarding works by hand.
-      SPRING_MAIL_HOST: ${SMTP_HOST:-}
-      SPRING_MAIL_PORT: ${SMTP_PORT:-25}
-      TCMS_MAIL_FROM: ${TCMS_MAIL_FROM:-tcms@localhost}
-      # Instance-level social sign-in (V58). Optional in the Compose sense too — `:-` is
-      # correct HERE and wrong in application*.yml (§108); the Spring side reads `${VAR:}`.
-      # Absent means the button does not exist; a provider is live exactly when both halves
-      # of its credential are present.
-      TCMS_SOCIAL_GITHUB_CLIENT_ID: ${TCMS_SOCIAL_GITHUB_CLIENT_ID:-}
-      TCMS_SOCIAL_GITHUB_CLIENT_SECRET: ${TCMS_SOCIAL_GITHUB_CLIENT_SECRET:-}
-      TCMS_SOCIAL_GITLAB_CLIENT_ID: ${TCMS_SOCIAL_GITLAB_CLIENT_ID:-}
-      TCMS_SOCIAL_GITLAB_CLIENT_SECRET: ${TCMS_SOCIAL_GITLAB_CLIENT_SECRET:-}
-      TCMS_SOCIAL_GOOGLE_CLIENT_ID: ${TCMS_SOCIAL_GOOGLE_CLIENT_ID:-}
-      TCMS_SOCIAL_GOOGLE_CLIENT_SECRET: ${TCMS_SOCIAL_GOOGLE_CLIENT_SECRET:-}
-      TCMS_SOCIAL_GITLAB_BASE_URL: ${TCMS_SOCIAL_GITLAB_BASE_URL:-}
+      # above and is a different host in development.
+      Tcms__Auth__Oidc__ApiBaseUrl: ${TCMS_API_BASE_URL:-http://localhost:8080}
+      # Instance-level social sign-in. All optional: absent means the button does not exist; a
+      # provider is live exactly when both halves of its credential are present.
+      Tcms__Auth__Social__Github__ClientId: ${TCMS_SOCIAL_GITHUB_CLIENT_ID:-}
+      Tcms__Auth__Social__Github__ClientSecret: ${TCMS_SOCIAL_GITHUB_CLIENT_SECRET:-}
+      Tcms__Auth__Social__Gitlab__ClientId: ${TCMS_SOCIAL_GITLAB_CLIENT_ID:-}
+      Tcms__Auth__Social__Gitlab__ClientSecret: ${TCMS_SOCIAL_GITLAB_CLIENT_SECRET:-}
+      Tcms__Auth__Social__Google__ClientId: ${TCMS_SOCIAL_GOOGLE_CLIENT_ID:-}
+      Tcms__Auth__Social__Google__ClientSecret: ${TCMS_SOCIAL_GOOGLE_CLIENT_SECRET:-}
+      # Defaulted here because the host refuses an empty URL: unset still means gitlab.com.
+      Tcms__Auth__Social__Gitlab__BaseUrl: ${TCMS_SOCIAL_GITLAB_BASE_URL:-https://gitlab.com}
     volumes:
       # The product's state that is NOT in Postgres: evidence, generated reports, and the
-      # verbatim CI uploads. `application.yml` defaults all three roots under this directory.
+      # verbatim CI uploads. The host defaults all three roots under this directory.
       #
-      # WITHOUT THIS, `docker compose up --build` — the command CLAUDE.md gives as the way to
-      # run this stack — produced a backend that 500s on the first evidence upload, the first
-      # report download and the first CI ingestion, with nothing wrong at boot. Found by a live
-      # pass on 2026-08-06 (§110 F10) and AGAIN, on the same stack trace, on 2026-08-12: the
-      # first finding fixed compose.prod.yaml and recorded "production is unaffected", which was
-      # true and left this file alone.
+      # WITHOUT THIS, `docker compose up --build` produces a backend that 500s on the first
+      # evidence upload, the first report download and the first CI ingestion, with nothing
+      # wrong at boot.
       #
       # A NAMED VOLUME, not a bind mount, and the difference is load-bearing rather than
       # stylistic: Docker seeds a fresh named volume from the image's content at that path,
@@ -142,6 +167,22 @@ services:
       - tcmsblobs:/var/lib/tcms
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
+
+  operator:
+    # For `docker compose run --rm operator <verb>` only; `up` never starts it. The one place
+    # besides `migrate` that holds the owner's password, and only while a verb runs.
+    <<: *backend-image
+    profiles: [operator]
+    restart: "no"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      <<: *invitation-env
+      ConnectionStrings__Owner: "Host=postgres;Port=5432;Database=tcms;Username=tcms_owner;Password=${DB_MIGRATION_PASSWORD:?set it in .env — copy .env.example}"
+    volumes:
+      # `export-company` reads the blobs it archives.
+      - tcmsblobs:/var/lib/tcms
 
   keycloak:
     # The reference issuer. Resolved question #37 chose Keycloak precisely so this lane's
@@ -158,8 +199,8 @@ services:
       # ONE hostname, and both sides must use it. This fixes the `iss` claim and every
       # endpoint the discovery document advertises. Left to start-dev's per-request
       # resolution, a browser arriving on localhost and the backend arriving on the compose
-      # alias would be told two different issuers, and OidcIdTokenVerifier's
-      # JwtIssuerValidator would refuse the id_token — after a sign-in that otherwise looked
+      # alias would be told two different issuers, and the backend's issuer check
+      # would refuse the id_token — after a sign-in that otherwise looked
       # like it worked. See deploy/keycloak/README.md.
       KC_HOSTNAME: http://${KEYCLOAK_HOSTNAME:-keycloak.localtest.me}:${KEYCLOAK_PORT:-8081}
       # Container port and host port are the SAME number, unlike every other service here,
@@ -182,87 +223,8 @@ services:
     # and per-provider, so nothing in the application touches this at boot. A gate here
     # would only make `docker compose up` slower for the developers who are not testing SSO.
 
-  # ── The .NET rewrite (plan 025) — only under `--profile dotnet` ─────────────────────────
-  #
-  #   docker compose --profile dotnet up --build      # the Java stack AND the .NET one, side by side
-  #   docker compose --profile dotnet up --build backend-dotnet   # the .NET one alone
-  #   curl localhost:8082/actuator/health
-  #
-  # A plain `docker compose up` starts none of these three: a service with `profiles:` runs only
-  # when one of its profiles is named. Java stays the shipped backend until the cutover plan.
-  #
-  # Host port 8082, not 8081: keycloak above already publishes 8081, and its port cannot move
-  # because it is part of the issuer URL (plan 025 D26).
-
-  postgres-dotnet:
-    # Its OWN database server and volume. Sharing `pgdata` with the Java stack would put Flyway's
-    # `flyway_schema_history` and DbUp's `schema_versions` over one schema, each migrating it.
-    image: postgres:17
-    profiles: [dotnet]
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?set it in .env — copy .env.example}
-      POSTGRES_DB: postgres
-      TCMS_OWNER_PASSWORD: ${DB_MIGRATION_PASSWORD:?set it in .env — copy .env.example}
-      TCMS_APP_PASSWORD: ${DB_PASSWORD:?set it in .env — copy .env.example}
-    volumes:
-      # The same role script as `postgres`: the same two-role privilege split.
-      - ./deploy/postgres/initdb:/docker-entrypoint-initdb.d:ro
-      - pgdata-dotnet:/var/lib/postgresql/data
-    ports:
-      - "127.0.0.1:${DOTNET_DB_PORT:-5433}:5432"
-    healthcheck:
-      # `postgres`'s probe, for its reason: pg_isready is green before the role script finishes.
-      test: ["CMD-SHELL", "psql -U postgres -d tcms -tAc 'SELECT 1' >/dev/null 2>&1 || exit 1"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
-      start_period: 30s
-
-  migrate-dotnet:
-    # One shot: `Tcms.Server migrate` applies db/migrations/V*.sql through DbUp as tcms_owner and
-    # exits 0 (applied or nothing to do), 1 (a script failed) or 2 (configuration refused).
-    build: &backend-dotnet-build
-      # The repo root, because Tcms.Server embeds docs/specs/openapi.yaml.
-      context: .
-      dockerfile: backend-dotnet/Dockerfile
-      args:
-        VERSION: ${TCMS_VERSION:-0.1.0-SNAPSHOT}
-        REVISION: ${TCMS_REVISION:-dev}
-    profiles: [dotnet]
-    restart: "no"
-    command: ["migrate"]
-    depends_on:
-      postgres-dotnet:
-        condition: service_healthy
-    environment:
-      # The owner's password goes to this container ONLY (plan 025 D24): the serving container
-      # never migrates, so it never holds it.
-      ConnectionStrings__Owner: "Host=postgres-dotnet;Port=5432;Database=tcms;Username=tcms_owner;Password=${DB_MIGRATION_PASSWORD:?set it in .env — copy .env.example}"
-
-  backend-dotnet:
-    build: *backend-dotnet-build
-    profiles: [dotnet]
-    restart: unless-stopped
-    depends_on:
-      migrate-dotnet:
-        condition: service_completed_successfully
-    environment:
-      # The application pool: unprivileged, RLS in force. No Owner string here (D24).
-      ConnectionStrings__App: "Host=postgres-dotnet;Port=5432;Database=tcms;Username=tcms_app;Password=${DB_PASSWORD:?set it in .env — copy .env.example}"
-    volumes:
-      # Its own blobs, for pgdata-dotnet's reason: rows and the files they name are dropped together.
-      - tcmsblobs-dotnet:/var/lib/tcms
-    ports:
-      - "127.0.0.1:${DOTNET_BACKEND_PORT:-8082}:8080"
-
 volumes:
   pgdata:
   # Named per the compose project (see `name:` above), so lane B gets its own blobs alongside
   # its own pgdata rather than writing evidence into lane A's tree.
   tcmsblobs:
-  # The `dotnet` profile's own. `docker compose --profile dotnet down -v` drops them; a plain
-  # `docker compose down -v` does not touch a profile's containers, so name the profile to reset.
-  pgdata-dotnet:
-  tcmsblobs-dotnet:

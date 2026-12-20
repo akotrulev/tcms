@@ -33,7 +33,7 @@ const MONTH = '2026-09'
 
 function mockReads(issues: IssueSummary[], releases: ReleaseSummary[]) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
-    if (path.startsWith('/me/permissions')) return heldPermissions(['issue:read', 'release:read'], {}, PROJECT)
+    if (path.startsWith('/me/permissions')) return heldPermissions(['project:read', 'project:contribute'], {}, PROJECT)
     if (path.startsWith('/issues')) return issues
     if (/^\/projects\/[^/]+\/releases$/.test(path)) return releases
     if (/^\/projects\/[^/]+\/workflow$/.test(path)) return aProjectWorkflow({ projectId: PROJECT })
@@ -149,7 +149,7 @@ describe('a failed read', () => {
     drivingAFailedRead()
 
     vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
-      if (path.startsWith('/me/permissions')) return heldPermissions(['issue:read'], {}, PROJECT)
+      if (path.startsWith('/me/permissions')) return heldPermissions(['project:read'], {}, PROJECT)
       if (path.startsWith('/issues')) throw new Error('issues are down')
       if (/^\/projects\/[^/]+\/releases$/.test(path)) return []
       if (/^\/projects\/[^/]+\/workflow$/.test(path)) return aProjectWorkflow({ projectId: PROJECT })

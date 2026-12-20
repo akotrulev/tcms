@@ -613,7 +613,7 @@ export const CASE_SHAPE: EntityShape = {
     {
       name: 'edit',
       kind: 'edit',
-      permission: 'case:edit',
+      permission: 'project:contribute',
       mcp: true,
       cli: true,
       cliSpelling: 'flags',
@@ -622,7 +622,7 @@ export const CASE_SHAPE: EntityShape = {
     {
       name: 'submit',
       kind: 'state',
-      permission: 'case:edit',
+      permission: 'project:contribute',
       mcp: true,
       cli: false,
       describe: 'Puts a case into review.',
@@ -630,7 +630,7 @@ export const CASE_SHAPE: EntityShape = {
     {
       name: 'delete',
       kind: 'delete',
-      permission: 'case:delete',
+      permission: 'project:contribute',
       mcp: true,
       cli: false,
       describe:
@@ -654,10 +654,10 @@ const SUITE_SHAPE: EntityShape = {
   title: 'Suite',
   contractSchema: 'SuiteInput',
   actions: [
-    { name: 'create', kind: 'create', permission: 'suite:manage', mcp: true, cli: true, cliSpelling: 'flags', describe: 'Creates a suite.' },
-    { name: 'edit', kind: 'edit', permission: 'suite:manage', mcp: true, cli: true, cliSpelling: 'flags', describe: 'Changes one.' },
-    { name: 'status', kind: 'state', permission: 'suite:manage', mcp: true, cli: true, describe: 'Submits it for review, or withdraws it. Approving costs suite:approve, which is not on this surface.' },
-    { name: 'delete', kind: 'delete', permission: 'suite:delete', mcp: true, cli: false, describe: 'Removes a suite. The cases in it are not touched.' },
+    { name: 'create', kind: 'create', permission: 'project:contribute', mcp: true, cli: true, cliSpelling: 'flags', describe: 'Creates a suite.' },
+    { name: 'edit', kind: 'edit', permission: 'project:contribute', mcp: true, cli: true, cliSpelling: 'flags', describe: 'Changes one.' },
+    { name: 'status', kind: 'state', permission: 'project:contribute', mcp: true, cli: true, describe: 'Submits it for review, or withdraws it. Approving a suite is not on this surface.' },
+    { name: 'delete', kind: 'delete', permission: 'project:contribute', mcp: true, cli: false, describe: 'Removes a suite. The cases in it are not touched.' },
   ],
   fields: [
     { name: 'name', type: 'string', required: 'always', describe: 'What this collection is called.' },
@@ -794,10 +794,10 @@ const PLAN_SHAPE: EntityShape = {
   title: 'Test plan',
   contractSchema: 'TestPlanInput',
   actions: [
-    { name: 'create', kind: 'create', permission: 'plan:create', mcp: true, cli: true, cliSpelling: 'flags', describe: 'Creates a plan.' },
-    { name: 'edit', kind: 'edit', permission: 'plan:edit', mcp: true, cli: true, cliSpelling: 'flags', describe: 'Changes one.' },
-    { name: 'status', kind: 'state', permission: 'plan:edit', mcp: true, cli: true, describe: 'Submits it for review, or withdraws it.' },
-    { name: 'delete', kind: 'delete', permission: 'plan:delete', mcp: true, cli: false, describe: 'Removes a plan.' },
+    { name: 'create', kind: 'create', permission: 'project:contribute', mcp: true, cli: true, cliSpelling: 'flags', describe: 'Creates a plan.' },
+    { name: 'edit', kind: 'edit', permission: 'project:contribute', mcp: true, cli: true, cliSpelling: 'flags', describe: 'Changes one.' },
+    { name: 'status', kind: 'state', permission: 'project:contribute', mcp: true, cli: true, describe: 'Submits it for review, or withdraws it.' },
+    { name: 'delete', kind: 'delete', permission: 'project:contribute', mcp: true, cli: false, describe: 'Removes a plan.' },
   ],
   fields: [
     { name: 'name', type: 'string', required: 'always', describe: 'What this plan covers.' },
@@ -903,11 +903,11 @@ const DOC_PAGE_SHAPE: EntityShape = {
   title: 'Documentation page',
   contractSchema: 'DocPageInput',
   actions: [
-    { name: 'create', kind: 'create', permission: 'doc:edit', mcp: true, cli: true, cliSpelling: 'flags', describe: 'Creates a page.' },
-    { name: 'edit', kind: 'edit', permission: 'doc:edit', mcp: true, cli: true, cliSpelling: 'flags', describe: 'Rewrites its blocks.' },
-    { name: 'link', kind: 'state', permission: 'doc:edit', mcp: true, cli: true, describe: 'Links a block to a case or a suite.' },
-    { name: 'unlink', kind: 'delete', permission: 'doc:edit', mcp: true, cli: true, describe: 'Removes one such link. Nothing about the page changes.' },
-    { name: 'publish', kind: 'state', permission: 'doc:publish', mcp: true, cli: false, describe: 'Moves the page through its lifecycle.' },
+    { name: 'create', kind: 'create', permission: 'project:contribute', mcp: true, cli: true, cliSpelling: 'flags', describe: 'Creates a page.' },
+    { name: 'edit', kind: 'edit', permission: 'project:contribute', mcp: true, cli: true, cliSpelling: 'flags', describe: 'Rewrites its blocks.' },
+    { name: 'link', kind: 'state', permission: 'project:contribute', mcp: true, cli: true, describe: 'Links a block to a case or a suite.' },
+    { name: 'unlink', kind: 'delete', permission: 'project:contribute', mcp: true, cli: true, describe: 'Removes one such link. Nothing about the page changes.' },
+    { name: 'publish', kind: 'state', permission: 'project:contribute', mcp: true, cli: false, describe: 'Moves the page through its lifecycle.' },
   ],
   fields: [
     { name: 'title', type: 'string', required: 'always', describe: 'The page heading.' },
@@ -979,9 +979,9 @@ const RUN_SHAPE: EntityShape = {
   title: 'Test run',
   contractSchema: 'TestRunInput',
   actions: [
-    { name: 'create', kind: 'create', permission: 'run:create', mcp: true, cli: true, cliSpelling: 'flags', describe: 'Opens a run over a selection of cases.' },
-    { name: 'clone', kind: 'create', permission: 'run:create', mcp: true, cli: false, describe: 'Opens a new run with the same scope as an existing one.' },
-    { name: 'status', kind: 'state', permission: 'run:close', mcp: true, cli: true, describe: 'Closes or reopens a run.' },
+    { name: 'create', kind: 'create', permission: 'result:submit', mcp: true, cli: true, cliSpelling: 'flags', describe: 'Opens a run over a selection of cases.' },
+    { name: 'clone', kind: 'create', permission: 'result:submit', mcp: true, cli: false, describe: 'Opens a new run with the same scope as an existing one.' },
+    { name: 'status', kind: 'state', permission: 'project:contribute', mcp: true, cli: true, describe: 'Closes or reopens a run.' },
   ],
   fields: [
     { name: 'name', type: 'string', required: 'always', describe: 'What this run is called.' },
@@ -1026,7 +1026,7 @@ const RESULT_SHAPE: EntityShape = {
   title: 'Execution result',
   contractSchema: 'ExecutionResultInput',
   actions: [
-    { name: 'record', kind: 'edit', permission: 'result:submit', mcp: true, cli: true, cliSpelling: 'flags', describe: 'Records the outcome of executing one case in one run.' },
+    { name: 'record', kind: 'edit', permission: 'project:contribute', mcp: true, cli: true, cliSpelling: 'flags', describe: 'Records the outcome of executing one case in one run.' },
   ],
   fields: [
     {
@@ -1050,7 +1050,8 @@ const RESULT_SHAPE: EntityShape = {
 /**
  * ~~`WORK_ITEM_SHAPE`, over `WorkItemInput`.~~ → **superseded by 011 M1**: `work_item` is gone and
  * every stored board card is a `tracker` issue, so the entity is `issue` and the contract schema is
- * `IssueInput`. `workitem:manage` is superseded by the `issue:*` family (roles spec §A3).
+ * `IssueInput`. ~~`workitem:manage` is superseded by the `issue:*` family~~ → one key, `issue:write`
+ * (roles spec §A3, plan 034).
  *
  * ## The type and the status are NAMES, and that is the whole design of this entry
  *
@@ -1087,12 +1088,12 @@ export const ISSUE_SHAPE: EntityShape = {
   keyExample: 'ACME-124',
   contractSchema: 'IssueInput',
   actions: [
-    { name: 'create', kind: 'create', permission: 'issue:create', mcp: true, cli: true, cliSpelling: 'flags', describe: 'Raises an epic, story, bug, spike or task.' },
+    { name: 'create', kind: 'create', permission: 'issue:write', mcp: true, cli: true, cliSpelling: 'flags', describe: 'Raises an epic, story, bug, spike or task.' },
     // MCP only. A field-by-field update is composed from a read the model has already made; a
     // person at a terminal reaches for `move` and `comment`, which is what the CLI offers.
-    { name: 'update', kind: 'edit', permission: 'issue:edit', mcp: true, cli: false, cliSpelling: 'flags', describe: 'Changes its fields. NOT its status.' },
-    { name: 'move', kind: 'state', permission: 'issue:edit', mcp: true, cli: true, describe: 'Moves it to another status, if the workflow allows that exact pair.' },
-    { name: 'comment', kind: 'state', permission: 'issue:comment', mcp: true, cli: true, describe: 'Says something about it, and starts watching it.' },
+    { name: 'update', kind: 'edit', permission: 'issue:write', mcp: true, cli: false, cliSpelling: 'flags', describe: 'Changes its fields. NOT its status.' },
+    { name: 'move', kind: 'state', permission: 'issue:write', mcp: true, cli: true, describe: 'Moves it to another status, if the workflow allows that exact pair.' },
+    { name: 'comment', kind: 'state', permission: 'issue:write', mcp: true, cli: true, describe: 'Says something about it, and starts watching it.' },
   ],
   fields: [
     {
@@ -1189,10 +1190,10 @@ const ARTIFACT_SHAPE: EntityShape = {
   title: 'Artifact',
   contractSchema: 'ArtifactInput',
   actions: [
-    { name: 'register', kind: 'create', permission: 'artifact:edit', mcp: true, cli: false, cliSpelling: 'flags', describe: 'Registers a reference — a doc page, a URL, or a generated report.' },
-    { name: 'edit', kind: 'edit', permission: 'artifact:edit', mcp: true, cli: false, cliSpelling: 'flags', describe: 'Changes its title or description.' },
-    { name: 'status', kind: 'state', permission: 'artifact:edit', mcp: true, cli: false, describe: 'Archives it, or brings it back.' },
-    { name: 'delete', kind: 'delete', permission: 'artifact:delete', mcp: true, cli: false, describe: 'Removes it. Hard for a FILE, which this surface cannot register anyway.' },
+    { name: 'register', kind: 'create', permission: 'project:contribute', mcp: true, cli: false, cliSpelling: 'flags', describe: 'Registers a reference — a doc page, a URL, or a generated report.' },
+    { name: 'edit', kind: 'edit', permission: 'project:contribute', mcp: true, cli: false, cliSpelling: 'flags', describe: 'Changes its title or description.' },
+    { name: 'status', kind: 'state', permission: 'project:contribute', mcp: true, cli: false, describe: 'Archives it, or brings it back.' },
+    { name: 'delete', kind: 'delete', permission: 'project:contribute', mcp: true, cli: false, describe: 'Removes it. Hard for a FILE, which this surface cannot register anyway.' },
   ],
   fields: [
     { name: 'title', type: 'string', required: 'always', describe: 'What this artifact is.' },

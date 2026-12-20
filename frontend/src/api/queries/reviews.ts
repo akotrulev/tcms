@@ -15,7 +15,7 @@ import { base, keys } from './keys';
  *
  * §6g's first requirement is that "a project that never turns review on should see no extra UI at
  * all", so the review panel's very existence depends on this. The endpoint is therefore gated on
- * project visibility rather than on `project:settings`: a Viewer must be able to learn that review
+ * project visibility rather than on `project:settings`: a Member must be able to learn that review
  * is off, or the requirement is unimplementable for exactly the readers it is about.
  *
  * No `enabled` gate on the project id, unlike the subject-keyed queries below — a project route
@@ -146,10 +146,7 @@ export function useRecordReviewVerdict(
 /**
  * Writes one remark on an open review — §6g's threads.
  *
- * Costs `case:comment` whatever the subject is, which is the server's decision and not this hook's:
- * the catalogue has one comment key where it has three review keys, because commenting is the
- * bottom **tier** rather than a per-artifact judgement. `lib/permissions.ts` already carries the
- * key; what this file must not do is spell a `suite:comment` that does not exist.
+ * Costs `project:contribute` whatever the subject is, which is the server's decision and not this hook's.
  *
  * `parentId` is optional and absent means "start a thread". Invalidates rather than writing the
  * response into the cache, for `useRecordReviewVerdict`'s reason.
@@ -184,10 +181,7 @@ export function useAddReviewComment(
 /**
  * Asks a person or a team to review — §6g's reviewer assignment.
  *
- * Costs the subject's `*:review`, the same key the verdict does and **not** `case:comment`: asking
- * somebody to look at an artifact is a statement about the review's progress, so the bottom tier
- * does not get to fill other people's queues. That is the server's decision; what this hook must
- * not do is offer a shape the server refuses.
+ * Costs `project:contribute`, the same key the verdict does.
  *
  * The argument is a union rather than two optional ids, so "neither" and "both" — the server's one
  * field error — are **unrepresentable here**. §31's disable-don't-hide at the level of the type,
@@ -223,7 +217,7 @@ export function useAssignReviewer(
 }
 
 /**
- * Withdraws a request. Costs the same `*:review` the assignment did.
+ * Withdraws a request. Costs what the assignment did.
  *
  * Addresses the **assignment's** id, not the assignee's: one person may be asked to review several
  * artifacts, and an assignee-keyed delete could name a pairing that never existed.
@@ -244,8 +238,7 @@ export function useUnassignReviewer(
 }
 
 /**
- * Marks a thread dealt with, or re-opens it. Costs the subject's `*:review` key — **not**
- * `case:comment`, and the asymmetry with the hook above is deliberate on the server's side.
+ * Marks a thread dealt with, or re-opens it. Costs `project:contribute`, as writing one does.
  *
  * A `PUT` of the whole state rather than a toggle, so two clicks racing settle on what was asked for
  * rather than on how many requests arrived.

@@ -7,7 +7,8 @@ results from your CI. It is not a test runner and not a defect tracker; it links
 Written for a reader deciding what the product does. Implementation detail is confined to
 [Platform and Architecture](#platform-and-architecture) at the end.
 
-*Implemented sections verified against the code on 2026-08-18.*
+*Implemented sections verified against the code on 2026-08-18; what they say about project roles, people,
+CI credentials and assistants was re-checked on 2026-12-20.*
 
 ---
 
@@ -31,19 +32,27 @@ Written for a reader deciding what the product does. Implementation detail is co
 
 ## Who Can Do What
 
-- Nine built-in roles: **Viewer**, **Automation Service**, **Test Engineer**, **Test Lead** and
-  **Project Manager** on a project; **Account Manager**, **Finance** and **Company Admin** across a
-  company; **Instance Admin** across the instance
-- Roles are fixed and cannot be edited or cloned — a client needing something between two tiers
-  gets the higher one
-- 89 distinct permissions, granted per project, per company, or instance-wide
-- Grant a role to a person on a project, or to a whole team at once — everyone in the team inherits it
-- Test Lead adds exactly ten things over Test Engineer: the three approvals, permission to manage
-  the project and its integrations, the project audit trail, and deleting issues, configuring the
-  issue workflow and importing from another tracker
-- Nobody can approve their own work, by default
-- Buttons you lack permission for are **visible but disabled**, so the product never hides that a
-  capability exists
+- **Two project roles.** A **Member** does the project's work: test cases, suites, plans, runs and
+  results, documents, issues, the backlog, editing releases, reports and logging their own time,
+  approvals and deletions included. A **Manager** does all of that and also changes the project's
+  settings, board columns and workflow, manages its people and CI credentials, marks releases
+  released, approves time and staffing, and reads the project audit trail. ~~Viewer, Test Engineer,
+  Test Lead and Project Manager~~ → superseded 2026-12-20
+- **Company roles** are Company Admin (everything a Manager can, on every project), Account Manager
+  and Finance (no project access from either). The instance has Instance Admin
+- **Member on every project**: a Company Admin makes a person or a team a Member of every project,
+  present and future. It cannot be removed from a single project, and Manager is never given this way
+  or to a team
+- A person or team holds one role per project. **A project always keeps at least one Manager**:
+  removing or demoting the only one is refused, for Company Admins too. Removing that person from the
+  company is still allowed, and the project's People screen then says it has no Manager
+- Roles are fixed and cannot be edited or cloned
+- ~~89 distinct permissions~~ → 41, granted per project, per company or instance-wide; eleven of them
+  are a project's
+- With review switched on for a kind of work, whoever submitted something cannot approve it, by
+  default. Review is off by default, and then nothing refuses approving your own work
+- Controls you lack permission for are mostly **greyed out with who to ask**; on the People screen
+  they are absent for a Member
 
 ## Projects
 
@@ -61,7 +70,16 @@ Written for a reader deciding what the product does. Implementation detail is co
 - Bind the project to an issue tracker — a Jira Cloud, Jira DC or Azure DevOps site and the
   project key or team project inside it. The binding holds no credential; the settings page
   also lists which team members have connected one of their own
-- Manage who is on the project and what role they hold
+- Choose a new project's **first Manager** on the create form, prefilled with you
+- **Settings → People**: everyone on the project sees who is on it, with each person's role and where
+  it comes from. A Manager adds a colleague or a team as Member, **invites somebody new by email**
+  straight onto the project (they see no other), makes a person Manager or Member again, and removes
+  them
+- **Settings → CI credentials**: a Manager creates, lists and revokes the credentials the project's
+  pipelines sign in with. The secret is shown once. A CI credential reads cases, issues, the board and
+  documents, starts runs, sends results and evidence, adds test cases, and creates, edits, moves and
+  comments on issues. It cannot delete an issue, edit or delete a case, read reports or do anything only
+  a Manager can
 - An **overview per project**, which is where opening a project lands: delivery and quality
   together — the epics with their completion and the basis each percentage was computed on, the
   story-level work sitting under no epic, and test health, with the repository figures underneath
@@ -119,7 +137,7 @@ Written for a reader deciding what the product does. Implementation detail is co
 - Set priority, tags, classification values, automation status and the automation key that binds
   the case to its automated test
 - Link a case out to an external system — a spec, a ticket, a source file at a specific commit
-- Attach files to a case
+- Attach files to a case, up to ~~10 MB~~ → **100 MB** each (2026-12-20)
 - Get step suggestions as you type, drawn from steps already written elsewhere in the project
 - Reuse preconditions and postconditions from a project-wide **condition library**, and let cases
   inherit the conditions their suite imposes
@@ -191,7 +209,7 @@ use them to drive suite membership.
 - Create a run scoped by suites, cases and tags — the scope you asked for is remembered, so you can
   see later what the run was *meant* to cover
 - Record a result per case using your project's own status vocabulary, with per-step outcomes
-- Attach evidence files to a result, and remove them
+- Attach evidence files to a result, and remove them, up to ~~10 MB~~ → **100 MB** each (2026-12-20)
 - Link a failed result out to a defect in your tracker, or file a new one from the execution
   screen with the case, the failed step and what was recorded composed into the body
 - Filing and issue search happen **as the caller, with their own credential**, so the control
@@ -373,7 +391,7 @@ the product does.
 - Organise pages into a tree
 - Keep pages as drafts, then publish them
 - Search across all documentation
-- Attach files to a page
+- Attach files to a page, up to ~~10 MB~~ → **100 MB** each (2026-12-20)
 - Link cases and documentation to each other in both directions — a page can cite a case, and a case
   shows which pages cite it
 - A document can act as the spine of a coverage report
@@ -398,7 +416,7 @@ the product does.
 
 ## Artifacts
 
-- Upload, list, download, edit and delete project artifacts
+- Upload, list, download, edit and delete project artifacts; an uploaded file may be up to ~~10 MB~~ → **100 MB** (2026-12-20)
 - Each artifact has a kind, a scope and a status
 
 ## Reports
@@ -494,7 +512,18 @@ What replaces it:
 - **An epic's status is derived from its stories** and is not editable. A story's status is its own:
   closing it is a person's decision, whatever its sub-tasks say
 - **Comments, watchers and acceptance criteria** on an issue — commenting adds the author as a
-  watcher
+  watcher. ~~A comment was plain text, posted and never changed~~ → its author may **edit** it (it then
+  shows *edited* with the time, keeps no earlier version and notifies nobody), and its author or a
+  Manager may **delete** it, files and all (2026-12-20)
+- **Files on descriptions and comments** (2026-12-20). Paste, drop or pick a screenshot, a recording
+  or any other file of up to 100 MB, and it shows where you put it: PNG, JPEG, GIF and WEBP as
+  pictures that open full size, MP4 and WEBM as players, anything else as a card to download. It works
+  on the new-issue form too. A file cut from the text stays listed under **Files**. The person who
+  attached a file may remove it, and a Manager may remove any; a CI credential attaches and never
+  removes. HTML, SVG and XML files only download. An upload nothing saves is deleted after 24 hours
+- **Markdown** in descriptions and comments (2026-12-20): headings, lists, links, code and tables.
+  Typed HTML shows as text, and a picture from another web address shows as a link and is not loaded.
+  Text written earlier is read the same way, so its single line breaks join
 - **A link from an issue to a specification block**, kept as a projection that marks itself stale
   when the linked page changed after the issue last did
 - **A work table** with five views over one project's issues, and a one-field quick add
@@ -550,6 +579,13 @@ not arrive here, and a change made here does not go back. (The per-project track
 - **Jira Cloud, Jira Data Center and Azure DevOps**, through one port. Also reachable from the
   command line: `tcms import list` and `tcms import show` print a past run and its dropped fields.
   Starting one is deliberately not available there, or to an agent over MCP
+
+## Disk use
+
+*Administration → Storage* (2026-12-20). An Instance Admin sees the server's disk — total, used and
+free — and each company's share, with a warning when less than 10% is free. A Company Admin sees their
+company's total and each project that holds files. An upload that would leave less than 5% of the disk
+free is refused and nothing of it is stored. There are no quotas.
 
 ## Time
 
@@ -621,7 +657,7 @@ Who is on what, at what percentage, and who is free. Landed 2026-09-04 (plan 017
   rather than against the filtered list. Same permission
 - **`/projects/:projectId/staffing` — this project's people.** Allocate somebody at a percentage
   over a range, change it, remove it. Behind `staffing:read` on that project, with the writes behind
-  `staffing:allocate` — which is what a Project Manager holds, and they hold neither company key
+  `staffing:allocate` — which a project's Manager holds, and a Manager holds neither company key
 - **`/directory/:userId` — one person**, carrying their Profile, Skills and Absence panels. Reached
   from the directory's `Profile` button, and open to that person about themselves whether or not
   they hold `staffing:directory`. **There is no member page under Teams** — `member.html` draws
@@ -645,7 +681,7 @@ Who is on what, at what percentage, and who is free. Landed 2026-09-04 (plan 017
   you allocating over 100%; the product's job here is to say so
 - **The project screen names no other project.** It shows each person's company-wide total and the
   flag — enough to know not to add to somebody already at 130% — and not what the other 80% is.
-  A Project Manager's grant is on their own projects, and listing the rest by name would disclose
+  A Manager's grant is on their own projects, and listing the rest by name would disclose
   projects they cannot open. The breakdown is on the company view, under the company permission
 - **An absence zeroes capacity everywhere it is shown** — the company view, the directory, the
   timesheet's capacity tile and My Work's meter, because all four read the same computation. It
@@ -690,7 +726,7 @@ What an approved hour is worth, what a project may spend, and the invoice that s
   goes for hours whose client has no rate card
 - **A budget is a ceiling on a project, in hours or in money**, set by Finance. Setting one is
   optional and a project without one is in an ordinary state, not a deficient one
-- **A Project Manager sees the burn and never the rate.** The project-scope read carries a
+- **A Manager sees the burn and never the rate.** The project-scope read carries a
   percentage, the approved hours and the ceiling in hours — and has **no amount and no currency
   field at all**, which is why it costs no money permission. A money-basis budget therefore reads as
   a percentage alone, and where the client has no rate card the burn is **unknown rather than
@@ -714,7 +750,7 @@ What an approved hour is worth, what a project may spend, and the invoice that s
   deliberate exception to this app's disable-don't-hide rule: what a colleague costs is not
   something to advertise the existence of to the colleague. The route stays reachable and refuses
   with a sentence naming who does hold the key
-- **A Test Engineer who logs the hours cannot see what they cost, and an Account Manager sees the
+- **A Member who logs the hours cannot see what they cost, and an Account Manager sees the
   client and the hours and never a rate.** Both are pinned by tests that ask the server, not the
   screen
 - **Also on the command line and over MCP** — rate cards, budgets, drafting, issuing and expenses
@@ -738,20 +774,23 @@ What an approved hour is worth, what a project may spend, and the invoice that s
 ## Teams and People
 
 - Create teams and manage their membership
-- Grant a role to a team on a project and every member inherits it
+- Make a team a Member of a project, on that project's People screen, and every member inherits it
 - An **org chart** showing everyone in the company, the roles they hold across projects, and their
   team memberships — the people axis is the whole company, while the project axis shows only the
   projects *you* can see
-- Invite people to the company with a role, list the directory, and deactivate people who leave
+- Invite people to the company, list the directory, and remove people who leave. Company-wide roles
+  are granted on Teams & roles; roles on one project on its People screen
 
 ## API Tokens
 
-- Issue a token for CI or for an AI agent, with a role and optionally scoped to a single project
+- A Company Admin issues a token with any company or project role, or an assistant or CI credential
+  role, for one project or all of them. A project's Manager issues CI credentials from the project's
+  settings instead
 - The credential is shown once, at creation
 - Revoke a token, set an expiry, and see when each was last used
 - **A token never grants more than its owner has.** Its reach is its owner's permissions
-  intersected with the token's role — so demoting a person immediately shrinks every token they
-  issued
+  intersected with the token's role, so reducing a person's access reduces every token they issued.
+  A CI credential's creator can be made Member without the credential losing anything
 
 ## Notifications
 
@@ -761,22 +800,25 @@ What an approved hour is worth, what a project may spend, and the invoice that s
 
 ## Command-Line Tool
 
-`tcms`, driven by `TCMS_URL` and `TCMS_TOKEN`. ~~**27 commands**~~ → **35**, the eight added by the
-board module being the difference. The authority is the registry and
+`tcms`, driven by `TCMS_URL` and `TCMS_TOKEN`. ~~**27 commands**~~ ~~→ **35**~~ → **100** (2026-12-20;
+the list below does not name them all). The authority is the registry and
 `docs/specs/2026-08-08-mcp-tool-and-command-surface.md` §6; this list agrees with it rather than
 re-deriving it, and the in-app guide is compared to the registry by a test in both client packages.
 
 *Reading* — `whoami` · `format` (what a payload must look like, reaching no instance) ·
 `project list` · `case list` · `case show` · `library list` (the condition library) · `suite list` ·
 `suite show` · `plan list` · `run list` · `doc list` · `doc show` · `proposal list` ·
-`proposal show` · `issue list` · `issue show` · **`board list`** · **`board show`** ·
+`proposal show` · `issue list` · `issue show` · `issue files` · `issue file-get` · **`board list`** · **`board show`** ·
 **`backlog`** · **`label list`**
 
 *Writing* — `case edit` · `case propose` · `suite create` · `suite edit` · `suite status` ·
 `plan create` · `plan edit` · `plan status` · `run create` · `run status` · `result record` ·
 `doc create` · `doc edit` · `doc link` · `doc unlink` · `issue create` · `issue move` ·
-`issue comment` · **`board move`** · **`rank`** · **`label add`** · **`label set`** ·
-`review comment`
+`issue comment` · `issue attach` · `issue file-remove` · `comment edit` · `comment delete` ·
+**`board move`** · **`rank`** · **`label add`** · **`label set`** · `review comment`
+
+Files (2026-12-20): `tcms issue attach ACME-1 shot.png` puts files on an issue, 1 to 20 at a time, and
+`issue comment` and `comment edit` take `--file`. `issue file-get` downloads one.
 
 **`board move` and `rank` take a board or a neighbour by name and refuse before sending** when the
 argument is ambiguous — `board move` names every board when a project has more than one and none was
@@ -788,7 +830,7 @@ contract, which is the contract's shape and not a handler's answer.
 
 ## AI Agent Access (MCP Server)
 
-An MCP server exposing ~~**26 tools**~~ ~~→ **28**~~ → **45** (2026-09-07; the help guide's MCP
+An MCP server exposing ~~**26 tools**~~ ~~→ **28**~~ ~~→ **45**~~ → **51** (2026-12-20; the help guide's MCP
 section is the pinned copy — `guideCopies.test.ts` compares it to the registry, and this paragraph
 went stale at 28 while the registry grew to 44), over stdio or HTTP, so an AI assistant can work with
 TCMS directly.
@@ -799,32 +841,38 @@ capabilities) · `tcms_shape` (what a payload of a given kind must look like, re
 report on it — also reaching no instance; the same five are MCP **prompts**, `tcms://process/*`
 resources and `tcms process` on the CLI)
 
-*Reading (21)* — `tcms_search_cases` · `tcms_open_case` · `tcms_list_suites` · `tcms_list_library` ·
+*Reading (~~21~~ → 23)* — `tcms_search_cases` · `tcms_open_case` · `tcms_list_suites` · `tcms_list_library` ·
 `tcms_list_artifacts` · `tcms_doc_tree` · `tcms_open_doc_page` · `tcms_list_plans` · `tcms_open_run` ·
-`tcms_read_issue` · `tcms_read_board` · `tcms_read_release` · `tcms_read_timesheet` ·
+`tcms_read_issue` · `tcms_issue_files` · `tcms_issue_file_read` · `tcms_read_board` · `tcms_read_release` · `tcms_read_timesheet` ·
 `tcms_read_time_rollup` · `tcms_read_staffing` · `tcms_read_client` · `tcms_read_billing` ·
 `tcms_read_rate_card` · `tcms_read_analytics` · `tcms_list_proposals` · `tcms_triage`
 
-*Writing (20)* — `tcms_write_case` · `tcms_write_suite` · `tcms_write_doc_page` · `tcms_write_plan` ·
+*Writing (~~20~~ → 24)* — `tcms_write_case` · `tcms_write_suite` · `tcms_write_doc_page` · `tcms_write_plan` ·
 `tcms_write_run` · `tcms_record_result` · `tcms_review_comment` · `tcms_review_verdict` ·
-`tcms_write_issue` · `tcms_write_backlog` · `tcms_write_release` · `tcms_write_artifact` ·
+`tcms_write_issue` · `tcms_issue_attach` · `tcms_issue_file_remove` · `tcms_comment_edit` ·
+`tcms_comment_delete` · `tcms_write_backlog` · `tcms_write_release` · `tcms_write_artifact` ·
 `tcms_write_timesheet` · `tcms_approve_timesheet` · `tcms_write_allocation` · `tcms_write_absence` ·
 `tcms_write_client` · `tcms_write_billing` · `tcms_write_rate_card` · `tcms_report`
+
+**Files over MCP** (2026-12-20). Running on the person's own machine, the server attaches a file by its
+path. Over the hosted connection it cannot read that machine, so it hands out an **upload link** — one
+file, 15 minutes — with the command that sends the file, and then attaches what was sent. An assistant
+sees PNG, JPEG, GIF and WEBP pictures of 5 MB or less; for anything else it gets the name, the size and
+a way to download.
 
 **Defining a board is not on this surface**, and neither is creating or deleting one: composing a
 column array blind against a rule the server enforces in a 422 spends an agent's turns on the
 refusal. Moving a card and setting an issue's labels are arms of `tcms_write_issue` because they
-cost `issue:edit`; ranking and the three label writes are `tcms_write_backlog` because they cost
-keys only a Project Manager and up hold — one write tool over both would be listed to a caller who
-is refused two thirds of it.
+cost `issue:write`; ~~ranking and the label writes cost keys only a Project Manager holds~~ →
+`tcms_write_backlog` covers ranking, which a Member may do, and labels, which need a Manager, and the
+tool says which of its actions a credential can use (2026-12-20).
 
-**Neither board tool has been called against a running instance.** `tcms_write_backlog` in
-particular is invisible to the fixed `Agent` credential the server is usually pointed at, by
-design.
+**Neither board tool has been called against a running instance.** ~~`tcms_write_backlog` is invisible
+to the fixed `Agent` credential~~ → it is listed to it, for ranking only (2026-12-20).
 
 What makes it safe to point at real data:
 
-- The agent's credential is capped at a fixed **Agent** role, and the server tells the model up
+- The agent's credential is capped at a fixed **Agent** role, which holds exactly what a Member holds, and the server tells the model up
   front what that credential can actually reach — so it does not attempt work it will be refused
 - Destructive operations prompt for consent, and **refuse outright when the host cannot ask**
 - Tools are filtered by permission, so a narrowly-scoped token sees a narrower tool list
@@ -845,7 +893,8 @@ over a task and records what comes back as *that person, via that assistant*.
 **An assistant is a credential, not an account.** There is no agent principal, no orchestrator, no
 runner and no model key anywhere in this system: an assistant is an API token its owner issued for
 themselves, carrying the fixed `Agent` role, and its reach is that role intersected with the
-owner's own. Connecting one therefore needs **no permission at all** — it can never grant more than
+owner's own — never more than a Member, so a Manager's assistant cannot change settings, manage
+people, mark a release released or approve time. Connecting one therefore needs **no permission at all** — it can never grant more than
 the person already holds, and if their permissions are reduced tomorrow its reach shrinks with
 theirs the same moment. Every act it performs already carries both halves of who did it, so the
 history reads *"Dana Petrov, via claude-code"* with nothing built to make it.
@@ -894,7 +943,7 @@ table nor the endpoint exists. Nothing in the product pretends otherwise.
 - Companies are created by an operator command (`provision-company`), which is safe to re-run to
   top up a company after a release
 - Operator commands for granting instance-admin and issuing invitations
-- A health endpoint, rate limiting, and filesystem storage for evidence and generated reports
+- A health endpoint, rate limiting, and filesystem storage for attached files and generated reports
 
 ## Platform and Architecture
 
@@ -1008,7 +1057,7 @@ SAML as pending work) were removed outright as wrong.*
 - Cross-company "all my work everywhere" view *(Phase 4)*
 - Storage-quota management — deferred until real contention *(Phase 4)*
 - SAML 2.0 — ruled out of scope by resolved question #40. `IdentityProviderKind` has **no** SAML member and `V53` says so explicitly; OIDC and LDAP cover the enterprise case
-- Custom roles / clone-and-edit — deliberately rejected; nine immutable roles only
+- Custom roles / clone-and-edit — deliberately rejected; ~~nine immutable roles~~ → fixed roles only
 - Elasticsearch — deferred until Postgres FTS proves insufficient *(§4)*
 
 ---

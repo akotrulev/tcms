@@ -1,6 +1,7 @@
 import { Skeleton } from '../components/ui';
 import { Fragment, Suspense, lazy, type ReactNode } from 'react';
 import { Navigate, Outlet, Route, Routes, useMatch, useParams } from 'react-router-dom';
+import { AccessRedirect } from '../features/settings/AccessRedirect';
 import { AppShell } from './AppShell';
 import { useProject } from '../api/queries/projects';
 import { describeError } from '../lib/describeError';
@@ -158,6 +159,9 @@ const ProjectStaffingPage = lazy(() =>
 const TeamBoardPage = lazy(() =>
   import('../features/board/TeamBoardPage').then((m) => ({ default: m.TeamBoardPage })),
 );
+const StoragePage = lazy(() =>
+  import('../features/admin/StoragePage').then((m) => ({ default: m.StoragePage })),
+);
 const TeamsPage = lazy(() => import('../features/admin/TeamsPage').then((m) => ({ default: m.TeamsPage })));
 const OrgChartPage = lazy(() =>
   import('../features/org-chart/OrgChartPage').then((m) => ({ default: m.OrgChartPage })),
@@ -168,8 +172,13 @@ const ApiTokensPage = lazy(() =>
 const SsoProvidersPage = lazy(() =>
   import('../features/admin/SsoProvidersPage').then((m) => ({ default: m.SsoProvidersPage })),
 );
-const ProjectAccessPage = lazy(() =>
-  import('../features/admin/ProjectAccessPage').then((m) => ({ default: m.ProjectAccessPage })),
+const PeopleSettingsPage = lazy(() =>
+  import('../features/settings/PeopleSettingsPage').then((m) => ({ default: m.PeopleSettingsPage })),
+);
+const CiCredentialsSettingsPage = lazy(() =>
+  import('../features/settings/CiCredentialsSettingsPage').then((m) => ({
+    default: m.CiCredentialsSettingsPage,
+  })),
 );
 const AccountSecurityPage = lazy(() =>
   import('../features/account/AccountSecurityPage').then((m) => ({
@@ -816,9 +825,9 @@ function AppRoutes() {
           />
 
           {/*
-            Releases (013 M3). Three routes, all **routed for everybody**: `release:read` is held by
+            Releases (013 M3). Three routes, all **routed for everybody**: `project:contribute` is held by
             every project-scoped role that renders a rail at all, and the two writes are gated on the
-            controls (`release:manage` on the create, `release:publish` on Mark released) rather than
+            controls (`project:contribute` on the create, `release:cut` on Mark released) rather than
             on the route.
 
             `/releases/new` is declared **before** `/releases/:releaseId` — React Router 7 ranks
@@ -857,13 +866,13 @@ function AppRoutes() {
 
           {/*
             This project's staffing (017 M7) — story S1's *"I open a project's staffing"*, and the
-            screen the two company ones name when they refuse a Project Manager.
+            screen the two company ones name when they refuse a Manager.
 
             **Project-scoped, unlike `/staffing` and `/directory`**, and the difference is what the
             three answer: an allocation spans every project a person is on, so the company views sit
             outside the switcher, while *who is on THIS project* is a question about one project and
             nothing else. It names no other project either (017 D-f) — each person's row carries a
-            company-wide total and the flag, and a `staffing:read` grant discloses no project the
+            company-wide total and the flag, and a `time:approve` grant discloses no project the
             caller cannot already see.
 
             Routed for everybody and gated on the controls, which is this file's standing shape. The
@@ -891,7 +900,7 @@ function AppRoutes() {
 
             Routed for everybody and gated on the controls, which is this file's standing shape.
             **The rail entry is a different question** and D-e answers it the other way: every
-            operation in this module costs `issue:import`, so the entry is gated and un-listed
+            operation in this module costs `project:contribute`, so the entry is gated and un-listed
             without it — the report names the source site, the account that connected to it and the
             person who ran the migration, and that belongs with the people who can run one. The
             precedent is the Notifications entry (005 C2): an entry leading to a screen whose whole
@@ -953,16 +962,25 @@ function AppRoutes() {
             }
           />
           {/*
-            Project administration. `/admin/teams` is the COMPANY view of the same access model and
-            stays where it is; this is the per-project one, so it lives under the project segment
-            like every other screen whose subject is a project. The two render through the same
-            table and role reference, so the split is one of scope rather than of implementation.
+            Project administration (034). `/admin/teams` is the company's view of the same access
+            model; these are the project's own. `/access` was Access & roles and redirects, so a
+            saved link still lands. Both screens are routed for everybody: each says for itself what
+            the reader may not do.
           */}
+          <Route path="/projects/:projectId/access" element={<AccessRedirect />} />
           <Route
-            path="/projects/:projectId/access"
+            path="/projects/:projectId/settings/people"
             element={
               <Suspense fallback={<RouteFallback />}>
-                <ProjectAccessPage />
+                <PeopleSettingsPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/projects/:projectId/settings/ci-credentials"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <CiCredentialsSettingsPage />
               </Suspense>
             }
           />
@@ -974,8 +992,8 @@ function AppRoutes() {
 
             **No route below it moved**, and that is the constraint the whole section was built
             under: every pasted `/settings/*`, `/access`, `/imports` and `/audit` link still lands
-            where it always did. Three of the eleven sections are not under this prefix at all —
-            `Imports`, `Access & roles` and `Project audit` — and they stay where they are. The
+            where it always did (`/access` by redirect since 034). Two sections are not under this
+            prefix at all — `Imports` and `Project audit` — and they stay where they are. The
             grouping the landing page expresses is a navigation fact, not a URL one, and renaming
             addresses to match a menu is how bookmarks die.
 
@@ -993,7 +1011,7 @@ function AppRoutes() {
           />
 
           {/*
-            The project's own vocabulary. Under `/settings/` rather than beside `/access`, because
+            The project's own vocabulary. Under `/settings/` rather than at a flat path, because
             it is the first of several — statuses and configurations are the same kind of screen and
             have no writer yet — and a flat `/classification` would have to be renamed the day the
             second one lands, breaking every link anyone had saved to the first.
@@ -1014,7 +1032,7 @@ function AppRoutes() {
             **Routed for everybody**, like Review beside them and for the same reason: both reads are
             gated on project visibility alone — every screen that renders a status picker needs the
             workflow document — and each page disables its controls for a caller without
-            `issue:workflow` or `project:settings`. A route guarded by a permission would be the
+            `project:settings`. A route guarded by a permission would be the
             client deciding an authorization question the server already answers, and it would make
             one pasted link behave differently for two people with no explanation shown to either.
           */}
@@ -1037,9 +1055,9 @@ function AppRoutes() {
 
           {/*
             012 T9's board settings — `settings-boards.html`. Routed for everybody, like General and
-            Workflow above and for their reason: `listBoards` and `getBoardConfig` cost `board:read`,
+            Workflow above and for their reason: `listBoards` and `getBoardConfig` cost `project:read`,
             which every role holds, and the page renders read-only for a caller without
-            `board:configure`. It is also the screen that explains what a board IS — a lens, owning
+            `project:settings`. It is also the screen that explains what a board IS — a lens, owning
             no issue — which is the sentence a reader needs most when they cannot change one.
           */}
           <Route
@@ -1088,7 +1106,7 @@ function AppRoutes() {
             project sends word that a run finished or a task landed on somebody.
 
             **Routed for everybody, unlike the data behind it.** Every operation under it costs
-            `integration:manage`, reads included, so a contributor reaching this URL gets the page
+            `project:settings`, reads included, so a contributor reaching this URL gets the page
             and a sentence saying who can configure it — not a redirect and not a 404. A route
             guarded by a permission would be the client deciding an authorization question the
             server is already answering, and it would make a pasted link behave differently for two
@@ -1106,7 +1124,7 @@ function AppRoutes() {
           {/*
             The fourth (004 Phase 1) — which tracker this project links and files into, and who on
             the team has connected to it. Routed for everybody for the reason above: the reads cost
-            `integration:manage`, and a contributor who pastes this link gets the page and the
+            `project:settings`, and a contributor who pastes this link gets the page and the
             sentence rather than a redirect nobody can explain.
 
             The credential itself is deliberately NOT here. It is a person's, and it lives at
@@ -1266,7 +1284,7 @@ function AppRoutes() {
             scoping either under the switcher would say the opposite of what the screens answer.
 
             Both cost `staffing:directory`, which is COMPANY scope, and both are **routed for
-            everybody** as every readable screen in this app is. A Project Manager holds neither
+            everybody** as every readable screen in this app is. A Manager holds neither
             company key and is refused by a sentence that names the screen they can use — a
             project's own Staffing, ~~which arrives in T5~~ which is
             `/projects/:projectId/staffing`, below.
@@ -1403,6 +1421,19 @@ function AppRoutes() {
             element={
               <Suspense fallback={<RouteFallback />}>
                 <SsoProvidersPage />
+              </Suspense>
+            }
+          />
+
+          {/*
+            Disk use (035). Outside the project segment: the figures are the company's and the
+            instance's. Routed for everybody, like the audit trails below; the page refuses.
+          */}
+          <Route
+            path="/admin/storage"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <StoragePage />
               </Suspense>
             }
           />

@@ -23,7 +23,8 @@ export interface SentRequest {
   body: string | null;
 }
 
-export type Answer = { status: number; body?: unknown };
+/** `bytes` is a download's answer: served as it is, and not compared with a JSON schema. */
+export type Answer = { status: number; body?: unknown; bytes?: Uint8Array };
 
 export interface Api {
   fetch: typeof globalThis.fetch;
@@ -79,6 +80,13 @@ export function api(routes: Record<string, Answer>): Api {
       });
     }
 
+    if (match.answer.bytes) {
+      return new Response(new Uint8Array(match.answer.bytes), {
+        status: match.answer.status,
+        headers: { 'content-type': 'application/octet-stream' },
+      });
+    }
+
     return new Response(match.answer.status === 204 ? null : JSON.stringify(match.answer.body ?? {}), {
       status: match.answer.status,
       headers: { 'content-type': 'application/json' },
@@ -131,25 +139,17 @@ export const ME = currentUser();
 export const PROJECT = project();
 
 /**
- * The `Agent` grant as roles spec §A6a states it.
+ * The `Agent` grant as roles spec §A6a states it: **equal to Member** since plan 034, minus
+ * `company:read`, which is withheld for reachability rather than as a ceiling (a token has no
+ * membership row, so a PROJECT-scope grant of it is unanswerable). What guards a delete is the
+ * consent prompt on delete arms in `server.ts`.
  *
- * ~~Test Engineer minus four.~~ ~~minus five (`V51`).~~ → **`V52` (§210): Test Engineer entire,
- * minus `company:read`** — which is withheld for reachability rather than as a ceiling (a token has
- * no membership row, so a PROJECT-scope grant of it is unanswerable). The three deletes and
- * `library:manage` that used to be missing here are held now; what replaced the catalogue ceiling
- * is the consent prompt on delete arms in `server.ts`.
+ * ~~A fixture, so it can disagree with the seed silently.~~ → **superseded 2026-08-15 (§213): it is
+ * not a list any more.** It is read out of §A3, by the parse §212 built for the tier-claim rule, so
+ * the way it went stale is gone rather than warned about.
  *
- * ~~A fixture, so it can disagree with the seed silently … Keep this list in step with it; a stale
- * copy here widens or narrows `tools/list` in every test at once.~~ → **superseded 2026-08-15
- * (§213): it is not a list any more.** It is read out of §A3, by the parse §212 built for the
- * tier-claim rule, so the way it went stale is gone rather than warned about — and §212's stated
- * reason for leaving it hand-kept (*"a package boundary that currently has no test dependency"*)
- * was false when it was written: this file has imported across that boundary since §203, twelve
- * lines up.
- *
- * The chain is unchanged and this is still its last link: `migration → SeedDataTest → spec → here`.
- * `SeedDataTest.agentIsTestEngineerMinusNothingItCouldUse` derives the delta from the live catalogue
- * and is the only thing that can catch a spec which drifts from `V52`.
+ * The chain is `migration → SeedDataTests → spec → here`, and this is its last link: only the
+ * backend's `SeedDataTests` can catch a spec that drifts from the seeded rows.
  */
 export const AGENT_KEYS = agentKeys();
 
@@ -166,14 +166,23 @@ export function agentRoutes(extra: Record<string, Answer> = {}): Record<string, 
   };
 }
 
-/** Opens a session against a stubbed `fetch`, with the global swapped for the duration. */
-export async function sessionWith(stub: Api, project?: string): Promise<Session> {
+/**
+ * Opens a session against a stubbed `fetch`, with the global swapped for the duration.
+ *
+ * `localFiles` is the stdio transport's shape; left out, the session is the hosted one.
+ */
+export async function sessionWith(
+  stub: Api,
+  project?: string,
+  localFiles = false,
+): Promise<Session> {
   const original = globalThis.fetch;
   globalThis.fetch = stub.fetch;
   try {
     return await openSession({
       baseUrl: BASE_URL,
       token: 'tcms_abc',
+      localFiles,
       ...(project ? { project } : {}),
     });
   } finally {

@@ -36,7 +36,7 @@
  *
  * The caller passes one `permission` for both controls and **no `authorId`**. Copying
  * `EvidencePanel`'s `OWN` arm is the tempting move and it is wrong here: a case attachment is part
- * of the case definition, which `case:edit` already owns wholesale — an authorship arm would make
+ * of the case definition, which `project:contribute` already owns wholesale — an authorship arm would make
  * removing the screenshot stricter than removing the step that references it. The plan document and
  * the endpoint's own description both say so; this comment is the third copy on purpose, because it
  * is the change a reviewer would otherwise "fix".
@@ -68,7 +68,7 @@ export function AttachmentsPanel({
 }: {
   projectId: string;
   /**
-   * The one key behind **both** writes — `case:edit` for a case, `doc:edit` for a page. One prop
+   * The one key behind **both** writes. One prop
    * rather than two, because the slice's decision is precisely that attach and delete cost the
    * same thing; two props would make the asymmetry expressible and someone would express it.
    */

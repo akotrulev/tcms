@@ -476,14 +476,14 @@ function EpicsPanel({
       count={rows.length}
       testId={`${TEST_ID}.Epics`}
       actions={
-        <PermissionGate projectId={projectId} permission="issue:create">
+        <PermissionGate projectId={projectId} permission="issue:write">
           {({ allowed }) =>
             allowed ? (
               <Button asChild size="sm" data-testid={`${TEST_ID}.Epics.New`}>
                 <RouterLink to={`/projects/${projectId}/work/new`}>+ New epic</RouterLink>
               </Button>
             ) : (
-              // Disabled rather than hidden (§31): a Viewer learns the capability exists.
+              // Disabled rather than hidden (§31): a reader learns the capability exists.
               <Button size="sm" disabled data-testid={`${TEST_ID}.Epics.New`}>
                 + New epic
               </Button>
@@ -720,7 +720,7 @@ function BacklogRow({ issue }: { issue: IssueSummary }) {
  * unbuilt feature any more, it is an ordinary and permanent state — the state every freshly
  * provisioned project is in, because nothing is backfilled into `release` when M3 ships (D14) — so
  * the sentence saying what a release is remains the right sentence. Only the button changed: it is
- * now **enabled and linked**, gated on `release:manage`, and disabled with its reason for a caller
+ * now **enabled and linked**, gated on `project:contribute`, and disabled with its reason for a caller
  * who lacks the key rather than for an instance that lacks the module.
  *
  * The footer is the sentence that keeps the page honest, kept verbatim: *"the epics section above
@@ -765,7 +765,7 @@ function NextReleasePanel({ projectId }: { projectId: string }) {
           title: 'No releases yet',
           body: `A release is a version you ship from this project — 0.9, 1.0 — with an optional target date. Epics and stories can point at one, and readiness is measured against it.`,
           action: (
-            <PermissionGate projectId={projectId} permission="release:manage">
+            <PermissionGate projectId={projectId} permission="project:contribute">
               {({ allowed, reason }) =>
                 allowed ? (
                   <Button asChild data-testid={`${TEST_ID}.Release.Create`}>
@@ -995,7 +995,7 @@ function ReleaseMeter({
  * `amount` and no `currency` member at all** (019 D-h). That is what makes it safe for the one
  * reader who may call no other endpoint in the billing module: there is nothing here to withhold,
  * so gating a project's own ceiling behind a money key would only hide it from the people
- * delivering against it. The mockup's own copy is the statement — *"A Project Manager sees the
+ * delivering against it. The mockup's own copy is the statement — *"A Manager sees the
  * ceiling and the burn. What an hour costs is Finance's, and is not on this page."*
  *
  * A `MONEY`-basis budget therefore reaches this panel as a **percentage alone**: `budgetHours` is
@@ -1053,7 +1053,7 @@ function BudgetBurnPanel({ projectId }: { projectId: string }) {
             <BurnMeter percent={data.burnPercent} hasBudget testId={`${TEST_ID}.Budget.Meter`} />
 
             <p className="m-0 text-[11.5px] leading-[1.5] text-ink-4">
-              A Project Manager sees the ceiling and the burn. What an hour costs is Finance&rsquo;s,
+              A Manager sees the ceiling and the burn. What an hour costs is Finance&rsquo;s,
               and is not on this page.
             </p>
           </div>

@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMemo, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
 import { z } from 'zod';
 import { ApiError } from '../../api/client';
@@ -13,6 +13,7 @@ import {
 } from '../../api/queries';
 import type { IssueTypeRef } from '../../api/types';
 import { DataRegion } from '../../components/DataRegion';
+import { MarkdownEditor } from '../../components/MarkdownEditor';
 import { PageHeader, Panel } from '../../components/PageHeader';
 import { PermissionGate } from '../../components/PermissionGate';
 import { Banner, Chip } from '../../components/kit';
@@ -159,6 +160,7 @@ function IssueForm({
   const create = useCreateIssue(projectId);
   const [quickTitle, setQuickTitle] = useState('');
   const [quickError, setQuickError] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
 
   const form = useForm<IssueFormInput>({
     resolver: zodResolver(IssueSchema),
@@ -273,7 +275,7 @@ function IssueForm({
                 data-testid={`${TEST_ID}.Quick.Title`}
                 onChange={(event) => setQuickTitle(event.target.value)}
               />
-              <PermissionGate projectId={projectId} permission="issue:create">
+              <PermissionGate projectId={projectId} permission="issue:write">
                 {({ allowed }) => (
                   <Button
                     type="submit"
@@ -345,11 +347,20 @@ function IssueForm({
             </Field>
 
             <Field label="Description" htmlFor={`${TEST_ID}-description`}>
-              <Textarea
-                id={`${TEST_ID}-description`}
-                placeholder="What this is for, in the words the team uses."
-                data-testid={`${TEST_ID}.Description`}
-                {...form.register('description')}
+              <Controller
+                control={form.control}
+                name="description"
+                render={({ field }) => (
+                  <MarkdownEditor
+                    id={`${TEST_ID}-description`}
+                    value={field.value ?? ''}
+                    onChange={field.onChange}
+                    onBusyChange={setUploading}
+                    projectId={projectId}
+                    testId={`${TEST_ID}.Description`}
+                    placeholder="What this is for, in the words the team uses."
+                  />
+                )}
               />
             </Field>
 
@@ -461,13 +472,13 @@ function IssueForm({
                 <RouterLink to={`/projects/${projectId}/work`}>Cancel</RouterLink>
               </Button>
               <span className="flex-1" />
-              <PermissionGate projectId={projectId} permission="issue:create">
+              <PermissionGate projectId={projectId} permission="issue:write">
                 {({ allowed }) => (
                   <Button
                     type="submit"
                     variant="primary"
                     size="sm"
-                    disabled={!allowed || create.isPending}
+                    disabled={!allowed || create.isPending || uploading}
                     data-testid={`${TEST_ID}.Create`}
                   >
                     Create

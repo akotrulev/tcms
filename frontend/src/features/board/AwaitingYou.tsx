@@ -44,7 +44,7 @@ const TEST_ID = 'MyWork.Awaiting';
  *
  * §8.4 and render note 24 ask for a tile per board **you may move cards on**, and note 24 glosses
  * it as *may move a card into that board's door column*. **There is no per-board permission on the
- * contract** — `issue:edit` is a project-scoped grant — so a literal reading is not derivable, and
+ * contract** — `issue:write` is a project-scoped grant — so a literal reading is not derivable, and
  * a fan-out of `GET /me/permissions?projectId=` per project would answer the wrong question
  * anyway: it would light every board of a project or none of them.
  *
@@ -52,7 +52,7 @@ const TEST_ID = 'MyWork.Awaiting';
  * a card is **caller-scoped** (the contract says so — it drops `DONE` targets under the
  * review-to-close gate), so a door whose cards offer this caller no move is a door they cannot
  * work. A tile is drawn when the door has cards **and at least one of them can be moved by the
- * person reading**. A Test Engineer holding `issue:edit` on a project therefore sees a tile for
+ * person reading**. A Member holding `issue:write` on a project therefore sees a tile for
  * each of that project's boards with work at its door, where the render draws one — a difference
  * from note 24 that is recorded rather than faked, and that closes the day a board-scoped grant
  * exists.

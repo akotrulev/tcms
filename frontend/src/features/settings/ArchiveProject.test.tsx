@@ -42,7 +42,7 @@ const LIVE: Project = {
   description: 'Retail and wealth',
   archived: false,
   caseCount: 12,
-  myRole: 'Test Lead',
+  myRole: 'Manager',
   color: 'project-1',
 }
 

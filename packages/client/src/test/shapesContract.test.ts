@@ -124,8 +124,8 @@ const UNOFFERED: Readonly<Record<string, string>> = {
   'TestRunInput.configurationId':
     'Project configuration, which §3.3 excludes from this surface entirely.',
   'TestRunInput.overrideApprovalGate':
-    'It overrides an approval, and no credential on this surface holds any `*:approve`. Offering '
-    + 'it would be offering a flag whose only outcome is a 403.',
+    'It overrides the approval gate. The credential holds `project:contribute`, so this is not a '
+    + 'key it lacks: running unapproved cases is left to a person, on the run\'s own screen.',
 
   /* ---- result ---- */
   'ExecutionResultInput.stepResults':

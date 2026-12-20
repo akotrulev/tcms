@@ -344,7 +344,7 @@ function TimePanel({
  *
  * <h2>The button is disabled with its reason, never hidden</h2>
  *
- * `billing:read` is a COMPANY-scope key that a Project Manager does not hold, so most callers who
+ * `billing:read` is a COMPANY-scope key that a Manager does not hold, so most callers who
  * can open this screen cannot open the one the button points at. §31: an absent control teaches
  * them the product cannot do this; a disabled one with the gate's own sentence tells them who to
  * ask. The rail entry into `/billing` is the deliberate exception (019 D-o) and it is a rail entry,
@@ -396,7 +396,7 @@ function ceilingOf(burn: BudgetBurn): string {
  *
  * <h2>It costs `project:settings`, not `client:read`</h2>
  *
- * Plan 010 D-M0-9: Project Manager is PROJECT-scope, so a company-wide `client:read` would be an
+ * Plan 010 D-M0-9: Manager is PROJECT-scope, so a company-wide `client:read` would be an
  * inert row for them, and granting it to the `Company Member` baseline would break the one sentence
  * that role is defined by. So the options come from
  * `GET /projects/{id}/settings/client-options` — a separate path from the settings document, which

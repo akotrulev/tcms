@@ -39,7 +39,7 @@ import { doneButFailing, releaseBadge } from './releaseBadge';
  * The contract is explicit: *"a team may ship a version with a known failure and record that they
  * did; a server that refused would be asserting a release policy this product has no way to know."*
  * So the button is enabled on `NOT_READY`, and the confirmation names what is outstanding rather
- * than refusing. It is gated on `release:publish` — a key `release:manage` does not imply (D-m).
+ * than refusing. It is gated on `release:cut` — a key `project:contribute` does not imply (D-m).
  */
 
 const TEST_ID = 'Release';
@@ -235,7 +235,7 @@ function HeadlineBanner({ readiness }: { readiness: ReleaseReadiness }) {
 }
 
 /**
- * `Mark released` — `release:publish`, and it confirms first.
+ * `Mark released` — `release:cut`, and it confirms first.
  *
  * The confirmation is not a formality: publishing is idempotent server-side but it is the one write
  * on this screen that moves a state somebody else reads, and when the verdict is not `READY` the
@@ -263,7 +263,7 @@ function PublishButton({
 
   return (
     <>
-      <PermissionGate projectId={projectId} permission="release:publish">
+      <PermissionGate projectId={projectId} permission="release:cut">
         {({ allowed }) => (
           <Button
             variant="primary"

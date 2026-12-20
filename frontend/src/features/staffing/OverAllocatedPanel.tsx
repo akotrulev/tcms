@@ -9,7 +9,7 @@ import { formatDate, plural } from '../../lib/format';
  * `staffing.html`'s Over-100% panel — **the breakdown, and it exists only on this screen**.
  *
  * 017 D-f: `GET /projects/{projectId}/staffing` returns each person's total percentage and the flag
- * and **names no other project**, because a Project Manager holds a project-scope grant and no
+ * and **names no other project**, because a Manager holds a project-scope grant and no
  * company key — listing *"Acme Loyalty 50% + Bergstrom Portal 30%"* there would disclose, through
  * that grant, the existence and staffing of projects they cannot see. This screen is
  * `staffing:directory`, which is the company-wide key, so here the breakdown is the answer.
@@ -20,7 +20,7 @@ import { formatDate, plural } from '../../lib/format';
  * is a judgement about work nobody has told this system about.
  *
  * The `Adjust` button the mockup draws is a **link to the person**, not a dialog: an allocation is
- * written on a project (`staffing:allocate`, PROJECT scope) and this screen names no project, so a
+ * written on a project (`time:approve`, PROJECT scope) and this screen names no project, so a
  * dialog here would have to ask which of the three the reader meant and then refuse them on two of
  * the answers.
  *

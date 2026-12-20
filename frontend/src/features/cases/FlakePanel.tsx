@@ -34,7 +34,7 @@ import { QuarantineDialog } from './QuarantineDialog';
  *
  * `ui-rules` §3: a state transition is an explicit action and never an editable control standing in
  * for one. So there is no switch here — two buttons in two directions, each behind a confirmation
- * that names the case, and the gate is **`case:edit`**, which is the whole security argument of the
+ * that names the case, and the gate is **`project:contribute`**, which is the whole security argument of the
  * slice. Automation Service does not hold it, so a leaked CI token can post results and cannot
  * quarantine the tests those results fail.
  *
@@ -133,7 +133,7 @@ export function FlakePanel({ projectId, testCase }: { projectId: string; testCas
           </span>
         )}
 
-        <PermissionGate projectId={projectId} permission="case:edit">
+        <PermissionGate projectId={projectId} permission="project:contribute">
           {({ allowed }) => (
             <Tooltip>
 <TooltipTrigger asChild>

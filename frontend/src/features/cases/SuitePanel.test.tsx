@@ -11,7 +11,7 @@ import { SuitePanel } from './SuitePanel'
 /**
  * The selected suite's standing — §227 / audit A7.
  *
- * **What this closes is a rendering gap, not a permission one.** `suite:review`, `suite:approve`
+ * **What this closes is a rendering gap, not a permission one.** The ladder's key
  * and `reviewEnabledSuite` have existed since §74/§81 and the ladder has been drivable from the
  * rail's kebab for as long; what had no surface was the *result*. So the assertions here are about
  * the panel appearing at all, and about the one thing it must not do — claim a review exists on a
@@ -48,7 +48,7 @@ const aSuiteRow = (over: Partial<Suite> = {}): Suite => {
 function mockReads(reviewEnabledSuite: boolean) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) {
-      return heldPermissions(['project:read', 'suite:review', 'suite:manage'])
+      return heldPermissions(['project:read', 'project:contribute'])
     }
     if (path.includes('/settings')) return projectSettings({ projectId: PROJECT, reviewEnabledSuite })
     return []

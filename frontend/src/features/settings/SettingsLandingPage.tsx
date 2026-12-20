@@ -8,6 +8,7 @@ import {
   useNotificationChannels,
   useProject,
   useProjectAuditEvents,
+  useProjectCiCredentials,
   useProjectMembers,
   useProjectRepositories,
   useProjectSettings,
@@ -20,7 +21,7 @@ import { PageHeader } from '../../components/PageHeader';
 import { Skeleton } from '../../components/ui';
 import { formatAge, joinMeta, plural } from '../../lib/format';
 import { importProviderLabels, trackerProviderLabels } from '../../lib/labels';
-import type { SettingsSection } from '../../app/nav';
+import { SETTINGS_SECTIONS, type SettingsSection } from '../../app/nav';
 import { SettingsSubnav } from './SettingsSubnav';
 import { useSettingsSections } from './useSettingsSections';
 
@@ -28,7 +29,7 @@ import { useSettingsSections } from './useSettingsSections';
  * `/projects/:projectId/settings` — **one rail row where eleven stood** (021 §5).
  *
  * `General`, `Workflow`, `Boards`, `Repositories`, `Imports`, `Classification`, `Review`,
- * `Notifications`, `Issue tracker`, `Access & roles` and `Audit trail` were eleven siblings in the
+ * `Notifications`, `Issue tracker`, ~~`Access & roles`~~ → `People` and `Audit trail` were eleven siblings in the
  * rail's `Project` folder — a quarter of the whole rail spent on screens most people open twice a
  * quarter. They are one row now, and this is what it leads to.
  *
@@ -54,7 +55,7 @@ import { useSettingsSections } from './useSettingsSections';
  * ## The gate is the rail's, not a new one
  *
  * Sections are filtered by `useSettingsSections`, which is the same predicate `SettingsSubnav`
- * reads: **can the page be read?** A Test Engineer sees seven cards, not eleven — `Imports`,
+ * reads: **can the page be read?** A Member sees seven cards, not eleven — `Imports`,
  * `Notifications`, `Issue tracker` and `Project audit` are absent, exactly as they were absent
  * from the rail before this page existed. The nine recorded hide-don't-disable exceptions are
  * unchanged; this page did not add a tenth.
@@ -72,7 +73,7 @@ export function SettingsLandingPage() {
     tell "not in this product" from "not for you". T7's `Your access` page names each one and who
     holds its key; until it lands, the count and the reason are what can honestly be said.
   */
-  const hiddenCount = 11 - sections.length;
+  const hiddenCount = SETTINGS_SECTIONS.length - sections.length;
 
   return (
     <div>
@@ -177,8 +178,10 @@ function SectionFact({ label, projectId }: { label: string; projectId: string })
       return <NotificationsFact projectId={projectId} />;
     case 'Issue tracker':
       return <TrackerFact projectId={projectId} />;
-    case 'Access & roles':
-      return <AccessFact projectId={projectId} />;
+    case 'People':
+      return <PeopleFact projectId={projectId} />;
+    case 'CI credentials':
+      return <CiCredentialsFact projectId={projectId} />;
     case 'Project audit':
       return <AuditFact projectId={projectId} />;
     default:
@@ -329,7 +332,7 @@ function ImportsFact({ projectId }: { projectId: string }) {
 
 function NotificationsFact({ projectId }: { projectId: string }) {
   /*
-    Gated on `integration:manage`, and the hook takes the verdict rather than fetching regardless:
+    Gated on `project:settings`, and the hook takes the verdict rather than fetching regardless:
     this card only renders for a caller who holds the key, so `true` here is not an assumption —
     `useSettingsSections` has already answered it.
   */
@@ -371,14 +374,27 @@ function TrackerFact({ projectId }: { projectId: string }) {
   );
 }
 
-function AccessFact({ projectId }: { projectId: string }) {
+function PeopleFact({ projectId }: { projectId: string }) {
   const members = useProjectMembers(projectId, true);
   return (
     <Fact
-      testId="Settings.Fact.Accessroles"
+      testId="Settings.Fact.People"
       state={{ ...members, refetch: () => void members.refetch() }}
     >
       {(rows) => plural(rows.length, 'member')}
+    </Fact>
+  );
+}
+
+/** Only drawn for a caller who holds `project:members`, so the read is never a refused one. */
+function CiCredentialsFact({ projectId }: { projectId: string }) {
+  const credentials = useProjectCiCredentials(projectId, true);
+  return (
+    <Fact
+      testId="Settings.Fact.CIcredentials"
+      state={{ ...credentials, refetch: () => void credentials.refetch() }}
+    >
+      {(rows) => plural(rows.filter((row) => !row.revokedAt).length, 'live credential')}
     </Fact>
   );
 }

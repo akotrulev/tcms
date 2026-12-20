@@ -40,14 +40,14 @@ describe('the probe', () => {
     const stub = api(agentRoutes({
       '/me/permissions': {
         status: 200,
-        body: permissions([...AGENT_KEYS], { 'artifact:edit': 'PLAN_SCOPE' }),
+        body: permissions([...AGENT_KEYS], { 'project:contribute': 'PLAN_SCOPE' }),
       },
     }));
     const session = await sessionWith(stub);
 
-    expect(session.reach.permissions.has('artifact:edit')).toBe(true);
-    expect(session.reach.qualifiers.get('artifact:edit')).toBe('PLAN_SCOPE');
-    expect(session.reach.qualifiers.get('case:edit')).toBe('ALL');
+    expect(session.reach.permissions.has('project:contribute')).toBe(true);
+    expect(session.reach.qualifiers.get('project:contribute')).toBe('PLAN_SCOPE');
+    expect(session.reach.qualifiers.get('project:read')).toBe('ALL');
   });
 
   it('does not choose between several projects, and says how to bind one', async () => {
@@ -95,20 +95,26 @@ describe('the capability summary', () => {
     expect(bytes(text)).toBeLessThanOrEqual(INSTRUCTIONS_BUDGET);
   });
 
-  it('names the permission behind each unavailable tool, and never a role', async () => {
+  it('names the permission behind each unavailable tool, and the role only for a Manager\'s key', async () => {
     const stub = api(agentRoutes({
-      '/me/permissions': { status: 200, body: permissions(['project:read', 'case:read']) },
+      '/me/permissions': { status: 200, body: permissions(['project:read']) },
     }));
     const session = await sessionWith(stub);
     const text = renderInstructions(session.reach, TOOLS);
 
-    expect(text).toContain('doc:read');
-    // §4.5 and `core/refusal.ts`: the role→permission catalogue is behind `company:read`, which
-    // this credential does not hold, so a role named here would be a claim about a server this
-    // package has never read.
-    for (const role of ['Test Engineer', 'Test Lead', 'Company Admin', 'Viewer', 'Agent']) {
+    expect(text).toContain('project:contribute');
+    // §4.5: the role→permission catalogue is behind `company:read`, so no role is guessed at.
+    // The one exception since plan 034 is the Manager-only five, which `core/refusal.ts` pins.
+    for (const role of ['Company Admin', 'Instance Admin', 'Finance', 'Agent']) {
       expect(text).not.toContain(role);
     }
+  });
+
+  it('tells a credential holding a Member\'s keys that a Manager holds the rest', async () => {
+    const session = await sessionWith(api(agentRoutes()));
+    const text = renderInstructions(session.reach, TOOLS);
+
+    expect(text).toMatch(/A Member does not hold [^;]*time:approve[^;]*; a project Manager does\./);
   });
 
   /*
@@ -137,9 +143,22 @@ describe('the capability summary', () => {
     expect(bytes(text)).toBeLessThanOrEqual(INSTRUCTIONS_BUDGET);
     // The keys are still there, and a permission this credential DOES hold is not listed as
     // missing — which is what proves the compact form is derived from the same set.
-    expect(text).toContain('case:read');
-    expect(text).toContain('artifact:edit');
+    expect(text).toContain('case:create');
+    expect(text).toContain('project:contribute');
     expect(text).not.toMatch(/project:read[,.]/);
+  });
+
+  it('never names a held key as missing, though a half-held gate carries it', async () => {
+    // `tcms_triage` gates on `project:read` and `project:contribute`: holding the first hides
+    // the tool all the same, and only the second is something to ask for.
+    const session = await sessionWith(api(agentRoutes({
+      '/me/permissions': { status: 200, body: permissions(['project:read']) },
+    })));
+    const triage = TOOLS.filter((tool) => tool.name === 'tcms_triage' || tool.name === 'tcms_whoami');
+    const text = renderInstructions(session.reach, triage);
+
+    expect(text).toContain('- project:contribute:');
+    expect(text).not.toContain('- project:read:');
   });
 
   it('says nothing about a project when the permission answer is empty', async () => {
@@ -171,7 +190,7 @@ describe('the capability summary', () => {
 describe('tools/list', () => {
   it('lists only what this credential holds the gate for', async () => {
     const stub = api(agentRoutes({
-      '/me/permissions': { status: 200, body: permissions(['project:read', 'case:read']) },
+      '/me/permissions': { status: 200, body: permissions(['project:read']) },
     }));
     const session = await sessionWith(stub);
     const listed = TOOLS.filter((tool) => isListed(tool, session.reach.permissions));
@@ -184,7 +203,7 @@ describe('tools/list', () => {
     const stub = api(agentRoutes({
       '/me/permissions': {
         status: 200,
-        body: permissions([...AGENT_KEYS], { 'case:read': 'OWN' }),
+        body: permissions([...AGENT_KEYS], { 'project:read': 'OWN' }),
       },
     }));
     const session = await sessionWith(stub);
@@ -210,29 +229,29 @@ describe('tcms_whoami', () => {
     const session = await sessionWith(stub);
     const before = stub.sent.length;
 
-    stub.set('/me/permissions', { status: 200, body: permissions(['project:read', 'case:read']) });
+    stub.set('/me/permissions', { status: 200, body: permissions(['project:read', 'case:create']) });
     const answer = await withApi(stub, () => whoami.run(session, {})) as {
       permissions: { key: string; qualifier: string }[];
       changed: boolean;
     };
 
     expect(stub.sent.length).toBeGreaterThan(before);
-    expect(answer.permissions.map((held) => held.key)).toEqual(['case:read', 'project:read']);
+    expect(answer.permissions.map((held) => held.key)).toEqual(['case:create', 'project:read']);
     expect(answer.changed).toBe(true);
     // The snapshot the tool list is derived from has to move with it, or the list stays stale.
-    expect(session.reach.permissions.has('doc:edit')).toBe(false);
+    expect(session.reach.permissions.has('project:contribute')).toBe(false);
   });
 
   it('reports permissions as key and qualifier pairs, not as stringified objects', async () => {
     const stub = api(agentRoutes({
-      '/me/permissions': { status: 200, body: permissions(['case:edit'], { 'case:edit': 'OWN' }) },
+      '/me/permissions': { status: 200, body: permissions(['project:contribute'], { 'project:contribute': 'OWN' }) },
     }));
     const session = await sessionWith(stub);
     const answer = await withApi(stub, () => whoami.run(session, {})) as {
       permissions: { key: string; qualifier: string }[];
     };
 
-    expect(answer.permissions).toEqual([{ key: 'case:edit', qualifier: 'OWN' }]);
+    expect(answer.permissions).toEqual([{ key: 'project:contribute', qualifier: 'OWN' }]);
     expect(JSON.stringify(answer)).not.toContain('[object Object]');
   });
 });
@@ -243,7 +262,7 @@ describe('the server', () => {
     const second = await sessionWith(api({
       '/me': { status: 200, body: { ...ME, displayName: 'Bo Lead', email: 'bo@other.test' } },
       '/projects': { status: 200, body: [{ ...PROJECT, id: 'p-9', key: 'PAY', name: 'Payments' }] },
-      '/me/permissions': { status: 200, body: permissions(['project:read', 'case:read']) },
+      '/me/permissions': { status: 200, body: permissions(['project:read']) },
     }));
 
     // Not an assertion about the SDK — an assertion that this package never shares the object

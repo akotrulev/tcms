@@ -36,6 +36,19 @@
   (sharpened), *Open release*, *Target release* and *In the release* added. A new project starts with
   one stack, "Main"; an issue needs a stack only to be in a release; epics never carry one. Spec
   `docs/specs/2026-12-20-stacks-and-open-releases-design.md`. Nothing built.
+- **2026-12-20 · `documenter` · 035 DOC1.** New guides [work](areas/work.md) (AREA-007) and
+  [storage](areas/storage.md) (AREA-008); upload limit corrected in test-execution, CI credential in
+  identity-access; glossary *File*, *Upload link*, *Edited* named in code. Open for the owner: the
+  comment box says watchers are notified and nothing sends a notice for a comment; no screen deletes
+  an issue; a pipeline or assistant may edit its creator's comments (each guide holds its questions).
+
+- **2026-12-20 · `documenter` · plan 034 DOC1 (two project roles) @ `5639f258`.** Identity & Access
+  guide moved into the current guide shape and re-traced for the role changes; role statements corrected
+  in the other five guides, DEC-001, FLOW-001 and two flow diagrams. Those five guides are still in the
+  old shape and were not otherwise re-traced. Screenshots pending. Found, for `code-auditor`: the CI
+  credential box says it works while you can manage people, and it outlives a demotion
+  (`PermissionEvaluator.cs`, `CreateCiCredentialDialog.tsx`); the assistant screens say its reach is
+  "exactly what you can do", a Manager's is a Member's.
 
 - **2026-12-12 · `product:plan-feature` · plan 024 F2 interview.** Glossary rows *File*, *Upload
   link* and *Edited* (comment) added. Issue descriptions and comments become Markdown with files
@@ -58,12 +71,11 @@
 ## Open questions for the business (consolidated)
 
 ### Identity & Access
-1. Is "logout" meant to stay client-side-only forever, or does the product need real
-   server-side session revocation? `areas/identity-access.md`
-2. Is there an intended self-service "forgot my password" flow? None was found in this trace.
-   `areas/identity-access.md`
-3. Is there a supported way to change your own password once already active (outside the
-   invitation flow)? None was found. `areas/identity-access.md`
+2. Is there an intended self-service "forgot my password" flow? `areas/identity-access.md`
+
+Q4–Q12 of `areas/identity-access.md` (CI credential reach and lifetime, self-approval, returning
+people, a project with no Manager, assistant reach and wording) are held in the guide. Former 1 and 3
+were answered by the product: **Security** has "Sign out everywhere else" and "Change your password".
 
 ### Company & Project Administration
 4. Is there ever a supported way to deprovision/merge companies, or is "suspend, never delete"
@@ -108,6 +120,11 @@
     warning when it reduces someone's access? Frontend behaviour not traced.
     `decisions/permission-scope-resolution.md`
 
+### Work: descriptions, comments and files (2026-12-20)
+Q1–Q10 of `areas/work.md` (size wording, "File removed", older text, what only downloads, upload links,
+what a pipeline or assistant may edit, the "watchers are notified" text, deleting an issue, recordings) and
+Q1–Q2 of `areas/storage.md` (unsaved uploads in the totals, copied cases) are held in the guides.
+
 ## Known gaps in this pass (not open questions — just not re-derived from code this session)
 
 - Dashboard (`DashboardController`), plan statistics, and the internals of classification-value
@@ -115,4 +132,5 @@
   independently re-read line-by-line. Flagged `#inferred` with their source in each area file.
 - No cross-area conflict sweep (`interaction-map.md`) has been produced — that's
   `business-analyst`'s pass, not this one.
-- `work` module and `/reports` are entirely undocumented by design (see system-overview.md).
+- ~~`work` module~~ → the boards, backlog, statuses and time of `work`, and `/reports`, are undocumented by design
+  (see system-overview.md).

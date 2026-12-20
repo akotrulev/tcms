@@ -11,7 +11,7 @@ import { ApiTokensPage } from './ApiTokensPage'
  * The token list — and the three things about it that no gate, type or lint rule can see.
  *
  *   1. **A caller without `token:issue` never fires the read.** The server refuses this list
- *      rather than narrowing it, so an ungated request would 403 for every Test Lead who opened
+ *      rather than narrowing it, so an ungated request would 403 for every Manager who opened
  *      the page and raise a global "Something didn't load" over a screen behaving correctly.
  *   2. **Revoke is disabled on a revoked row and ENABLED on an expired one.** The two dead states
  *      look alike and are not: closing a lapsed credential deliberately is a real act, and a
@@ -63,7 +63,7 @@ const PROJECTS = [
     description: null,
     archived: false,
     caseCount: 0,
-    myRole: 'Test Lead',
+    myRole: 'Manager',
     color: 'project-1',
   },
 ]

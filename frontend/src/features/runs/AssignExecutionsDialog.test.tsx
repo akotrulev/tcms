@@ -26,7 +26,7 @@ const SELECTED = ['ex1', 'ex2', 'ex3']
 
 function mockReads() {
   return vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
-    if (path.startsWith('/me/permissions')) return heldPermissions(['run:execute'])
+    if (path.startsWith('/me/permissions')) return heldPermissions(['project:contribute'])
     if (/\/projects\/[^/]+\/members$/.test(path)) return [ANA, BEN, CHO]
     throw new Error(`unmocked read: ${path}`)
   }) as never)

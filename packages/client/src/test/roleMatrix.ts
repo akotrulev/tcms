@@ -40,17 +40,16 @@
  *
  * ## The parse, and why it is allowed to be this literal
  *
- * §A3 is a run of tables under `#### ` headings, each with the same six role columns. A row's first
- * cell is one or more backticked keys, `·`-separated, sometimes followed by an italic gloss. A body
- * cell is `✓`, `—`, or a qualifier that narrows the grant (`quarantine only` — the one live
- * instance, Automation Service's `case:create`).
+ * §A3 is a run of tables under `#### ` headings. The `PROJECT` table has the six role columns; the
+ * `COMPANY` and `SYSTEM` tables have their own. A row's first cell is one or more backticked keys,
+ * `·`-separated, sometimes followed by an italic gloss. A body cell is `✓`, `—`, or a qualifier that
+ * narrows the grant (`quarantine only` — the one live instance, Automation Service's `case:create`).
  *
  * A parser that silently reads nothing looks exactly like a repository whose prose is clean, which
  * is the failure mode every check in this package is written against. So {@link roleMatrix} asserts
- * its own yield: the seven `PROJECT` columns, a floor on the keys found, and — the guard that actually catches a
- * table renamed or re-columned — that the two roles this repository argues about most, Test Lead
- * and Test Engineer, differ by **exactly the seven keys `V52` left between them**. That set is the
- * product decision §210 took, and if the parse drifts it is the first thing to stop matching.
+ * its own yield: the six `PROJECT` columns, a floor on the keys found, and — the guard that actually
+ * catches a table renamed or re-columned — that Manager and Member differ by **exactly the five keys
+ * of spec §A4**.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -60,18 +59,18 @@ import { REPO } from './corpus.js';
 export const ROLES_SPEC = 'docs/specs/2026-07-30-tcms-roles-permissions-naming.md';
 
 /**
- * The column headings §A3 abbreviates its `PROJECT`-scope roles to, in the order the tables print
- * them. Six until `V2` (2026-08-30) added **Project Manager** between Company Admin and Test Lead.
+ * The column headings §A3 abbreviates its `PROJECT` table to, in the order it prints them: Member,
+ * Automation Service, Agent, Manager, Company Admin, Instance Admin (plan 034, 2026-12-12).
  */
-const COLUMNS = ['IA', 'CA', 'PM', 'TL', 'TE', 'AS', 'V'] as const;
+const COLUMNS = ['MEM', 'AS', 'AG', 'MGR', 'CA', 'IA'] as const;
 
 export type Role = (typeof COLUMNS)[number];
 
 /**
- * Every column heading §A3 grants through: the seven `PROJECT` columns plus the three only its
+ * Every column heading §A3 grants through: the six `PROJECT` columns plus the three only its
  * `COMPANY` tables have.
  *
- * `AM` and `FIN` are `V2`'s **Account Manager** and **Finance** — both `COMPANY` scope, so they
+ * `AM` and `FIN` are **Account Manager** and **Finance** — both `COMPANY` scope, so they
  * appear in no `PROJECT` table and are deliberately outside {@link COLUMNS}, which is what
  * {@link roleMatrix} is total over. `Every member` is not a tier at all — it is `V15`'s
  * non-assignable **Company Member** baseline,
@@ -86,24 +85,16 @@ export type SpecRole = (typeof SPEC_ROLES)[number];
 const PROSE_COLUMN = 'Covers';
 
 /**
- * The catalogue — 55 as §A3 printed it from `V3`, 56 once `V71` added `doc:review` (2026-08-28),
- * **89 since `V2`** (2026-08-30) seeded the project-management expansion's 33 keys.
+ * The catalogue: 11 `PROJECT` keys, 23 `COMPANY` and 7 `SYSTEM` (plan 034; ~~89~~ before it).
  */
-export const CATALOGUE_SIZE = 89;
+export const CATALOGUE_SIZE = 41;
 
 /**
- * Test Lead minus Test Engineer: giving approvals, and adding and managing permission on the
- * project. Asserted rather than assumed — see the header.
- *
- * ~~Seven, as `V52` (§210) left it.~~ → **ten since `V2` (2026-08-30, plan 010)**: D3 gives Test
- * Lead `issue:*` and Test Engineer three of the seven, so `issue:delete`, `issue:workflow` and
- * `issue:import` join the delta. The *line* did not move — deleting an issue and configuring the
- * project's workflow are "managing the project", which is the second clause it already had.
+ * Manager minus Member, roles spec §A4: running the project. Asserted rather than assumed — see the
+ * header.
  */
-const LEAD_ONLY = [
-  'case:approve', 'suite:approve', 'plan:approve',
-  'project:audit', 'project:settings', 'project:members', 'integration:manage',
-  'issue:delete', 'issue:workflow', 'issue:import',
+const MANAGER_ONLY = [
+  'project:settings', 'project:members', 'project:audit', 'release:cut', 'time:approve',
 ];
 
 const KEY = /`([a-z]+:[a-z]+)`/g;
@@ -115,7 +106,7 @@ export const NOT_GRANTED = '—';
 export interface MatrixRow {
   keys: string[];
   cells: Map<SpecRole, string>;
-  /** The table this row came from carries all seven `PROJECT` columns. */
+  /** The table this row came from carries all six `PROJECT` columns. */
   project: boolean;
 }
 
@@ -232,21 +223,21 @@ export function roleMatrix(): Record<Role, Set<string>> {
     }
   }
 
-  if (held.TE.size < 30 || held.TL.size < 38 || held.V.size < 8) {
+  if (held.MEM.size < 6 || held.MGR.size < 11 || held.AS.size < 4) {
     throw new Error(
-      `${ROLES_SPEC} §A3 parsed as TL=${held.TL.size} TE=${held.TE.size} V=${held.V.size} keys, `
-        + 'which is too few to be the matrix. Either the tables changed shape or a `PROJECT` table '
-        + `stopped carrying all seven of [${COLUMNS.join(', ')}], which is what marks one.`,
+      `${ROLES_SPEC} §A3 parsed as MGR=${held.MGR.size} MEM=${held.MEM.size} AS=${held.AS.size} `
+        + 'keys, which is too few to be the matrix. Either the tables changed shape or the `PROJECT` '
+        + `table stopped carrying all six of [${COLUMNS.join(', ')}], which is what marks one.`,
     );
   }
 
-  const delta = [...held.TL].filter((key) => !held.TE.has(key)).sort();
-  if (delta.join(',') !== [...LEAD_ONLY].sort().join(',')) {
+  const delta = [...held.MGR].filter((key) => !held.MEM.has(key)).sort();
+  if (delta.join(',') !== [...MANAGER_ONLY].sort().join(',')) {
     throw new Error(
-      `Test Lead minus Test Engineer parsed as [${delta.join(', ')}], and \`V2\` left exactly `
-        + `[${[...LEAD_ONLY].sort().join(', ')}]. If the catalogue really moved, this constant and `
-        + '`SeedDataTest.testEngineerToTestLeadBoundary` move with it — that test is what pins the '
-        + 'seeded rows, and this one only pins the prose against the spec.',
+      `Manager minus Member parsed as [${delta.join(', ')}], and §A4 names exactly `
+        + `[${[...MANAGER_ONLY].sort().join(', ')}]. If the catalogue really moved, this constant and `
+        + 'the backend seed-data tests move with it — those pin the seeded rows, and this only pins '
+        + 'the prose against the spec.',
     );
   }
 
@@ -254,29 +245,20 @@ export function roleMatrix(): Record<Role, Set<string>> {
 }
 
 /**
- * What a `tcms_` bearer can reach, derived from the same tables.
+ * What an assistant's `tcms_` bearer can reach: the `Agent` column.
  *
- * Roles spec §A6a: the `Agent` role is **Test Engineer entire, minus `company:read`** (`V52`, §210),
- * and `SeedDataTest.agentIsTestEngineerMinusNothingItCouldUse` derives that delta from the live
- * catalogue rather than restating it. So the `PROJECT`-scope answer is Test Engineer's row exactly —
- * `company:read` is a `COMPANY`-scope key and {@link roleMatrix} parses `PROJECT` scope alone.
- *
- * The subtraction is therefore invisible here, which is precisely the way this could go wrong
- * later: if §A3's `COMPANY` table ever grew the six `PROJECT` columns, its rows would parse into
- * `TE` and the Agent would silently widen by a key no token can answer for — a credential with no
- * membership row has no `V15` baseline, and `evaluateCompanyWide` reads the SYSTEM and COMPANY terms
- * only. The guard below is that case, stated rather than trusted.
+ * Roles spec §A6a: **Agent equals Member**, derived from Member's rows in the migration. The guard
+ * states that both ways rather than trusting the table, so a cell changed in one column and not the
+ * other stops every check that reads the credential's reach.
  */
 export function agentKeys(): readonly string[] {
-  const engineer = roleMatrix().TE;
-  if (engineer.has('company:read')) {
+  const { AG, MEM } = roleMatrix();
+  const apart = [...AG].filter((key) => !MEM.has(key)).concat([...MEM].filter((key) => !AG.has(key)));
+  if (apart.length > 0) {
     throw new Error(
-      `${ROLES_SPEC} §A3's PROJECT matrix parsed with 'company:read' in the Test Engineer column, `
-        + 'and that key is COMPANY scope. Either a COMPANY-scope table grew the six PROJECT '
-        + 'columns and is now being read as one, or the grant genuinely moved — in which case §A6a '
-        + "and `SeedDataTest.agentIsTestEngineerMinusNothingItCouldUse` move first, because a token "
-        + 'holding it still cannot answer for it.',
+      `${ROLES_SPEC} §A3's Agent and Member columns differ on [${apart.sort().join(', ')}], and §A6a `
+        + 'says they are equal. One cell moved without the other.',
     );
   }
-  return [...engineer];
+  return [...AG];
 }

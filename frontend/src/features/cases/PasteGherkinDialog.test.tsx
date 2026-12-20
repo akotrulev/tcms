@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, api } from '../../api/client'
 import type { Condition, GherkinParseResult, PermissionKey } from '../../api/types'
-import { heldPermissions } from '../../test/permissions'
+import { AUTOMATION_KEYS, heldPermissions } from '../../test/permissions'
 import { createTestQueryClient } from '../../test/queryClient'
 import { TestProviders } from '../../test/TestProviders'
 import { drivingAFailedWrite } from '../../test/renderFailures'
@@ -22,7 +22,7 @@ import { PasteGherkinDialog } from './PasteGherkinDialog'
  *      `errors.text`; composing words around it (§149) is how an author is told two things about
  *      one typo.
  *   3. **A Background entry offers a precondition, disabled with the reason when
- *      `library:manage` is not held** — disable, don't hide, because a hidden offer reads as a
+ *      `project:contribute` is not held** — disable, don't hide, because a hidden offer reads as a
  *      Background the paste dropped.
  *   4. **Append and Replace are two different answers** and the dialog hands the whole result up:
  *      what happens to the title, the objective and the tags is the editor's decision, not this
@@ -78,7 +78,7 @@ function renderDialog(hasSteps = false) {
 }
 
 /** The only read this dialog makes is the permission gate's. */
-function mockPermissions(permissions: PermissionKey[] = ['case:edit', 'library:manage']) {
+function mockPermissions(permissions: PermissionKey[] = ['project:contribute']) {
   vi.spyOn(api, 'get').mockImplementation((async () =>
     heldPermissions(permissions, {}, PROJECT)) as never)
 }
@@ -270,10 +270,10 @@ describe('PasteGherkinDialog — the Background', () => {
     expect(screen.getAllByTestId('PasteGherkin.Background.Create')).toHaveLength(1)
   })
 
-  it('disables the offer with the reason when `library:manage` is not held', async () => {
+  it('disables the offer with the reason when `project:contribute` is not held', async () => {
     // Disable, don't hide: a caller without the key still sees that the Background exists and that
     // the rows are still applicable — hiding it would read as a paste that silently dropped it.
-    mockPermissions(['case:edit'])
+    mockPermissions(AUTOMATION_KEYS)
     vi.spyOn(api, 'postText').mockResolvedValue(withBackground() as never)
     renderDialog()
 

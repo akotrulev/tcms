@@ -75,9 +75,7 @@ describe('tools/list', () => {
     const client = await connect(api(agentRoutes()));
     const { tools } = await client.listTools();
 
-    // ~~Not everything: the Agent grant holds no `run:close`.~~ → §210: it does. The grant is Test
-    // Engineer entire now, so every tool on this surface is listed for it and the interesting
-    // filtering case is the reduced credential in the next test.
+    // The interesting filtering case is the reduced credential in the next test.
     /*
       Asserted as the whole registry since §213, which is what this test's name has claimed since
       §140 and what its body did not check: `toContain` one name plus a prefix test passes on any
@@ -86,12 +84,10 @@ describe('tools/list', () => {
       the failure moved from "somebody forgot to update the copy" to "the tables changed shape", and
       only an exact comparison can see either.
 
-      ~~The whole registry.~~ → **012 T5 made that false and the exact comparison is what said so.**
-      Ordering the backlog and keeping labels are `board:rank` and `board:configure`, which §A3
-      grants to Project Manager and up — so `tcms_write_backlog` is the first tool this surface has
-      that an Agent credential is correctly not shown. The comparison stays exact and its expected
-      side is now derived the same way the server derives it, which keeps the property that made it
-      worth having: a grant that quietly narrowed still moves both sides apart.
+      ~~The whole registry.~~ → 012 T5 made that false: the Agent is correctly not shown the tools
+      whose every arm costs a Manager's key or a COMPANY one. The comparison stays exact and its
+      expected side is derived the same way the server derives it, which keeps the property that
+      made it worth having: a grant that quietly narrowed still moves both sides apart.
     */
     const listable = TOOLS.filter((tool) => isListed(tool, new Set(AGENT_KEYS)));
     expect(listable.length).toBeLessThan(TOOLS.length);
@@ -102,7 +98,7 @@ describe('tools/list', () => {
    * The read half's first narrowing, driven through a real `tools/list` — surface spec §3.6.
    *
    * Every read tool before `tcms_read_release` is listed to every credential that can reach the
-   * project at all, so `release:read` is the first gate on this surface an **Automation Service**
+   * project at all, so the release read's `project:contribute` is the first gate an **Automation Service**
    * credential does not hold (roles spec §A3): a CI token posts results and has no business
    * reading a delivery plan. That is correct rather than awkward, and it is asserted by NAME
    * rather than by a tool count — a count is satisfied by any thirty tools, and a narrowing
@@ -114,7 +110,7 @@ describe('tools/list', () => {
    */
   it('does not show an Automation Service credential the release reads', async () => {
     const automation = [...roleMatrix().AS];
-    expect(automation).not.toContain('release:read');
+    expect(automation).not.toContain('project:contribute');
     // The vacuity guard: a parse that answered nothing would satisfy the assertion below by
     // hiding every tool, which reads exactly like the narrowing under test.
     expect(automation).toContain('result:submit');
@@ -132,7 +128,7 @@ describe('tools/list', () => {
 
   it('hides what this credential cannot use, and says nothing about why', async () => {
     const client = await connect(api(agentRoutes({
-      '/me/permissions': { status: 200, body: permissions(['project:read', 'case:read']) },
+      '/me/permissions': { status: 200, body: permissions(['project:read']) },
     })));
     const { tools } = await client.listTools();
     const names = tools.map((tool) => tool.name);
@@ -179,10 +175,13 @@ describe('tools/list', () => {
 
       ~~One name today, and that is not a measure of the change: the five delete keys V52 gave the
       credential have no MCP tools yet.~~ ~~→ **four names since §211**, over three of the five.~~
-      → **five since audit C10**, over four of the five. `evidence:delete` is the one still absent
+      → **five since audit C10**, over four of the five. The evidence delete is the one still absent
       by decision — `writes.ts`'s module header carries the reason, and it is the sharpest of them:
       that delete is HARD and this surface cannot attach evidence at all, so the only evidence an
       agent could remove is a person's. This list is where a slice that changes its mind shows up.
+
+      → **seven since plan 034**: the backlog and release tools are listed to a Member now, each for
+      the arms they reach, and the hint is per tool.
 
       Note what the artifact tool being here does NOT mean. Its delete is hard for a `FILE` too,
       and it is offered anyway — the difference is that this surface can also register the row it
@@ -190,8 +189,10 @@ describe('tools/list', () => {
     */
     expect(tools.filter((tool) => tool.annotations?.destructiveHint).map((tool) => tool.name).sort())
       .toEqual([
-        'tcms_write_artifact', 'tcms_write_case', 'tcms_write_doc_page', 'tcms_write_plan',
-        'tcms_write_suite',
+        // Plan 035: a file and a comment are deleted for good, each by a tool of its own.
+        'tcms_comment_delete', 'tcms_issue_file_remove',
+        'tcms_write_artifact', 'tcms_write_backlog', 'tcms_write_case', 'tcms_write_doc_page',
+        'tcms_write_plan', 'tcms_write_release', 'tcms_write_suite',
       ]);
 
     const search = tools.find((tool) => tool.name === 'tcms_search_cases');
@@ -447,12 +448,12 @@ describe('tools/call', () => {
       client.callTool({ name: 'tcms_search_cases', arguments: {} }));
 
     expect(result.isError).toBe(true);
-    expect((result.content as { text: string }[])[0]?.text).toContain('case:read');
+    expect((result.content as { text: string }[])[0]?.text).toContain('project:read');
   });
 
   it('refuses a hidden tool without confirming that it exists', async () => {
     const stub = api(agentRoutes({
-      '/me/permissions': { status: 200, body: permissions(['project:read', 'case:read']) },
+      '/me/permissions': { status: 200, body: permissions(['project:read']) },
     }));
     const client = await connect(stub);
 
@@ -461,9 +462,9 @@ describe('tools/call', () => {
 
     expect(result.isError).toBe(true);
     const text = (result.content as { text: string }[])[0]?.text ?? '';
-    // A hidden tool that answered "you lack case:edit" would restore exactly the enumeration
+    // A hidden tool that answered "you lack project:contribute" would restore exactly the enumeration
     // hiding it removes — the model would learn the tool exists.
-    expect(text).not.toContain('case:edit');
+    expect(text).not.toContain('project:contribute');
     expect(text).toContain('is available');
   });
 
@@ -479,10 +480,10 @@ describe('tools/call', () => {
       client.callTool({ name: 'tcms_write_case', arguments: { action: 'edit', case: 'TC-42', title: 'x' } }));
 
     const text = (result.content as { text: string }[])[0]?.text ?? '';
-    // The tool's gate is [case:create, case:edit]; the edit arm was refused, so `case:edit` is
+    // The tool's gate is [case:create, project:contribute]; the edit arm was refused, so the latter is
     // what the user takes to an administrator. Naming `case:create` would send them for the
     // wrong thing.
-    expect(text).toContain('case:edit');
+    expect(text).toContain('project:contribute');
     expect(text).not.toContain('case:create');
   });
 });
@@ -528,14 +529,14 @@ describe('notifications/tools/list_changed', () => {
     });
 
     /*
-      Every key kept — the listed NAMES do not move — but `case:edit` narrows to OWN, which
+      Every key kept — the listed NAMES do not move — but `project:contribute` narrows to OWN, which
       changes the caveat sentence `describeFor` renders into the tool descriptions for this
       session. A names-only comparison said nothing here, so a host kept showing descriptions
       that no longer described the credential.
     */
     stub.set('/me/permissions', {
       status: 200,
-      body: permissions([...AGENT_KEYS], { 'case:edit': 'OWN' }),
+      body: permissions([...AGENT_KEYS], { 'project:contribute': 'OWN' }),
     });
     await withApi(stub, () => client.callTool({ name: 'tcms_whoami', arguments: {} }));
 
@@ -547,7 +548,7 @@ describe('refusal copy — surface spec §8.4', () => {
   /*
     The one test whose failure is a security finding rather than a defect. §6t's rule is that an
     unreachable project and a non-existent one answer identically, so the 404 branch must name
-    neither a permission nor a role — a message saying "you lack case:read on this" would confirm
+    neither a permission nor a role — a message saying "you lack project:read on this" would confirm
     the row exists to a caller in another company.
   */
   it('names nothing on the 404 branch', async () => {
@@ -560,7 +561,7 @@ describe('refusal copy — surface spec §8.4', () => {
       client.callTool({ name: 'tcms_search_cases', arguments: {} }));
 
     const text = (result.content as { text: string }[])[0]?.text ?? '';
-    for (const key of [...AGENT_KEYS, 'Test Engineer', 'Test Lead', 'Company Admin', 'Viewer', 'Agent']) {
+    for (const key of [...AGENT_KEYS, 'Manager', 'Member', 'Company Admin', 'Agent']) {
       expect(text, `404 copy mentioned ${key}`).not.toContain(key);
     }
     expect(text).toContain('not visible to this token');
@@ -569,12 +570,12 @@ describe('refusal copy — surface spec §8.4', () => {
   it('tells a model a timed-out WRITE may have happened, and says nothing of the sort for a read', () => {
     const timeout = new TcmsTimeoutError('PATCH', '/cases/c-1', 15_000);
 
-    const write = failed(timeout, { what: 'edit this case', permission: 'case:edit', write: true });
+    const write = failed(timeout, { what: 'edit this case', permission: 'project:contribute', write: true });
     expect(write.content[0]?.text).toContain('may or may not have happened');
 
     // A read that timed out changed nothing, and telling a model otherwise invites it to go and
     // check a resource it never wrote to.
-    const read = failed(timeout, { what: 'read this case', permission: 'case:read', write: false });
+    const read = failed(timeout, { what: 'read this case', permission: 'project:read', write: false });
     expect(read.content[0]?.text).not.toContain('may or may not');
   });
 
@@ -596,7 +597,7 @@ describe('refusal copy — surface spec §8.4', () => {
       },
     });
 
-    const text = failed(rejected, { what: 'edit this case', permission: 'case:edit', write: true })
+    const text = failed(rejected, { what: 'edit this case', permission: 'project:contribute', write: true })
       .content[0]?.text ?? '';
 
     expect(text).toContain('stepFormat: Choose a step format.');
@@ -609,13 +610,13 @@ describe('refusal copy — surface spec §8.4', () => {
       status: 403, detail: 'no', method: 'POST', path: '/cases',
     });
 
-    expect(failed(refused, { what: 'x', permission: 'case:edit', write: true }).content[0]?.text)
+    expect(failed(refused, { what: 'x', permission: 'project:contribute', write: true }).content[0]?.text)
       .not.toContain('\n');
   });
 
   it('does not report a cancellation as a failure', () => {
     const cancelled = Object.assign(new Error('aborted'), { name: 'AbortError' });
-    const result = failed(cancelled, { what: 'read this case', permission: 'case:read', write: false });
+    const result = failed(cancelled, { what: 'read this case', permission: 'project:read', write: false });
     expect(result.content[0]?.text).toBe('Cancelled.');
   });
 });

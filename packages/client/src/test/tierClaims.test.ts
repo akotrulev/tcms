@@ -35,7 +35,7 @@
  *
  * Three forms, and the narrowness is the design. A rule over every sentence that mentions a role and
  * a key would need an ignore list bigger than the finding, which is the shape that gets a check
- * silenced rather than fixed ({@link JAVADOC_TEST_CLASS}'s argument one file over, verbatim).
+ * silenced rather than fixed (`XML_TEST_CLASS`'s argument one file over, verbatim).
  *
  * 1. **{@link TIER_PHRASE}** — `Lead-only`, `Lead and up`, `leads and above`. A tier line, and the
  *    thing it says about every key in the sentence is that the contributor below it does not hold
@@ -148,10 +148,9 @@ const PAST = /\b(?:was|were|been|used to|had|stopped|ceased|before)\b(?:[^.]{0,4
  */
 const NAMED: { role: Role; spellings: RegExp }[] = [
   { role: 'AS', spellings: /Automation Service|automation service|a CI token|CI credential/ },
-  { role: 'PM', spellings: /Project Managers?\b|\bPMs?\b/ },
-  { role: 'V', spellings: /\bViewers?\b|\bviewers?\b/ },
-  { role: 'TL', spellings: /Test Leads?\b|\bleads?\b|\bLeads?\b/ },
-  { role: 'TE', spellings: /Test Engineers?\b|\bengineers?\b|\bcontributors?\b/ },
+  { role: 'AG', spellings: /\bAgent\b|\bassistants?\b/ },
+  { role: 'MGR', spellings: /(?<!Account |Project )\bManagers?\b/ },
+  { role: 'MEM', spellings: /(?<!Company )\bMembers?\b|\bcontributors?\b/ },
   { role: 'CA', spellings: /Company Admin/ },
   { role: 'IA', spellings: /Instance Admin/ },
 ];
@@ -282,9 +281,8 @@ describe('a tier claim in this repository\'s prose', () => {
 
           if (pattern === TIER_PHRASE) {
             // A tier line names no role: the phrase IS the role, and what it says about the key
-            // beside it is that the tier below is out. Which is Test Engineer, the only
-            // contributor tier there is.
-            say(key, 'TE');
+            // beside it is that the tier below is out. Which is Member.
+            say(key, 'MEM');
             continue;
           }
 
@@ -309,8 +307,25 @@ describe('a tier claim in this repository\'s prose', () => {
         (total, path) => total + liveSentences(readFileSync(join(REPO, path), 'utf8')).length,
         0,
       );
-      expect(sentences, `${entry.root} contributed no sentences`).toBeGreaterThan(100);
+      // `backend/tools` is two small programs, so the floor that fits every other root would fail a
+      // complete read of it.
+      expect(sentences, `${entry.root} contributed no sentences`)
+        .toBeGreaterThan(entry.root === 'backend/tools' ? 10 : 100);
     }
+  });
+
+  it('reads a C# comment as prose and a C# literal as code', () => {
+    // A comment opened inside a literal would read the code after it as a claim, and a clean corpus
+    // looks the same either way.
+    const source = [
+      'var glob = "/*";',
+      'var raw = """a // b""";',
+      String.raw`var verbatim = @"c:\ /* ""d"" ";`,
+      `var quote = '"'; // kept`,
+      'Assert(1); /* kept too */',
+    ].join('\n');
+
+    expect(proseOf('a.cs', source).replace(/\s+/g, ' ').trim()).toBe('// kept /* kept too */');
   });
 
   it('reads the catalogue from the document that decides it', () => {
@@ -318,9 +333,9 @@ describe('a tier claim in this repository\'s prose', () => {
     // parsed. What is asserted here is the other half — that the file is where this says it is,
     // since a rule that pointed at a moved spec would fail loudly and for the wrong reason.
     expect(readFileSync(join(REPO, ROLES_SPEC), 'utf8')).toContain('### A3. Permission matrix');
-    expect(held.TE.has('run:close'), 'V52 granted run:close to Test Engineer').toBe(true);
-    expect(held.TE.has('case:approve'), 'approvals are the tier').toBe(false);
-    expect(held.V.has('case:edit'), 'a Viewer writes nothing').toBe(false);
+    expect(held.MEM.has('project:contribute'), 'a Member does the work').toBe(true);
+    expect(held.MEM.has('project:settings'), 'settings are the Manager\'s').toBe(false);
+    expect(held.AS.has('project:contribute'), 'a CI credential stays narrow').toBe(false);
   });
 
   it('is true of the role it names', () => {

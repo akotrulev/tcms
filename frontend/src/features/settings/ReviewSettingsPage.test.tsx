@@ -252,7 +252,7 @@ describe('ReviewSettingsPage — the blast radius (005 S7)', () => {
   it('is not shown to a reader who can only see the policy', async () => {
     // The settings GET is gated on visibility and this read on `project:settings`. A reader
     // without the write key sees the policy read-only and no panel — not a refusal.
-    mockReads(settings(), ['case:read'])
+    mockReads(settings(), ['project:read'])
     renderPage()
 
     await screen.findByTestId('ReviewSettings.Form')

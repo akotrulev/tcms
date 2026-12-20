@@ -53,7 +53,7 @@ function mockReads(
 ) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     paths.push(path)
-    if (path.startsWith('/me/permissions')) return heldPermissions(['project:read', 'issue:read'])
+    if (path.startsWith('/me/permissions')) return heldPermissions(['project:read'])
     if (path.startsWith('/issues/search')) return arms.issues ?? []
     if (path.startsWith('/cases/search')) return { items: arms.cases ?? [], page: 0, size: 6, total: 0 }
     if (/^\/projects\/[^/]+\/doc-pages\/search/.test(path)) return arms.docs ?? []

@@ -1,12 +1,22 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as client from '../../api/client'
 import { api } from '../../api/client'
+import { useIssue } from '../../api/queries'
+import { holdUploads, pasteFiles } from '../../test/files'
 import { createTestQueryClient } from '../../test/queryClient'
 import { heldPermissions } from '../../test/permissions'
 import { TestProviders } from '../../test/TestProviders'
-import { aProject, aProjectWorkflow, anIssue, anIssueType } from '../../test/fixtures'
+import {
+  aProject,
+  aProjectWorkflow,
+  anAttachment,
+  anIssue,
+  anIssueType,
+} from '../../test/fixtures'
+import { IssueDescriptionPanel } from './IssueDescriptionPanel'
 import { IssueNewPage } from './IssueNewPage'
 
 /**
@@ -57,7 +67,7 @@ function renderPage() {
 
 function mockReads() {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
-    if (path.startsWith('/me/permissions')) return heldPermissions(['issue:read', 'issue:create'])
+    if (path.startsWith('/me/permissions')) return heldPermissions(['project:read', 'issue:write'])
     // Anchored, so `/projects/p1/workflow` is not caught by the project arm's prefix.
     if (/^\/projects\/[^/]+\/workflow$/.test(path)) {
       return aProjectWorkflow({ types: [STORY, SUBTASK, EPIC] })
@@ -188,5 +198,60 @@ describe('What is absent rather than empty (D-f)', () => {
     expect(lands).toHaveTextContent('completion')
     expect(lands).not.toHaveTextContent('readiness')
     expect(lands).not.toHaveTextContent('Backlog')
+  })
+})
+
+/** Where Create lands: the new issue's description as its page shows it. */
+function Created() {
+  const issue = useIssue('PRJ-1')
+  return issue.data ? (
+    <IssueDescriptionPanel issue={issue.data} testId="Story.Description" empty="No description yet." />
+  ) : null
+}
+
+describe('J2: a new issue with a screenshot (035 AC2, AC3)', () => {
+  it('holds Create while the paste uploads, sends the reference, and shows the picture', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:shown')
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    vi.spyOn(client, 'fetchArtifact').mockResolvedValue({ blob: new Blob(['x']), filename: null })
+    const created = anIssue({
+      description: 'Seen here:\n![overlap.png](attachment:at1)',
+      attachments: [anAttachment({ id: 'at1', filename: 'overlap.png' })],
+    })
+    mockReads()
+    const reads = vi.mocked(api.get).getMockImplementation()!
+    vi.mocked(api.get).mockImplementation((async (path: string) =>
+      path === '/issues/PRJ-1' ? created : reads(path)) as never)
+    const post = vi.spyOn(api, 'post').mockResolvedValue(created as never)
+    const held = holdUploads()
+
+    render(
+      <TestProviders client={createTestQueryClient()} route="/projects/p1/work/new">
+        <Routes>
+          <Route path="/projects/:projectId/work/new" element={<IssueNewPage />} />
+          <Route path="/issues/:key" element={<Created />} />
+        </Routes>
+      </TestProviders>,
+    )
+
+    await user.type(await screen.findByTestId('IssueNew.Title'), 'Total overlaps footer')
+    const description = screen.getByRole('textbox', { name: 'Description' })
+    expect(description).toHaveAttribute('data-testid', 'IssueNew.Description.Editor')
+    await user.type(description, 'Seen here:')
+    await pasteFiles(description, [new File(['x'], 'overlap.png', { type: 'image/png' })])
+
+    expect(screen.getByTestId('IssueNew.Create')).toBeDisabled()
+    await act(async () => held[0].stored(anAttachment({ id: 'at1', filename: 'overlap.png', url: '' })))
+    await waitFor(() => expect(screen.getByTestId('IssueNew.Create')).toBeEnabled())
+    await user.click(screen.getByTestId('IssueNew.Create'))
+
+    expect(held[0].path).toBe('/projects/p1/uploads')
+    expect(post).toHaveBeenCalledWith(
+      '/issues',
+      expect.objectContaining({ description: 'Seen here:\n![overlap.png](attachment:at1)' }),
+      expect.anything(),
+    )
+    expect(await screen.findByRole('img', { name: 'overlap.png' })).toBeInTheDocument()
   })
 })

@@ -5,7 +5,7 @@ paths:
   - "**/*{ApiTests,UiTests,AppiumTests,MobileTests,DesktopTests,E2ETests,IntegrationTests,AcceptanceTests,BddTests,Bdd.Tests,PerfTests,PerformanceTests,LoadTests,TestCore}/**/*.csproj"
   - "**/*{ApiTests,UiTests,AppiumTests,MobileTests,DesktopTests,E2ETests,IntegrationTests,AcceptanceTests,BddTests,Bdd.Tests,PerfTests,PerformanceTests,LoadTests,TestCore}/**/appsettings*.json"
   - "**/.editorconfig"
-  - "backend-dotnet/tests/Tcms.IntegrationTests/**/*.csproj"
+  - "backend/tests/Tcms.IntegrationTests/**/*.csproj"
 ---
 
 <!-- qa-dotnet rules v2 (2026-11-21): suite config and analyzers. Ids checked against the analyzers' documentation on 2026-11-21 (SDK 10.0, Threading.Analyzers 18, BannedApiAnalyzers 5, NUnit.Analyzers 4). Installed by /qa-dotnet:rules; edit the paths above to fit this project, re-run to compare with the plugin's copy. -->

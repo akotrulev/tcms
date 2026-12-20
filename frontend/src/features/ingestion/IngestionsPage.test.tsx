@@ -19,7 +19,7 @@ import { IngestionsPage } from './IngestionsPage'
  *   2. **A mapping whose case was deleted stays in the list.** It still consumes the test name, so
  *      every build still resolves that test to a case that is gone; filtering the row out would
  *      hide the only thing that can be removed to fix it.
- *   3. **Unbind is disabled without `case:edit`, not hidden** (§31) — while the history itself is
+ *   3. **Unbind is disabled without `project:contribute`, not hidden** (§31) — while the history itself is
  *      readable by any member, which is the gate split the two panels exist to keep apart.
  */
 
@@ -101,7 +101,7 @@ describe('IngestionsPage', () => {
   })
 
   it('lists the posted reports with their counts and format', async () => {
-    mockApi(['case:read', 'case:edit'])
+    mockApi(['project:read', 'project:contribute'])
     renderPage()
 
     const rows = await screen.findAllByTestId('Ingestions.Row')
@@ -113,7 +113,7 @@ describe('IngestionsPage', () => {
   it('tells "no run opened" apart from "the run was deleted"', async () => {
     // THE HEADLINE. One dash for both would tell somebody whose run was deleted that their report
     // matched nothing.
-    mockApi(['case:read', 'case:edit'])
+    mockApi(['project:read', 'project:contribute'])
     renderPage()
 
     const rows = await screen.findAllByTestId('Ingestions.Row')
@@ -130,7 +130,7 @@ describe('IngestionsPage', () => {
   })
 
   it('keeps a mapping whose case was deleted, and says that is what it is', async () => {
-    mockApi(['case:read', 'case:edit'])
+    mockApi(['project:read', 'project:contribute'])
     renderPage()
 
     const rows = await screen.findAllByTestId('Ingestions.MappingRow')
@@ -139,10 +139,10 @@ describe('IngestionsPage', () => {
     expect(within(rows[1]).getByText('Deleted case')).toBeInTheDocument()
   })
 
-  it('disables Remove without case:edit, rather than hiding it', async () => {
+  it('disables Remove without project:contribute, rather than hiding it', async () => {
     // §31, and the gate split: the history and the mapping list are both readable here, and only
     // the write is refused.
-    mockApi(['case:read'])
+    mockApi(['project:read'])
     renderPage()
 
     const rows = await screen.findAllByTestId('Ingestions.MappingRow')
@@ -153,7 +153,7 @@ describe('IngestionsPage', () => {
 
   it('tells a project with no ingestions how to start posting', async () => {
     // The normal state for most of this product's life, and the only place it says how to begin.
-    mockApi(['case:read', 'case:edit'], [])
+    mockApi(['project:read', 'project:contribute'], [])
     renderPage()
 
     expect(await screen.findByText('No reports posted yet')).toBeInTheDocument()

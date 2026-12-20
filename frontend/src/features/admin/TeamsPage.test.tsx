@@ -47,7 +47,7 @@ const PAYMENTS: Team = {
   description: null,
   leads: [],
   members: [],
-  projects: [{ projectId: 'p1', projectName: 'Acme Online Banking', roleName: 'Test Lead' }],
+  projects: [{ projectId: 'p1', projectName: 'Acme Online Banking', roleName: 'Manager' }],
 }
 
 /** A team whose parent is not in the list — unreachable by a plain descent from the roots. */

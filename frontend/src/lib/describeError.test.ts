@@ -131,6 +131,20 @@ describe('describeError — the copy and the two flags that drive behaviour', ()
       expect(described.body).not.toMatch(/reload/i)
     })
 
+    it.each([
+      ['last-manager', 'A project needs a Manager'],
+      ['already-on-project', 'Already on this project'],
+    ])('keeps the server sentence for %s, told by its type', (type, title) => {
+      const refusal = new ApiError(
+        409, 'The server’s sentence.', null, null, null, null, null, null, null, type,
+      )
+      expect(describeError(refusal)).toMatchObject({
+        title,
+        body: 'The server’s sentence.',
+        retryable: false,
+      })
+    })
+
     it('uses the lost-update copy when the server titles it as one', () => {
       const lostUpdate = apiError(409, 'version 4 is stale', 'Someone else saved first')
       expect(describeError(lostUpdate).body).toMatch(/Reload to see their version/i)
@@ -265,8 +279,8 @@ describe('describeError — the Refused state', () => {
     new ApiError(403, 'refused', null, null, null, null, null, permission, scope);
 
   it('names the permission from the catalogue, not the raw key', () => {
-    const described = describeError(refusal('case:approve', 'PROJECT'));
-    expect(described.body).toContain('approve test cases');
+    const described = describeError(refusal('project:contribute', 'PROJECT'));
+    expect(described.body).toContain('edit, review and approve work');
     expect(described.body).toContain('on this project');
   });
 
@@ -293,8 +307,8 @@ describe('describeError — the Refused state', () => {
   });
 
   it('drops only the "where" clause when the scope is missing', () => {
-    const described = describeError(refusal('case:approve', null));
-    expect(described.body).toContain('approve test cases');
+    const described = describeError(refusal('project:contribute', null));
+    expect(described.body).toContain('edit, review and approve work');
     expect(described.body).not.toContain('on this project');
   });
 

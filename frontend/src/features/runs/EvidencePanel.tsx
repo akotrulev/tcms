@@ -8,10 +8,11 @@ import {
   TooltipTrigger,
 } from '../../components/ui';
 import { useRef, useState } from 'react';
-import { MAX_EVIDENCE_BYTES, useAttachEvidence, useDeleteEvidence } from '../../api/queries';
+import { useAttachEvidence, useDeleteEvidence } from '../../api/queries';
 import type { Evidence } from '../../api/types';
 import { Panel } from '../../components/PageHeader';
 import { PermissionGate } from '../../components/PermissionGate';
+import { MAX_UPLOAD_BYTES, UPLOAD_LIMIT_LABEL } from '../../lib/attachments';
 import { describeError } from '../../lib/describeError';
 import { formatBytes, formatDateTime } from '../../lib/format';
 
@@ -24,7 +25,7 @@ const FROZEN_REASON = 'This run has ended. Reopen it to change its evidence.';
 /**
  * The evidence attached to one execution.
  *
- * <p>Read-only for a Viewer, who still sees every attachment: evidence is part of the record of
+ * <p>Read-only without `project:contribute`, and every attachment is still shown: evidence is part of the record of
  * what happened, and hiding it would make the screen less useful without protecting anything —
  * the server serves it to anyone who may read the execution.
  */
@@ -53,13 +54,13 @@ export function EvidencePanel({
 
   function choose(file: File | undefined) {
     if (!file) return;
-    if (file.size > MAX_EVIDENCE_BYTES) {
+    if (file.size > MAX_UPLOAD_BYTES) {
       // Copy, not security — the server refuses this with a 413 regardless. It exists so the user
-      // finds out before uploading 10 MB over a slow link, which is the difference between a rule
+      // finds out before uploading 100 MB over a slow link, which is the difference between a rule
       // and a punishment.
       setTooLarge(
         `${file.name} is ${formatBytes(file.size)}. Evidence files are limited to ` +
-          `${formatBytes(MAX_EVIDENCE_BYTES)}.`,
+          `${UPLOAD_LIMIT_LABEL}.`,
       );
       return;
     }
@@ -72,7 +73,7 @@ export function EvidencePanel({
       title="Evidence"
       testId="Execution.Evidence"
       actions={
-        <PermissionGate projectId={projectId} permission="evidence:attach">
+        <PermissionGate projectId={projectId} permission="result:submit">
           {({ allowed, reason }) => (
             <Tooltip>
 <TooltipTrigger asChild>
@@ -192,7 +193,7 @@ function EvidenceRow({
       {/*
         ~~`authorId` is what makes this an OWN-qualified gate: `evidence:delete` is held outright by
         leads and above, and by a Test Engineer only over evidence they attached (roles spec §A5).~~
-        → V51 (§207) removed that qualifier along with `case:delete`'s, so this resolves to the
+        → V51 (§207) removed that qualifier along with `project:contribute`'s, so this resolves to the
         plain grant today. The argument passes anyway, for the reason CaseDetailPage's Delete gate
         gives: the qualifier is server-side data, not a client constant.
 
@@ -203,7 +204,7 @@ function EvidenceRow({
       */}
       <PermissionGate
         projectId={projectId}
-        permission="evidence:delete"
+        permission="project:contribute"
         authorId={item.createdBy?.id ?? null}
       >
         {({ allowed, reason }) => (

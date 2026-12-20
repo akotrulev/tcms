@@ -28,10 +28,11 @@
  * lives on `GET /roles` alone, `AdminDirectoryService.listRoles` gates it on `company:read`, and
  * `V40` §6 withholds `company:read` from `Agent` deliberately — *a token is not a member* — so an
  * agent token receives `[]`, indistinguishable from an empty catalogue. This names the
- * **permission** instead, which is strictly less than §6.2 permits and is the actionable half:
- * it is what the user takes to an administrator.
+ * **permission** instead, which is the actionable half: it is what the user takes to whoever
+ * grants access. The one role it can name is Manager, for the keys a Member does not hold
+ * (plan 034; `MANAGER_ONLY_PERMISSIONS` in the core).
  */
-import { describeReach } from '@tcms/client';
+import { describeReach, MANAGER_ONLY_PERMISSIONS } from '@tcms/client';
 
 import type { Reach } from './session.js';
 import { isListed, type ToolDefinition } from './tool.js';
@@ -86,11 +87,11 @@ export function renderInstructions(reach: Reach, tools: readonly ToolDefinition[
       The fallback keeps the half the module header argues is the actionable one: the permission
       key is what a user takes to an administrator, the tool titles are context. Bounded by
       construction — the catalogue is the ceiling — so this cannot overflow again as tools are
-      added, only as permissions are, and there have been none since `V3`.
+      added, only as permissions are, and there are few of those.
     */
     const spare = INSTRUCTIONS_BUDGET - bytes(sections.join(SEPARATOR)) - SEPARATOR.length;
-    const detailed = unavailable(hidden);
-    sections.push(bytes(detailed) <= spare ? detailed : unavailableKeysOnly(hidden));
+    const detailed = unavailable(hidden, held);
+    sections.push(bytes(detailed) <= spare ? detailed : unavailableKeysOnly(hidden, held));
   }
 
   /*
@@ -137,12 +138,12 @@ function identity(reach: Reach): string {
  * The grouped "and here is what would let me" half.
  *
  * Grouped by the permission each tool's gate is missing, not listed per tool: three tools behind
- * `plan:edit` is one sentence a user can act on and three lines of noise.
+ * `time:approve` is one sentence a user can act on and three lines of noise.
  */
-function unavailable(hidden: readonly ToolDefinition[]): string {
+function unavailable(hidden: readonly ToolDefinition[], held: ReadonlySet<string>): string {
   const byPermission = new Map<string, string[]>();
   for (const tool of hidden) {
-    for (const permission of tool.gate.permissions) {
+    for (const permission of missingFrom(tool, held)) {
       byPermission.set(permission, [...(byPermission.get(permission) ?? []), tool.title]);
     }
   }
@@ -152,7 +153,7 @@ function unavailable(hidden: readonly ToolDefinition[]): string {
     .map(([permission, titles]) => `- ${permission}: ${[...new Set(titles)].sort().join(', ')}`);
 
   return 'Not available to this credential — ask an administrator for a role holding the '
-    + `permission named:\n${lines.join('\n')}`;
+    + `permission named:\n${lines.join('\n')}${managerNote([...byPermission.keys()])}`;
 }
 
 /**
@@ -162,11 +163,27 @@ function unavailable(hidden: readonly ToolDefinition[]): string {
  * The keys are still sorted and still deduplicated, so this is the detailed form's own left
  * column: a reader who has both in front of them at different times sees the same set.
  */
-function unavailableKeysOnly(hidden: readonly ToolDefinition[]): string {
-  const keys = [...new Set(hidden.flatMap((tool) => tool.gate.permissions))].sort();
+function unavailableKeysOnly(hidden: readonly ToolDefinition[], held: ReadonlySet<string>): string {
+  const keys = [...new Set(hidden.flatMap((tool) => missingFrom(tool, held)))].sort();
 
   return 'Not available to this credential — ask an administrator for a role holding one of '
-    + `these permissions: ${keys.join(', ')}.`;
+    + `these permissions: ${keys.join(', ')}.${managerNote(keys)}`;
+}
+
+/**
+ * The keys of a hidden tool's gate that this credential does not hold. An `all` gate can be
+ * half held, and naming the held half would send somebody to ask for what they already have.
+ */
+function missingFrom(tool: ToolDefinition, held: ReadonlySet<string>): string[] {
+  return tool.gate.permissions.filter((permission) => !held.has(permission));
+}
+
+/** Says who to go to for the keys that no Member holds — roles spec §A4. */
+function managerNote(missing: readonly string[]): string {
+  const managers = missing.filter((key) => MANAGER_ONLY_PERMISSIONS.has(key)).sort();
+  return managers.length === 0
+    ? ''
+    : `\nA Member does not hold ${managers.join(', ')}; a project Manager does.`;
 }
 
 /**

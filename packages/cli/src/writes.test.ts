@@ -13,13 +13,14 @@
  * body is refused with, what a replay prints. The two are different questions and only one of them
  * is answerable over the registry.
  */
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
+  attachment,
   board,
   boardColumn,
   boardIssueCard,
@@ -54,8 +55,16 @@ import {
   step,
   suite,
 } from '../../client/src/test/fixtures.js';
-import { CASE_SHAPE, fieldsFor, flagOf, spellableInArgv, type FieldSpec } from '@tcms/client';
+import {
+  CASE_SHAPE,
+  TIMEOUTS,
+  fieldsFor,
+  flagOf,
+  spellableInArgv,
+  type FieldSpec,
+} from '@tcms/client';
 
+import { save } from './download.js';
 import { EXIT } from './main.js';
 import { PROJECT, api, mainWith, recorder } from './test/harness.js';
 
@@ -756,9 +765,8 @@ describe('suite writes', () => {
       'PUT /suites/s-1/status': { status: 403, body: { detail: 'You do not have permission to do this.', status: 403 } },
     });
 
-    // APPROVED costs `suite:approve`, which an Agent token does not hold. The command sends it
-    // anyway: a client-side ladder would be a second copy of §6g's, and the person running this
-    // CLI may hold a Test Lead token.
+    // The server answers this one 403. The command sends it anyway: a client-side ladder would be a
+    // second copy of §6g's, and which token the person running this CLI holds is not its to guess.
     // `denied`, which is the whole point of the table: a CI step can now tell this from a 429 and
     // stop rather than retrying what will never succeed.
     expect(await mainWith(['suite', 'status', 'TS-7', '--status', 'APPROVED'], out, stub.fetch))
@@ -1804,5 +1812,311 @@ describe('the specification formatter at a terminal (022)', () => {
 
     expect(out.stderr).toMatch(/refunds/);
     expect(out.stderr).toMatch(/Labelled blocks: charges/);
+  });
+});
+
+/* -------------------------------------------------- files and comments (035) ---- */
+
+describe('files and comments at a terminal — AC15', () => {
+  const FIRST = '0b7c5d9e-4f1a-4c2b-9d3e-8a6f2c1b4e70';
+  const SECOND = '1c8d6eaf-5a2b-4d3c-8e4f-9b7a3d2c5f81';
+  const COMMENT = '7e2a9c14-3b6d-4f58-a1c0-5d9e8b2f6a43';
+
+  function folder(files: Record<string, string> = {}): string {
+    const path = mkdtempSync(join(tmpdir(), 'tcms-files-'));
+    for (const [name, text] of Object.entries(files)) writeFileSync(join(path, name), text);
+    return path;
+  }
+
+  const holding = (...files: Parameters<typeof attachment>[0][]) =>
+    ({ status: 200, body: issue({ attachments: files.map((file) => attachment(file)) }) });
+
+  const draft = (id: string, filename: string) =>
+    ({ status: 201, body: attachment({ id, filename, url: '' }) });
+
+  it('TP-008 attaches several paths as drafts and claims them together', async () => {
+    const dir = folder({ 'shot.png': 'picture bytes', 'trace.log': 'log bytes' });
+    const out = recorder();
+    const stub = api({
+      'GET /issues/ACME-124': holding(),
+      'POST /uploads': draft(FIRST, 'shot.png'),
+      'POST /issues/ACME-124/attachments': holding({ id: FIRST, filename: 'shot.png' }),
+    });
+
+    expect(await mainWith(
+      ['issue', 'attach', 'ACME-124', join(dir, 'shot.png'), join(dir, 'trace.log')], out, stub.fetch,
+    )).toBe(EXIT.ok);
+
+    const uploads = stub.sent.filter((request) => request.path.endsWith('/uploads'));
+    // Into the issue's own project, which is not always the one `--project` or the token names.
+    expect(uploads.map((request) => request.path))
+      .toEqual(Array(2).fill(`/api/v1/projects/${issue().projectId}/uploads`));
+    expect(uploads[0]?.headers.get('content-type')).toMatch(/^multipart\/form-data; boundary=/);
+    expect(uploads[0]?.body).toContain('filename="shot.png"');
+    // Without a stated type every screenshot would be stored as `application/octet-stream`.
+    expect(uploads[0]?.body).toContain('Content-Type: image/png');
+    expect(uploads[0]?.body).toContain('picture bytes');
+    expect(uploads[1]?.body).toContain('Content-Type: text/plain');
+    expect(JSON.parse(stub.write('/attachments').body ?? '{}')).toEqual({ draftIds: [FIRST, FIRST] });
+    expect(out.stdout).toContain('shot.png');
+  });
+
+  it.each([
+    ['is missing', 'absent.png', 'Could not read'],
+    ['is a folder', '.', 'is not a file'],
+    ['is empty', 'empty.txt', 'is empty'],
+  ])('TP-047 sends nothing when a later path %s', async (_case, second, said) => {
+    const dir = folder({ 'shot.png': 'picture bytes', 'empty.txt': '' });
+    const out = recorder();
+    const stub = api({});
+
+    expect(await mainWith(
+      ['issue', 'attach', 'ACME-124', join(dir, 'shot.png'), join(dir, second)], out, stub.fetch,
+    )).toBe(EXIT.usage);
+    expect(out.stderr).toContain(said);
+    expect(stub.sent).toEqual([]);
+  });
+
+  it('refuses more files than one claim takes, before reading any', async () => {
+    const out = recorder();
+    const stub = api({});
+    const paths = Array.from({ length: 21 }, (_, index) => `/nowhere/${index}.png`);
+
+    expect(await mainWith(['issue', 'attach', 'ACME-124', ...paths], out, stub.fetch))
+      .toBe(EXIT.usage);
+    expect(out.stderr).toContain('1 to 20');
+    expect(stub.sent).toEqual([]);
+  });
+
+  it('says what a not-your-draft refusal means instead of inviting a resend', async () => {
+    const dir = folder({ 'shot.png': 'picture bytes' });
+    const out = recorder();
+    const stub = api({
+      'GET /issues/ACME-124': holding(),
+      'POST /uploads': draft(FIRST, 'shot.png'),
+      'POST /issues/ACME-124/attachments': {
+        status: 409,
+        body: { type: 'not-your-draft', title: 'Not your draft', status: 409, detail: 'Not yours.' },
+      },
+    });
+
+    expect(await mainWith(
+      ['issue', 'attach', 'ACME-124', join(dir, 'shot.png')], out, stub.fetch,
+    )).toBe(EXIT.conflict);
+    expect(out.stderr).toContain('Nothing was attached');
+    expect(out.stderr).toContain('already on the issue');
+  });
+
+  it.each([
+    [413, EXIT.usage, 'invalid_input'],
+    [507, EXIT.unavailable, 'unavailable'],
+  ])('reports a %i upload as one not to repeat', async (status, exit, code) => {
+    const dir = folder({ 'shot.png': 'picture bytes' });
+    const out = recorder();
+    const stub = api({
+      'GET /issues/ACME-124': holding(),
+      'POST /uploads': { status, body: { title: 'Refused', status, detail: 'Files are limited.' } },
+    });
+
+    expect(await mainWith(
+      ['issue', 'attach', 'ACME-124', join(dir, 'shot.png'), '--json'], out, stub.fetch,
+    )).toBe(exit);
+    expect(JSON.parse(out.stdout)).toMatchObject({ error: { code, retryable: false } });
+  });
+
+  it('TP-063 gives a file transfer its own deadline, not the ordinary one', async () => {
+    const dir = folder({ 'shot.png': 'picture bytes' });
+    const deadlines = vi.spyOn(AbortSignal, 'timeout');
+    const stub = api({
+      'GET /issues/ACME-124': holding(),
+      'POST /uploads': draft(FIRST, 'shot.png'),
+      'POST /issues/ACME-124/attachments': holding({ id: FIRST }),
+    });
+
+    try {
+      await mainWith(['issue', 'attach', 'ACME-124', join(dir, 'shot.png')], recorder(), stub.fetch);
+      expect(deadlines.mock.calls.map(([ms]) => ms))
+        .toEqual([TIMEOUTS.interactive, TIMEOUTS.transfer, TIMEOUTS.interactive]);
+    } finally {
+      deadlines.mockRestore();
+    }
+    expect(TIMEOUTS.transfer).toBeGreaterThan(TIMEOUTS.long);
+  });
+
+  it('TP-008 uploads with `issue comment --file` and names the file in the body', async () => {
+    const dir = folder({ 'a [1].png': 'picture bytes' });
+    const out = recorder();
+    const stub = api({
+      'GET /issues/ACME-124': holding(),
+      'POST /uploads': draft(FIRST, 'a [1].png'),
+      'POST /issues/ACME-124/comments': {
+        status: 201, body: issueComment({ attachments: [attachment({ id: FIRST })] }),
+      },
+    });
+
+    expect(await mainWith(
+      ['issue', 'comment', 'ACME-124', '--body', 'See this.', '--file', join(dir, 'a [1].png')],
+      out,
+      stub.fetch,
+    )).toBe(EXIT.ok);
+
+    expect(JSON.parse(stub.write('/comments').body ?? '{}'))
+      .toEqual({ body: `See this.\n\n![a \\[1\\].png](attachment:${FIRST})` });
+  });
+
+  it('TP-008 downloads the same bytes, to --out', async () => {
+    const dir = folder();
+    const bytes = new Uint8Array([137, 80, 78, 71, 0, 255]);
+    const out = recorder();
+    const stub = api({
+      'GET /issues/ACME-124': holding({ id: FIRST, filename: 'shot.png' }),
+      [`GET /attachments/${FIRST}/content`]: { status: 200, bytes },
+    });
+    const target = join(dir, 'copy.png');
+
+    expect(await mainWith(
+      ['issue', 'file-get', 'ACME-124', FIRST, '--out', target], out, stub.fetch,
+    )).toBe(EXIT.ok);
+
+    expect([...readFileSync(target)]).toEqual([...bytes]);
+    expect(readdirSync(dir)).toEqual(['copy.png']);
+    expect(out.stdout).toContain(target);
+  });
+
+  it.each([
+    ['../../escape.sh', 'escape.sh'],
+    ['..\\..\\escape.bat', 'escape.bat'],
+    ['.envrc', '_envrc'],
+    ['..', FIRST],
+  ])('TP-047 keeps the served name %j inside the folder asked for', async (served, saved) => {
+    const dir = folder();
+    const stub = api({
+      'GET /issues/ACME-124': holding({ id: FIRST, filename: served }),
+      [`GET /attachments/${FIRST}/content`]: { status: 200, bytes: new Uint8Array([1]) },
+    });
+
+    expect(await mainWith(
+      ['issue', 'file-get', 'ACME-124', FIRST, '--out', dir], recorder(), stub.fetch,
+    )).toBe(EXIT.ok);
+    expect(readdirSync(dir)).toEqual([saved]);
+  });
+
+  it('leaves nothing behind, and spoils nothing, when a download dies halfway', async () => {
+    const dir = folder({ 'kept.png': 'mine' });
+    const dying = new ReadableStream<Uint8Array>({
+      start: (controller) => { controller.enqueue(new Uint8Array([1, 2, 3])); },
+      pull: (controller) => { controller.error(new Error('connection reset')); },
+    });
+
+    await expect(save(dying, { path: join(dir, 'kept.png') })).rejects.toThrow('connection reset');
+    expect(readdirSync(dir)).toEqual(['kept.png']);
+    expect(readFileSync(join(dir, 'kept.png'), 'utf8')).toBe('mine');
+  });
+
+  it('refuses an --out in a folder that is not there, before downloading', async () => {
+    const out = recorder();
+    const stub = api({ 'GET /issues/ACME-124': holding({ id: FIRST }) });
+
+    expect(await mainWith(
+      ['issue', 'file-get', 'ACME-124', FIRST, '--out', join(folder(), 'no', 'x.png')], out, stub.fetch,
+    )).toBe(EXIT.usage);
+    expect(out.stderr).toContain('There is no folder');
+    expect(stub.sent.map((request) => request.method)).toEqual(['GET']);
+  });
+
+  it('never overwrites a file with a name the server chose', async () => {
+    const dir = folder({ 'package.json': 'mine' });
+    const out = recorder();
+    const stub = api({
+      'GET /issues/ACME-124': holding({ id: FIRST, filename: 'package.json' }),
+    });
+
+    expect(await mainWith(
+      ['issue', 'file-get', 'ACME-124', FIRST, '--out', dir], out, stub.fetch,
+    )).toBe(EXIT.usage);
+    expect(out.stderr).toContain('already there');
+    expect(readFileSync(join(dir, 'package.json'), 'utf8')).toBe('mine');
+    // Refused before the download.
+    expect(stub.sent.map((request) => request.method)).toEqual(['GET']);
+  });
+
+  it('answers not-found for a file the issue does not hold', async () => {
+    const out = recorder();
+    const stub = api({ 'GET /issues/ACME-124': holding() });
+
+    expect(await mainWith(['issue', 'file-get', 'ACME-124', SECOND], out, stub.fetch))
+      .toBe(EXIT.notFound);
+  });
+
+  it('TP-047 lists the files with the ids the other verbs take', async () => {
+    const out = recorder();
+    const stub = api({
+      'GET /issues/ACME-124': holding(
+        { id: FIRST, filename: 'shot.png' },
+        { id: SECOND, filename: 'trace.log', commentId: COMMENT },
+      ),
+    });
+
+    expect(await mainWith(['issue', 'files', 'ACME-124'], out, stub.fetch)).toBe(EXIT.ok);
+    for (const shown of [FIRST, SECOND, 'trace.log', COMMENT]) expect(out.stdout).toContain(shown);
+  });
+
+  it('TP-047 removes a file, edits a comment and deletes one', async () => {
+    const stub = api({
+      [`DELETE /attachments/${FIRST}`]: { status: 204 },
+      [`PATCH /comments/${COMMENT}`]: { status: 200, body: issueComment({ id: COMMENT }) },
+      [`DELETE /comments/${COMMENT}`]: { status: 204 },
+    });
+
+    for (const argv of [
+      ['issue', 'file-remove', 'ACME-124', FIRST, '--yes'],
+      ['comment', 'edit', 'ACME-124', COMMENT, '--body', 'Corrected.'],
+      ['comment', 'delete', 'ACME-124', COMMENT, '--yes'],
+    ]) {
+      expect(await mainWith(argv, recorder(), stub.fetch), argv.join(' ')).toBe(EXIT.ok);
+    }
+
+    expect(stub.sent.map((request) => `${request.method} ${request.path}`)).toEqual([
+      `DELETE /api/v1/issues/ACME-124/attachments/${FIRST}`,
+      `PATCH /api/v1/issues/ACME-124/comments/${COMMENT}`,
+      `DELETE /api/v1/issues/ACME-124/comments/${COMMENT}`,
+    ]);
+    expect(JSON.parse(stub.sent[1]?.body ?? '{}')).toEqual({ body: 'Corrected.' });
+  });
+
+  it.each([
+    [['issue', 'file-remove', 'ACME-124', FIRST]],
+    [['comment', 'delete', 'ACME-124', COMMENT]],
+  ])('asks before %j, and sends nothing without an answer', async (argv) => {
+    const stub = api({});
+
+    expect(await mainWith(argv, recorder(), stub.fetch)).toBe(EXIT.cancelled);
+    expect(stub.sent).toEqual([]);
+  });
+
+  it.each([
+    [['comment', 'delete', 'ACME-124', '..', '--yes']],
+    [['issue', 'file-remove', 'ACME-124', '..', '--yes']],
+  ])('refuses %j, where the id would address the issue itself', async (argv) => {
+    const out = recorder();
+    const stub = api({});
+
+    expect(await mainWith(argv, out, stub.fetch)).toBe(EXIT.usage);
+    expect(out.stderr).toContain('is a UUID');
+    expect(stub.sent).toEqual([]);
+  });
+
+  it.each([
+    [['comment', 'edit', 'ACME-124', COMMENT, '--body', 'x'], "only the comment's author"],
+    [['comment', 'delete', 'ACME-124', COMMENT, '--yes'], "somebody else's needs `project:settings`"],
+    [['issue', 'file-remove', 'ACME-124', FIRST, '--yes'], "somebody else's needs `project:settings`"],
+  ])('says whose it is, not only which key, when %j is refused', async (argv, said) => {
+    const out = recorder();
+    const refused = { status: 403, body: { title: 'Forbidden', status: 403, detail: 'No.' } };
+    const stub = api({ '/comments/7e2a9c14-3b6d-4f58-a1c0-5d9e8b2f6a43': refused, [`/attachments/${FIRST}`]: refused });
+
+    expect(await mainWith(argv, out, stub.fetch)).toBe(EXIT.denied);
+    expect(out.stderr).toContain(said);
+    expect(out.stderr).not.toContain('does not hold');
   });
 });

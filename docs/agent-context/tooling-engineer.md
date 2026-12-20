@@ -1,12 +1,14 @@
 # tooling-engineer — orientation cache
 
-Baseline: `e784e811` (022 T3b), refreshed 2026-09-07; the dotnet-port lane at `b3f89e4e` + 025 T1, 2026-12-16.
+Baseline: `219e6d1b` + 035 T1, 2026-12-20 (the three adapters and the surface document). Keys, gates and refusal date from
+034 T1; other sections from `e784e811`, 2026-09-07.
 Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
 `docs/specs/2026-08-08-mcp-tool-and-command-surface.md` outrank it.
 
 ## Version lane
-- Node ≥ 22.12, TypeScript `~6.0.2`, `strict`. `@modelcontextprotocol/sdk` **^1.30.0** (`#volatile`
-  — a lockfile bump moves it with nothing else moving; re-read `packages/mcp/package.json`).
+- Node ≥ 22.12, TypeScript `~6.0.2`, `strict`. `@modelcontextprotocol/sdk` **^1.32.0**, installed 1.32.1
+  (`#volatile` — a lockfile bump moves it with nothing else moving; re-read `packages/mcp/package.json`).
+- `@vitest/coverage-v8` is **not** declared: `npm i --no-save @vitest/coverage-v8@<vitest version>`.
 - No CLI parser library: `node:util` `parseArgs` in **strict** mode, fed by a per-command
   `OptionSpec`. An undeclared flag is a usage error, not a silent `true`.
 - Lint is `oxlint` at 0 warnings; tests are Vitest. No Docker, no backend needed.
@@ -16,8 +18,11 @@ Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
   so `cli` typechecks against a stale `client` dist. The root script names client → cli → mcp.
 - `npm run lint --workspaces`, `npm run test:run --workspaces`,
   `npm run pack:release -- --version 0.0.0 --out /tmp/rel` (a CI gate).
-- Run all of it on `shanks` through `~/bin/tcms-remote` — standing directive. Targeted
-  `npx vitest run <file>` locally is for debugging only.
+- ~~Run all of it on `shanks` through `~/bin/tcms-remote` — standing directive. Targeted
+  `npx vitest run <file>` locally is for debugging only.~~ → superseded 2026-12-16: gates run locally.
+- Live smoke for files and comments: `scripts/smoke-files.mjs` (header says how). A throwaway stack:
+  `docker compose -p <own name> --env-file <copy of .env.example with other ports> up -d --build
+  postgres migrate backend`; `TCMS_BASE_URL` = the API's address, or the upload link 404s.
 - Smoke by hand: `node cli/dist/main.js help`, `node cli/dist/main.js format <entity>`,
   `node mcp/dist/main.js --help`. `tcms format` is the one offline command.
 
@@ -37,9 +42,9 @@ Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
   `cli/src/commands.ts` (`READS` + `WRITES`). Everything else derives from those two lists — **and
   that is load-bearing rather than tidy**: 012 T5 added 8 commands and 2 tools, and neither
   `commands.ts` nor `server.ts` needed a line, consent prompt for the new delete arm included.
-- Sizes as of 022 T3b: **45 tools** (21 read + 20 write + whoami + shape + **process**) and **94
-  CLI commands**. Three places carry a count and all three are pinned: `writes.test.ts`'s
-  `is 45 tools`, `sections.tsx`'s `45 tools` prose, and §6/§3 of the surface document. `sections.tsx` also carries
+- ~~Sizes as of 022 T3b: **45 tools** and **94 CLI commands**~~ → 035 T1: **51 tools** (guide:
+  Reading 23, Writing 24) and **100 CLI commands**. Three places carry a count and all three are pinned: `writes.test.ts`'s
+  `is 51 tools`, `sections.tsx`'s `51 tools` prose (two places), and §6/§3 of the surface document. `sections.tsx` also carries
   three GROUP headings (`Orientation — 4`, `Reading — 21`, `Writing — 20`) that **nothing pins** —
   the test compares the names and the total, so a heading contradicting its own list ships green.
   012 did it and so did some slice between 016 and 022: `Writing` said 19 over a list of 20 until
@@ -120,8 +125,15 @@ Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
 ## Conventions observed
 - `projectId` / `companyId` appear in **no** tool schema (§4.1); they come from the session.
 - A tool's `gate` is a **listing** rule, never authorization — the server always decides.
-  `mode: 'any'` is for a gate whose keys a real role holds only some of (`tcms_review_verdict`,
-  `tcms_write_issue`), and such a tool carries a `narrow(held)` sentence.
+  `mode: 'any'` is for a gate whose keys a real role holds only some of (`tcms_write_backlog`,
+  `tcms_write_release` since 034), and such a tool carries a `narrow(held)` sentence.
+- 11 `PROJECT` keys (roles spec §A2–§A3). Manager-only: `MANAGER_ONLY_PERMISSIONS` in
+  `client/src/core/refusal.ts`, pinned to §A3 by `core.test.ts`; the 403 copy and the MCP
+  instructions read it. `ToolArm.permissionFor` is gone.
+- `client/src/test/retiredKeys.test.ts` fails on a retired key or role in any literal under
+  `packages/*/src`.
+- `writeConformance.test.ts` compares an arm's key with the operation's ``Requires `key` `` sentence
+  in `openapi.yaml`: change the two together.
 - Every tool description ≤ 2 KB; `additionalProperties: false` on every input schema.
 - A conformance table with no entry for a registry row **fails**, never skips —
   `INVOCATIONS` in both `writeConformance.test.ts` files, `TOOL_FOR` / `COMMAND_FOR`.
@@ -153,7 +165,9 @@ Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
   for exactly that reason.
 - Superseded prose is struck through and kept. A path named in a comment must exist —
   `client/src/test/citedFiles.test.ts` scans `packages/**`, `frontend/src/**`, `docs/specs/*.yaml`
-  and `backend/src/**`, so a stale citation in another stack reddens *this* job.
+  and `backend/{src,tests,tools}/**/*.cs` (033 S1; `.java` names resolve against
+  `docs/dotnet-port/java-inventory.tsv`), so a stale citation in another stack reddens *this* job.
+  The roots and `proseOf` are in `client/src/test/corpus.ts`, shared with `tierClaims.test.ts`.
 - `frontend/src/features/help/sections.tsx` is pinned by `guideCopies.test.ts` in **both** packages:
   its tool list, its command list and its `N tools` count. A registry change means editing it —
   measured in 012 T5, where it was one of three files outside `packages/*/src` that a registry
@@ -181,15 +195,11 @@ Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
   two more of the same shape** — `tcms_write_release.update` and `tcms_write_issue.release`, both
   `PATCH`es with no version on the wire — so the map now has five members across the two packages
   and the pattern is the contract's rather than any one endpoint's.
-- `writes.test.ts`'s merge rule (`ASSIGNABLE`) still lists four roles and **omits `PM`**, which `V2`
-  made assignable. It is inert today because the check intersects each role with `AGENT_KEYS` and no
-  Agent credential holds a `board:*` or `release:*` write key, so the loop skips every multi-key
-  gate. Left alone in 013 T4 rather than widened blind; it is the thing to look at first the day an
-  Agent grant reaches one of those keys.
-- Nothing in `packages/` has been exercised against a live instance in this lane; every gate is a
-  double compared to the contract.
+- ~~Nothing in `packages/` has been exercised against a live instance~~ → 035 T1 ran the file and
+  comment verbs against a local stack. The rest of the surface is still only checked against doubles.
 
 ## Lane: the .NET port tools (`scripts/dotnet-port/`, plan 025 T1)
+~~Live.~~ → retired by 033 I1: the scripts are deleted and the TSVs are frozen in `docs/dotnet-port/`.
 - Python ≥ 3.12 via `uv run` (uv 0.13.16 here; system Python is 3.9). Pins live in each script's
   PEP 723 block: `tree-sitter==0.27.0`, `tree-sitter-java==0.23.5`, `pyyaml==6.0.5` (`#volatile`).
   `_java.py`'s block is the one `tests/conftest.py` reads; keep the five blocks identical.
@@ -197,7 +207,7 @@ Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
   `uv run scripts/dotnet-port/check.py [--module a,b] [--strict]`. No Docker, no backend; ~3 s.
 - `uv run --with pytest` gives pytest only, so `conftest.py` `uv pip install --target`s the pins into
   `$TMPDIR/tcms-dotnet-port-deps-<hash>` and puts it on `sys.path`. Needs `uv` on PATH.
-- Outputs in `backend-dotnet/port/`: three generated TSVs (overwritten) and `ledger.tsv`
+- Outputs in `docs/dotnet-port/` (~~`backend-dotnet/port/`~~ → moved 2026-12-19, frozen): three generated TSVs (overwritten) and `ledger.tsv`
   (hand-kept; `inventory.py` only appends, byte-preserving). Columns and rules: `scripts/dotnet-port/README.md`.
 - Measured at T1 (`b3f89e4e` + T1): 2,972 types (main 2,108 · test 864); 310/310 operations map to
   exactly one Java method, 0 `java_only`; 292 queries; only **96** records match a schema by exact
@@ -205,7 +215,53 @@ Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
 - `check.py` finds C# types by regex (`class|record|struct|interface|enum`, comments stripped,
   `bin/`/`obj/` skipped); a nested type is `Ns.Outer.Inner` or `Outer+Inner`.
 
+## Contract seams (035)
+- Edit `openapi.yaml`, then `npm run gen:api` in `frontend/` **and** `packages/client/`. A required
+  field added to a schema breaks typed literals in **frontend tests** as well as the factories, and
+  literals served through a double fail only at run time: `cd frontend && npx tsc -b`, then the tests
+  that serve the shape.
+- Problem `type`s are bare slugs (`disk-nearly-full`, `not-your-draft`, `link-expired`).
+- Shared upload refusals: `components/responses/UploadTooLarge` and `DiskNearlyFull`.
+- A raw-body operation is `'*/*'` + `format: binary`; `contractBodies.ts` reads it as unchecked, like
+  multipart.
+- Adapters (035 T1): `client/src/core/files.ts` (open, upload, claim, download, the id check) and
+  `cli/src/download.ts` (safe names, temp file then rename). A binary download answers through the
+  harness `Answer.bytes`, which is not contract-compared.
+- `ToolDefinition.hosted` + `shapedFor`: a tool's second shape where the server cannot see the
+  caller's disk. `Session.localFiles` is false unless the stdio entry says so. Registry checks read
+  the local shape only.
+- `ToolArm.rule` / `write.rule`: a 403 that is about whose thing it is, not a missing key.
+  `ToolArm.consequence`: the consent text for a delete that is not soft. `Picture` (mcp `result.ts`)
+  is the one image answer. `TIMEOUTS.transfer` is 600 s. 413 is `invalid_input`; 507 is not retryable.
+- `contractExchange.test.ts` fails a test file that builds its own `fetch`: extend the file's stub.
+- Files: `Attachment.url` is `""` on a draft; `X-Filename` is percent-encoded UTF-8 (plan 035 D15, D16).
+
 ## Session log
+- 2026-12-20 · delta (contract, adapters) · 035 T1: files and comments on the CLI and MCP; surface
+  document §3.13. Gate green; all packages 741 (client 196 · cli 239 · mcp 306); live smoke 39/39.
+- 2026-12-20 · delta (contract, both schema copies, both fixture factories) · 035 C1: ten operations,
+  five schemas, `attachments` on `Issue` / `IssueComment`. Gate green. `cli`/`mcp` adapters not
+  touched; no `.NET` command run (C# models are 035 B1's).
+- 2026-12-20 · delta (roles spec, contract, schema copies, fixtures had moved) · 034 T1: client, CLI
+  and MCP on the 11 keys. Arrived **red** (`processes.test.ts`, the `mcp` typecheck); left green
+  (client 186 · cli 203 · mcp 272). Found by the tests: an `all` gate half held listed the held key
+  as missing in the instructions (`missingFrom`). The assistant now holds `project:contribute`, so it
+  can approve over REST; no tool offers it (plan 034 D37). Not run against a live instance.
+- 2026-12-20 · delta (roles spec, both matrix copies, `roleMatrix.ts`) · 034 S1: §A3's `PROJECT` table
+  is now `MEM · AS · AG · MGR · CA · IA`, 41 keys; the old matrix is §A8 (the parser reads every table
+  between `### A3.` and `### A4.`, struck or not). `tsc -p client` typechecks the test files, so a
+  column rename reaches `tierClaims.test.ts` and `mcp`'s tests. Left red for T1: `processes.test.ts`,
+  the `mcp` typecheck.
+- 2026-12-20 · delta (contract, both schema copies, both fixture factories) · 034 C1: project keys
+  59 → 11 (`PermissionKey` 41 members), `Role.name` eight names, five new operations and six schemas.
+  Gate green; `responseCredentials.test.ts` needs a `BY_DECISION` entry for any new response property
+  named like a credential. `openapi-typescript@7` (`#volatile`, 7.13.0 here) drops a `required` that
+  sits in another `allOf` branch than its property: write the schema flat when every field must be
+  required. Operation prose still names the retired keys and `writeConformance.test.ts` reads it
+  (034 D11, T1). The `cli`/`mcp` suites were not run.
+- 2026-12-19 · delta (the Java tree deleted by 033 I1; `packages/*/src` adapters not re-read) · 033 S1:
+  the citation and tier-claim checks read the .NET tree. Arrived **red** (4 tests in the two checks);
+  left green (101 tests with `src/core`). Full `packages` suite not run.
 - 2026-12-16 · full (new lane) · 025 T1: `scripts/dotnet-port/` built — `_java.py`, `_contract.py`,
   `_tsv.py`, `inventory.py`, `check.py`, README, 28 tests (branch coverage 87–100% per file). Ran
   beside B1 in the same worktree; committed by the queue.

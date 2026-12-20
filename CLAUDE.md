@@ -4,10 +4,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A self-hosted, Java test case management system serving **multiple client companies from one
-instance**. One deployable: Spring Boot REST API + React SPA. Not a test runner (it ingests
-results), not a defect tracker (it links out), not public multi-tenant SaaS (companies are
+A self-hosted test case management system serving **multiple client companies from one
+instance**. One deployable: an ASP.NET Core REST API (.NET 10) + React SPA. Not a test runner (it
+ingests results), not a defect tracker (it links out), not public multi-tenant SaaS (companies are
 provisioned by an operator command).
+
+~~A Java system: Spring Boot REST API + React SPA.~~ → superseded 2026-12-19 (plan 033): the backend
+was ported to .NET, the Java is deleted, and `backend/` is the .NET solution. A comment or plan that
+names a Java file names history; `docs/dotnet-port/ledger.tsv` says which .NET type ported it.
 
 **The hierarchy is load-bearing:** Instance → **Company** (a separate client organisation; the
 isolation boundary) → **Project** (a whole client product, *not* a feature area) → suites.
@@ -21,8 +25,8 @@ guess, and don't let code and spec drift: several of these are compared against 
 
 | Document | Authority over |
 |---|---|
-| `docs/specs/openapi.yaml` | The REST contract. Source of **three** generated copies: `frontend/src/api/schema.d.ts`, `packages/client/src/schema.ts` and `backend-dotnet/src/Tcms.Http/Contract/ContractModels.g.cs`. |
-| `docs/specs/2026-07-30-tcms-roles-permissions-naming.md` | The permission catalogue, the six roles, grants, naming. §A3 is the matrix; the ERD defers to it. |
+| `docs/specs/openapi.yaml` | The REST contract. Source of **three** generated copies: `frontend/src/api/schema.d.ts`, `packages/client/src/schema.ts` and `backend/src/Tcms.Http/Contract/ContractModels.g.cs` (~~under `backend-dotnet/`~~ → superseded 2026-12-19). |
+| `docs/specs/2026-07-30-tcms-roles-permissions-naming.md` | The permission catalogue, the six roles (Manager, Member, Company Admin, Account Manager, Finance, Instance Admin) and two credential kinds, grants, naming. §A3 is the matrix; the ERD defers to it. |
 | `docs/specs/2026-07-30-tcms-erd.md` | Entity design. **§0.1 is the `company_id` rule and the RLS exception list.** |
 | `docs/specs/tenancy-invariants.md` | How isolation is actually enforced, in three layers, and the two silent RLS traps. |
 | `docs/specs/permission-matrix-summary.md` | Convenience copy of §A3 (so is `README.md`); both are compared to the spec by `packages/client/src/test/matrixCopies.test.ts`. |
@@ -38,34 +42,60 @@ failure mode they prevent — read the relevant section before changing behaviou
 
 ## Commands
 
-**Three stacks, and no stack builds from the repo root.** Gradle in `backend/`, npm in `frontend/`,
-npm again in `packages/` (`@tcms/client`, `@tcms/cli`, `@tcms/mcp` under their own workspace root).
-The only thing the root runs is `docker compose`, which orchestrates the *system*.
+**Three stacks, and no stack builds from the repo root.** The .NET solution in `backend/`
+(~~Gradle in `backend/`~~ → superseded 2026-12-19), npm in `frontend/`, npm again in `packages/`
+(`@tcms/client`, `@tcms/cli`, `@tcms/mcp` under their own workspace root). The only thing the root
+runs is `docker compose`, which orchestrates the *system*.
 
 ```bash
-# Local stack — Postgres 17 with the real two-role privilege split, Keycloak, + the backend image
+# Local stack — Postgres 17 with the real two-role privilege split, a one-shot `migrate`, Keycloak
+# and the backend image. Build context is the repo root: the image embeds openapi.yaml.
 cp .env.example .env         # required: compose fails fast rather than defaulting a password
-docker compose up --build    # http://localhost:8080/actuator/health
+docker compose up --build    # curl http://localhost:8080/actuator/health/readiness
 docker compose down -v       # -v also drops pgdata + tcmsblobs, so initdb re-runs the role script
 
-# The operator CLI is the same image — six verbs (see provisioning/OperatorCommands.java)
-docker compose run --rm backend provision-company --slug=acme --name="Acme" \
+# Operator verbs are the same image. The four that connect as the schema's owner run on `operator`:
+# provision-company, issue-invitation, grant-instance-admin, export-company.
+docker compose run --rm operator provision-company --slug=acme --name="Acme" \
   --admin-email=ops@acme.test --admin-name="A. Admin"
 
-# Fill an instance with two demo companies and everything under them, so every screen can be
-# looked at against real data. Idempotent; no --reset, because this ships in the production
-# image. Prints the sign-in addresses and the one shared password on the way out.
+# The other verbs run on `backend` (migrate-gherkin-source, seed-demo-data).
+# seed-demo-data fills an instance with two demo companies and everything under them, so every screen
+# can be looked at against real data. Safe to re-run; no --reset, because this ships in the
+# production image. Prints the sign-in addresses and the one shared password on the way out.
 docker compose run --rm backend seed-demo-data          # lab: same command on the lab host
 ```
 
+A `pgdata` volume the Java backend created cannot be migrated: run `docker compose down -v` once.
+
 ```bash
-# Backend — REQUIRES Docker; every test boots a real Postgres 17 via Testcontainers.
-# There is no H2 lane: RLS, ltree and citext have no H2 equivalent.
+# Backend — .NET 10 SDK from backend/global.json. Run from backend/. Only Tcms.IntegrationTests
+# needs Docker: it boots a real Postgres 17 via Testcontainers. There is no in-memory lane: RLS,
+# ltree and citext have no equivalent.
 cd backend
-./gradlew build                                     # THE gate: compile with -Werror + all tests
-./gradlew test --tests 'com.tcms.tenancy.RlsIsolationTest'             # single class
-./gradlew test --tests 'com.tcms.tenancy.RlsIsolationTest.methodName'  # single test
+dotnet build Tcms.slnx                                 # warnings are errors (Directory.Build.props)
+dotnet format Tcms.slnx --verify-no-changes            # CI runs this
+dotnet test tests/Tcms.Tenancy.UnitTests               # ONE project per `dotnet test` (MSB1008 on two)
+dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Tenancy."         # needs Docker
+dotnet test Tcms.slnx                                  # everything, as tests.yml runs it nightly
+dotnet run --project src/Tcms.Server -- migrate        # DbUp as tcms_owner (ConnectionStrings__Owner)
+dotnet run --project src/Tcms.Server -- health         # asks a running backend's readiness; exit 0 = UP
+dotnet run --project tools/Tcms.ContractGen            # regenerate the contract models
+tools/scaffold.sh Tenancy company audit_event          # house-style EF mappings (plan 025 D16)
+# coverage: --collect:"XPlat Code Coverage", then `dotnet tool run reportgenerator` (plan 025 §4)
 ```
+
+The image takes eight verbs: `migrate`, `health`, `provision-company`, `issue-invitation`,
+`grant-instance-admin`, `export-company`, `migrate-gherkin-source` and `seed-demo-data`
+(`backend/src/Tcms.Server/Program.cs`). An unknown one exits `2`. One integration test
+(`ExportTablesTests`) has been red since before the cutover, waiting for the user's decision
+(plan 033 D47, D60; 2026-12-19).
+
+- ~~`./gradlew build` is the backend gate; `./gradlew test --tests '…'` runs one class~~ → superseded
+  2026-12-19 (plan 033): the `dotnet` commands above.
+- ~~Six operator verbs, all `docker compose run --rm backend <verb>`
+  (`provisioning/OperatorCommands.java`)~~ → superseded 2026-12-19: eight, and the four owner verbs
+  moved to the `operator` service (033 D49).
 
 ```bash
 # Frontend — REQUIRES the backend running; there is NO mock API lane
@@ -95,32 +125,14 @@ node mcp/dist/main.js --help      # stdio by default (TCMS_TOKEN); --http is the
                                   # where the credential is each request's Authorization header
 ```
 
-```bash
-# backend-dotnet/ — the .NET rewrite (plan 025 onward); Java stays the shipped backend until the
-# cutover plan. .NET 10 SDK from global.json. Run from backend-dotnet/ unless marked.
-dotnet build Tcms.slnx                                   # warnings are errors (Directory.Build.props)
-dotnet test tests/Tcms.Tenancy.UnitTests                 # ONE project per `dotnet test` (MSB1008 on two)
-dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Tenancy"   # needs Docker
-TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter "TestCategory=BothBackends"
-#   ↑ against the Java stack from `docker compose up` at the repo root (plan 025 D17)
-dotnet run --project src/Tcms.Server -- migrate          # the migrator, as tcms_owner (ConnectionStrings__Owner)
-dotnet run --project tools/Tcms.ContractGen              # regenerate the contract models
-tools/scaffold.sh Tenancy company audit_event            # house-style EF mappings (plan 025 D16)
-uv run scripts/dotnet-port/inventory.py                  # (repo root) regenerate the port inventory
-uv run scripts/dotnet-port/check.py --module tenancy --strict   # (repo root) the port ledger check
-# coverage: --collect:"XPlat Code Coverage", then `dotnet tool run reportgenerator` (plan 025 §4)
-
-# The .NET stack in compose, only under its profile; plain `docker compose up` starts none of it.
-# Its own Postgres (host 5433, volume pgdata-dotnet), a one-shot migrate-dotnet, then the backend
-# on host 8082 (8081 is Keycloak's). Build context is the repo root: the image embeds openapi.yaml.
-docker compose --profile dotnet up --build               # curl localhost:8082/actuator/health
-docker compose --profile dotnet run --rm backend-dotnet <verb>
-docker compose --profile dotnet down -v                  # plain `down -v` leaves the profile's volumes
-```
-
-CI: `ci.yml`'s `backend-dotnet` job builds, runs every `*.UnitTests`, `Tcms.ContractGen.Tests` and
-`Tcms.ArchitectureTests` project and the port check on each push; `tests.yml` runs the whole solution,
-`Tcms.IntegrationTests` included, nightly. Neither gates the Java jobs or the lab delivery.
+- ~~`backend-dotnet/` is the rewrite; Java stays the shipped backend until the cutover plan~~ →
+  superseded 2026-12-19: it is `backend/`, and it is the backend.
+- ~~`TCMS_TEST_TARGET=java` runs the `BothBackends` tests against a Java stack~~ → superseded
+  2026-12-19 (033 Q2): one target, no such categories.
+- ~~`scripts/dotnet-port/` (`inventory.py`, `check.py`)~~ → retired 2026-12-19 (033 D6); their tables
+  are frozen in `docs/dotnet-port/`.
+- ~~The .NET stack runs under `--profile dotnet`, on 8082 with its own Postgres on 5433~~ →
+  superseded 2026-12-19 (033 D7): it is the default stack, on 8080.
 
 Sign in by redeeming the `/accept-invitation` link `provision-company` prints — there is no
 "any password of 4+ chars". After changing `frontend/.env.local`, kill vite and
@@ -130,25 +142,31 @@ blank page with an empty console.
 ### Run the gates locally
 
 **Standing user directive (2026-12-16).** Gates run locally, on the development machine, with the
-commands under "Commands" above. Docker must be running: the backend suites boot Postgres through
-Testcontainers. The .NET backend (plan 025) needs the .NET 10 SDK.
+commands under "Commands" above. Docker must be running: `Tcms.IntegrationTests` boots Postgres
+through Testcontainers. The backend needs the .NET 10 SDK.
 
 ~~Run the gates on `shanks` through `~/bin/tcms-remote`, never locally~~ → superseded 2026-12-16:
 shanks is no longer used for running tests. It was chosen as a Linux observer shaped like
 `tests.yml`; that role is now the nightly `tests.yml` run alone. `docs/specs/shanks-runner-details.md`
-stays as the record, including that `BUILD FAILED` with `Could not write XML test results` and
-**zero** assertion failures is an fd-limit problem (`ulimit -n 65535`), which can recur on any Linux box.
+stays as the record. ~~Its fd-limit false red (`Could not write XML test results`, zero assertion
+failures) can recur on any Linux box~~ → superseded 2026-12-19: the symptom was Gradle's.
 
 ### What CI does and does not run
 
-- `ci.yml` (push/PR to master, self-hosted `[self-hosted, tcms-lab]`): backend **compile only**,
-  `./gradlew build -x test`; frontend build + lint + **smoke** tests; packages build + lint + full
-  tests + the release-pack gate. A push to master then continuously delivers to the **lab**.
-- `tests.yml` (nightly 01:17 UTC): the full backend suite on Linux. `gh workflow run tests.yml` for
-  on demand. This is the only machine-run of the backend tests.
+- `ci.yml` (push/PR to master, self-hosted `[self-hosted, tcms-lab]`): `backend` = build,
+  `dotnet format --verify-no-changes` and every test project that needs no Docker (the `*.UnitTests`,
+  `Tcms.ArchitectureTests`, `Tcms.ContractGen.Tests`, `Tcms.ContractTests`); frontend build + lint +
+  **smoke** tests; packages build + lint + full tests + the release-pack gate. A push to master then
+  continuously delivers to the **lab** and publishes the public copy, both gated on those three jobs.
+- `tests.yml` (nightly 01:17 UTC): the whole .NET solution, `Tcms.IntegrationTests` included, and the
+  full frontend suite, on Linux. `gh workflow run tests.yml` for on demand. This is the only
+  machine-run of the integration tests.
 - `deploy.yml`: builds and ships both halves. Production is dispatch-only with a real semver.
 
-So the backend suite gates nothing before master. Run it before you push.
+So `Tcms.IntegrationTests` gates nothing before master. Run it before you push.
+
+~~`ci.yml` only compiles the backend (`./gradlew build -x test`), so the backend suite gates nothing
+before master~~ → superseded 2026-12-19 (033 D8).
 
 ### Test-harness rules the suites enforce
 
@@ -161,14 +179,18 @@ So the backend suite gates nothing before master. Run it before you push.
   `renderingIntoAnErrorBoundary()` and says why; likewise `drivingAFailedRead()` / `drivingAFailedWrite()`.
   **Never build your own `QueryClient` in a test** — only `createTestQueryClient`'s has the caches.
 - **Cited files**: `packages/client/src/test/citedFiles.test.ts` fails if a path named in a comment
-  anywhere (`packages/**`, `frontend/src/**`, `docs/specs/*.yaml`, `backend/src/**`) is not on disk.
-  A stale citation in `frontend/` or `backend/` reddens the **packages** job.
+  anywhere (`packages/**`, `frontend/src/**`, `docs/specs/*.yaml`, `backend/{src,tests,tools}/**/*.cs`;
+  ~~`backend/src/**` Java~~ → superseded 2026-12-19) is not on disk. A `.java` name resolves against the
+  frozen `docs/dotnet-port/java-inventory.tsv`. A stale citation in `frontend/` or `backend/` reddens
+  the **packages** job.
 - **Tier claims**: `tierClaims.test.ts` fails if a comment claims somebody LACKS a permission the
   roles spec §A3 says they hold. Comments only; past tense and strikethrough are not claims.
-- **Out-of-source inputs**: `backend/build.gradle.kts` declares `Dockerfile`, `compose.yaml`,
+- ~~**Out-of-source inputs**: `backend/build.gradle.kts` declares `Dockerfile`, `compose.yaml`,
   `deploy/`, `docs/specs/` and `frontend/src/lib/permissions.ts` as test inputs, because several
   backend tests assert over source *text*. A new such read must add its own line, or the rule is
-  green by cache.
+  green by cache.~~ → superseded 2026-12-19 (plan 033): Gradle's cache went with the Java, and
+  `dotnet test` caches no result. A .NET test that reads a repository file from its output folder
+  links it in its `.csproj`.
 
 ### Driving resilience behaviour (dev only, browser console)
 
@@ -193,19 +215,29 @@ module state, so a reload clears them. Caught client errors are at `window.__tcm
 ### Tenancy — the invariant everything else rests on
 
 `company_id UUID NOT NULL` on every company-owned table, leading every composite index and every
-previously-global uniqueness constraint. Three enforcement layers: `SchemaConventionTest`,
-`CompanyContext` (a `ThreadLocal` exposed only as a scope guard, never a setter, deliberately **not**
-inheritable), and `CompanyAwareTransactionManager` (hooks `doBegin`, so the Hibernate filter and the
-`app.current_company` GUC are set for *every* transaction). Postgres RLS with
-`FORCE ROW LEVEL SECURITY` is the backstop; the app connects as `tcms_app`, which owns nothing and
-holds no `BYPASSRLS`, while Flyway connects as `tcms_owner`.
+previously-global uniqueness constraint. Three enforcement layers: `SchemaConventionTests`,
+`CompanyContext` (a DI-scoped service, set **once** per scope by `EnterCompany` or `EnterInstance`,
+deliberately not an `AsyncLocal`), and `CompanyConnectionInterceptor` (sets the
+`app.current_company` GUC on *every* connection the `TcmsDbContext` opens; every `ICompanyOwned`
+entity also carries the `company` query filter). Postgres RLS with `FORCE ROW LEVEL SECURITY` is the
+backstop; the app connects as `tcms_app`, which owns nothing and holds no `BYPASSRLS`, while the
+migrator connects as `tcms_owner`.
 
-**A repository interface must carry `@Transactional(readOnly = true)`** — Spring Data gives a
-transaction only to the inherited CRUD methods, so derived and `@Query` methods otherwise run with no
-company set and every RLS-protected read returns **zero rows**, fail-closed and silent.
-Company context is populated from the authenticated session, **never** from a parameter, header or
-path segment. Async work re-establishes it from a `CompanyScopedEvent` only. Full detail —
-including the two spellings of "unset GUC" — in `docs/specs/tenancy-invariants.md`.
+**A `TcmsDbContext` query from a scope with no company throws `CompanyContextMissingException`**
+before any SQL runs, and a read needs no transaction. Company context is populated from the
+authenticated session, **never** from a parameter, header or path segment. A job visits companies
+through `CompanyJobScope` (a fresh scope each), and the outbox dispatcher enters each message's
+company the same way. Full detail — including the two spellings of "unset GUC" — in
+`docs/specs/tenancy-invariants.md`.
+
+- ~~`SchemaConventionTest`, a `ThreadLocal` `CompanyContext` and `CompanyAwareTransactionManager`
+  (`doBegin`, Hibernate filter), with Flyway as `tcms_owner`~~ → superseded 2026-12-19 (plan 033):
+  the three layers above, and DbUp.
+- ~~A repository interface must carry `@Transactional(readOnly = true)`, or every RLS-protected read
+  silently returns zero rows~~ → superseded 2026-12-19: the company is set per connection, and a
+  missing one throws.
+- ~~Async work re-establishes it from a `CompanyScopedEvent` only~~ → superseded 2026-12-19: see
+  above.
 
 Access is two independent gates: company membership (authentication + zero project visibility), then
 an explicit project grant. Code checks **permissions, never role names**; there is no wildcard
@@ -214,27 +246,42 @@ because a nullable `company_id` under RLS is permanently unreachable.
 
 ### Backend
 
-Spring Boot 3.5.6 + Java 21 + Gradle, rooted in `backend/`. A Spring Modulith **monolith** whose
-modules are Java *packages* under `com.tcms`, not Gradle subprojects: `api · tenancy · identity ·
-project · storage · repository · execution · documentation · reporting · work · integration · auth ·
-provisioning`.
+ASP.NET Core minimal APIs on .NET 10 with EF Core 10, rooted in `backend/` (`Tcms.slnx`). A
+**modular monolith** with one class library per module under `backend/src/`: the foundation
+`Tcms.Http · Tenancy · Identity · Project · Storage`, then `Auth · Billing · Crm · Documentation ·
+Execution · Integration · Provisioning · Reporting · Repository · Staffing · Time · Tracker · Work`.
+`Tcms.Server` is the host and composition root.
 
-**Cross-module dependencies may point only at the five foundation modules** — `api`, `tenancy`,
-`identity`, `project`, `storage` — and everything else crosses via a `CompanyScopedEvent`. ArchUnit
-enforces it (`backend/src/test/java/com/tcms/architecture/`). The Javadoc on
-`ArchitectureRules.FOUNDATION_MODULES` states the bar a proposed sixth must clear; adding one is a
-decision that needs a paragraph, not an import.
+**A module may reference only the five foundation projects**; everything else crosses through the
+outbox (or an interface a foundation module declares, such as `Tcms.Project`'s directories).
+`ModuleRules` in `Tcms.ArchitectureTests` enforces it: each module has a row declaring what it may
+reference, so a new module is a new row, and a sixth foundation entry is a decision that needs a
+paragraph in a plan. `Tcms.Server` alone references everything.
 
-Flyway owns all DDL (`hibernate.ddl-auto: validate`, `baseline-on-migrate: false` so V1's RLS block
-always executes). **There is exactly one migration.** `V1__initial_schema.sql` is 87 tables / 74
-forced RLS policies / the reference data, and its comments carry the *why*. The 73 files that
-followed the first cut of it were absorbed back into it on 2026-08-29 and deleted — verified by
-building a database from each and diffing `pg_dump` — so **this file only ever runs on an empty
-database**, and any instance that ran the old chain must be rebuilt rather than repaired. A `Vnn`
-inside a comment names an absorbed migration, findable in git history before that commit; the next
-new migration is `V2`. Booting the real context in a test is itself a gate — `validate` catches entity
-drift at startup. Java compiles with `-Werror`; each suppressed lint in `build.gradle.kts` has a
-recorded reason.
+**DbUp owns all DDL.** `Tcms.Server migrate` applies `backend/db/migrations/V<n>__*.sql` as
+`tcms_owner`, in number order, one transaction per script, journaled in `schema_versions`; the web
+host never migrates. There are **15 migrations, `V1`–`V15`** (2026-12-19; `ls` the directory before
+naming the next). The journal holds **names, not checksums**: a script it does not hold runs whatever
+its number, so never edit or rename an applied one. Two files with one number fail the run.
+`V1__initial_schema.sql` is 87 tables / 74 forced RLS policies / the reference data, and its comments
+carry the *why*. A `Vnn` inside *its* comments names a migration absorbed into it on 2026-08-29,
+findable in git history before that commit, not today's file of that number.
+
+`SchemaModelTests` compares the EF model with the migrated database (columns, types, nullability). It
+runs in the integration suite, so drift is **not** caught at start-up. Warnings are errors
+(`Directory.Build.props`), and `BannedSymbols.txt` bans APIs outright. An operation in the contract
+with no endpoint answers `501 not-implemented`; `Tcms.ContractTests` checks the contract against the
+server. Telemetry is exported only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set. ASP.NET Core logs at
+`Warning`, so there is **no per-request log line**: a URL here can carry a credential. Read requests
+from traces.
+
+- ~~Spring Boot 3.5.6 + Java 21 + Gradle; a Spring Modulith monolith of Java packages under
+  `com.tcms`, enforced by ArchUnit (`ArchitectureRules.FOUNDATION_MODULES`)~~ → superseded
+  2026-12-19 (plan 033).
+- ~~Flyway owns all DDL (`ddl-auto: validate`, `baseline-on-migrate: false`); there is exactly one
+  migration and the next is `V2`; `validate` catches entity drift at start-up~~ → superseded
+  2026-12-19: DbUp, 15 files and `SchemaModelTests`.
+- ~~Java compiles with `-Werror`~~ → superseded 2026-12-19.
 
 ### Frontend
 
@@ -276,18 +323,24 @@ React Router 7; project-scoped routes under `/projects/:projectId/*`.
 
 - **`openapi.yaml` is the contract.** Change it there, regenerate **all three** copies — the two
   TypeScript ones (`npm run gen:api` in `frontend/` and in `packages/client/`) and the C# models
-  (`dotnet run --project backend-dotnet/tools/Tcms.ContractGen`, plan 025) — then adapt every side
+  (`dotnet run --project backend/tools/Tcms.ContractGen`, plan 025) — then adapt every side
   in one commit. **If you add a schema, add its `required` array**, including on inline nested
   objects — `required` does not descend, and without it every generated property is optional.
 - **A schema-wide or catalogue-wide invariant needs a computed check, not a careful reading.**
   Reading V1 top to bottom missed five join tables without `company_id`; scripting the comparison
   found them. Derive "holds every permission" from the catalogue rather than storing a `'*'` sentinel.
-- **`${VAR:?msg}` and `${VAR:-x}` mean nothing to Spring.** They are shell/Compose forms — correct
-  in `compose*.yaml`, silently a *default* in `application*.yml`, where Spring splits on the first
-  `:` and takes the rest verbatim. **A required Spring property is `${VAR}` with no colon.** This
-  signed production sessions with a string from this repo for a year, past a correct comment, a real
-  `@Size(min = 32)` and a thousand green tests, because every one of those checks a resolved value
-  and the defect was in the *text*. `ConfigConventionTest` is the check that reads the text.
+- **`${VAR:?msg}` and `${VAR:-x}` mean nothing to .NET configuration.** They are shell/Compose
+  forms — correct in `compose*.yaml`; .NET expands no placeholder, so in an `appsettings*.json` the
+  text would *be* the value. **A required setting has no committed default at all**: it comes from the
+  environment (`Tcms__Auth__Jwt__Secret`, `ConnectionStrings__App`) and the host refuses to start
+  without it. `ConfigConventionTests` fails on a secret with a value in any `appsettings*.json`, and
+  the JWT validator refuses a secret starting `?` or `-`. Compose's `${VAR:-}` passes an **empty
+  string**, so the host must read empty as unset, or compose must supply the default
+  (`Tcms__Auth__Social__Gitlab__BaseUrl`).
+- ~~They mean nothing to Spring, which splits `${VAR:-x}` on the first `:`; a required property is
+  `${VAR}` with no colon, and `ConfigConventionTest` reads the text~~ → superseded 2026-12-19. The
+  defect it records (production sessions signed with a string from this repo for a year, past a
+  thousand green tests that checked only resolved values) is why the .NET rules above exist.
 - **Build the fault switch before the feature it proves.** A resilience behaviour you cannot trigger
   is one you have not tested.
 - **Measure bundle changes before believing them.** Splitting DataGrid into its own chunk looked
@@ -323,18 +376,22 @@ produced three silent losses of committed work with no conflict, no error and a 
 **One subagent at a time — ask before a second**, and say why it is safe (disjoint files, no shared
 build directory, no shared contract or migration numbering). A second checkout is the one exception
 to "do not branch per task"; read `docs/specs/parallel-work-rules.md` first — contract ownership,
-Flyway version pre-assignment (`out-of-order` is unset, and Testcontainers cannot see the conflict),
-fixture UUID prefix space, and the lane-b stack (`.env.lane-b`, ports 6432 / 9080 / 6173).
+migration number pre-assignment (DbUp applies a late, lower number without complaint, and
+Testcontainers cannot see the difference in order), and the lane-b stack (`.env.lane-b`: Postgres
+6432, backend 9080, Keycloak 9081, SPA 6173 through `npm run dev:lane-b`).
+
+~~Flyway version pre-assignment (`out-of-order` is unset) and a fixture UUID prefix space~~ →
+superseded 2026-12-19: DbUp, and .NET fixtures mint their ids from a generator.
 
 ## Plugin skills are mandatory, not decorative
 
-This project is built through the `fe-react`, `be-dotnet`, `data`, `qa-dotnet`, `devops`,
-`engineering` and `product` plugin skills (see `.claude/settings.json`). Frontend work → **`/fe-react`**;
-backend work → **`/be-dotnet`**, plus `be-dotnet-database-code` for EF Core and `data-postgresql` /
-`data-migrations` for schema and migrations; QA has no self-named command — its entries are per-lane
-(`/qa-api-dotnet`, `/qa-ui-dotnet`, …). ~~`be-java` and `qa-java`~~ → removed 2026-12-16: frozen
-in skills-library, and the user judged their rules of no value for reading or fixing the Java backend
-that remains until plan 025's rewrite cuts over. Work on `backend/` (Java) gets no stack rules. The orchestrator entry point is a **command**, not a skill:
+This project is built through the `fe-react`, `be-dotnet`, `data`, `qa-dotnet`, `devops`, `tooling`,
+`design`, `engineering` and `product` plugin skills (see `.claude/settings.json`). Frontend work →
+**`/fe-react`**; backend work (`backend/`) → **`/be-dotnet`**, plus `be-dotnet-database-code` for EF
+Core and `data-postgresql` / `data-migrations` for schema and migrations; QA has no self-named command —
+its entries are per-lane (`/qa-api-dotnet`, `/qa-ui-dotnet`, …). ~~`be-java` and `qa-java` removed
+2026-12-16, and work on the Java `backend/` gets no stack rules until the cutover~~ → superseded
+2026-12-19: there is no Java backend. The orchestrator entry point is a **command**, not a skill:
 `Skill(fe-react:fe-react)` returns "Unknown skill" even when the plugins are loaded correctly, and
 reading that as "the plugins aren't registered" sends you after the wrong defect. Never improvise a
 pattern a skill owns; if a listed skill is missing on disk, say so and proceed with general rules.

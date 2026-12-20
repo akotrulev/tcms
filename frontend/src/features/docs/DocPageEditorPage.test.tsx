@@ -344,6 +344,7 @@ describe('DocPageEditorPage — the payload-carrying block types', () => {
         url: '/api/v1/projects/p1/doc-pages/page-1/attachments/file-1/content',
         uploadedAt: '2026-08-01T09:00:00Z',
         uploadedBy: null,
+        commentId: null,
       },
     ],
   }

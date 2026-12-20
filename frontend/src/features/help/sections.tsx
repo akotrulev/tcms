@@ -157,7 +157,7 @@ export const helpSections: HelpSection[] = [
   {
     id: 'roles',
     title: 'Roles and access',
-    summary: 'The nine roles, exactly what each one can do, and how a grant reaches you.',
+    summary: 'The six roles and two credential kinds, what each can do, and how a grant reaches you.',
     body: (
       <>
         <P>
@@ -167,9 +167,9 @@ export const helpSections: HelpSection[] = [
         </P>
         <P>
           A grant can be made to you personally or to a <strong>team</strong> you belong to, in
-          which case every member inherits it. A grant made at company scope covers every project in
-          the company, present and future; a grant made on one project replaces the company-wide one
-          there.
+          which case every member inherits it. A project has two roles, <strong>Manager</strong> and{' '}
+          <strong>Member</strong>. Member can also be granted company-wide, as Member on every
+          project, present and future. Manager goes to a person, on one project.
         </P>
 
         <H>Who grants what</H>
@@ -179,10 +179,10 @@ export const helpSections: HelpSection[] = [
               term: 'Adding somebody to a project',
               detail: (
                 <>
-                  Costs <Code>project:members</Code> on that project — held by Test Lead, Project
-                  Manager, Company Admin and Instance Admin. A Test Lead can staff their own project
-                  without being able to staff anybody else&apos;s. Do it from{' '}
-                  <strong>Settings → Access &amp; roles</strong> in that project.
+                  Costs <Code>project:members</Code> on that project — held by its Managers, Company
+                  Admin and Instance Admin. A Manager can staff their own project without being able
+                  to staff anybody else&apos;s. Do it from <strong>Settings → People</strong> in that
+                  project, where they can also invite somebody by email straight onto it.
                 </>
               ),
             },
@@ -220,8 +220,10 @@ export const helpSections: HelpSection[] = [
         <List
           items={[
             <>
-              <strong>Nine roles, and they are fixed.</strong> There are no custom roles, not even
-              clone-and-edit. A team needing something between two tiers gets the higher one.
+              <strong>Six roles and two credential kinds, and they are fixed.</strong> Manager,
+              Member, Company Admin, Account Manager, Finance and Instance Admin are granted to
+              people; Agent and Automation Service are carried by API tokens only. There are no
+              custom roles, not even clone-and-edit.
             </>,
             <>
               <strong>The code checks permissions, never role names</strong>, and there is no
@@ -229,19 +231,18 @@ export const helpSections: HelpSection[] = [
               the catalogue, so a gap shows up as a gap.
             </>,
             <>
-              <strong>Test Lead adds exactly ten things over Test Engineer</strong>: the three
-              approvals, permission to change a project&apos;s settings, its members and its
-              integrations, to read its audit log, and to delete issues, change the issue workflow
-              and import issues from another tracker.
+              <strong>A Manager is a Member plus five things</strong>: project settings, the
+              project&apos;s people and CI credentials, its audit log, cutting releases, and
+              approving time.
             </>,
             <>
-              <strong>Nobody approves their own work</strong> by default. Reviewing and commenting
-              are separate from approving.
+              <strong>Nobody approves their own work</strong> by default. A review verdict is advice,
+              and approving is a separate act.
             </>,
             <>
-              <strong>No grant is narrowed by authorship.</strong> Every non-Viewer contributor can
-              edit and delete anything in the project, regardless of who created it. What separates
-              the tiers is approvals and project configuration, not ownership.
+              <strong>No grant is narrowed by authorship.</strong> Every Member can edit and delete
+              anything in the project, regardless of who created it. What a Manager adds is running
+              the project, not owning its content.
             </>,
             <>
               <strong>An API token never grants more than its owner has.</strong> Its reach is your
@@ -296,12 +297,12 @@ export const helpSections: HelpSection[] = [
             {
               term: 'Notifications',
               detail:
-                'Email or webhook channels, and who gets told what. The reads cost integration:manage, so this page shows a contributor nothing — that is the page working, not a fault.',
+                'Email or webhook channels, and who gets told what. The reads cost project:settings, so this page shows a Member nothing — that is the page working, not a fault.',
             },
             {
               term: 'Issue tracker',
               detail:
-                'Which tracker this project files defects to — a Jira Cloud, Jira Data Center or Azure DevOps site, and the project key or team project inside it. This page holds no credential; each person connects with their own. It also lists who on the team has connected, so "why can nobody file defects?" is answerable from one screen. The reads cost integration:manage, like Notifications.',
+                'Which tracker this project files defects to — a Jira Cloud, Jira Data Center or Azure DevOps site, and the project key or team project inside it. This page holds no credential; each person connects with their own. It also lists who on the team has connected, so "why can nobody file defects?" is answerable from one screen. The reads cost project:settings, like Notifications.',
             },
           ]}
         />
@@ -313,10 +314,11 @@ export const helpSections: HelpSection[] = [
           when it is built; today, read them and use them.
         </Note>
         <P>
-          <strong>Access &amp; roles</strong> is the per-project view of the access model: what this
-          project granted, and what it inherits from the company; it is a section of{' '}
-          <strong>Settings</strong>. <strong>Project audit</strong> is a section of Settings too, and
-          appears there only if you hold <Code>project:audit</Code>.
+          <strong>People</strong> is the per-project view of the access model: who is on the
+          project, who manages it, and who reaches it from the company; it is a section of{' '}
+          <strong>Settings</strong>. A project&apos;s Managers also find{' '}
+          <strong>CI credentials</strong> there, and <strong>Project audit</strong> appears only if
+          you hold <Code>project:audit</Code>.
         </P>
       </>
     ),
@@ -486,7 +488,7 @@ export const helpSections: HelpSection[] = [
         </P>
         <Note severity="warning">
           <strong>That is why the button can be disabled when you hold every permission there is.</strong>{' '}
-          Filing needs three things: <Code>defect:create</Code>, a run that is still open, and{' '}
+          Filing needs three things: <Code>issue:write</Code>, a run that is still open, and{' '}
           <strong>a tracker you have connected</strong>. The third is not a permission and nobody
           can grant it to you — connect under <strong>your name → Tracker connections</strong> with
           an API token you create in the tracker itself. The control says which of the three is
@@ -495,7 +497,7 @@ export const helpSections: HelpSection[] = [
         <P>
           Your connections are yours: one per tracker site, each showing when it was last used, what
           the tracker last said about it, and — for Jira Cloud, which caps a token at a year — the
-          date it dies. A project&apos;s settings page shows leads <em>who</em> has connected, never
+          date it dies. A project&apos;s settings page shows its Managers <em>who</em> has connected, never
           the credential and never the reason somebody&apos;s needs attention.
         </P>
 
@@ -585,13 +587,13 @@ export const helpSections: HelpSection[] = [
         <P>
           Issue the token from <strong>Company → Administration → API tokens</strong>. A CI
           credential is normally
-          given the <strong>Automation Service</strong> role, which can create runs, submit results
-          and attach evidence and can do very little else.
+          given the <strong>Automation Service</strong> role, which can see the project, add test
+          cases, start runs, post results, attach evidence and write issues, and nothing else.
         </P>
         <List
           items={[
             'Automated tests bind to TCMS cases by automation key.',
-            'A binder screen lists tests that arrived and matched nothing, so unmatched results are visible rather than silently dropped. Binding one costs case:edit.',
+            'A binder screen lists tests that arrived and matched nothing, so unmatched results are visible rather than silently dropped. Binding one costs project:contribute.',
             'Every ingestion is a tracked job with its own list, detail, and a report of what matched.',
             'Ingested results feed the stale-automation and undeclared-automation health signals, and the flake detection behind quarantine.',
           ]}
@@ -766,6 +768,8 @@ tcms proposal list     # the review queue of proposed cases
 tcms proposal show <id># one proposal, with its payload and grounding
 tcms issue list        # the project's epics, stories, bugs, spikes and tasks
 tcms issue show ACME-1 # one issue, its children, comments and the moves it may make
+tcms issue files ACME-1 # the files of an issue and of its comments, with their ids
+tcms issue file-get ACME-1 <fileId> # download one; --out names the path
 tcms issue queue       # the AI-eligible tasks assigned to you
 tcms issue context ACME-1 # everything an assistant needs to work one task, in one read
 tcms board list        # the boards over this project
@@ -806,6 +810,10 @@ tcms result record     # record a verdict against one case in a run
 tcms doc create | doc edit | doc link | doc unlink | doc adopt
 tcms spec import bundle.json   # a page, its proposed cases and its plan, from one file
 tcms issue create | issue move | issue comment
+tcms issue attach ACME-1 shot.png            # or: issue comment ACME-1 --body TEXT --file shot.png
+tcms issue file-remove ACME-1 <fileId>       # yours, or anybody's for a Manager
+tcms comment edit ACME-1 <commentId> --body TEXT # your own comment only
+tcms comment delete ACME-1 <commentId>       # takes its files with it
 tcms board move ACME-1 --column "In flight"  # a card to a column; a WIP breach prints and exits 0
 tcms rank ACME-1 --after ACME-9              # exactly one of --after or --before
 tcms label add | label set
@@ -915,7 +923,7 @@ tcms review comment    # a remark on an open review`}</Terminal>
     id: 'mcp',
     title: 'AI agent access (MCP)',
     summary:
-      'Connecting an AI assistant, the 45 tools, the five processes, and the limits that make it safe.',
+      'Connecting an AI assistant, the 51 tools, the five processes, and the limits that make it safe.',
     body: (
       <>
         <P>
@@ -950,19 +958,19 @@ tcms review comment    # a remark on an open review`}</Terminal>
                 'tcms_whoami reports who the credential acts as and what it can reach. tcms_orient returns the project with its classification dimensions, execution statuses, suites, tags and case counts in one call — the vocabulary is per-project, so an agent that skips this guesses values that get refused. tcms_shape answers what a payload of a given kind must look like, and reaches no instance at all, so it is safe to call before anything is configured. tcms_process answers the other half — the ordered steps of a job, which tool at each one and what to read before the next — and reaches no instance either.',
             },
             {
-              term: 'Reading — 21',
+              term: 'Reading — 23',
               detail:
-                'tcms_search_cases · tcms_open_case · tcms_list_suites · tcms_list_library · tcms_list_artifacts · tcms_doc_tree · tcms_open_doc_page · tcms_list_plans · tcms_open_run · tcms_read_issue · tcms_read_board · tcms_read_release · tcms_read_timesheet · tcms_read_time_rollup · tcms_read_staffing · tcms_read_client · tcms_read_billing · tcms_read_rate_card · tcms_read_analytics · tcms_list_proposals · tcms_triage',
+                'tcms_search_cases · tcms_open_case · tcms_list_suites · tcms_list_library · tcms_list_artifacts · tcms_doc_tree · tcms_open_doc_page · tcms_list_plans · tcms_open_run · tcms_read_issue · tcms_issue_files · tcms_issue_file_read · tcms_read_board · tcms_read_release · tcms_read_timesheet · tcms_read_time_rollup · tcms_read_staffing · tcms_read_client · tcms_read_billing · tcms_read_rate_card · tcms_read_analytics · tcms_list_proposals · tcms_triage',
             },
             {
-              term: 'Writing — 20',
+              term: 'Writing — 24',
               detail:
-                'tcms_write_case · tcms_write_suite · tcms_write_doc_page · tcms_write_plan · tcms_write_run · tcms_record_result · tcms_review_comment · tcms_review_verdict · tcms_write_issue · tcms_write_backlog · tcms_write_release · tcms_write_artifact · tcms_write_timesheet · tcms_approve_timesheet · tcms_write_allocation · tcms_write_absence · tcms_write_client · tcms_write_billing · tcms_write_rate_card · tcms_report',
+                'tcms_write_case · tcms_write_suite · tcms_write_doc_page · tcms_write_plan · tcms_write_run · tcms_record_result · tcms_review_comment · tcms_review_verdict · tcms_write_issue · tcms_issue_attach · tcms_issue_file_remove · tcms_comment_edit · tcms_comment_delete · tcms_write_backlog · tcms_write_release · tcms_write_artifact · tcms_write_timesheet · tcms_approve_timesheet · tcms_write_allocation · tcms_write_absence · tcms_write_client · tcms_write_billing · tcms_write_rate_card · tcms_report',
             },
           ]}
         />
         <P>
-          The list is workflow-shaped rather than one tool per endpoint: 45 tools over roughly 110 API
+          The list is workflow-shaped rather than one tool per endpoint: 51 tools over roughly 110 API
           paths. Tool definitions cost the model context, so a mirror of the API would be a surface
           only the largest hosts could afford to load.
         </P>
@@ -1074,7 +1082,7 @@ tcms review comment    # a remark on an open review`}</Terminal>
             {
               term: 'Write the condition library',
               detail:
-                'Reading it is fine; writing costs library:manage, which this surface deliberately does not carry, because that change is gated by an impact review a caller with no screen never sees.',
+                'Reading it is fine; this surface has no tool that writes it, because that change is gated by an impact review a caller with no screen never sees.',
             },
             {
               term: 'Assign a reviewer',

@@ -1,0 +1,150 @@
+<#@ template hostSpecific="true" #>
+<#@ assembly name="Microsoft.EntityFrameworkCore" #>
+<#@ assembly name="Microsoft.EntityFrameworkCore.Design" #>
+<#@ assembly name="Microsoft.EntityFrameworkCore.Relational" #>
+<#@ assembly name="Microsoft.Extensions.DependencyInjection.Abstractions" #>
+<#@ parameter name="EntityType" type="Microsoft.EntityFrameworkCore.Metadata.IEntityType" #>
+<#@ parameter name="Options" type="Microsoft.EntityFrameworkCore.Scaffolding.ModelCodeGenerationOptions" #>
+<#@ parameter name="NamespaceHint" type="System.String" #>
+<#@ import namespace="System.Collections.Generic" #>
+<#@ import namespace="System.Linq" #>
+<#@ import namespace="System.Text" #>
+<#@ import namespace="Microsoft.EntityFrameworkCore" #>
+<#@ import namespace="Microsoft.EntityFrameworkCore.Design" #>
+<#@ import namespace="Microsoft.Extensions.DependencyInjection" #>
+<#
+    // TCMS house style (plan 025 D16). EF Core ships no EntityTypeConfiguration.t4; this one is
+    // DbContext.t4's per-entity block from `dotnet new ef-templates` (EF Core 10.0.16), moved into an
+    // `IEntityTypeConfiguration<T>`, with these rules:
+    //  - every table is configured, simple join tables included (EntityType.t4 scaffolds them too);
+    //  - `ToTable("<table>")` and `HasColumnName("<column>")` always, whether or not EF's convention
+    //    would arrive at the same name; database comments are not repeated into the model;
+    //  - a `lock_version` column is the concurrency token (the Java `@Version`); the behaviour partial
+    //    increments it. A table in `unversionedTables` below has the column and no token, because its Java
+    //    entity leaves `@Version` off on purpose (plan 028 D6): two testers recording results in one run must
+    //    not collide on the run (`TestRun.java`), and a step row is written only under its execution's lock
+    //    (`StepOutcome.java`);
+    //  - foreign keys are relationships without navigations — `HasOne<T>().WithMany()` — and exist only
+    //    between tables scaffolded in the same run, so only within the module;
+    //  - the configuration is `internal`: `TcmsDbContext` finds it through `RegisterModule(Assembly)`.
+    var services = (IServiceProvider)Host;
+    var annotationCodeGenerator = services.GetRequiredService<IAnnotationCodeGenerator>();
+    var code = services.GetRequiredService<ICSharpHelper>();
+
+    var unversionedTables = new[] { "step_result", "test_run" };
+    var hasToken = !unversionedTables.Contains(EntityType.GetTableName());
+
+    var usings = new List<string>
+    {
+        "Microsoft.EntityFrameworkCore",
+        "Microsoft.EntityFrameworkCore.Metadata.Builders"
+    };
+
+    var body = new StringBuilder();
+    var mainEnvironment = GenerationEnvironment;
+    GenerationEnvironment = body;
+#>
+        builder.ToTable(<#= code.Literal(EntityType.GetTableName()) #>);
+<#
+    var key = EntityType.FindPrimaryKey();
+    if (key != null)
+    {
+        var keyFluentApiCalls = key.GetFluentApiCalls(annotationCodeGenerator);
+        if (keyFluentApiCalls != null)
+        {
+            usings.AddRange(keyFluentApiCalls.GetRequiredUsings());
+        }
+#>
+
+        builder.HasKey(<#= code.Lambda(key.Properties, "e") #>)<#= code.Fragment(keyFluentApiCalls, indent: 3) #>;
+<#
+    }
+    else
+    {
+#>
+
+        builder.HasNoKey();
+<#
+    }
+
+    var entityTypeFluentApiCalls = EntityType.GetFluentApiCalls(annotationCodeGenerator)
+        ?.FilterChain(c => c.Method != "ToTable" && c.Method != "HasComment" && c.Method != "HasNoKey");
+    if (entityTypeFluentApiCalls != null)
+    {
+        usings.AddRange(entityTypeFluentApiCalls.GetRequiredUsings());
+#>
+
+        builder<#= code.Fragment(entityTypeFluentApiCalls, indent: 3) #>;
+<#
+    }
+
+    foreach (var index in EntityType.GetIndexes())
+    {
+        var indexFluentApiCalls = index.GetFluentApiCalls(annotationCodeGenerator);
+        if (indexFluentApiCalls != null)
+        {
+            usings.AddRange(indexFluentApiCalls.GetRequiredUsings());
+        }
+#>
+
+        builder.HasIndex(<#= code.Lambda(index.Properties, "e") #>, <#= code.Literal(index.GetDatabaseName()) #>)<#= code.Fragment(indexFluentApiCalls, indent: 3) #>;
+<#
+    }
+
+    foreach (var property in EntityType.GetProperties().OrderBy(p => p.GetColumnOrder() ?? -1))
+    {
+        var propertyFluentApiCalls = property.GetFluentApiCalls(annotationCodeGenerator)
+            ?.FilterChain(c => c.Method != "HasColumnName"
+                && c.Method != "HasComment"
+                && !(c.Method == "IsRequired" && !property.ClrType.IsValueType));
+        if (propertyFluentApiCalls != null)
+        {
+            usings.AddRange(propertyFluentApiCalls.GetRequiredUsings());
+        }
+
+        var chain = code.Fragment(propertyFluentApiCalls, indent: 3);
+        if (chain.Length > 0 && chain[0] != '\n' && chain[0] != '\r')
+        {
+            chain = "\n            " + chain;
+        }
+#>
+
+        builder.Property(e => e.<#= property.Name #>)
+            .HasColumnName(<#= code.Literal(property.GetColumnName()) #>)<#= chain #><#= hasToken && property.GetColumnName() == "lock_version" ? "\n            .IsConcurrencyToken()" : "" #>;
+<#
+    }
+
+    foreach (var foreignKey in EntityType.GetForeignKeys())
+    {
+        var foreignKeyFluentApiCalls = foreignKey.GetFluentApiCalls(annotationCodeGenerator);
+        if (foreignKeyFluentApiCalls != null)
+        {
+            usings.AddRange(foreignKeyFluentApiCalls.GetRequiredUsings());
+        }
+#>
+
+        builder.HasOne<<#= foreignKey.PrincipalEntityType.Name #>>().<#= foreignKey.IsUnique ? "WithOne" : "WithMany" #>()<#= code.Fragment(foreignKeyFluentApiCalls, indent: 3) #>;
+<#
+    }
+
+    GenerationEnvironment = mainEnvironment;
+
+    foreach (var ns in usings.Distinct().Where(ns => ns != NamespaceHint).OrderBy(x => x, new NamespaceComparer()))
+    {
+#>
+using <#= ns #>;
+<#
+    }
+#>
+
+// Scaffolded by tools/scaffold.sh from the migrated schema (plan 025 D16). Do not edit: change the
+// template in tools/Tcms.Scaffold/CodeTemplates/EFCore/ and re-run.
+namespace <#= NamespaceHint #>;
+
+internal sealed class <#= EntityType.Name #>Configuration : IEntityTypeConfiguration<<#= EntityType.Name #>>
+{
+    public void Configure(EntityTypeBuilder<<#= EntityType.Name #>> builder)
+    {
+<#= body.ToString().TrimEnd('\r', '\n') #>
+    }
+}

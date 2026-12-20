@@ -56,12 +56,12 @@ export function RunListPage() {
         views={<TabStrip tabs={TABS.runs} projectId={projectId} label="Test run views" testId="Runs.Tabs" />}
         actions={
           /*
-            `run:create` is the widest write gate in the product — every role but Viewer holds it,
+            `result:submit` is the widest write gate in the product — every project role and credential holds it,
             including Automation Service, because a CI job opens the run it is about to post into.
             Gated all the same: the one role that does not hold it is the one most likely to be
             looking at this screen.
           */
-          <PermissionGate projectId={projectId} permission="run:create">
+          <PermissionGate projectId={projectId} permission="result:submit">
             {({ allowed }) => (
               <Button
                 variant="primary"

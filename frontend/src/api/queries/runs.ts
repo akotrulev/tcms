@@ -145,8 +145,8 @@ export function useCloneRun(projectId: string, runId: string) {
 }
 
 /**
- * Completes, aborts or reopens a run — `run:close`, ~~which a Test Engineer does not hold~~ → held
- * by every contributor since `V52` (§210), and still a key of its own.
+ * Completes, aborts or reopens a run — `project:contribute`, held by every
+ * Member.
  *
  * The run *list* is invalidated as well as the run itself, because the status is a column on it and
  * a "Still running" chip that survives the close is the same class of stale claim §42's live pass
@@ -296,13 +296,6 @@ export interface ExecutionResultInput {
   stepResults?: { stepId?: string; statusId?: string; comment?: string | null }[];
 }
 
-/**
- * The instance's upload ceiling, mirroring `spring.servlet.multipart.max-file-size`.
- *
- * <p>Checked client-side as **copy, not as security** — the server is the gate and answers 413.
- * This exists so the user learns before a 10 MB upload finishes, rather than after.
- */
-export const MAX_EVIDENCE_BYTES = 10 * 1024 * 1024;
 
 export interface EvidenceUploadInput {
   file: File;
@@ -507,7 +500,7 @@ export function useSubmitResult(projectId: string, runId: string, executionId: s
  * it. The runs it makes are ordinary runs.
  *
  * **Readable by anybody who can see the project**, like the run list — the three writes below cost
- * `run:create`, because a schedule is delegated run creation. There is no new permission key.
+ * `result:submit`, because a schedule is delegated run creation. There is no new permission key.
  *
  * No `staleTime`: a schedule's `nextFireAt`, `lastFiredAt` and `lastFireError` all move without
  * anybody in this browser doing anything, which is the opposite of `useConfigurations` above and

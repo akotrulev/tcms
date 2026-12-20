@@ -10,12 +10,14 @@ import {
   Input,
   Textarea,
 } from '../../components/ui';
+import { NativeSelect } from '../../components/ui/native-select';
+import { useCurrentUserId } from '../../auth/useAuth';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useState, type ChangeEvent } from 'react';
-import { useForm } from 'react-hook-form';
+import { useController, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { ApiError } from '../../api/client';
-import { useClients, useCreateProject } from '../../api/queries';
+import { useClients, useCreateProject, useUsers } from '../../api/queries';
 import { useCanInCompany } from '../../auth/useCan';
 import type { Project } from '../../api/types';
 import { describeError } from '../../lib/describeError';
@@ -58,13 +60,15 @@ const ProjectSchema = z.object({
     .min(1, 'Enter a project name.')
     .max(MAX_NAME, `Keep the name under ${MAX_NAME} characters.`),
   description: z.string().max(MAX_DESCRIPTION).optional(),
+  /** Empty until somebody picks: the picker then shows, and sends, the caller. */
+  firstManagerId: z.string().optional(),
 });
 
 type ProjectFormInput = z.infer<typeof ProjectSchema>;
 
 const TestId = 'Projects.Create';
 
-type FormField = 'key' | 'name' | 'description';
+type FormField = 'key' | 'name' | 'description' | 'firstManagerId';
 
 /**
  * Maps a rejected create onto the form.
@@ -81,7 +85,12 @@ function applyServerError(
   if (error instanceof ApiError && error.fieldErrors) {
     let landed = false;
     for (const [field, messages] of Object.entries(error.fieldErrors)) {
-      if (field === 'key' || field === 'name' || field === 'description') {
+      if (
+        field === 'key'
+        || field === 'name'
+        || field === 'description'
+        || field === 'firstManagerId'
+      ) {
         setError(field, messages.join(' '));
         landed = true;
       }
@@ -118,8 +127,19 @@ export function ProjectCreateDialog({
   const [clientId, setClientId] = useState('');
   const companyHasClients = (clients.data?.length ?? 0) > 0;
 
+  /*
+    034: a project is created with its first Manager, prefilled with the caller. A caller who is no
+    member of the company — an Instance Admin — is not in the list; nothing is prefilled and the
+    field is left out, so the server grants nobody (D29).
+  */
+  const users = useUsers();
+  const callerId = useCurrentUserId();
+  const candidates = (users.data ?? []).filter((user) => user.status !== 'DEACTIVATED');
+  const callerListed = candidates.some((user) => user.id === callerId);
+
   const {
     register,
+    control,
     handleSubmit,
     setError,
     setFocus,
@@ -127,9 +147,11 @@ export function ProjectCreateDialog({
     formState: { errors },
   } = useForm<ProjectFormInput>({
     resolver: zodResolver(ProjectSchema),
-    defaultValues: { key: '', name: '', description: '' },
+    defaultValues: { key: '', name: '', description: '', firstManagerId: '' },
     mode: 'onBlur',
   });
+  const { field: managerField } = useController({ control, name: 'firstManagerId' });
+  const firstManagerId = managerField.value || (callerListed ? (callerId ?? '') : '');
 
   /*
     Focus only — no `reset`. The dialog is conditionally rendered by the picker, so it mounts fresh
@@ -149,6 +171,7 @@ export function ProjectCreateDialog({
         description: values.description?.trim() || null,
         // `null`, not omitted: "internal" is a real answer and the common one (scope D1 rule 1).
         clientId: clientId === '' ? null : clientId,
+        ...(firstManagerId ? { firstManagerId } : {}),
       });
       onCreated(created);
       onClose();
@@ -208,6 +231,37 @@ export function ProjectCreateDialog({
                 data-testid={`${TestId}.Name`}
                 {...register('name')}
               />
+            </Field>
+            <Field
+              label="First Manager"
+              htmlFor="project-first-manager"
+              error={errors.firstManagerId?.message}
+              help={
+                users.isError
+                  ? 'The company’s people could not be loaded, so you will be its first Manager.'
+                  : 'Manages the project’s people and settings. You can change this later.'
+              }
+            >
+              <NativeSelect
+                id="project-first-manager"
+                disabled={users.isPending || users.isError}
+                aria-invalid={!!errors.firstManagerId}
+                data-testid="ProjectCreate.FirstManager"
+                name={managerField.name}
+                ref={managerField.ref}
+                onBlur={managerField.onBlur}
+                onChange={managerField.onChange}
+                value={firstManagerId}
+              >
+                {!callerListed && (
+                  <option value="">{users.isPending ? 'Loading people…' : 'Nobody yet'}</option>
+                )}
+                {candidates.map((user) => (
+                  <option key={user.id} value={user.id}>
+                    {user.displayName}
+                  </option>
+                ))}
+              </NativeSelect>
             </Field>
             {companyHasClients && (
               <Field

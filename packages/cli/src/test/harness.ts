@@ -47,7 +47,8 @@ export interface SentRequest {
   body: string | null;
 }
 
-export type Answer = { status: number; body?: unknown };
+/** `bytes` is a download's answer: served as it is, and not compared with a JSON schema. */
+export type Answer = { status: number; body?: unknown; bytes?: Uint8Array };
 
 export interface Api {
   fetch: typeof globalThis.fetch;
@@ -109,6 +110,13 @@ export function api(routes: Record<string, Answer>): Api {
     if (!match) {
       return new Response(JSON.stringify({ detail: `no stub for ${request.method} ${url.pathname}` }), {
         status: 500, headers: { 'content-type': 'application/json' },
+      });
+    }
+
+    if (match.answer.bytes) {
+      return new Response(new Uint8Array(match.answer.bytes), {
+        status: match.answer.status,
+        headers: { 'content-type': 'application/octet-stream' },
       });
     }
 

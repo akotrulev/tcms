@@ -73,7 +73,7 @@ export function MoveToMenu({
   onBlock?: () => void;
   /** Moves the card back to `blockedFromStatus`, with no dialog: the reason is already written. */
   onUnblock?: (statusId: string) => void;
-  /** The caller's own refusal — a missing `issue:edit`, not a workflow rule. */
+  /** The caller's own refusal — a missing `issue:write`, not a workflow rule. */
   disabled?: boolean;
   disabledReason?: string;
   testId: string;

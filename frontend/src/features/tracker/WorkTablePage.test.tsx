@@ -104,7 +104,7 @@ function mockReads(
   const paths: string[] = []
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     paths.push(path)
-    if (path.startsWith('/me/permissions')) return heldPermissions(['issue:read', 'issue:create'])
+    if (path.startsWith('/me/permissions')) return heldPermissions(['project:read', 'issue:write'])
     // Anchored, so `/projects/p1/workflow` is not caught by the project arm's prefix.
     if (/^\/projects\/[^/]+\/workflow$/.test(path)) {
       return aProjectWorkflow({ statuses: [READY, REVIEW], types: [STORY, SPIKE] })
@@ -196,7 +196,7 @@ describe('The states no static render exercises', () => {
     // to a reader, and only the second one is recoverable.
     drivingAFailedRead()
     vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
-      if (path.startsWith('/me/permissions')) return heldPermissions(['issue:read'])
+      if (path.startsWith('/me/permissions')) return heldPermissions(['project:read'])
       if (/^\/projects\/[^/]+\/workflow$/.test(path)) return aProjectWorkflow()
       if (/^\/projects\/[^/]+\/members$/.test(path)) return []
       if (/^\/projects\/[^/]+$/.test(path)) return aProject({ id: 'p1' })

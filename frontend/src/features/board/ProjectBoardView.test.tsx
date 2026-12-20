@@ -87,7 +87,7 @@ function renderView(
   contents: BoardContents,
   columns = COLUMNS,
   route = '/projects/p1/work?view=board',
-  held: Parameters<typeof heldPermissions>[0] = ['issue:read', 'issue:edit', 'issue:create', 'board:configure'],
+  held: Parameters<typeof heldPermissions>[0] = ['project:read', 'issue:write', 'project:settings'],
 ) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) {
@@ -573,7 +573,7 @@ describe('the board’s own controls', () => {
   it('changes the grouping by rewriting the board, carrying its columns back unchanged', async () => {
     /*
       Grouping is the board's `swimlaneBy` (B3: "the board reloads"), so it is a `PATCH` and it costs
-      `board:configure`. `BoardInput.columns` is a **replacement**, so the round-trip has to be
+      `project:settings`. `BoardInput.columns` is a **replacement**, so the round-trip has to be
       faithful: every column keeps its id, which is what makes this a grouping change rather than a
       column rebuild.
     */
@@ -635,12 +635,12 @@ describe('the board’s own controls', () => {
     expect(screen.queryByTestId('ProjectBoard.KeyboardNote')).toBeNull()
   })
 
-  it('disables Group with its reason for a caller without board:configure, rather than hiding it', async () => {
+  it('disables Group with its reason for a caller without project:settings, rather than hiding it', async () => {
     renderView(
       boardContents({ lanes: [aBoardLane({ cards: [] })] }),
       COLUMNS,
       '/projects/p1/work?view=board',
-      ['issue:read'],
+      ['project:read'],
     )
 
     await waitFor(() => {
@@ -662,7 +662,7 @@ describe('the three reads fail separately', () => {
     drivingAFailedRead()
 
     vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
-      if (path.startsWith('/me/permissions')) return heldPermissions(['issue:read'])
+      if (path.startsWith('/me/permissions')) return heldPermissions(['project:read'])
       if (/^\/boards\/[^/]+$/.test(path)) return aBoardConfig({ id: 'b1', columns: COLUMNS })
       if (/^\/boards\/[^/]+\/cards/.test(path)) throw new Error('cards are down')
       if (/^\/projects\/[^/]+\/workflow$/.test(path)) return aProjectWorkflow({ statuses: [BACKLOG, READY, PROGRESS, DONE] })
@@ -986,12 +986,12 @@ describe('the door + (023 D10)', () => {
     expect(screen.queryAllByTestId(/\.Create$/)).toHaveLength(0)
   })
 
-  it('is disabled with its reason for a caller without issue:create, rather than hidden', async () => {
+  it('is disabled with its reason for a caller without issue:write, rather than hidden', async () => {
     renderView(
       boardContents({ lanes: [aBoardLane({ cards: [] })] }),
       COLUMNS,
       '/projects/p1/work?view=board',
-      ['issue:read'],
+      ['project:read'],
     )
 
     const door = await screen.findByTestId('ProjectBoard.Column.Backlog.Create')
@@ -1100,7 +1100,7 @@ describe('what a card says about the other boards (021 §2.5–§2.6)', () => {
       that only counted chips would miss.
     */
     vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
-      if (path.startsWith('/me/permissions')) return heldPermissions(['issue:read', 'issue:edit'])
+      if (path.startsWith('/me/permissions')) return heldPermissions(['project:read', 'issue:write'])
       if (/^\/boards\/[^/]+$/.test(path)) return aBoardConfig({ id: 'b1', columns: PM_COLUMNS })
       if (/^\/boards\/[^/]+\/cards/.test(path)) {
         return boardContents({

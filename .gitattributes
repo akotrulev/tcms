@@ -4,7 +4,7 @@
 #
 # Verified safe when added (2026-08-02): no tracked file contained a CR, so this normalizes
 # nothing and rewrites no blob. It is here to keep it that way — the product is developed on
-# macOS and deployed to Linux, and `deploy/deploy.sh` and `backend/gradlew` are executed on the
+# macOS and deployed to Linux, and `deploy/deploy.sh` is executed on the
 # far side of that boundary.
 * text=auto eol=lf
 

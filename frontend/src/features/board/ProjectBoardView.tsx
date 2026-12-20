@@ -588,7 +588,7 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
                           ))}
                         </div>
 
-                        <PermissionGate projectId={projectId} permission="issue:edit">
+                        <PermissionGate projectId={projectId} permission="issue:write">
                           {({ allowed, reason }) =>
                             lanes.map((entry) => (
                               <Swimlane

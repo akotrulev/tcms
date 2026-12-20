@@ -73,7 +73,7 @@ type Arms = {
 function mockReads(arms: Arms) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) {
-      return heldPermissions(['issue:read', 'issue:edit', 'issue:comment'])
+      return heldPermissions(['project:read', 'issue:write'])
     }
     if (/^\/projects\/[^/]+\/workflow$/.test(path)) {
       return aProjectWorkflow({ statuses: ALL, types: [EPIC_TYPE, STORY_TYPE, TASK_TYPE] })

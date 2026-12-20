@@ -13,15 +13,8 @@ import { DocsPage } from './DocsPage'
  * The documentation space's **attachment panel wiring** — #49 phase 2.
  *
  * `AttachmentList.test.tsx` proves the panel gates on whatever key it is handed. This proves the
- * page hands it `doc:edit`, and the wrong answer is the plausible one: this screen already renders
- * a `doc:publish` gate three buttons away. ~~and a Test Engineer holds the first and **not** the
- * second~~ → **`V52`: a Test Engineer holds both**, so the two keys no longer differ *by role* —
- * but they are still separate keys, and this fixture holds one and not the other, which is what
- * the assertion needs. A panel that copied the neighbouring gate would compile, render, and refuse
- * a diagram to a caller who may write the specification.
- *
- * So the fixture is a caller with `doc:edit` and no `doc:publish`: Publish is disabled and Attach
- * is not, in one render. Only the right key produces both.
+ * page hands it one a Member holds and a reader does not: `project:contribute`, the same key as the
+ * page's own edit and publish controls (~~a key apiece~~ → one, plan 034).
  */
 
 const PROJECT = 'p1'
@@ -70,32 +63,20 @@ function renderPage() {
   )
 }
 
-/**
- * Wait for the permission answer. `useCan` is fail-closed while pending, so every disabled
- * assertion below is satisfied by the pending state alone without this. Edit is the barrier —
- * `doc:edit` is granted in both fixtures here, so it flips exactly once the answer lands.
- */
-async function permissionsResolved() {
-  await waitFor(() => expect(screen.getByTestId('Docs.Content.Edit')).toBeEnabled())
-}
-
-describe('DocsPage — a page carries files, gated on doc:edit', () => {
+describe('DocsPage — a page carries files, gated on project:contribute', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
   })
 
-  it('offers Attach to an author who may not publish', async () => {
-    mockReads(['project:read', 'doc:edit'])
+  it('offers Attach and Publish to a caller with project:contribute', async () => {
+    mockReads(['project:read', 'project:contribute'])
     renderPage()
-    await permissionsResolved()
 
     await waitFor(() => expect(screen.getByTestId('Docs.Attachments.Attach')).toBeEnabled())
-    // Same render, same caller, opposite verdict — which is what proves the two gates read
-    // different keys rather than sharing one by accident.
-    expect(screen.getByTestId('Docs.Content.Status.PUBLISHED')).toBeDisabled()
+    expect(screen.getByTestId('Docs.Content.Status.PUBLISHED')).toBeEnabled()
   })
 
-  it('refuses Attach to a reader with neither key', async () => {
+  it('refuses Attach to a reader without it', async () => {
     // The guard: without it the test above passes against a panel gated on nothing.
     mockReads(['project:read'])
     renderPage()
@@ -107,7 +88,7 @@ describe('DocsPage — a page carries files, gated on doc:edit', () => {
   it('lists the page files below the prose rather than inside it', async () => {
     // The panel is its own region, not a block in the flow: a file list dropped between paragraphs
     // is a file list a reader scanning for the next paragraph has to step over.
-    mockReads(['project:read', 'doc:edit'], [
+    mockReads(['project:read', 'project:contribute'], [
       {
         id: 'att-1',
         filename: 'refund-flow.svg',
@@ -116,6 +97,7 @@ describe('DocsPage — a page carries files, gated on doc:edit', () => {
         url: `/api/v1/projects/${PROJECT}/doc-pages/page-1/attachments/att-1/content`,
         uploadedAt: '2026-08-02T00:00:00Z',
         uploadedBy: null,
+        commentId: null,
       },
     ] as DocPage['attachments'])
     renderPage()

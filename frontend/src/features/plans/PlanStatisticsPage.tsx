@@ -290,8 +290,8 @@ function Section({
  *
  * ## Two tabs write outside this Save, deliberately
  *
- * Business requirements adopts and releases a page (`doc:edit`, its own `PUT`/`DELETE`), and Test
- * artefacts registers rows (`artifact:edit`). Neither waits for Save and neither can make the
+ * Business requirements adopts and releases a page (`project:contribute`, its own `PUT`/`DELETE`), and Test
+ * artefacts registers rows (`project:contribute`). Neither waits for Save and neither can make the
  * banner appear — see {@link dirtyTabs}.
  */
 function PlanForm({
@@ -369,7 +369,7 @@ function PlanForm({
   // engine and a tooltip on one is a reason nobody can read.
   const saveReason = (allowed: boolean) =>
     !allowed
-      ? 'You need plan:edit on this project.'
+      ? 'You need project:contribute on this project.'
       : problems.length > 0
         ? problems.map((problem) => `${problem.message} (${planTabLabels[problem.tab]})`).join(' ')
         : undefined;
@@ -402,7 +402,7 @@ function PlanForm({
               </Button>
               {/* Disabled with a reason, never hidden (§31) — and the reason is the permission,
                   which is why the gate wraps the button rather than the banner. */}
-              <PermissionGate projectId={projectId} permission="plan:edit">
+              <PermissionGate projectId={projectId} permission="project:contribute">
                 {({ allowed }) => (
                   <Button
                     size="sm"
@@ -564,7 +564,7 @@ function ScopeTextTab({
  * different things — the `FILE` kind in particular, which this product cannot store at all.
  *
  * It writes **outside the plan's Save**, which is why {@link dirtyTabs} can never name this tab:
- * an artifact is its own row under `artifact:edit`, and a banner asking the author to press Save
+ * an artifact is its own row under `project:contribute`, and a banner asking the author to press Save
  * for something already written would be false.
  */
 function ArtefactsTab({ projectId, planId }: { projectId: string; planId: string }) {
@@ -587,7 +587,7 @@ function ArtefactsTab({ projectId, planId }: { projectId: string; planId: string
           special case. The dialog still renders a 403 if a grant is revoked between opening it and
           pressing Register.
         */
-        <PermissionGate projectId={projectId} permission="artifact:edit">
+        <PermissionGate projectId={projectId} permission="project:contribute">
           {({ allowed }) => (
             <Button
               size="sm"
@@ -629,39 +629,30 @@ function ArtefactsTab({ projectId, planId }: { projectId: string; planId: string
 }
 
 /**
- * The moves this screen offers from each status, and **the permission each one needs**.
+ * The moves this screen offers from each status.
  *
  * `satisfies Record<PlanStatus, …>` for `lib/labels`' reason: a sixth status is a compile error
  * here rather than a plan that silently offers nothing.
  *
- * ## This is a second copy of `PlanLifecycle.permissionFor`, deliberately, and bounded
- *
- * The server is the gate; this table exists so §31's disable-don't-hide can be followed at all — a
- * control cannot be disabled with a reason unless the client knows which permission it needs. What
- * keeps the copy honest is that it is *only* the affordance layer and never the verdict: every
- * button below is still refused server-side by the same rule, and the two disagreeing produces a
- * 403 with a sentence rather than an unauthorized write.
- *
- * The interesting row is the one that asks for `plan:approve` on a move *down* the ladder —
- * rescinding an approval. A table keyed only by the target would spell it `plan:edit` and put an
- * enabled "Return to draft" in front of every Test Engineer, who would then be refused by the
- * server. That is exactly the gap the server-side rule closes, mirrored.
+ * **Every edge costs `project:contribute`** (plan 034), so the gate is on the button and the table
+ * carries targets and labels. ~~A key per edge, a copy of `PlanLifecycle.permissionFor`, with
+ * rescinding an approval costing the approve key~~ → superseded 2026-12-12: a Member approves.
  *
  * Three rows since §97 (M7): ~~ACTIVE and CLOSED~~, and with them "Start plan", "Close plan" and
  * "Reopen plan". A plan is an outline; whether its testing is under way is answered by its runs.
  */
 const planMoves = {
-  DRAFT: [{ target: 'IN_REVIEW', label: 'Submit for review', permission: 'plan:edit' }],
+  DRAFT: [{ target: 'IN_REVIEW', label: 'Submit for review' }],
   IN_REVIEW: [
-    { target: 'APPROVED', label: 'Approve plan', permission: 'plan:approve' },
-    { target: 'DRAFT', label: 'Return to draft', permission: 'plan:edit' },
+    { target: 'APPROVED', label: 'Approve plan' },
+    { target: 'DRAFT', label: 'Return to draft' },
   ],
-  APPROVED: [{ target: 'DRAFT', label: 'Return to draft', permission: 'plan:approve' }],
-} as const satisfies Record<PlanStatus, readonly { target: PlanStatus; label: string; permission: string }[]>;
+  APPROVED: [{ target: 'DRAFT', label: 'Return to draft' }],
+} as const satisfies Record<PlanStatus, readonly { target: PlanStatus; label: string }[]>;
 
 /**
  * The plan's ladder and its delete — the first affordances in the product for a column that had no
- * writer at all until §73, and for `plan:delete`.
+ * writer at all until §73, and for `project:contribute`.
  *
  * **The controls swap rather than accumulate**, as on the run detail: an approved plan offers
  * Return to draft and nothing else, because the server refuses everything else outright and
@@ -709,7 +700,7 @@ function PlanLifecycleActions({ projectId, plan }: { projectId: string; plan: Te
           top strip as the screen's single filled button, with everything else quiet beside it.
         */}
         {planMoves[status].map((option, index) => (
-          <PermissionGate key={option.target} projectId={projectId} permission={option.permission}>
+          <PermissionGate key={option.target} projectId={projectId} permission="project:contribute">
             {({ allowed }) => (
               <Button
                 size="sm"
@@ -724,12 +715,10 @@ function PlanLifecycleActions({ projectId, plan }: { projectId: string; plan: Te
           </PermissionGate>
         ))}
         {/*
-          §129. `plan:create`, which is what the endpoint charges even though the clone writes
-          criteria and prose that normally cost `plan:edit` — every role holding one holds the
-          other, and a backend test derives that from the seeded catalogue rather than restating it.
-          Disabled rather than hidden (§31).
+          §129. `project:contribute`, which is what the endpoint charges. Disabled rather than hidden
+          (§31).
         */}
-        <PermissionGate projectId={projectId} permission="plan:create">
+        <PermissionGate projectId={projectId} permission="project:contribute">
           {({ allowed }) => (
             <Button
               size="sm"
@@ -741,7 +730,7 @@ function PlanLifecycleActions({ projectId, plan }: { projectId: string; plan: Te
             </Button>
           )}
         </PermissionGate>
-        <PermissionGate projectId={projectId} permission="plan:delete">
+        <PermissionGate projectId={projectId} permission="project:contribute">
           {({ allowed }) => (
             <Button
               size="sm"

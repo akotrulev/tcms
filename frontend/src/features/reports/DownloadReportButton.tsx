@@ -31,7 +31,7 @@ import { reportFormatLabels } from '../../lib/labels';
  *
  * ## It is not permission-gated, and the refusal it can meet is handed back in place
  *
- * The caller held `report:export` to reach the 202 that made this job. A caller who somehow has not
+ * The caller held `project:contribute` to reach the 202 that made this job. A caller who somehow has not
  * gets the server's 403, rendered here beside the button that raised it rather than as a corner
  * toast — the row is still on screen to press again, and this failure is about that press.
  */

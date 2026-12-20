@@ -115,7 +115,7 @@ const LINKED_PAGE: DocPage = {
 /**
  * @param document what `GET /plans/{id}/document` answers — a page, or a 404 for a plan with none.
  */
-function mockReads(document: DocPage | null, permissions: PermissionKey[] = ['project:read', 'doc:edit']) {
+function mockReads(document: DocPage | null, permissions: PermissionKey[] = ['project:read', 'project:contribute']) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) return heldPermissions(permissions)
     if (path.includes(`/plans/${PLAN}/document`)) {
@@ -255,7 +255,7 @@ describe('the Business requirements tab', () => {
     await waitFor(() => expect(del).toHaveBeenCalledWith(`/projects/${PROJECT}/plans/${PLAN}/document`))
   })
 
-  it('disables both writes for a reader without doc:edit', async () => {
+  it('disables both writes for a reader without project:contribute', async () => {
     mockReads(LINKED_PAGE, ['project:read'])
     renderPage()
 

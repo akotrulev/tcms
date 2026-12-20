@@ -10,8 +10,9 @@
  * names `EvidencePanel` as the place that still has the hole.
  *
  * So the control is a button that runs `fetchArtifact` — which owns the same-origin guard standing
- * between a server-supplied string and this user's token, the 60s budget, and the error mapping —
- * and hands the blob to `saveBlob`, which owns the object-URL dance and its revoke.
+ * between a server-supplied string and this user's token, the transfer budget, and the error mapping
+ * — and hands the blob to `saveBlob`, which owns the object-URL dance and its revoke. A caller whose
+ * files can be large passes `cancellable`, and the download can be stopped.
  *
  * ## Extracted rather than copied, at the third call site
  *
@@ -28,11 +29,12 @@
  * press. It is a fragment rather than a wrapper so the caller decides the layout — a table cell and
  * a stacked list want different things, and a component that picked one would be wrong in the other.
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Banner } from './kit';
+import { Button } from './ui';
 import { cn } from '../lib/cn';
-import { fetchArtifact } from '../api/client';
+import { fetchArtifact, isAbort } from '../api/client';
 import { describeError } from '../lib/describeError';
 import { saveBlob } from '../lib/download';
 
@@ -42,6 +44,7 @@ export function FileDownloadLink({
   children,
   testId,
   className,
+  cancellable,
 }: {
   /** The **server's** path. Never composed here — a client that rebuilds it holds a second copy of
    *  the routing, and a route change then breaks the download with a 404 that reads as a missing
@@ -60,18 +63,26 @@ export function FileDownloadLink({
   testId: string;
   /** ~~`sx`~~ → `className` in T16; the callers that styled this link pass utilities now. */
   className?: string;
+  /** Offers a Cancel beside the link while the bytes arrive. */
+  cancellable?: boolean;
 }) {
   const [downloading, setDownloading] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
 
+  const running = useRef<AbortController | null>(null);
+
   const download = async () => {
     setFailure(null);
     setDownloading(true);
+    const controller = cancellable ? new AbortController() : null;
+    running.current = controller;
     try {
-      const result = await fetchArtifact(url);
+      const result = await (controller
+        ? fetchArtifact(url, { signal: controller.signal })
+        : fetchArtifact(url));
       saveBlob(result.blob, result.filename ?? filename);
     } catch (error) {
-      setFailure(describeError(error).body);
+      if (!isAbort(error)) setFailure(describeError(error).body);
     } finally {
       setDownloading(false);
     }
@@ -99,6 +110,17 @@ export function FileDownloadLink({
       >
         {children ?? filename}
       </button>
+      {downloading && cancellable && (
+        <Button
+          size="sm"
+          variant="quiet"
+          onClick={() => running.current?.abort()}
+          aria-label={`Cancel the download of ${filename}`}
+          data-testid={`${testId}.Cancel`}
+        >
+          Cancel
+        </Button>
+      )}
       {failure && (
         <div className="mt-1" data-testid={`${testId}.Error`}>
           <Banner tone="bad">

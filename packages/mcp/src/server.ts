@@ -38,7 +38,14 @@ import { PROCESSES, SHAPES, guideFor, processGuideFor, processNamed } from '@tcm
 import { renderInstructions } from './instructions.js';
 import { RESULT_SCHEMA, failed, ok } from './result.js';
 import { MCP_VERSION, type Session } from './session.js';
-import { annotationsFor, describeFor, isListed, type ToolArm, type ToolDefinition } from './tool.js';
+import {
+  annotationsFor,
+  describeFor,
+  isListed,
+  shapedFor,
+  type ToolArm,
+  type ToolDefinition,
+} from './tool.js';
 import { TOOLS, findTool } from './tools.js';
 
 export const SERVER_NAME = 'tcms';
@@ -203,7 +210,7 @@ export function buildServer(session: Session, tools: readonly ToolDefinition[] =
     const tool = findTool(request.params.name);
     /*
       An unknown or unlisted name is a **result**, not a protocol error, and it says nothing about
-      why. A hidden tool that answered "you lack case:approve" would restore precisely the
+      why. A hidden tool that answered "you lack project:contribute" would restore precisely the
       enumeration the filtering removes — the model would learn the tool exists, which is the fact
       hiding it was meant to withhold.
     */
@@ -252,16 +259,11 @@ export function buildServer(session: Session, tools: readonly ToolDefinition[] =
     } catch (error) {
       return failed(error, {
         what: `${tool.title.charAt(0).toLowerCase()}${tool.title.slice(1)}`,
-        /*
-          `permissionFor` first: one arm can serve several subjects at different keys, and naming
-          the arm's declared default then sends a caller refused on `TP-1` to ask for
-          `case:review`. See `ToolArm.permissionFor`.
-        */
-        permission: arm?.permissionFor?.(input)
-          ?? arm?.permission
+        permission: arm?.permission
           ?? tool.gate.permissions[0]
           ?? 'a permission this credential does not hold',
         write: arm !== undefined || tool.arms !== undefined,
+        rule: arm?.rule,
       }) as CallToolResult;
     }
   });
@@ -269,7 +271,8 @@ export function buildServer(session: Session, tools: readonly ToolDefinition[] =
   return server;
 }
 
-function describe(tool: ToolDefinition, session: Session): Tool {
+function describe(registered: ToolDefinition, session: Session): Tool {
+  const tool = shapedFor(registered, session.localFiles);
   return {
     name: tool.name,
     title: tool.title,
@@ -291,12 +294,12 @@ function describe(tool: ToolDefinition, session: Session): Tool {
  *
  * ## Why this exists, and what it is standing in for
  *
- * Until 2026-08-15 an agent credential could not delete at all: the `Agent` role withheld
- * `case:delete`, `evidence:delete` and `plan:delete`, and the roles spec's argument for putting
- * the ceiling in the *catalogue* was that a ceiling enforced at the tool layer controls what an
- * agent reaches **for**, not what the credential can **do**. `V52` (§210) made `Agent` equal to
- * Test Engineer and moved the gate here, over that objection — see roles spec §A6a, where it is
- * struck through as superseded rather than as wrong.
+ * Until 2026-08-15 an agent credential could not delete at all: the `Agent` role held no delete
+ * key, and the roles spec's argument for putting the ceiling in the *catalogue* was that a ceiling
+ * enforced at the tool layer controls what an agent reaches **for**, not what the credential can
+ * **do**. §210 gave the role the deletes and moved the gate here, over that objection — see roles
+ * spec §A6a, where it is struck through as superseded rather than as wrong. `Agent` equals Member
+ * now, and every delete on this surface is `project:contribute`.
  *
  * So this is the whole of the remaining gate, and it is honest about its reach:
  *
@@ -316,9 +319,8 @@ function describe(tool: ToolDefinition, session: Session): Tool {
  * The gate keys on {@link ToolArm.kind} rather than on a list of tool names, so a delete arm added
  * to any tool later is covered by construction — which §211 then relied on: three arms arrived and
  * not one line here changed. ~~Today the surface has exactly one: `tcms_write_doc_page`'s
- * `unlink` … the five delete keys `V52` gave the credential have no MCP tools at all yet.~~ →
- * **four arms now, over three of the five keys.** `evidence:delete` and `artifact:delete` are still
- * unreachable from this surface and for stated reasons rather than by omission; see
+ * `unlink` … the other deletes have no MCP tools at all yet.~~ → removing evidence is the one
+ * delete unreachable from this surface, for stated reasons rather than by omission; see
  * `writes.ts`'s module header.
  */
 async function withheldConsent(
@@ -354,7 +356,8 @@ async function withheldConsent(
           confirm: {
             type: 'boolean',
             title: 'Delete this?',
-            description: 'This removes the item. It is a soft delete and is recorded in the audit trail.',
+            description: arm.consequence
+              ?? 'This removes the item. It is a soft delete and is recorded in the audit trail.',
           },
         },
         required: ['confirm'],

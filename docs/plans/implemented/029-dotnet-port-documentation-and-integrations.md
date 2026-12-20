@@ -1,0 +1,1124 @@
+# 029 — .NET port: documentation and integrations — plan (2026-12-16)
+
+**Goal:** Port the Java modules `documentation` and `integration` to the .NET backend in `backend-dotnet/`, as
+`src/Tcms.Documentation` and `src/Tcms.Integration`. When it lands, a project's documentation pages, their blocks,
+versions, search and review answer for real on .NET. So do the links from cases, suites and issues to blocks, the
+plan document, the artifact register with its files, and page attachments. A project can bind an issue tracker
+(Jira Cloud, Jira Data Center, Azure DevOps). A person can connect their own tracker account, and search, read and
+file issues through it. Notification channels (Slack, Teams, email) deliver review, run and assignment notices
+through the outbox. Every one of the 48 operations these modules own is ported, and none is left on the `501` stub.
+
+**Status:** Delivered (2026-12-19). `Tcms.Documentation` and `Tcms.Integration` are built, all 48 operations are
+ported (116 stubbed, 194 ported), and G1 ran the whole set: 14 unit and architecture projects 3,039 of 3,039, .NET
+integration 3,108 of 3,109, `BothBackends` on Java 2,495 of 2,495, 88.3% branches over the plan's 175 hand-written
+files, every §4 signal in Tempo, Loki and Prometheus. **One red, not this plan's:** 026 D47's `ExportTablesTests`
+assertion, still waiting for the user (D38); the nightly `tests.yml` stays red on it.
+**Built and unverified:** no adapter has met a real Jira or Azure DevOps; no .NET code has posted to a real Slack or
+Teams webhook or a real mail relay; no `sent` delivery has been recorded against a database; `compose --profile dotnet`
+has not been booted with `Tcms__Integration__SecretKey`; the two uploads and two downloads have run on `TestServer`
+only, never on Kestrel; the races of D28 and D32 have no kept test.
+**Plan 030 starts from:**
+- 116 of 310 operations stubbed (194 ported).
+- `Awaits-030` **4** (026's: `Identity/MeAssistantsTests`, `ProjectMemberEndpointTests`), so 030 §1's expected empty list
+  is not empty; `Awaits-031` 12; `Awaits-029` and `Awaits-032` 0.
+- `ITrackerBindingDirectory` is `TrackerBindings`, registered scoped in
+  `Tcms.Integration/IntegrationServiceCollectionExtensions.cs:79`; the `Pending` one is gone.
+- The `OutboundUrlGuard` mirrored block is `backend-dotnet/src/Tcms.Integration/OutboundUrlGuard.cs` lines 41–121,
+  between `// ---- BEGIN MIRRORED SOURCE ----` and `// ---- END MIRRORED SOURCE ----`
+  (`ImportUrlGuardMirrorsTheOutboundGuardTest`).
+- `OutboxEvents.DocLinksChanged` (coalesced) is produced by `DocPageWriteService`, `BlockLinkService`,
+  `ExternalLinkService` and `IssueLinkService`; `HealthRecomputeOnLinksChanged` is its one consumer today.
+- `ITEM_ASSIGNED` is `OutboxEvents.ItemAssigned` = `work.item_assigned`; `ItemAssignedPayload` reads `eventId`,
+  `itemId`, `title`, `projectId`, `assigneeId` (`eventId` and `projectId` required). Java's producer is
+  `tracker/IssueService.java:609`.
+- `check.py` rows (ported / generated / scaffolded / dropped, 0 pending): `api` 8/5/0/0, `auth` 125/6/2/23,
+  `documentation` 166/22/6/10, `execution` 368/40/12/24, `identity` 234/26/10/27, `integration` 125/24/6/10,
+  `project` 151/16/10/12, `provisioning` 49/0/0/5, `repository` 431/56/19/41, `storage` 18/0/1/0, `tenancy` 34/0/4/19.
+
+The Java backend at `1564e33d` and its tests are the specification. No task here edits it.
+
+**Mode:** EXISTING — the Java backend is the behaviour authority (025 §2).
+
+**Gates run locally** (CLAUDE.md "Run the gates locally"). Docker must be running. The integration suite boots
+Postgres 17 through Testcontainers, the `BothBackends` runs start the Java stack in compose, and G1 starts the
+local telemetry stack (`deploy/local/`, 026 O1).
+
+**Test design:** no `TD` tasks. This plan ports existing behaviour with no feature spec. The acceptance tests are
+the Java suite's intent, ported test class by test class (025 D10) and proven against the Java backend first
+(025 D17). D1 adds route tests for the 19 `integration` operations the Java tests never call over HTTP.
+
+**Documentation task: none** — nothing a user or an operator can see changes. The .NET backend serves no
+traffic until the cutover plan (033), which owns every documentation change.
+
+---
+
+## 1. What already exists, and what is missing
+
+Read in the code on 2026-12-16 at `4c1a4924`. Sizes are lines of code from `backend-dotnet/port/java-inventory.tsv`
+(comments, blanks and imports stripped). Main code: `documentation` 4,956, `integration` 3,716. Test code:
+`documentation` 5,846, `integration` 3,222.
+
+| Need | Today | Gap |
+|---|---|---|
+| The two modules' 12 tables mapped in house style | In `db/migrations/V1…V15`; none scaffolded | B1 |
+| `Tcms.Documentation` and `Tcms.Integration` as ordinary modules | Neither project exists | B1 |
+| Documentation pages: the space, the page tree, blocks whose ids survive an edit, versions, status, full-text search | `documentation/DocPageController.java`, `DocPageService`, `DocPageWriteService`, `PageContent` (the block-identity rule), `PageVersions`, `DocPageRepository#search` (native, `ts_rank_cd`) | Q1, B2 |
+| A document under review | `documentation/DocReviewSubjects` (`IReviewSubjectDirectory`), `DocReviewImpact` (`IReviewImpactSource`); on .NET both directories resolve as `IEnumerable<T>` with no document member (026 B8) | Q1, B2 |
+| Links from a block, a case or a suite, external links (URL, commit), issue links, the plan document, links made by an accepted proposal | `BlockLinkService`, `BlockLinks`, `ExternalLinkService`, `IssueLinkService`, `PlanDocumentService`, `CatalogueFacts`, `PlanFacts`, `LinkAcceptedProposal` (outbox handler) and four controllers | Q1, Q2, B4 |
+| The artifact register: files, page references, URLs, pinned reports, supersession, circulation | `ArtifactWriteService` (590, the module's largest class), `ArtifactController`, `ArtifactFileController` (multipart), `ArtifactFiles`, `ReportFacts` | Q2, B5 |
+| Page attachments (multipart upload, download, delete) | `DocPageAttachmentController`, `DocPageAttachmentService`, `PageAttachments`; `Tcms.Storage` has the stores and `WithUploadLimits`, and no endpoint uses it before 027 (025 D37) | Q1, B5 |
+| Tracker bindings, per-person tracker identities, issue search, lookup and filing, Jira and Azure DevOps adapters, the fault-driving fake | `integration/tracker/` (39 files); on .NET `ITrackerBindingDirectory` is `PendingTrackerBindingDirectory` (`NotImplementedException("029")`, 026 B8) | Q3, B3 |
+| Credentials encrypted at rest, and outbound calls refused to private destinations | `integration/SecretCipher` (AES-GCM), `IntegrationProperties` (`tcms.integration.secret-key`, no default), `OutboundUrlGuard`, `SecretRedaction`, `SecretHint` | Q3, B3 |
+| Notification channels, their deliveries, the six notifiers, Slack, Teams and email | `NotificationChannelService`, `NotificationDispatchService`, `NotificationLedger`, `*Notifier` (six outbox handlers), `SlackWebhookAdapter`, `TeamsWebhookAdapter`, `EmailNotificationAdapter`, `WebhookPoster` | Q3, B6 |
+| An HTTP test of the 19 `integration` operations | The Java tests drive the services (`@Autowired NotificationChannelService`, `TrackerBindingService`, …), never the controllers | Q3 (D1) |
+| Tests that waited for this plan | `[Category("Awaits-029")]` on: 026 Q6's document-subject review tests; 027 Q6's `AiProposalEndpointTests` cases that build a page through `/doc-pages`, read its links back, or deliver `repository.proposal_accepted` to `LinkAcceptedProposal` (027 §2, 8 methods by its plan-time grep); 028 Q3's `ExecutionEndpointTests+DefectLinks` tests whose defect link names a `bindingId` (028 §3, they need `ITrackerBindingDirectory`) | Q1 removes the category from every test `grep -rln 'Awaits-029' backend-dotnet/tests` finds; B2–B4 turn them green; G1 runs them all |
+| `config/GitObjectNameRuleTest` (one commit-id rule in two declarations) | Assigned to this plan by 026 §3; its second declaration, `execution.RunEdit`, is 028's | B4 |
+| Every Java type of the two modules accounted for | `ledger.tsv`: `documentation` 204 rows, `integration` 165 rows, plus `config/GitObjectNameRuleTest`, all `pending` | every task; G1 `--strict` |
+
+## 2. Where this plan sits
+
+026 §2 holds the whole port, plan by plan. This plan's row: `documentation` and `integration`, 8,672 lines of main
+code, 9,068 of test code, **48 operations** (`endpoint-map.tsv` rows whose Java method is in either module; no
+`java_only` row names either).
+
+026 §2's **Awaits rule** and 026 D3 apply unchanged. A test whose subject a later plan ports carries
+`[Category("Awaits-0NN")]`. The plan named removes the category in its first `Q` task, and that plan's gate is the
+first to run the test green. This plan removes `Awaits-029` (Q1) from every test that carries it, wherever it was
+created. Q1 does not work from a fixed list; it greps (`grep -rln 'Awaits-029' backend-dotnet/tests`). The known
+sources are 026 (review tests over a document subject, or reading a document's review impact), 027 (the
+`AiProposalEndpointTests` page, link-read-back and `proposal_accepted`-delivery cases) and 028 (the defect-link tests
+naming a `bindingId`). Each turns green in the task that ports its subject:
+
+| Created by | Tests | Need | Green in |
+|---|---|---|---|
+| 026 Q6 | review tests over a document subject; review-impact tests reading a document | `DocReviewSubjects`, `DocReviewImpact` | B2 |
+| 027 Q6 | `AiProposalEndpointTests` cases that build a page (`POST /doc-pages`) or read its links (`GET /doc-pages/{pageId}`) | the page operations, the page read with links | B2; a case that also needs a link write → B4 |
+| 027 Q6 | `AiProposalEndpointTests` cases that deliver `repository.proposal_accepted` | `LinkAcceptedProposal` | B4 |
+| 028 Q3 | `ExecutionEndpointTests+DefectLinks` tests whose link names a `bindingId` | `ITrackerBindingDirectory` (`TrackerBindings`) | B3 |
+
+It creates no `Awaits-*` category of its own: no
+type in these two modules imports from, or is implemented in, `tracker`, `work`, `reporting`, `crm`, `staffing`,
+`time` or `billing` (§3, computed). A `Q` task that still finds a test needing one of them marks it with that plan's
+number and records it in its As built.
+
+## 3. What this plan ports
+
+| .NET project | Java | Main | Tests (Java) | Tables |
+|---|---|---|---|---|
+| `src/Tcms.Documentation` | `documentation` (204 ledger rows) | 4,956 | 5,846 (7 classes: 6 integration, 1 unit) | `doc_space`, `doc_page`, `doc_block`, `doc_page_version`, `doc_link`, `artifact` |
+| `src/Tcms.Integration` | `integration` (165 ledger rows) | 3,716 | 3,222 (17 classes: 5 integration, 12 unit) | `notification_channel`, `notification_subscription`, `notification_delivery`, `tracker_binding`, `tracker_identity`, `tracker_issue_creation` |
+| `tests/Tcms.Server.UnitTests` | `config/GitObjectNameRuleTest` | — | 71 | — |
+
+Both are **ordinary modules** (025 D8, 026 D6). Each references only the foundation projects: `Tcms.Http`,
+`Tcms.Tenancy`, `Tcms.Storage`, `Tcms.Identity`, `Tcms.Project`. Computed on 2026-12-16: every `import com.tcms.*`
+in the two modules' main code outside their own packages is `api`, `tenancy`, `storage`, `identity` or `project`.
+`documentation` and `integration` do not import each other. They meet through `ITrackerBindingDirectory`, a
+`Tcms.Project` port, and through the outbox.
+
+**The Java integration tests, and the task that ports each.** An integration test is one that extends
+`IntegrationTestBase`.
+
+| Java class | Lines | `@Test` | Drives | Q | Turned green by |
+|---|---|---|---|---|---|
+| `documentation/DocPageEndpointTest` | 1,568 | 91 | HTTP (MockMvc), plus `DocReviewImpact` | Q1 | B2; nested `Traceability` B4; nested `ImageBlocks` B5 |
+| `documentation/DocPageAttachmentEndpointTest` | 561 | 24 | HTTP, plus `AttachmentStore` | Q1 | B5 |
+| `documentation/PlanDocumentEndpointTest` | 723 | 26 | HTTP | Q1 | B4 |
+| `documentation/ArtifactEndpointTest` | 1,408 | 84 | HTTP | Q2 | B5 |
+| `documentation/ArtifactFileEndpointTest` | 565 | 19 | HTTP, plus `AttachmentStore` | Q2 | B5 |
+| `documentation/ExternalLinkEndpointTest` | 919 | 48 | HTTP (external and issue links) | Q2 | B4 |
+| `integration/tracker/TrackerConnectionTest` | 487 | 26 | services, RLS | Q3 | B3 |
+| `integration/tracker/TrackerIssueEndpointTest` | 355 | 15 | services under `tracker-fake` | Q3 | B3 |
+| `integration/NotificationChannelTest` | 429 | 18 | services, RLS | Q3 | B6 |
+| `integration/NotificationDeliveryTest` | 283 | 9 | `execution.RunStatusService` → outbox → notifier | Q3 | B6 |
+| `integration/ReviewNotificationTest` | 334 | 7 | `project.ReviewService`, `execution.Plan*Service` → outbox → notifiers | Q3 | B6 |
+
+**The Java unit tests, ported by the `B` task that ports their subject** (into `tests/Tcms.Documentation.UnitTests`
+or `tests/Tcms.Integration.UnitTests`):
+
+| Java class | Lines | Subject | Task |
+|---|---|---|---|
+| `integration/CredentialProtectionTest` | 130 | `SecretCipher`, `SecretRedaction`, `SecretHint`, `IntegrationProperties` | B3 |
+| `integration/OutboundUrlGuardTest` | 103 | `OutboundUrlGuard` | B3 |
+| `integration/tracker/TrackerCacheTest` | 121 | `TrackerCache` | B3 |
+| `integration/tracker/TrackerTransportTest` | 276 | `JiraAdapter`, `AzureDevOpsAdapter`, `TrackerClient` (against `MockRestServiceServer`) | B3 |
+| `integration/tracker/TrackerIssueCreatedEventTest` | 66 | `TrackerIssueCreatedEvent` payload | B3 |
+| `documentation/ArtifactCirculationTest` | 102 | `ArtifactWriteService` circulation | B5 |
+| `integration/NotificationEventTypeTest` | 44 | the notifiers' event types | B6 |
+| `integration/NotificationRenderingTest` | 201 | `NotificationTexts` | B6 |
+| `integration/ReviewNotifierTest` | 95 | the four review notifiers | B6 |
+| `integration/ReviewPayloadTest` | 104 | the review payload records | B6 |
+| `integration/ReviewRenderingTest` | 110 | `ReviewNotices` | B6 |
+| `integration/RunCompletedPayloadTest` | 50 | `RunCompletedPayload` | B6 |
+| `integration/ItemAssignedPayloadTest` | 34 | `ItemAssignedPayload` | B6 |
+
+**The ports these modules implement or declare** (026 §3's rule: an `IEnumerable<T>` directory gains a member; a
+single-valued port's `Pending<T>` registration is replaced):
+
+| Interface | Declared in | Java implementer → .NET | Task | Registration |
+|---|---|---|---|---|
+| `IReviewSubjectDirectory` | `Tcms.Project` (026 B8) | `documentation/DocReviewSubjects` | B2 | joins the `IEnumerable<IReviewSubjectDirectory>` |
+| `IReviewImpactSource` | `Tcms.Project` (026 B8) | `documentation/DocReviewImpact` | B2 | joins the `IEnumerable<IReviewImpactSource>` |
+| `ITrackerBindingDirectory` | `Tcms.Project` (026 B8) | `integration/tracker/TrackerBindings` | B3 | replaces `PendingTrackerBindingDirectory`, which B3 deletes |
+| `ITrackerPort` | `Tcms.Integration` | `JiraAdapter`, `AzureDevOpsAdapter`, `FakeTrackerAdapter` | B3 | `IEnumerable<ITrackerPort>`, chosen by `Tcms:Integration:Tracker:Fake` (D4) |
+| `INotificationChannelPort` | `Tcms.Integration` | `SlackWebhookAdapter`, `TeamsWebhookAdapter`, `EmailNotificationAdapter` | B6 | `IEnumerable<INotificationChannelPort>` |
+
+**Interfaces needed from later plans: none.** Computed on 2026-12-16:
+`grep -rlE "implements[^{]*\b(TrackerPort|NotificationChannelPort)\b" backend/src/main/java/com/tcms` names only
+files in `integration/`. Neither module imports a type from `tracker`, `work`, `reporting`, `crm`, `staffing`,
+`time` or `billing`. So this plan registers no `Pending*` for 030–032 and creates no `Awaits-03x` test. What these
+modules read from later plans' **tables** they read by native SQL, which needs no port. The tables exist from the
+migrations regardless of which plan maps them: `CatalogueFacts` reads `issue` (030's table), and `ReportFacts`
+reads `report_job` (031's).
+
+**The outbox events these modules produce and consume** (025 D36: the consumer reads the payload into its own
+type, and the JSON member names stay the ones the Java writes):
+
+| Event (wire name; .NET `OutboxEvents` constant where 027/028 named it) | Producer (plan) | Consumer here (task) | Other consumers (plan) |
+|---|---|---|---|
+| `documentation.links_changed` (`OutboxEvents.DocLinksChanged`, coalesced) | `DocPageWriteService`, `BlockLinkService`, `ExternalLinkService`, `IssueLinkService` (B2, B4) | — | `HealthRecomputeOnLinksChanged` (027 B8, already registered), `tracker/DocLinkRefreshOnLinksChanged` (030) |
+| `repository.proposal_accepted` (`OutboxEvents.ProposalAccepted`) | `AiProposalDecisionService` (027 B5, payload `ProposalAcceptedEvent` with the Java member names) | `LinkAcceptedProposal` (B4) | — |
+| `integration.tracker_issue_created` (`OutboxEvents.TrackerIssueCreated`) | `TrackerIssueService` (B3) | — | `TrackerDefectLinkBackstop` (028 B6, already registered; its tests record the event directly) |
+| `REVIEW_REQUESTED`, `REVIEW_APPROVED`, `REVIEW_CHANGES_REQUESTED`, `REVIEW_ENDORSED` | `project/ReviewService` (026) | the four review notifiers (B6) | — |
+| `execution.run_completed` | `RunStatusService` (028); until B6 the dispatcher parks each row `DEAD` with "No handler claims the event type" (028 §3) | `RunCompletedNotifier` (B6) | — |
+| `ITEM_ASSIGNED` | `tracker/IssueService` (030) | `ItemAssignedNotifier` (B6) | — |
+
+`ItemAssignedNotifier`'s producer is 030's. Its payload is pinned here by `ItemAssignedPayloadTest` (B6). No test
+in this plan drives it end to end, so it needs no `Awaits-030`.
+
+## 4. Telemetry
+
+026 §4's scheme, unchanged. One `ActivitySource` and one `Meter` per module from `TcmsTelemetry.For("Documentation")`
+and `TcmsTelemetry.For("Integration")`. Spans are named `documentation.<op>` / `integration.<op>` in snake case.
+Metrics are `tcms.documentation.*` / `tcms.integration.*` with a unit. Spans may carry `tcms.company.id`,
+`tcms.project.id` and `tcms.user.id`. **Metrics never carry an id.** No webhook URL, token, credential, email
+address or page text goes into any attribute or log message. A webhook URL *is* the credential (`WebhookPoster`'s
+comment). Outbound calls to trackers and webhooks get `HttpClient` client spans from 026 O2's instrumentation
+without any code here, and every handler run gets O2's `outbox.dispatch` span.
+
+| Task | Spans | Metrics |
+|---|---|---|
+| B2 | `documentation.page.save`, `documentation.page.search` | `tcms.documentation.page.saved` (`{page}`; `outcome` = `created`\|`edited`\|`refused`) |
+| B3 | `integration.tracker.call` (`provider`, `operation`), `integration.tracker.issue.create` | `tcms.integration.tracker.calls` (`{call}`; `provider` = `jira_cloud`\|`jira_dc`\|`azure_devops`\|`fake`, `outcome` = `ok`\|`unavailable`\|`refused`), `tcms.integration.tracker.cache` (`{lookup}`; `result` = `hit`\|`miss`), `tcms.integration.outbound.refused` (`{request}`; `verdict`) |
+| B4 | `documentation.link.write` | `tcms.documentation.links.written` (`{link}`; `kind` = `block`\|`external`\|`issue`\|`plan_document`, `op` = `create`\|`delete`\|`relabel`) |
+| B5 | `documentation.artifact.write`, `documentation.file.upload` | `tcms.documentation.file.uploaded` (`{file}`; `owner` = `artifact`\|`doc_page`, `outcome` = `stored`\|`refused`), `tcms.documentation.file.size` (`By`, histogram) |
+| B6 | `integration.notification.deliver` (`channel_kind`, `event_type`) | `tcms.integration.notification.deliveries` (`{delivery}`; `channel_kind` = `slack`\|`teams`\|`email`, `event_type`, `outcome` = `sent`\|`failed`) |
+
+G1 runs the telemetry smoke (plan-format §5) against `deploy/local/`. It checks that every signal above reaches
+Tempo and Prometheus through Grafana's datasource proxy, and that a log line carries one of those traces' ids in
+Loki.
+
+## 5. How the two modules are built
+
+025 §3's method, as in 026 §5: scaffold the tables, have `Q` tasks port the Java integration tests and prove them on
+Java, then `B` tasks port the code with unit tests. Each `B` task takes its operations off the stub table and moves
+its ledger rows.
+
+- **Authentication and permissions are 026's.** Every endpoint is behind 026 B3's authentication handlers and
+  `RequirePermission("<permission>")`. Code checks permissions, never role names. HTTP tests sign in through
+  `SessionTokenProvider` (`POST /auth/login`, both targets). The Java `ExternalLinkEndpointTest` mints tokens with
+  `SessionTokens`, and its port signs in instead.
+- **Endpoints** are one `<Resource>Endpoints.cs` per Java controller (025 D9), over the generated contract models,
+  mapped before `MapContractStubs`. The 48 operations split by task: B2 7, B3 13, B4 12, B5 10, B6 6.
+- **Uploads.** `ArtifactFileController#register` and `DocPageAttachmentController#attach` take
+  `multipart/form-data`. Their endpoints call `.WithUploadLimits(options)` (025 D37). They store through
+  `Tcms.Storage`'s `IAttachmentStore`, on the storage roots as 027 left them: 027 sets the roots in the harness and
+  moves the root probe to start-up (025 D37's reversal). This plan adds no `Storage:*` key.
+- **Native SQL keeps its text.** The 10 native queries in `queries.tsv` for these modules
+  (`DocPageRepository#search`, `CatalogueFacts` ×2, `PlanFacts` ×3, `ReportFacts`,
+  `ArtifactRepository#isSupersedingSomething`, `DocBlockRepository#count*` ×2) are ported with `FromSql`/`SqlQuery`
+  and the SQL text kept, each with its Java `file:line` in a comment. The 25 JPQL/derived ones become LINQ where EF
+  can say them (026 B2's rule). `doc_page.path`
+  is `ltree`: bind it with `CAST(@p AS ltree)` (qa-api-dotnet.md "Facts").
+- **Outbox handlers** register with `services.AddOutboxHandler<TEvent, THandler>(eventType)` and read the payload
+  into their own record (025 D36). Producers record through `IOutbox` in the writer's unit of work. `DOC_LINKS_CHANGED`
+  is coalesced, as the Java's `recordCoalesced`.
+- **Settings.** The secret is required with no default and no value in any committed `appsettings*.json`. It is
+  bound with `ValidateOnStart`, and 026 D4's `ConfigConventionTests` holds it:
+  - `Tcms:Integration:SecretKey` — Base64 of exactly 32 bytes (D5). The harness generates one per run.
+  - `Tcms:Integration:Outbound:AllowPrivateHosts` — default `false` (D3).
+  - `Tcms:Integration:Mail:FromAddress` — default `tcms@localhost`, the Java's.
+  - `Tcms:Integration:Tracker:Fake` — default `false` (D4).
+- **Mail** for email channels goes through MailKit over 026 §5's `Tcms:Mail:*` relay settings. There is no second
+  relay section. Like the Java, an install with no relay configured reports the failure at delivery, not at start.
+- **Test doubles for external services.** The Java tests use an unreachable loopback port (`127.0.0.1:1`) for
+  webhooks, and `FakeTrackerAdapter` under the `tracker-fake` profile for trackers; the ports keep both. A unit test
+  that needs an answering server uses a stub `HttpMessageHandler` in its unit project. That covers
+  `TrackerTransportTest`'s `MockRestServiceServer`, which intercepts at the request factory the same way. An
+  integration test that needs one uses an in-process HTTP stub in `Harness/`, as 026 Q2's `StubGithub` does, on
+  `127.0.0.1` with `AllowPrivateHosts` on for that fixture's host. Such a test is `DotnetOnly`. The Java in compose
+  runs with `allow-private-hosts` false, so its `OutboundUrlGuard` refuses `host.docker.internal` and any loopback
+  stub. The 026 §5 `host.docker.internal` approach therefore cannot reach a double from the Java target here (D1).
+- **Unbuilt .NET types in `DotnetOnly` tests** are reached through a `Harness/<Module>Binding` whose members throw
+  `NotImplementedException("<task>")`, the 025 D32 pattern. The `B` task binds it and edits no test. This covers
+  the Java tests that `@Autowired` a service (`NotificationChannelService`, `TrackerBindingService`, …,
+  `DocReviewImpact`), and the notifier handlers the two end-to-end delivery tests need.
+
+**What a halfway stop leaves:** each landed task's tests and coverage are green over its own files. The whole suite
+has not run, and the acceptance tests written by `Q` tasks have not run together until G1.
+
+## Decisions
+
+**D1 — The 19 `integration` operations get `BothBackends` route tests written here, because the Java tests drive
+services.** `NotificationChannelTest`, `TrackerConnectionTest` and `TrackerIssueEndpointTest` call
+`NotificationChannelService`, `TrackerBindingService`, `TrackerIdentityService` and `TrackerIssueService` directly.
+No Java test sends a request to `NotificationChannelController`, `TrackerBindingController`,
+`TrackerIdentityController` or `TrackerIssueController`.
+
+| Option | Verdict | Why |
+|---|---|---|
+| Port only the service tests (`DotnetOnly`) and leave the routes to 033's contract tests | rejected | 19 operations would leave the stub table with no HTTP test of their status codes, permission gates or response shapes before cutover. A route wired to the wrong permission would pass every gate in this plan |
+| Q3 also writes one `BothBackends` class per controller, proven on Java, asserting only what needs no outbound call | **chosen** | Proven against Java like every other HTTP test (025 D17). It is limited to the gate (anonymous `401`, member without the permission `403`), another company's id (`404`), validation `400`s, reads and deletes over SQL-seeded rows, and the rule that no response body carries a credential. Anything that reaches a tracker or a webhook stays in the `DotnetOnly` service tests, because the Java in compose refuses every destination a test could stub (§5) |
+
+Each new class cites the Java controller method (`endpoint-map.tsv`'s `file:line`) in place of a Java test.
+
+**D2 — Outbound HTTP uses named `HttpClient`s with the Java's limits and no resilience pipeline.**
+
+| Option | Verdict | Why |
+|---|---|---|
+| `Microsoft.Extensions.Http.Resilience`'s standard handler (retry, circuit breaker, timeouts) | rejected | The Java retries nothing at the HTTP layer. A notification is retried by the outbox's backoff (025 D36), and a failed tracker read renders "unavailable". A retried webhook `POST` posts the message twice, and `NotificationDeliveryTest` counts attempts |
+| `IHttpClientFactory` named clients (`tracker`, `webhook`) on `SocketsHttpHandler`, with the Java's numbers: connect 5 s, response 10 s, the tracker client's redirects off (`AllowAutoRedirect = false`, the Java's `DONT_FOLLOW`), and a tracker body capped at 1 MiB (`TrackerClient.withinCap`) | **chosen** | Same observable behaviour. Client spans come from 026 O2 |
+
+**D3 — `OutboundUrlGuard` ports the Java's resolve-then-check, with its mirrored-source markers kept.**
+
+| Option | Verdict | Why |
+|---|---|---|
+| Check the address actually connected to, in `SocketsHttpHandler.ConnectCallback` | rejected for the port | It would close the gap between check and connect, but it changes when and how a refusal surfaces: an `HttpRequestException` mid-send instead of a `Verdict` before it. It would also diverge from the source that `tracker/imports/ImportUrlGuardMirrorsTheOutboundGuardTest` (030) compares byte for byte |
+| Port `check(url)` as written: `MALFORMED`, `NOT_HTTPS`, `UNRESOLVABLE`, `PRIVATE_DESTINATION`, `ALLOWED`. Https only. Resolve **every** address with `Dns.GetHostAddressesAsync` and refuse any private, loopback, link-local or unique-local one, unless `Tcms:Integration:Outbound:AllowPrivateHosts`, which skips resolution entirely | **chosen** | The Java behaviour (025 §2). The C# keeps the `// ---- BEGIN MIRRORED SOURCE ----` / `// ---- END MIRRORED SOURCE ----` block (Java lines 108–184) so 030 can port the mirror test against it. The check-to-connect gap is the Java's too; closing it is a change for after cutover |
+
+`WebhookPoster` keeps the Java's asymmetry. A refused verdict on a **webhook** is a warning that names the verdict,
+never the URL, and the post proceeds; it also counts `tcms.integration.outbound.refused`. On a **tracker** it is a
+refusal (`TrackerUnavailableException`).
+
+**D4 — The tracker fake is a setting, not a profile, and it ships in `src/`.** The Java selects
+`FakeTrackerAdapter` with `@Profile("tracker-fake")`, and the two real adapters with `!tracker-fake`.
+
+| Option | Verdict | Why |
+|---|---|---|
+| Move the fake into the test project and swap it in with `ConfigureTestServices` | rejected | The Java ships it in main as the fault switch for the tracker states (down, issue not visible, never connected) that no screen can otherwise reach. CLAUDE.md: "Build the fault switch before the feature it proves". Its ledger row is a port, not a test helper |
+| `Tcms:Integration:Tracker:Fake` (default `false`) read at registration: `true` registers `FakeTrackerAdapter` as the only `ITrackerPort`, `false` registers `JiraAdapter` and `AzureDevOpsAdapter` | **chosen** | Same exclusivity as the two profiles. `TrackerIssueEndpointTest`'s port sets it on its fixture's host |
+
+**D5 — Integration credentials are AES-256-GCM under their own key.** `SecretCipher` ports to
+`System.Security.Cryptography.AesGcm`: a 96-bit nonce stored with the ciphertext and a 128-bit tag, as the Java's
+`GCMParameterSpec`. The key is `Tcms:Integration:SecretKey`, Base64 of exactly 32 bytes, refused at start when blank,
+not Base64 or the wrong length, with the Java's messages. It stays separate from 026's `Tcms:Auth:ProviderSecretKey`,
+for the Java's reason (`application.yml:157`): a rotation's reach is one subsystem. Nothing Java encrypted is read
+(025 D2).
+
+**D6 — Page search keeps the Java's native full-text SQL.**
+
+| Option | Verdict | Why |
+|---|---|---|
+| Restate it in LINQ with Npgsql's `EF.Functions.ToTsVector`/`WebSearchToTsQuery` | rejected | A second spelling of the ranking is a second, silently different answer. `DocPageRepository`'s own comment refuses to restate the order outside the native query |
+| `SqlQuery`/`FromSql` with the SQL text from `DocPageRepository.java:171`, then load the pages by id and re-impose the order it returned, as the Java's `findLiveInProjectByIds` does | **chosen** | Same rows, same order. `DocPageEndpointTest`'s `Searching` group asserts both |
+
+**D7 — `TrackerCache` ports the Java's own LRU, not `IMemoryCache`.**
+
+| Option | Verdict | Why |
+|---|---|---|
+| `IMemoryCache` with `SizeLimit` and per-entry TTLs | rejected | Its compaction evicts a percentage by priority and age, not least-recently-used one at a time, so `TrackerCacheTest`'s eviction assertions have no counterpart |
+| A port of the class: key `(userId, bindingId, issueId)`, hit TTL 60 s, miss TTL 10 s, 2,000 entries, access-ordered eviction, time from `TimeProvider` | **chosen** | The per-user key is the leak boundary both `TrackerCacheTest` and `TrackerIssueEndpointTest` pin, and it ports one to one |
+
+**D8 — No git library and no markdown library.** The Java has neither. Two things in it could be taken for one.
+"Git" here is a commit-id rule: `ExternalLinkService`'s `SHA` pattern `[0-9a-fA-F]{7,40}`, the same rule as
+028's `RunEdit`. A page is typed blocks in a JSONB column (`DocBlock`, `BlockContent`, `PageContent`), not markdown
+text. So `GitObjectNameRuleTest` is ported as what it is: a source-text check that every declaration of the rule
+under `backend-dotnet/src/` spells the same pattern, and that there are exactly two, in `ExternalLinkService` and
+`RunEdit`. The C# declaration form is the one 028 used for `RunEdit`. B4 reads it there and declares
+`ExternalLinkService`'s identically. If 028 left no single form the check can match, B4 records the form it fixes
+as a `D<n>`.
+
+**D9 — The registration methods are `AddTcmsDocumentation()` and `AddTcmsIntegration()` (B1, 2026-12-19; 028 D9).**
+Reading 1: `AddDocumentation()` / `AddIntegration()`, as this plan wrote them. Reading 2, **chosen**: every module's is
+`AddTcms<Module>()`.
+
+**D10 — Each module gates through its own internal `ProjectScope` over `IProjectAccess`, not `RequirePermission` (B1,
+2026-12-19; 028 D10).** Reading 1: §5, every endpoint declares `RequirePermission`. Its `403` names the permission key,
+which the Java never did, and it turns the Java's bodiless `404` on an unreachable project into a `403`. Reading 2,
+**chosen**: neither Java module has a `@PreAuthorize`; its services ask `ProjectService` (`writeGranted` 28 calls,
+`readGranted` 9, `readVisible` 5). B2 creates `Tcms.Documentation/ProjectScope.cs` and B3
+`Tcms.Integration/ProjectScope.cs`, shaped like `Tcms.Execution/ProjectScope.cs`, which is internal to a module they
+may not reference. A read on an unreachable project is a bodiless `404`; a `403` names the action, never the key.
+
+**D11 — The idempotency cap is `const int MaxIdempotencyKey = 200;`, and no declaration count can go red (B1,
+2026-12-19; 028 D5, D11).** Reading 1: B2's trap, a pinned count of `MAX_IDEMPOTENCY_KEY` declarations. Reading 2,
+**chosen**: 028's `IdempotencyKeyCapTests` pins no count. It checks that every `MaxIdempotencyKey` under `src/` is
+200, and that each project declares at least as many as it has `*Endpoints*.cs` files naming `"Idempotency-Key"`. A
+constant spelled any other way is invisible to it and fails the second check.
+
+**D12 — G1's coverage base is the merge of 028, `dc8cdae7` (B1, 2026-12-19; 027 D30, 028 D12).** Reading 1: the commit
+that added this plan file, which predates 027 and 028, so it lists their files too. Reading 2, **chosen**:
+`git diff --name-only --diff-filter=d dc8cdae7 HEAD -- backend-dotnet/src`.
+
+**D13 — Two harness facts for every `Q` task (B1, 2026-12-19; 028 D13).** (1) A test of an anonymous caller's `401`
+passes on the .NET stub, because deny-by-default answers before the `501`: keep it and count it apart. (2) Seeds go in
+`Harness/Seed` (a partial class, one `Seed.<Area>.cs` per area), which pools; a new `NpgsqlConnection` per statement
+runs the macOS ephemeral ports out.
+
+**D14 — Uploads read their form by hand, and a download's filename is made header-safe (B1, 2026-12-19; 028 D17,
+D28 (2)).** Reading 1: §5, `IFormFile` binding with `.WithUploadLimits(options)`, and the Java's
+`filename="…"` header. Reading 2, **chosen**: `IFormFile` binding answers an over-limit body with the framework's
+envelope, so B5 calls `Request.ReadFormAsync`, maps `InvalidDataException` to `ProblemResults.PayloadTooLarge` and
+still applies `.WithUploadLimits(options)`. Kestrel answers `500` for a non-ASCII header and `TestServer` does not
+check, so a name outside ASCII travels as RFC 6266 `filename*` beside an ASCII `filename`, as
+`Tcms.Execution/Attachments/EvidenceEndpoints.Disposition` does.
+
+**D15 — Two of Q1's groups need only B2's operations (Q1, 2026-12-19).** Reading 1: the plan and B2's block, the
+nested `DocPageEndpointTests+Traceability` stays red on `501` until B4, and `PlanDocumentEndpointTests` turns green in
+B4. Reading 2, **chosen**: the Java seeds `Traceability`'s links by SQL, so its 4 tests only create, edit, delete and
+read pages; `PlanDocumentEndpointTests+Depth` (4) only creates and reads them. Expect all 8 green in B2. The same
+holds for the two `ImageBlocks` tests that upload nothing. No gate filter changes: B4's and B5's still run them.
+
+**D16 — The plan document's two `409`s carry members the contract does not declare (Q1, 2026-12-19).**
+`PlanDocumentController` sets `pageId` on one and `planId` on the other; `openapi.yaml`'s `Problem` declares neither,
+no client reads them, and the Java test asserts only `$.detail`. Q1 asserts only `detail`, through `ServedJson.Text`,
+because the typed `Problem` read refuses an unknown member. For B4: Reading 1, leave them out, as the contract does.
+Reading 2, **chosen**: send them as the Java does (025 §2). No test holds either reading.
+
+**D17 — Delivery-waiting tests dispatch for themselves on .NET (Q2, 2026-12-19).** Reading 1: `OutboxDelivery` (027 Q6)
+waits for the target's own dispatcher on both targets, and it and `Seed.OutboxRequeuedAsync` stay as 027 wrote them.
+Reading 2, **chosen**: under Reading 1 no B task could turn these tests green. The shared .NET host's clock is a fake
+that nothing advances, so its dispatcher never ticks, and `now() - interval '1 hour'` is later than that clock. On
+.NET each poll now runs one dispatcher pass in the company's scope, as 028's `TrackerEventDelivery` does, and the
+re-queued row is due at the epoch. Java's path is unchanged and no test or assertion changed. It covers 027's four
+`AiProposalEndpointTests` `Verifies_*` delivery tests (B4's) and Q2's three in `ExternalLinkEndpointTests+IssueLinks`.
+
+**D18 — One Q2 test is already green on .NET (Q2, 2026-12-19).** Reading 1: the Q2 block, every new test is red on
+`501` or `NotImplementedException` on .NET. Reading 2, **chosen**:
+`ArtifactEndpointTests+Qualifier.Should_ServeAQualifierPerKey_When_PermissionsAreRead` calls only
+`GET /me/permissions`, which 026 ported, as the Java test does, so it is green and stays so.
+
+**D19 — Three delivery tests and 19 anonymous ones are already green on .NET (Q3, 2026-12-19).** Reading 1: the Q3
+block, the new tests are red for the right reason. Reading 2, **chosen**: `NotificationDeliveryTests`'
+`Should_RecordOneOccurrenceWithItsPayload_*` and `Should_RecordNothing_*`, and `ReviewNotificationTests`'
+`Should_RecordAndDeliverNothing_When_ReviewIsSwitchedOff`, assert only what the producers record. 026 and 028 ported
+those, so they are green and stay so. The 19 route tests of an anonymous `401` are green as D13 says.
+
+**D20 — The delivery fixtures write their channel by SQL (Q3, 2026-12-19).** Reading 1: the Java tests create it
+through `NotificationChannelService`. Reading 2, **chosen**: through the binding every test would stop at `B6` in the
+arrange and the dispatcher would never run, so the recorded red (no delivery row, `LastError` naming `B6`) could not be
+seen. `Harness/NotificationDeliverySeeder` seals the webhook in D5's layout under the host's key. The service's own
+create is covered by `NotificationChannelTests`. The threshold and disabled-channel tests also assert the event is
+`SENT`, so an empty ledger cannot pass while nothing handles it.
+
+**D21 — The route tests include the writes that make no outbound call (Q3, 2026-12-19).** Reading 1: D1 and the Q3
+block, refusals, SQL-seeded reads and deletes. Reading 2, **chosen**: channel create and update, binding create and
+patch, identity connect and rotate, and an issue replay answered from a seeded ledger row also call nothing, and they
+are the only HTTP proof of `201`/`200`/`409`, `Location` and that a write echoes no credential. All pass on Java.
+
+**D22 — One `lock_version` step per page write (B2, 2026-12-19).** Reading 1: repeat whatever Hibernate's flush order
+gives `doc_page.lock_version` on an edit that also writes a version. Reading 2, **chosen**: the .NET write bumps it
+once, as the other ported modules do. A client sends back the value it was served, so the step is not part of the
+contract; Java's step on such an edit was not observed.
+
+**D23 — `doc_page.path` is bound by its type, not by `CAST` (B2, 2026-12-19).** Reading 1: the B2 block, bind it as
+`CAST(@p AS ltree)`. Reading 2, **chosen**: EF maps the column to `LTree` (B1) and Npgsql sends it typed, so no
+hand-written insert exists to cast in. Proven by `DocPageEndpointTests` creating root and child pages.
+
+**D24 — `countBlocksReferencing` is B5's (B2, 2026-12-19).** Reading 1: the B2 block, port `DocBlockRepository#count*`.
+Reading 2, **chosen**: only `countLinksTargeting` has a caller among B2's operations. The other count is read by the
+attachment delete alone, so B5 ports it with that operation and its test.
+
+**D25 — A refused filing releases its `Idempotency-Key` (B3, 2026-12-19).** Reading 1: port the Java, whose `FAILED`
+row keeps the key. `tracker_issue_creation_idempotency_idx` has no status predicate and the replay reads `CREATED` rows
+only, so a retry under the same key passes the replay, violates the index and answers 500 (read from the code, not
+observed). Reading 2, **chosen**: `TrackerIssueCreation.Failed` clears the key. The row and its error stay; nothing was
+filed, so the retry may try.
+
+**D26 — The filing holds its transaction across the tracker call (B3, 2026-12-19).** Reading 1: the be-dotnet
+persistence rule, no transaction around an HTTP call: commit `PENDING`, call, commit the outcome. Reading 2,
+**chosen**: the Java's one transaction. It is what makes a second request with the same key wait on the index and then
+replay, instead of filing twice or meeting a `PENDING` row a crash left behind. It is bounded by the client's 10 s (a
+Jira create then reads the issue back: 20 s at worst) and holds one connection for that long. Once the attempt is
+written the request's cancellation is not honoured, so a caller who hangs up cannot leave an unrecorded issue.
+
+**D27 — B3's smaller departures from the Java (2026-12-19).** Each is read from the code, not observed on Java.
+Reading 1: port them as they are. Reading 2, **chosen**:
+- A binding's or identity's address is stored with `https://` in lower case; typed `HTTPS://` passes the guard and
+  would fail the column's `https://%` check.
+- Two concurrent writes of one identity answer 409; the Java maps neither the lock nor the unique violation.
+- A refused filing marks the identity with one `UPDATE`, so a token rotated during the call cannot turn the 502 into a
+  lost-update error.
+- `TrackerCache` fetches outside its lock, and does not keep an answer whose owner was forgotten during the fetch.
+- The guard accepts a host `java.net.URI` reports as none (an underscore), then checks its addresses like any other.
+
+**D28 — A plan document's two races answer 409 (B4, 2026-12-19).** Reading 1: port `PlanDocumentService`, which maps
+neither a `uq_doc_page_subject` violation nor a lost update, so both answer 500 (read from the code, not observed).
+Reading 2, **chosen**: two adopts for one plan give the loser "This plan already has a document", and a page changed
+under an adopt or release gives the stale 409.
+
+**D29 — No create under a subject (B4, 2026-12-19).** Reading 1: the B4 block's "the plan document needs a create under
+a subject". Reading 2, **chosen**: adopt and release only. The Java's `DocPageWriteService.writeSubjectPage` has no
+caller in `backend/src/main` or `backend/src/test`, so porting it would add a member nothing uses.
+
+**D30 — The issue-link 403 names its key (B4, 2026-12-19).** Reading 1: D10, the refusal names the action and never
+the key. Reading 2, **chosen**: the Java's `IssueLinkController`, which sends `permission` (`case:read` or `case:edit`)
+and `scope` = `PROJECT` beside the sentence; the other B4 refusals carry neither.
+
+**D31 — One reader of the registers' `Idempotency-Key` (B5, 2026-12-19).** Reading 1: D11, each endpoint file that
+reads the header has its own cap (`IdempotencyKeyCapTests` counts, per project, the `*Endpoints*.cs` files naming the
+header against the `MaxIdempotencyKey` declarations). Reading 2, **chosen**: the two registers share one cap in
+`ArtifactWriteService`, as the Java does, so the header is read in one place, `ArtifactEndpoints.KeyOf`, and
+`ArtifactFileEndpoints` calls it. The module has two caps for two files naming the header.
+
+**D32 — An artifact write's two races (B5, 2026-12-19).** Reading 1: port `ArtifactWriteService`, which handles
+neither a collision on `artifact_created_idempotency_key_idx` nor a lost update on `lock_version`, so both answer 500
+(read from the code, not observed). Reading 2, **chosen**: the loser of a same-key race answers 200 with the winner's
+artifact (the plan document of D28 and `DocPageWriteService` do the same), and a lost update answers the stale 409.
+
+**D33 — B5's smaller departures from the Java (B5, 2026-12-19).** Each is read from the code, not observed on Java.
+(a) A register read with a `scope` that is neither `PROJECT` nor `PLAN` answers 400 on `scope` in this module's words;
+the Java's enum binding answers Spring's type-mismatch 400. (b) An upload that is not a form, or whose `artifact` part
+is missing or unreadable, answers 400 on `artifact` (or `file`); the Java answers 415 or Spring's own 400. (c) A row
+with a null `updated_by` answers 500, where the Java serves `updatedBy: null` against a contract that requires it. Both
+backends set the column on every write and neither deletes accounts, so only a row written by hand has none.
+
+**D34 — A webhook post makes no `HttpClient` span (B6, 2026-12-19).** Reading 1: §4, outbound calls to webhooks get
+client spans from 026 O2's instrumentation without code. Reading 2, **chosen**: that span's `url.full` carries the path,
+and a webhook's path is its credential. The `webhook` client's handler has no `ActivityHeadersPropagator`, so the runtime
+adds no `DiagnosticsHandler`: no span and no `traceparent` sent to the chat vendor. Rewriting the tag in an enrich
+callback depends on who sets it last. `integration.notification.deliver` times the post.
+`WebhookPosterTests.Should_PutTheWebhookPathOnNoSpan_When_Posting` holds it. Whether `http.client.*` metrics still record
+for this client was not checked; they carry no path.
+
+**D35 — B6's departures from the Java (2026-12-19).** Each is read from the code, not observed on Java.
+(a) A rename or a racing create onto a taken name answers 400 on `name`, and a repeated or null subscription 400 on
+`subscriptions`; the Java maps neither unique violation. (b) A payload that does not read, or names no `eventId` or
+`projectId`, parks the outbox row `DEAD` (025 D36's dispatcher); the Java retries it. (c) The delivery warning names the
+channel's id and the exception's type, not its name and message: a relay's refusal can quote a recipient (§4). The
+message is on the `notification_delivery` row, redacted. (d) The whole SMTP exchange has a 10 s deadline, the production
+Java's per-step figure.
+
+**D36 — Attachments at one instant are ordered by id (B6, 2026-12-19).** Reading 1: B6 touches `integration` only, and
+the Java orders by `created_at` alone. Reading 2, **chosen**: B6's gate run failed
+`DocPageAttachmentEndpointTests…Should_ListFilesOldestFirst_When_TwoAreAttached` once; the shared .NET host's clock is
+frozen, so both uploads have one `created_at` and the order was the database's. `AttachmentQueries.OwnedBy` now ends in
+`ThenBy(Id)`, a version-7 id (026 D35). Its two unit tests failed without it.
+
+**D37 — Two isolation defects the whole run found, both in 026's and 027's tests (G1, 2026-12-19).** The first .NET run
+had three reds (the third is D38). Each of these two passed alone.
+- *Instance grants.* `RoleGrantEndpointTests.Validation_Should_WriteNoGrantAnywhere_…` compares the instance-wide count
+  of `instance_role_assignment` before and after a refusal, and a fixture seeding an operator beside it moved the count
+  (89 → 90). Fixed in the harness: `Seed` stamps the grants it writes `granted_at = 'epoch'`, and
+  `AccessProbe.InstanceGrantCountAsync` leaves them out. Every row the product writes is still counted.
+- *The fixture role.* `FeatureImportTests` adds a role to the global `role` table and drops it in `TearDown`. While it
+  exists, `AdminDirectory.RoleCatalogueAsync` cannot parse its name into the contract's closed `RoleName`, so every
+  role list and grant answers 500, on both backends (23 of `RoleGrantEndpointTests` red when the two run together), and
+  `SeedDataTests` counts an extra role. All ten `RoleName` values are seeded, so no harness-only name avoids it.
+  Reading 1, the product rule for a flaky failure inside a `Q` fixture: leave the fixture and record this decision.
+  Reading 2, **chosen**, this task's own rule ("an isolation defect fixed in the harness, never retried"): add
+  `[NonParallelizable]` to `FeatureImportTests`. It changes scheduling only; no assertion, data or timeout moved.
+  Reading 1 is restored by deleting that one line.
+
+**D38 — 026 D47's assertion is still red, and is the only red of the whole set (G1, 2026-12-19).**
+`ExportTablesTests.Should_WalkOrExcludeEveryTableAndNeverBoth_When_ACompanyIsExported` asserts `Is.SubsetOf`, which
+NUnit reads as a multiset. 026 D54 put it to the user, got no answer and left it. Reading 1, add `.Distinct()` to the
+reasons now: not taken, the question is the user's. Reading 2, **chosen**: unchanged and red. The nightly `tests.yml`
+runs the whole solution, so it fails on this every night until it is answered.
+
+## Open questions
+
+None.
+
+## 6. Tasks
+
+### B1 — The two projects, their tables, and the unit test projects
+
+**Stack:** `be` · **Agent:** `be-dotnet`
+**Deliverable:** `src/Tcms.Documentation` and `src/Tcms.Integration` exist, with `AddDocumentation()` and
+`AddIntegration()` registrations called by `TcmsApp`, each registering its assembly as a model module. Each
+references only foundation projects. The 12 tables of §3 are scaffolded into each project's `Persistence/` by
+`tools/scaffold.sh`. `tests/Tcms.Documentation.UnitTests` and `tests/Tcms.Integration.UnitTests` exist in
+`Tcms.slnx`, each with a registration test. `SchemaModelTests` (025 Q2) and the architecture tests stay green. Plan
+028's starting facts and Decisions have been read, and any contradiction with this plan is a dated `D<n>` here.
+**Depends on:** — (precondition: plan 028 filed)
+**Budget:** ~95k — floor 25k, `be-dotnet` skills 8k, 028's Status and Decisions 6k, plan §3 §5 4k, `be-dotnet.md`
+"Entities" and `tools/scaffold.sh` 6k, the Java entities of 12 tables (~1,270 lines) 14k, scaffold output read-back
+8k, project and test files 8k, churn ×1.2
+**Gate: own tests** — `cd backend-dotnet && dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`,
+`dotnet test tests/Tcms.ArchitectureTests`, the two new unit test projects one per call, `dotnet test
+tests/Tcms.IntegrationTests --filter "FullyQualifiedName~Schema"`, `uv run scripts/dotnet-port/check.py` from the
+repo root. Do not run the unfiltered suite.
+
+- `tools/scaffold.sh Documentation doc_space doc_page doc_block doc_page_version doc_link artifact`;
+  `tools/scaffold.sh Integration notification_channel notification_subscription notification_delivery
+  tracker_binding tracker_identity tracker_issue_creation`.
+- Every Java entity name equals EF's singular of its table as read on 2026-12-16. Check it against the
+  `@Table` mappings. A difference is a row in `TcmsPluralizer.JavaNames` (025 D29), never a hand edit.
+- `doc_page.path` is `ltree` and `doc_block` content is JSONB. Record in As built what the templates scaffold them
+  as. A template change for either is a `D<n>` (025 D27's rule for template rules).
+- Ledger: each scaffolded entity row → `scaffolded` with its `dotnet_type`.
+- **Not in B1:** any behaviour or endpoint (B2–B6).
+- **As built (2026-12-19):** both projects exist, registered by `AddTcmsDocumentation()` / `AddTcmsIntegration()` (D9)
+  after `AddTcmsExecution()` in `TcmsApp`, not in `ProvisioningVerb`. Each references the five foundation projects.
+  `ModuleRules` has both rows and `Tcms.Integration` joined `Leaves` (Java: "integration is a leaf"); the Java allows
+  `integration` only `api`, `tenancy` and `project`, and the row here is the plan's wider five. `scaffold.sh` wrote
+  6 entities and 6 configurations per module. All 12 are `ICompanyOwned`, with no navigation, and foreign keys that
+  leave the module (`project`, `test_plan`, `attachment`) are scalar ids. No `TcmsPluralizer.JavaNames` row, template
+  rule or `unversionedTables` entry was needed: the five `lock_version` tables (`doc_page`, `artifact`,
+  `notification_channel`, `tracker_binding`, `tracker_identity`) all carry `@Version` in Java.
+  - What the templates produced: `doc_page.path` → `Microsoft.EntityFrameworkCore.LTree`; `doc_page.search_vector`
+    (trigger-maintained) → a plain `NpgsqlTsVector?` that no writer sets; `doc_block.content`,
+    `doc_page_version.snapshot`, `notification_channel.config` and `tracker_binding.config` → `string` with
+    `HasColumnType("jsonb")`; `bytea` → `byte[]`; `timestamptz` → `DateTime`.
+  - `tests/Tcms.Documentation.UnitTests` and `tests/Tcms.Integration.UnitTests`: `<Module>Services.Build()`,
+    `<Module>RegistrationTests`, `ScaffoldedMappingTests`, 13 tests each. `TcmsModelTests` lists the 12 tables in both
+    sets. Ledger: 12 rows `pending` → `scaffolded`.
+  - Gate: build 0 warnings; `dotnet format --verify-no-changes` exit 0; architecture 38/38; documentation unit 13/13;
+    integration unit 13/13; `~Schema` 85/85; `check.py` `ok`. Also run: server unit 59/59.
+
+### Q1 — Documentation pages, page attachments and the plan document, proven against Java
+
+**Stack:** `qa` · **Agent:** `qa-api-dotnet`
+**Deliverable:** First, `[Category("Awaits-029")]` is removed from every test that carries it. The list comes from
+`grep -rln 'Awaits-029' backend-dotnet/tests`, never a fixed list. It holds at least 026 Q6's document-subject
+review tests, 027 Q6's `AiProposalEndpointTests` page, link and `proposal_accepted` cases, and 028 Q3's
+`DefectLinks` tests naming a `bindingId` (§2's table). The As built names each test, with the plan that created its
+category and the task that turns it green per §2's table, and gives the count per creating plan against 027's and
+028's recorded counts. Then, in `tests/Tcms.IntegrationTests/Documentation/`, the intent of
+`DocPageEndpointTest`, `DocPageAttachmentEndpointTest` and `PlanDocumentEndpointTest` is ported, one .NET class per
+Java class, each citing it. Each Java `@Nested` group becomes a nested fixture of the same name. The
+`BothBackends` tests **pass against the Java backend** in compose, and so do the formerly `Awaits-029`
+`BothBackends` tests. Against .NET every new test is red on `501` or `NotImplementedException`, and nothing else.
+The formerly `Awaits-029` tests are red for the reason recorded per test.
+**Depends on:** B1 (the entities the seeds use; same solution).
+**Budget:** ~140k — floor 25k, `qa-dotnet` skills 16k, plan §2 §3 §5 4k, the 3 Java classes (2,852 lines) 32k,
+the harness (`Seed.cs`, `SessionTokenProvider.cs`, `BothBackendsTest.cs`, `DotnetOnlyTest.cs`) 6k, the
+`Awaits-029` grep and edits 4k, 8 files written 22k, two runs' read-back 10k, churn ×1.2
+**Gate: own tests** — from the repo root `cp -n .env.example .env && docker compose up -d --build`, wait for
+`curl -fsS localhost:8080/actuator/health`; in `backend-dotnet/`: `dotnet build Tcms.slnx`, `TCMS_TEST_TARGET=java
+dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Documentation.&TestCategory=BothBackends"`
+(all pass), the same on Java over the formerly `Awaits-029` `BothBackends` tests by name (all pass), `dotnet test
+tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Documentation."` (red only on `501`/`NotImplementedException`,
+counted from the TRX), the 025 filter `FullyQualifiedName~Tenancy|FullyQualifiedName~Schema|FullyQualifiedName~Ops`
+(still green); `docker compose down` (`-v` only if this session created `.env`). Do not run the unfiltered suite.
+
+- The Java seeds by SQL: `test_case`, `suite`, `test_plan`, `case_health`, `doc_link`. Port those inserts as `Seed`
+  helpers, as `tcms_owner` with the company GUC set in each transaction.
+- `DocPageAttachmentEndpointTest` reads `AttachmentStore`, and on the Java target the blob is in the container's
+  volume. Split each such test. Its HTTP-observable half is `BothBackends`. Its store half is `DotnetOnly`, through
+  `IAttachmentStore` on the in-process host.
+- `DocPageEndpointTest` reaches `DocReviewImpact` directly. That part is `DotnetOnly`, through
+  `Harness/DocumentationBinding` (throws `NotImplementedException("B2")`).
+- Ledger: each Java test class → `ported` to its .NET class.
+- **Not in Q1:** making any test green (B2, B4, B5).
+- **As built (2026-12-19):** `tests/Tcms.IntegrationTests/Documentation/` holds `DocPageEndpointTests` (five files),
+  `DocPageAttachmentEndpointTests` and `PlanDocumentEndpointTests`, a nested fixture per Java `@Nested` class. Java's
+  91 / 24 / 26 `@Test` are all there. Added: `DocPageEndpointTests+GatesInProcess` (the one `DocReviewImpact` test),
+  `DocPageAttachmentEndpointTests+WritesInProcess` (the store halves of two tests; their HTTP halves are in `Writes`),
+  and an `Anonymous` fixture per class (16 cases). Ledger: 24 rows → `ported`.
+  - Harness: `DocPageSeeder` + `DocPageWorld` (also `CoverageCases`, `PlanDocumentCatalogue`), `DocPageBodies`,
+    `Seed.Documentation.cs` (`DocLinkAsync`), `DocumentationProbe` (`BothBackendsTest.DocRows`), `PlanDocumentFlow`,
+    `DocumentationBinding.DraftDocPagesAsync(host, companyId, projectId, ct)` (throws `"B2"`), `DocPageClient` extended,
+    `DocPageAttachmentClient`, `PlanClient.*Document*`, `SessionTokenProvider.SignInAsync(SeededAccount, api, ct)`,
+    `ServedJson.Text(member)`.
+  - `Awaits-029` removed: 12 attributes, and the `Doc` row's category in `Harness/ReviewSubjectRows`. 14 tests: 026
+    Q6 3, 027 Q6 8, 028 Q3 3, which is what 027's As built and 028's Status recorded. Three doc comments still name
+    `Awaits-029` (`AiProposalEndpointTests.cs`, its `.Verifies.cs`, `ReviewImpactEndpointTests.cs`), so the `grep -rln`
+    still lists those files: the removal was the only edit allowed (026 D3). Under `Tcms.IntegrationTests.`:
+
+    | Test | Created by | Green in | Red on .NET today |
+    |---|---|---|---|
+    | `Project.ReviewSubjectDirectoryTests.Should_HaveExactlyOneDirectory_When_TheSubjectTypeIs(Doc)` | 026 Q6 | B2 | 0 directories claim `Doc` |
+    | `Project.ReviewSubjectDirectoryTests.Should_AnswerNothing_When_TheSubjectDoesNotResolve(Doc)` | 026 Q6 | B2 | `Sequence contains no matching element` |
+    | `Project.ReviewImpactEndpointTests.Sources_Should_FoldTheDraftPagesIn_When_TheProjectHasADraftDocumentationPage` | 026 Q6 | B2 | `DraftDocPages` 0, expected 1 |
+    | `Repository.AiProposalEndpointTests.Verifies_Should_CarryTheClaimsBackExactlyAsFiled_When_AProposalClaimsOneBlock` | 027 Q6 | B2 | `501` |
+    | `Repository.AiProposalEndpointTests.Verifies_Should_BeFiledAndRefusedAtAccept_When_TheClaimNamesABlockThatIsGone` | 027 Q6 | B2 | `501` |
+    | `Repository.AiProposalEndpointTests.Verifies_Should_Answer400_When_TheBlockIsOnAnotherPageOfTheProject` | 027 Q6 | B2 | `501` |
+    | `Repository.AiProposalEndpointTests.Verifies_Should_Answer400AtFileTime_When_TheRelationshipIsOutsideTheThree` | 027 Q6 | B2 | `501` |
+    | `Repository.AiProposalEndpointTests.Verifies_Should_LinkTheCaseToTheClaimedBlockOnly_When_APersonAccepts` | 027 Q6 | B4 | `501` |
+    | `Repository.AiProposalEndpointTests.Verifies_Should_WriteTheRelationshipSent_When_TwoClaimsBecomeTwoLinks` | 027 Q6 | B4 | `501` |
+    | `Repository.AiProposalEndpointTests.Verifies_Should_WriteOneLink_When_TheEventIsDeliveredTwice` | 027 Q6 | B4 | `501` |
+    | `Repository.AiProposalEndpointTests.Verifies_Should_LoseTheLinkAndKeepTheCase_When_ThePageIsDeletedBetweenAcceptAndDelivery` | 027 Q6 | B4 | `501` |
+    | `Execution.ExecutionEndpointTests+DefectLinks.Should_FallBackToExternal_When_TheProjectHasNoSuchBinding` | 028 Q3 | B3 | `500` |
+    | `Execution.ExecutionEndpointTests+DefectLinks.Should_HoldOneRow_When_TheBackstopFollowsALinkThatNamedTheBinding` | 028 Q3 | B3 | `500` |
+    | `Execution.ExecutionEndpointTests+DefectLinks.Should_NameTheResolvedTracker_When_ABindingIsSent` | 028 Q3 | B3 | `500` |
+
+    The `500` is `PendingTrackerBindingDirectory`'s `NotImplementedException("029")`, read from the code: the host log
+    is not in the test output.
+  - Evidence: `dotnet build Tcms.slnx` 0 warnings; `dotnet format --verify-no-changes` exit 0. Java:
+    `~.Documentation.&TestCategory=BothBackends` 161/161, the released `BothBackends` tests by name 15/15 (the 12, plus
+    3 `Verifies_*` the filter also matches). .NET: `~.Documentation.` 164 = 148 red on `501`, 16 green (anonymous
+    `401`); the 025 filter 173/173; `check.py` `ok`. No `src/` file changed, so no coverage floor applies.
+  - Unverified: on .NET every new non-anonymous test stops at its first `501`, so nothing past it has run there.
+
+### Q2 — Artifacts, artifact files, external and issue links, proven against Java
+
+**Stack:** `qa` · **Agent:** `qa-api-dotnet`
+**Deliverable:** In `tests/Tcms.IntegrationTests/Documentation/`, the intent of `ArtifactEndpointTest`,
+`ArtifactFileEndpointTest` and `ExternalLinkEndpointTest` is ported, one .NET class per Java class with its
+`@Nested` groups as nested fixtures. The `BothBackends` tests pass against Java and are red on
+`501`/`NotImplementedException` on .NET.
+**Depends on:** Q1 (same test project).
+**Budget:** ~140k — floor 25k, `qa-dotnet` skills 16k, plan §3 §5 3k, the 3 Java classes (2,892 lines) 32k, the
+artifact, external-link and issue-link operations in the contract 4k, 8 files written 24k, runs 10k, churn ×1.2
+**Gate: own tests** — the Q1 gate's commands with the same filters, with Q1's .NET counts unchanged. Do not run the
+unfiltered suite.
+
+- The Java seeds `artifact`, `report_artifact`, `report_job`, `test_plan`, `suite`, `test_case` and
+  `tracker_binding` by SQL. Port those as `Seed` helpers. A pinned report needs only those rows, not 031's code.
+- `ExternalLinkEndpointTest` mints tokens with Java's `SessionTokens`; the port signs in through
+  `SessionTokenProvider`.
+- `ArtifactFileEndpointTest`'s store assertions split as Q1's attachment ones do.
+- **Not in Q2:** making any test green (B4, B5).
+- **As built (2026-12-19):** `tests/Tcms.IntegrationTests/Documentation/` holds `ArtifactEndpointTests` (five files),
+  `ArtifactFileEndpointTests` and `ExternalLinkEndpointTests` (three files), a nested fixture per Java `@Nested` class.
+  Java's 84 / 19 / 48 `@Test` are all there. Added: `ArtifactFileEndpointTests+RegistrationInProcess` (1) and
+  `+RemovalInProcess` (3), the store halves of four tests, and an `Anonymous` fixture per class (13 cases). Ledger: 30
+  rows → `ported` (`ExternalLinkEndpointTest.Row` → `Harness.StoredDocLink`).
+  - Harness: `ArtifactSeeder` + `ArtifactWorld`, `CaseLinkSeeder` + `CaseLinkWorld`, `ArtifactBodies`,
+    `CaseLinkBodies`, `Seed.Artifact.cs`, `Seed.Tracker.cs` (`TrackerBindingAsync`, `DeleteTrackerBindingAsync`),
+    `DocumentationProbe` extended, clients `Api.Artifacts/ExternalLinks/IssueLinks(token)`.
+  - `OutboxDelivery` and `Seed.OutboxRequeuedAsync` changed (D17). The .NET arm was run once by a temporary test, since
+    deleted: a `documentation.links_changed` row with a `{}` payload reached `SENT`, was re-queued and reached `SENT`
+    again.
+  - The multipart `artifact` part goes out as the SPA sends it: filename `blob`, `application/json`.
+  - Evidence: `dotnet build Tcms.slnx` 0 warnings; `dotnet format --verify-no-changes` exit 0. Java:
+    `~.Documentation.&TestCategory=BothBackends` 325/325; with `~AiProposalEndpointTests.Verifies` 336/336 after D17.
+    .NET: `~.Documentation.` 332 = 302 red on `501`, 30 green (Q1's 16 and Q2's 13 anonymous `401`, and D18's one);
+    Q1's 164 are unchanged; the 025 filter 173/173; `check.py` `ok`. No `src/` file changed, so no coverage floor
+    applies.
+  - Unverified: on .NET every new test but the 14 green stops at its first `501`. The three issue-link delivery tests
+    have never delivered a link event a real write recorded, outside Java.
+
+### Q3 — Tracker connections and issues, notification channels and deliveries
+
+**Stack:** `qa` · **Agent:** `qa-api-dotnet`
+**Deliverable:** In `tests/Tcms.IntegrationTests/Integration/`, the intent of `TrackerConnectionTest`,
+`TrackerIssueEndpointTest`, `NotificationChannelTest`, `NotificationDeliveryTest` and `ReviewNotificationTest` is
+ported. They are `DotnetOnly`, because the Java drives services. They reach the unbuilt services and notifier
+handlers through `Harness/IntegrationBinding`, whose members throw `NotImplementedException("B3")` or `("B6")`.
+Under D1, four new `BothBackends` classes cover the 19 `integration` operations: `NotificationChannelRouteTests`,
+`TrackerBindingRouteTests`, `TrackerIdentityRouteTests` and `TrackerIssueRouteTests`. They pass against Java and
+are red on `501` on .NET. The harness host sets `Tcms:Integration:SecretKey` (a key generated per run).
+**Depends on:** Q2 (same test project).
+**Budget:** ~135k — floor 25k, `qa-dotnet` skills 16k, plan §3 §5 D1 D3 D4 5k, the 5 Java classes (1,888 lines)
+22k, the 4 controllers and the 19 operations in the contract 8k, 11 files written 26k, runs 10k, churn ×1.2
+**Gate: own tests** — the Q1 gate's commands with `FullyQualifiedName~IntegrationTests.Integration.&TestCategory=BothBackends`
+on Java (all pass) and `FullyQualifiedName~IntegrationTests.Integration.` on .NET (red for the right reason), plus
+Q1's and Q2's .NET filters (unchanged counts). Do not run the unfiltered suite.
+
+- The two end-to-end tests (`NotificationDeliveryTest`, `ReviewNotificationTest`) drive the real 026 `ReviewService`
+  and the real 028 `RunStatusService`, `PlanCreateService` and `PlanStatusService`, and they run the real outbox
+  dispatcher. Their notifier handlers are bound through the binding, which B6 binds. Their expected red is a missing
+  delivery row, with the outbox row's `LastError` naming `NotImplementedException: B6`. Q3 records that
+  classification. Registering pending handlers in `src/` instead would change what 027's and 028's dispatcher tests
+  see for `RUN_COMPLETED`.
+- The RLS arms (both spellings of "no company", the `V4` trap) port onto the harness's `SqlSession`/`TenancyProbe`,
+  as 025 Q1's isolation tests do.
+- `TrackerIssueEndpointTest` runs on a fixture host with `Tcms:Integration:Tracker:Fake=true` (D4).
+- D1's route tests seed rows by SQL and never need an outbound call: refusals, SQL-seeded reads and deletes, and no
+  credential in any response body. A row whose credential column must decrypt is not seeded on Java; that case
+  stays in the `DotnetOnly` classes.
+- Ledger: each Java test class → `ported`.
+- **Not in Q3:** making any test green (B3, B6).
+- **As built (2026-12-19):** `tests/Tcms.IntegrationTests/Integration/` holds `TrackerConnectionTests` (26),
+  `TrackerIssueEndpointTests` (15), `NotificationChannelTests` (18), `NotificationDeliveryTests` (8) and
+  `ReviewNotificationTests` (6), one for each Java `@Test`, and the four route classes (95 cases):
+  `TrackerBindingRouteTests`, `TrackerIdentityRouteTests`, `TrackerIssueRouteTests`, `NotificationChannelRouteTests`.
+  `Harness/IntegrationBinding` answers `Gated<T>` and `Written<T>` (`Harness/ServiceAnswers.cs`) over the contract
+  types; `TcmsAppFactory.IntegrationSecretKey` is `Tcms:Integration:SecretKey`, random per factory. Added to the Java's
+  intent: a test-only string member each for `authMethod` and an event type the contract's enums cannot say, a seeded
+  `tracker_issue_creation` row and in-company counts so the RLS arms cannot pass on empty tables. 16 ledger rows are
+  `ported`. D19–D21. Evidence: `dotnet build Tcms.slnx` 0 warnings; `dotnet format --verify-no-changes` exit 0; Java
+  `Passed: 95, Total: 95`; .NET `Failed: 146, Passed: 22, Total: 168`, every failure `501`, `B3` or `B6`;
+  `.Documentation.` unchanged at 302 red and 30 green; 025's filter 173 passed; `check.py` ok. Unverified: every
+  binding member's body, and the 76 route cases past `501`.
+
+### B2 — Documentation pages, blocks, versions, search, and documents under review
+
+**Stack:** `be` · **Agent:** `be-dotnet`
+**Deliverable:** Q1's `DocPageEndpointTests` pass on .NET, except the nested `Traceability` group (red on `501`
+until B4) and `ImageBlocks` (red on `501` until B5). The formerly `Awaits-029` tests Q1 assigned to B2 pass. Seven
+operations are ported and off the stub table: `GET|POST /projects/{projectId}/doc-pages`,
+`GET /doc-pages/search`, `GET|PATCH|DELETE /doc-pages/{pageId}` and `PUT /doc-pages/{pageId}/status`. The page
+read carries its blocks' links and coverage (`BlockLinks`, `CatalogueFacts`) and its attachments (`PageAttachments`).
+`DocReviewSubjects` and `DocReviewImpact` join the `Tcms.Project` directories, and `Harness/DocumentationBinding`
+is bound. `DOC_LINKS_CHANGED` is recorded as the Java does. §4's B2 signals are emitted.
+**Depends on:** Q3 (every `Q` test exists; same solution).
+**Budget:** ~150k — floor 25k, `be-dotnet` skills 8k + `dotnet-persistence.md` 3k, plan §3 §5 D6 4k, the Java
+(~2,100 lines: `DocPageController`'s seven operations, `DocPageService`, `DocPageWriteService`, `PageContent`,
+`PageVersions`, `BlockLinks`, `CatalogueFacts`, `PageAttachments`, the five entities' behaviour, three repositories,
+`DocReviewSubjects`, `DocReviewImpact`, the views and inputs) 28k, Q1's tests 8k, ~22 files written 38k, runs 8k,
+churn ×1.2 — at the edge; if it runs over, search and versions (`DocPageRepository#search`, `PageVersions`, the
+`Searching` group) are the split, as B2b
+**Gate: own tests** — `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`, `dotnet test
+tests/Tcms.Documentation.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter
+"FullyQualifiedName~DocPageEndpointTests&FullyQualifiedName!~Traceability&FullyQualifiedName!~ImageBlocks"`, the
+formerly `Awaits-029` tests Q1 assigned to B2 by name, `dotnet test tests/Tcms.ArchitectureTests`, the coverage floor
+over the files B2 touched, `uv run scripts/dotnet-port/check.py`. Do not run the unfiltered suite.
+
+- `PageContent`'s block-identity rule ports exactly. A submitted id on the page is rewritten in place, an absent id
+  is a new block, an id not on the page is a `400`, an omitted block is deleted, and position is array order. Unit
+  tests in `Tcms.Documentation.UnitTests` cover each case.
+- Search is D6. `CatalogueFacts` and `DocBlockRepository#count*` are native, SQL kept (§5).
+- The page create honours `Idempotency-Key` with the Java's cap (`MAX_IDEMPOTENCY_KEY` = 200 in
+  `DocPageWriteService`). Read how 028's port of `config/IdempotencyKeyCapTest` counts declarations (028 As
+  built). If this declaration moves its count and that test goes red, the test is read-only: record a `D<n>` with
+  both readings for G1.
+- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
+  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
+  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+- **Not in B2:** the link writes (B4); attachment upload (B5).
+
+**As built (2026-12-19):**
+- `Tcms.Documentation`: `ProjectScope`, `CatalogueFacts`, `BlockLinks`/`PageLinks`, `PageAttachments`,
+  `DocReviewSubjects`, `DocReviewImpact`, the behaviour of `DocPage`, `DocBlock` and `DocPageVersion`, and `Pages/`
+  (`DocPageEndpoints`, `DocPageService`, `DocPageWriteService`, `PageContent`, `PageVersions`). `TcmsApp` maps
+  `MapDocPageEndpoints()`; `DocumentationBinding` resolves the documentation `IReviewImpactSource`. Not split: there is
+  no B2b.
+- An edit saves the page row before it adds a version, in one transaction, so a concurrent edit answers the stale 409
+  and never collides on `uq_doc_page_version`. A block whose content did not change is not rewritten: `jsonb` reads back
+  re-spaced, and each rewrite would rebuild the page's search vector (`BlockContent.Over`).
+- Gate: build 0 warnings, format clean, `Documentation.UnitTests` 103, `Server.UnitTests` 59, `ArchitectureTests` 38,
+  the filtered `DocPageEndpointTests` 93; the seven `Awaits-029` tests, `Traceability` and `Depth` 22 of 22 in one run;
+  `check.py` ok. Branch coverage over the touched files 89.2% (307 of 344), line 95.7%.
+- Run outside the gate: `PlanDocumentEndpointTests` 10 pass and 22 fail on the `501` of the plan-document routes;
+  `ImageBlocks` 2 pass, 4 fail until B5; the four other `Verifies_*` time out at three minutes each until B4.
+- No test reaches `PUT .../status` with an unknown word or on a missing page, or a write that loses a race
+  (idempotency key, `lock_version` at save). `PageAttachments` with a file on the page is first covered by B5.
+- Signals: spans `documentation.page.save` (create and edit) and `documentation.page.search` (with `hits`), counter
+  `tcms.documentation.page.saved`. No new log, configuration key or migration.
+
+### B3 — Tracker bindings, identities and issues; credentials and the outbound guard
+
+**Stack:** `be` · **Agent:** `be-dotnet`
+**Deliverable:** Q3's `TrackerConnectionTests`, `TrackerIssueEndpointTests`, `TrackerBindingRouteTests`,
+`TrackerIdentityRouteTests` and `TrackerIssueRouteTests` pass on .NET. The formerly `Awaits-029` tests Q1 assigned
+to B3 pass. Thirteen operations are ported and off the stub table: `/me/tracker-identities` (4),
+`/projects/{projectId}/tracker/bindings` (5), `/tracker/connected-members` and `/tracker/issues` (3).
+`TrackerBindings` implements `ITrackerBindingDirectory`, and `PendingTrackerBindingDirectory` is deleted.
+`TrackerIssueService` records `TRACKER_ISSUE_CREATED`. `SecretCipher` (D5), `OutboundUrlGuard` (D3), the named
+clients (D2), `TrackerCache` (D7) and the fake switch (D4) exist. `Tcms.Integration.UnitTests` ports
+`CredentialProtectionTest`, `OutboundUrlGuardTest`, `TrackerCacheTest`, `TrackerTransportTest` and
+`TrackerIssueCreatedEventTest`. §4's B3 signals are emitted.
+**Depends on:** B2 (same solution).
+**Budget:** ~150k — floor 25k, `be-dotnet` skills 8k + `dotnet-config.md` 2k, plan §3 §5 D2–D5 D7 5k, the Java
+(~2,150 lines, `integration/tracker/` plus `SecretCipher`, `SecretRedaction`, `SecretHint`, `IntegrationProperties`,
+`OutboundProperties`, `OutboundUrlGuard`) 28k, Q3's tracker tests 6k, the five unit tests (~700 lines) 8k, ~26 files
+written 40k, runs 6k, churn ×1.2 — at the edge; if it runs over, the two real adapters with `TrackerClient`,
+`TrackerAuthHeader` and `TrackerTransportTest` are the split, as B3b
+**Gate: own tests** — `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`, `dotnet test
+tests/Tcms.Integration.UnitTests`, `dotnet test tests/Tcms.Server.UnitTests` (`ConfigConventionTests` over the new
+key), `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~IntegrationTests.Integration.&FullyQualifiedName~Tracker"`,
+the formerly `Awaits-029` tests assigned to B3 by name, B2's gate filter, `dotnet test tests/Tcms.ArchitectureTests`,
+the coverage floor over the files B3 touched, `check.py`. Do not run the unfiltered suite.
+
+- Per-person isolation is the service's, not RLS's. Every identity read and write filters `user_id` = the caller.
+  `/tracker/connected-members` returns exactly the Java's key set (`TrackerConnectedMemberView`), never the identity
+  view.
+- "At most one default binding" is the index. "Never zero" is the service.
+- The issue create honours `Idempotency-Key` (`TrackerIssueService`'s cap), under B2's trap for the cap test.
+- `TrackerTransportTest`'s fixtures port as a stub `HttpMessageHandler` behind the named `tracker` client. Assert
+  the request sent and the parse of the answer, as the Java does; the "built and unverified against a real Jira or
+  ADO" sentence stays true.
+- The `TRACKER_ISSUE_CREATED` payload keeps the Java's member names: 028's `TrackerDefectLinkBackstop` reads it.
+- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
+  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
+  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+- **Not in B3:** notification channels (B6); issue links on cases (B4).
+
+**As built (2026-12-19):**
+- `Tcms.Integration`: the options and their validator, `SecretCipher`, `SecretRedaction`, `SecretHint`,
+  `OutboundUrlGuard`, `OutboundHttp`, `ProjectScope`, `IntegrationTelemetry`, the behaviour of the three tracker
+  entities, and `Tracker/` (adapters, client, fake, cache, `TrackerBindings`, three services, three endpoint files). Not
+  split: there is no B3b.
+- `AddTcmsIntegration(IConfiguration?)` reads `Tcms:Integration:Tracker:Fake` once, at registration (D4); `TcmsApp`
+  passes `builder.Configuration` and maps the three route groups. A test host's `UseSetting` arrives in time.
+- `ProblemResults.TrackerNotConnected()` (409) and `TrackerUnavailable(detail)` (502) are new. A refusal's message is
+  the Java's shape: status, request line, the tracker's body (first 500 characters), redacted.
+- `PendingTrackerBindingDirectory` is deleted, with its case in `ProjectPortRegistrationTests` (026 B8's unit test, not
+  a `Q` test). `compose.yaml` maps `Tcms__Integration__SecretKey` from `TCMS_INTEGRATION_SECRET_KEY` for
+  `backend-dotnet`. `Tcms.Integration` has `InternalsVisibleTo` `Tcms.IntegrationTests` for the harness.
+- A replay of a filing whose binding was since removed serves `bindingId: null`, as the Java does, though
+  `openapi.yaml` requires it.
+- `OutboundUrlGuard.cs` lines 41–121 are the mirrored block (plan 030's test).
+- Signals: the two §4 spans and three metrics, plus three log messages (issue filed, filing refused, guard refusal).
+- Ledger: 78 `integration` rows → `ported`, `generated` or `dropped`.
+- Gate: build 0 warnings, format clean, `Integration.UnitTests` 132, `Server.UnitTests` 59, `ArchitectureTests` 38,
+  `Project.UnitTests` 170, `Execution.UnitTests` 547, the tracker filter 101 and the three `Awaits-029` tests (104 in
+  one run), `DocPageEndpointTests` 93, `check.py` ok. Coverage over the touched files, unit and tracker runs merged:
+  branches 82.5% (420 of 509), lines 91.6%. Four unit tests were seen failing against a broken guard, cache key,
+  redaction and key release.
+- Unverified: both real adapters are proven against a stub handler only; no run booted the compose stack.
+
+### B4 — Block links, external and issue links, the plan document, and accepted proposals
+
+**Stack:** `be` · **Agent:** `be-dotnet`
+**Deliverable:** These pass on .NET: Q2's `ExternalLinkEndpointTests`, Q1's `PlanDocumentEndpointTests`, and the
+nested `DocPageEndpointTests+Traceability`. The formerly `Awaits-029` tests Q1 assigned to B4 pass. Twelve
+operations are ported and off the stub table: the doc-page block link create, unlink and relabel (3),
+`/cases/{caseId}/external-links` (3), `/cases/{caseId}/issue-links` (3) and `/plans/{planId}/document` (3).
+`LinkAcceptedProposal` handles `PROPOSAL_ACCEPTED`. `GitObjectNameRuleTests` in `Tcms.Server.UnitTests` ports
+`config/GitObjectNameRuleTest` (D8). §4's B4 signals are emitted.
+**Depends on:** B3 (`ITrackerBindingDirectory`, which `IssueLinkService` uses; same solution).
+**Budget:** ~125k — floor 25k, `be-dotnet` skills 8k, plan §3 §5 D8 3k, the Java (~1,200 lines:
+`BlockLinkService`, `ExternalLinkService`, `IssueLinkService`, `PlanDocumentService`, `PlanFacts`,
+`LinkAcceptedProposal`, the three controllers and `DocPageController`'s link methods, the inputs and views) 16k,
+`GitObjectNameRuleTest` and 028's `RunEdit` port 3k, the tests 8k, ~16 files written 30k, runs 6k, churn ×1.2
+**Gate: own tests** — `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`, `dotnet test
+tests/Tcms.Documentation.UnitTests`, `dotnet test tests/Tcms.Server.UnitTests`, `dotnet test
+tests/Tcms.IntegrationTests --filter "FullyQualifiedName~ExternalLinkEndpointTests|FullyQualifiedName~PlanDocumentEndpointTests|(FullyQualifiedName~DocPageEndpointTests&FullyQualifiedName~Traceability)"`,
+the formerly `Awaits-029` tests assigned to B4 by name, B2's and B3's gate filters, the coverage floor over the files
+B4 touched, `check.py`. Do not run the unfiltered suite.
+
+- Every link write records `DOC_LINKS_CHANGED` coalesced, as the Java's four `recordCoalesced` sites do.
+- `PlanFacts`' three native reads of `test_plan` keep their SQL (§5).
+- `GitObjectNameRuleTests` reads the C# under `backend-dotnet/src/` as text. It asserts one pattern,
+  `[0-9a-fA-F]{7,40}`, exactly two declarations (`ExternalLinkService.cs`, `RunEdit.cs`), and the rule's own
+  accept/refuse cases. Declare `ExternalLinkService`'s rule in the form 028 used for `RunEdit` (D8).
+- `LinkAcceptedProposal` reads the payload into its own record, with the member names 027's
+  `AiProposalDecisionService` writes.
+- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
+  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
+  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+- **Not in B4:** artifacts and attachments (B5).
+
+- **As built (2026-12-19):**
+  - The twelve operations answer for real and `LinkAcceptedProposal` is registered; `ContractRouteTableTests` prints
+    `stubbed 132 of 310`. Code: `Tcms.Documentation/Links/` (the three link services, `LinkWrite<TView>`, `LinkTrace`,
+    `LinkAudit`, `LinkUrl`, the handler and its payload) and `Plans/` (`PlanDocumentService`, `PlanFacts`, endpoints).
+    The block link routes are in `Pages/DocPageEndpoints.cs`; adopt and release are
+    `DocPageWriteService.AdoptAsync`/`ReleaseAsync` over `DocPage.LinkTo`/`UnlinkSubject`.
+  - `ProjectScope.WriteGateAsync` is now `GateAsync`: the issue-link list is a read that costs a key.
+  - The URL rule is restated in `Links/LinkUrl.cs` from `execution`'s `DefectLinkRules` (the modules may not share).
+  - `GitObjectNameRuleTests` matches one form, `[GeneratedRegex(@"^…\z", …)] private static partial Regex
+    GitObjectName();`, which is 028's in `RunEdit.cs`. Seen failing with the pattern narrowed to `[0-9a-f]`.
+  - Ledger: B4's rows are `ported`, `generated` or `dropped` (`DocSubject`, `DocLinkRepository`, `DocPageRepository`);
+    38 `documentation` rows stay `pending` for B5.
+  - Gate: build 0 warnings; `format` clean; Documentation 182, Server 66, Integration 132, architecture 38 unit; 323
+    filtered integration in one run (B4's three classes, the four `Verifies_*` delivery tests, the rest of
+    `DocPageEndpointTests` but `ImageBlocks`, B2's review tests, the tracker and `DefectLinks` classes); branches
+    362/414 (87.4%) over the 29 files B4 touched; `check.py` ok. Commit: left to the queue.
+  - No test holds: the two plan-document races of D28; a concurrent second removal of an external or issue link, which
+    answers `500` as read from the Java.
+
+### B5 — The artifact register, artifact files and page attachments
+
+**Stack:** `be` · **Agent:** `be-dotnet`
+**Deliverable:** Q2's `ArtifactEndpointTests` and `ArtifactFileEndpointTests`, Q1's `DocPageAttachmentEndpointTests`,
+and the nested `DocPageEndpointTests+ImageBlocks` pass on .NET. Every `FullyQualifiedName~.Documentation.` test is
+green. Ten operations are ported and off the stub table: `/projects/{projectId}/artifacts` (5),
+`POST /artifacts/files`, `GET /artifacts/{artifactId}/content`, and `/doc-pages/{pageId}/attachments` (3). The two
+upload endpoints apply `.WithUploadLimits(options)`. `Tcms.Documentation.UnitTests` ports `ArtifactCirculationTest`.
+§4's B5 signals are emitted. Every `documentation` ledger row is non-`pending`.
+**Depends on:** B4 (same solution).
+**Budget:** ~140k — floor 25k, `be-dotnet` skills 8k, plan §5 3k, 025 D37 and `Tcms.Storage`'s `IAttachmentStore`
+and `AttachmentQueries` 4k, the Java (~1,650 lines: `ArtifactWriteService` 590, `ArtifactController`,
+`ArtifactFileController`, `ArtifactService`, `ArtifactFiles`, `ArtifactPeople`, `ReportFacts`, `Artifact`'s behaviour,
+`DocPageAttachmentService`, `DocPageAttachmentController`) 22k, the tests 8k, ~18 files written 34k, runs 6k,
+churn ×1.2
+**Gate: own tests** — `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`, `dotnet test
+tests/Tcms.Documentation.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Documentation."`
+(all green), B3's gate filter, the coverage floor over the files B5 touched, `check.py --module documentation
+--strict`. Do not run the unfiltered suite.
+
+- Blobs go through `IAttachmentStore` with `AttachmentOwner`, never a string owner (`AttachmentQueries`). The
+  storage roots are as 027 left them (025 D37); add no `Storage:*` key.
+- The artifact and file registers honour `Idempotency-Key` (`ArtifactWriteService`'s cap), under B2's trap for the
+  cap test.
+- A pinned report's download route is the reports route, not the register's `/content`, because it costs
+  `report:export` (`ArtifactEndpointTest` `PinnedReports`). `ReportFacts` reads `report_job` by native SQL; 031's
+  code is not needed.
+- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
+  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
+  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+- **Not in B5:** notifications (B6).
+
+**As built (2026-12-19):**
+
+- `Tcms.Documentation/Artifacts/`: `ArtifactEndpoints` (5 routes), `ArtifactFileEndpoints` (2), `ArtifactService`
+  (register and download), `ArtifactWriteService` (`MaxIdempotencyKey`), the pure `ArtifactRules` over
+  `ArtifactFacts`, `ArtifactViews`, `ArtifactFiles`, `ReportFacts`. `Attachments/`: `DocPageAttachmentEndpoints` (3),
+  `DocPageAttachmentService`. Entity behaviour in `Persistence/Artifact.Behaviour.cs`. SQL kept: `ReportFacts`,
+  `ArtifactWriteService` (`isSupersedingSomething`), `DocPageAttachmentService` (`countBlocksReferencing`).
+- In the module root, for later tasks: `UploadForm` (form read by hand; null means over the limit), `Downloads`
+  (`inline` or `attachment`, D14), `WriteSpan` with `IWriteOutcome`. `ProjectScope.HoldsOnScopeAsync` is the
+  row-scope gate. `PageAttachments.ViewOf` builds one file's view.
+- `Tcms.Http.ProblemResults.Forbidden(title, detail, errors)` is new: the register's "Not allowed at this scope" 403
+  names `scope` under `errors`.
+- `ArtifactPeople` was not ported: `IPeopleDirectory` is the same resolution (ledger `dropped`).
+- `file.uploaded` with `outcome=refused` counts every upload that stored nothing and was not a replay: 413, a missing
+  part, a 403, a 404, a 400. A disk failure marks the span failed and is not counted.
+- `LinkUrl` gained `IsHttpUri`, the artifact register's rule (what `java.net.URI` parses, no site required); B4's
+  `Refusal` is unchanged.
+- The same-key race (D32) was proven by a temporary integration test, not kept: 10 rounds of 8 concurrent creates gave
+  one 201 and seven 200s each, and coverage showed the catch hit 70 times. No kept test reaches it or the stale 409.
+- Gate: build 0 warnings, format clean, `Documentation.UnitTests` 267, `.Documentation.` integration 332, the tracker
+  filter 101, `ArchitectureTests` 38, `Server.UnitTests` 66 (`stubbed 122 of 310; ported 188`), `check.py --module
+  documentation --strict` ok (204 rows, 0 pending). Coverage over the touched files, unit and integration runs merged:
+  branches 92.4%, lines 97.9%.
+- Built and unverified: the uploads and downloads have run on `TestServer` only; the non-ASCII download header is
+  unit-tested, never served by Kestrel. D33's Java readings are from the code.
+
+### B6 — Notification channels, deliveries and the six notifiers
+
+**Stack:** `be` · **Agent:** `be-dotnet`
+**Deliverable:** Q3's `NotificationChannelTests`, `NotificationDeliveryTests`, `ReviewNotificationTests` and
+`NotificationChannelRouteTests` pass on .NET. Every `FullyQualifiedName~IntegrationTests.Integration.` test is green.
+Six operations are ported and off the stub table: `/projects/{projectId}/notification-channels` (5) and
+`/notification-channels/{channelId}/deliveries`. The six notifiers handle `REVIEW_REQUESTED`, `REVIEW_APPROVED`,
+`REVIEW_CHANGES_REQUESTED`, `REVIEW_ENDORSED`, `RUN_COMPLETED` and `ITEM_ASSIGNED`. Slack, Teams and email adapters
+deliver, and the delivery ledger records each attempt. `Harness/IntegrationBinding`'s B6 members are bound.
+`Tcms.Integration.UnitTests` ports `NotificationEventTypeTest`, `NotificationRenderingTest`, `ReviewNotifierTest`,
+`ReviewPayloadTest`, `ReviewRenderingTest`, `RunCompletedPayloadTest` and `ItemAssignedPayloadTest`. §4's B6
+signals are emitted. Every `integration` ledger row is non-`pending`.
+**Depends on:** B5 (same solution).
+**Budget:** ~145k — floor 25k, `be-dotnet` skills 8k, plan §3 (the events table) §5 D2 4k, the Java (~1,560 lines:
+`NotificationChannelService`, `NotificationDispatchService`, `NotificationLedger`, `NotificationTexts`,
+`ReviewNotices`, `ReviewSubjects`, the six notifiers, the three adapters, `WebhookPoster`, the three entities'
+behaviour, the payloads) 22k, the seven unit tests (~640 lines) 8k, Q3's notification tests 6k, ~24 files written
+38k, runs 6k, churn ×1.2
+**Gate: own tests** — `dotnet build Tcms.slnx`, `dotnet format Tcms.slnx --verify-no-changes`, `dotnet test
+tests/Tcms.Integration.UnitTests`, `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~IntegrationTests.Integration."`
+(all green), `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Documentation."`, the coverage
+floor over the files B6 touched, `check.py --module integration --strict`. Do not run the unfiltered suite.
+
+- A webhook URL is the credential. It is encrypted at rest (B3's `SecretCipher`). It is never in a view, a log line,
+  a delivery row's error or an exception message (`SecretRedaction`). An update that omits it keeps the stored one,
+  never blanks it (`NotificationChannelTest`).
+- A retry updates the delivery attempt and never duplicates it (`NotificationLedger`). Retries are the outbox's
+  (D2).
+- Each payload record keeps the producer's JSON member names: 026's review events, 028's `RunCompletedPayload`,
+  030's `ItemAssignedPayload`.
+- The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the
+  gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is
+  wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
+- **Not in B6:** the end-to-end producer of `ITEM_ASSIGNED` (030).
+
+**As built (2026-12-19):**
+- `Tcms.Integration/Notifications/` (channel endpoints, service, edit rules, ledger, dispatcher, texts, three adapters,
+  `WebhookPoster`, six notifiers, payload records; `NotificationRegistration.AddNotifications()` is called by
+  `AddTcmsIntegration`) and the three `Persistence/Notification*.Behaviour.cs`. `TcmsApp` maps
+  `MapNotificationChannelEndpoints()`. `Tcms.Integration` now references `MailKit`; new key
+  `Tcms:Integration:Mail:FromAddress` (default `tcms@localhost`, checked at start).
+- Two ports exist for the unit tests' sake, `INotificationLedger` and `INotificationProjects`; `INotificationChannelPort`
+  has the three adapters.
+- Signals: span `integration.notification.deliver` (`channel_kind`, `event_type`, company and project), counter
+  `tcms.integration.notification.deliveries`; `tcms.integration.outbound.refused` also counts a webhook the guard would
+  refuse; two warnings (that one, and a failed delivery by channel id and exception type).
+- The webhook client makes no client span (D34). Seen red with the default handler: `url.full` held the webhook's path.
+- `Harness/IntegrationBinding`: the B6 members are bound, `AddNotifiers` is empty, the `Unbound` helpers and the stand-in
+  handler are gone. No `Q` test was edited.
+- Outside B6: `Tcms.Storage`'s `AttachmentQueries.OwnedBy` breaks a tie by id (D36).
+- Ledger: the 59 remaining `integration` rows moved; `integration` is 125 `ported`, 24 `generated`, 6 `scaffolded`, 10
+  `dropped`, 0 `pending`.
+- Gate: build 0 warnings, format clean, `Integration.UnitTests` 208, `IntegrationTests.Integration.` 168,
+  `.Documentation.` 332, `Storage.UnitTests` 100, `Server.UnitTests` 66 (`stubbed 116 of 310; ported 194`),
+  `ArchitectureTests` 38, `check.py --module integration --strict` ok. Coverage over B6's `src/` files, unit and
+  integration runs merged: branches 90.2% (231 of 256), lines 97.1%.
+
+### G1 — The whole plan, gated once
+
+**Stack:** `be` · **Agent:** `be-dotnet`
+**Deliverable:** Every test this plan wrote passes in one run, `Awaits-*` excepted. So do the formerly `Awaits-029`
+tests, and the `BothBackends` tests against Java as well. Branch coverage is ≥ 80% over the plan's hand-written
+`src/` files. `check.py --module api,tenancy,storage,identity,project,auth,provisioning,repository,execution,documentation,integration --strict`
+passes. `ContractRouteTableTests` reports **028's G1 stub count minus 48**. The telemetry smoke finds every §4
+signal. `Status:` names what is built, what is unverified, and plan 030's starting facts.
+**Depends on:** B6 (and through it every task above).
+**Budget:** ~120k — floor 25k, `be-dotnet` skills 8k, plan §4 3k, the whole set's read-back 12k + 2k × 9 tasks, the
+fix loop ~20k, churn ×1.2
+**Gate (this is the last runnable task, so it runs the whole set once more across the plan, in run order):**
+
+```bash
+uv run scripts/dotnet-port/inventory.py && uv run scripts/dotnet-port/check.py --module api,tenancy,storage,identity,project,auth,provisioning,repository,execution,documentation,integration --strict
+cd backend-dotnet
+dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
+for p in $(grep -oE 'tests/Tcms\.[A-Za-z.]+' Tcms.slnx | grep -v 'tests/Tcms.IntegrationTests' | sort -u); do dotnet test "$p" || break; done   # every unit and architecture project, one per call
+dotnet test tests/Tcms.IntegrationTests --filter "TestCategory!~Awaits"
+(cd .. && cp -n .env.example .env && docker compose up -d --build) && TCMS_TEST_TARGET=java dotnet test tests/Tcms.IntegrationTests --filter "TestCategory=BothBackends&TestCategory!~Awaits"
+git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- docs/plans/029-dotnet-port-documentation-and-integrations.md)" HEAD -- backend-dotnet/src
+#   → the coverage floor over exactly those files, minus *.g.cs and scaffolded Persistence/ mappings, ≥ 80% branches
+docker compose -f ../deploy/local/docker-compose.yml up -d
+OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317 dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Documentation.|FullyQualifiedName~IntegrationTests.Integration."
+../deploy/local/smoke.sh <trace-id> tcms.documentation.page.saved tcms.integration.tracker.calls tcms.integration.notification.deliveries …   # every §4 signal
+docker compose -f ../deploy/local/docker-compose.yml down -v
+```
+
+- The fix loop of plan-format §5. Reproduce each failure with the narrowest filter, fix it, rerun only what failed,
+  then run the whole set once to close. A failure that moves between runs is an isolation defect fixed in the
+  harness, never retried until green.
+- Resolve every `D<n>` a `B` task left about a `Q` test it believed wrong, with the user.
+- No frontend or packages smoke suite applies: the .NET backend serves no traffic yet.
+- Write plan 030's starting facts into `Status:`. They include the stub count, the `Awaits-*` counts per plan,
+  `ITrackerBindingDirectory`'s registration, and the `OutboundUrlGuard` mirrored block's file and line range (for
+  030's mirror test). Also give `DOC_LINKS_CHANGED`'s producers and `ItemAssignedPayload`'s member names (030
+  produces `ITEM_ASSIGNED`), and `check.py`'s per-module counts.
+- **Filing duty:** G1 is the last task (Documentation task: none — see the header). When its prompt block is
+  deleted, it files the plan (close-out step 8).
+- **As built (2026-12-19):**
+  - `inventory.py` + `check.py … --strict`: `ok (strict)`, 2,145 rows, 0 pending. Build 0 warnings; `format` clean.
+  - 14 unit and architecture projects: 3,039 passed.
+  - `~IntegrationTests` with `TestCategory!~Awaits`: first run 3,106 of 3,109 (D37, D38); closing run 3,108 of 3,109
+    (D38).
+  - Java: `BothBackends&TestCategory!~Awaits` 2,495 of 2,495. The containers need
+    `TCMS_SOCIAL_GITHUB_CLIENT_ID=gh-client TCMS_SOCIAL_GITHUB_CLIENT_SECRET=gh-secret` (026 D14), which this gate
+    block omits: without them three `SocialControllerTests` cases fail.
+  - `ContractRouteTableTests`: `stubbed 116 of 310; ported 194`.
+  - Coverage, base `dc8cdae7` (D12), 175 files, unit and integration runs merged: branches 88.3% (1,495 of 1,692),
+    lines 95.9%.
+  - Smoke: `.Documentation.` + `.Integration.` 500 passed under the OTLP exporter; nine spans (the eight of §4 and
+    `outbox.dispatch`) and eight metrics found, a trace with five log lines. Metric labels are bounded values only;
+    `notification.deliveries` carries `outcome=failed` only. The three test webhook secrets are in none of the 37,019
+    log lines read and none of the traces holding a delivery, dispatch or outbound-HTTP span.
+  - Changed: five files under `tests/Tcms.IntegrationTests/` (D37). No `src/` file changed.
+  - Both compose stacks, their volumes and `.env` were created by this run and removed.
+  - Commit and merge are the queue's. `master` had no commit this branch lacks, so there was nothing to merge.
+
+## Close-out — every task
+
+Before you stop, in this order, in this file. Another task may be running in this working tree:
+re-read this file immediately before these edits, and touch only your own task block, your own prompt
+block and the line that says which have landed.
+
+1. **As built** — append a dated `**As built (YYYY-MM-DD):**` bullet to your task block: what differed
+   from the plan, the ids and names you assigned, what is built but unverified, and the `file:line` or
+   command output that proves the deliverable exists. Never edit an earlier note.
+2. **Decisions** — where you built something differently from the plan, append a dated `D<n>` to
+   `## Decisions` with both readings. A divergence is recorded, never absorbed.
+3. **The blocks below yours** — rewrite, in place, every prompt block whose assumptions your work
+   changed (a renamed file, a changed signature, a moved gate), and write any block left
+   `Blocked on <your id>` from what you now know.
+4. **Status** — rewrite the header `**Status:**` line: what is built, what is next, what is built but
+   unverified. When a task is running beside you, leave it: the next task that waits for you rewrites it.
+5. **Commit the work** — the code, its tests and these plan edits together, on the current branch (under
+   Plan Queue, the plan's branch in its worktree; never check out the default branch), adding only your
+   own files, by path — never `git add -A`. Your prompt block is still in the plan.
+6. **Merge, gate task only** — if you are the task that ran the whole set and this plan runs on its own
+   branch, merge the default branch into it now, resolve every conflict by keeping both sides' rows,
+   re-run the failing suites if code conflicted, and commit the merge, so the plan merges back cleanly
+   and the documentation task after you documents the merged code.
+7. **Your own block** — only now delete it, and update the line above the blocks that says which have
+   landed, in a follow-up commit of its own: `docs: delete <id>'s prompt (<plan>)`. Do not stop between
+   the two commits. Stopping mid-task: keep it, with a `Picking up from:` line. Blocked: keep it, naming
+   the blocker and its owner. When the queue says other tasks of this plan are running beside you, do
+   not commit, stash, reset or check out at all: make this deletion your last edit, and the queue
+   commits the work and the deletion together.
+8. **Filing** — if your deletion left no blocks, rewrite `**Status:**` one final time (what the plan
+   delivered, what is still unverified), `git mv` this plan into `docs/plans/implemented/`, same name and
+   number, and add its row to that folder's README where there is one, in the same follow-up commit.
+
+## Prompts — one per task
+
+Run them one session each; each block is complete on its own. Every gate runs **locally** with Docker running;
+no task uses shanks or `~/bin/tcms-remote`, and no task pushes. No task edits anything under `backend/` (the Java
+stays exactly as it is; `Q` tasks and G1 only run it). This plan starts only after plan 028 is filed, and plan 030
+starts only after this plan is filed.
+
+What runs together: nothing. Every task shares one solution and one build tree, and each `Q` task shares one test
+project with the one before it.
+
+| # | Stack | Agent | Depends on | Runs beside | Budget |
+|---|---|---|---|---|---|
+| B1 | `be` | `be-dotnet` | none | — | ~95k |
+| Q1 | `qa` | `qa-api-dotnet` | B1 | — | ~140k |
+| Q2 | `qa` | `qa-api-dotnet` | Q1 | — | ~140k |
+| Q3 | `qa` | `qa-api-dotnet` | Q2 | — | ~135k |
+| B2 | `be` | `be-dotnet` | Q3 | — | ~150k |
+| B3 | `be` | `be-dotnet` | B2 | — | ~150k |
+| B4 | `be` | `be-dotnet` | B3 | — | ~125k |
+| B5 | `be` | `be-dotnet` | B4 | — | ~140k |
+| B6 | `be` | `be-dotnet` | B5 | — | ~145k |
+| G1 | `be` | `be-dotnet` | B6 | — | ~120k |
+
+Landed: B1 (2026-12-19), Q1 (2026-12-19), Q2 (2026-12-19), Q3 (2026-12-19), B2 (2026-12-19), B3 (2026-12-19), B4 (2026-12-19), B5 (2026-12-19), B6 (2026-12-19), G1 (2026-12-19). No prompt is left.

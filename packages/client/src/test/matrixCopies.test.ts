@@ -60,11 +60,10 @@ import { SPEC_ROLES, specMatrix, type SpecRole } from './roleMatrix.js';
 const COPY_COLUMNS: Record<string, SpecRole> = {
   'Instance Admin': 'IA',
   'Company Admin': 'CA',
-  'Project Manager': 'PM',
-  'Test Lead': 'TL',
-  'Test Engineer': 'TE',
+  Manager: 'MGR',
+  Member: 'MEM',
+  Agent: 'AG',
   'Automation Service': 'AS',
-  Viewer: 'V',
   'Account Manager': 'AM',
   Finance: 'FIN',
   'Every member': 'Every member',
@@ -134,7 +133,7 @@ function matrixSection(copy: Copy): string[] {
  * Keyed by column heading for the same reason the spec parse is: the copies print the roles in the
  * reverse order and one of them merges keys into a row, so position says nothing. An unrecognised
  * heading is a hard failure here too — a copy that grew a seventh column would otherwise be
- * compared on six of them and read as agreeing.
+ * compared on the columns it knew and read as agreeing.
  */
 function copyMatrix(copy: Copy): Map<string, Map<SpecRole, string>> {
   const section = matrixSection(copy);

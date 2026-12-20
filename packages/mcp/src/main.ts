@@ -118,7 +118,10 @@ export async function main(
     tool call would put the same failure inside a tool result, where a host renders it as the
     model being unable to do something rather than as the server being misconfigured.
   */
-  const session = await openSession({ baseUrl, token, ...(project ? { project } : {}) });
+  // The one transport that runs on the caller's machine, so the one where a path means their file.
+  const session = await openSession({
+    baseUrl, token, localFiles: true, ...(project ? { project } : {}),
+  });
   await buildServer(session).connect(new StdioServerTransport());
   return EXIT.ok;
 }

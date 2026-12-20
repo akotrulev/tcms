@@ -53,7 +53,7 @@ const rows = [
 ] as unknown as Artifact[]
 
 /**
- * The row actions read `artifact:edit` at the ROW's scope, so every render in this file issues the
+ * The row actions read `project:contribute` at the ROW's scope, so every render in this file issues the
  * permission query — see §202: a test whose read fails now fails, rather than quietly rendering the
  * fail-closed state and asserting against it.
  */
@@ -78,7 +78,7 @@ function renderTable(given: Artifact[] = rows) {
 describe('ArtifactTable', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
-    mockPermissions(['artifact:edit'])
+    mockPermissions(['project:contribute'])
   })
 
   it('downloads a FILE through a button and links an EXTERNAL_URL through an anchor', () => {
@@ -111,8 +111,8 @@ describe('ArtifactTable', () => {
     §209 — the two acts, and the gate read at the row's own scope.
 
     The register is the one table in the product holding rows at two scopes side by side, and
-    `artifact:edit` is qualified by exactly that. Asking the plain key would enable the control on
-    every row for a Test Engineer and turn each project-scope click into a 403 — `ui-rules` §4's
+    `project:contribute` is qualified by exactly that. Asking the plain key would enable the control on
+    every row for a Member and turn each project-scope click into a 403 — `ui-rules` §4's
     renders-then-rejects.
   */
   describe('Row actions', () => {
@@ -223,7 +223,7 @@ describe('ArtifactTable', () => {
     })
 
     it('A6: Remove confirms first, and the confirmation names what a FILE costs', async () => {
-      mockPermissions(['artifact:edit', 'artifact:delete'])
+      mockPermissions(['project:contribute'])
       const del = vi.spyOn(api, 'del').mockResolvedValue(undefined as never)
       renderTable([anArtifact({ id: 'a-file', kind: 'FILE', title: 'Environment guide' })])
 
@@ -240,21 +240,15 @@ describe('ArtifactTable', () => {
       await waitFor(() => expect(del).toHaveBeenCalledWith('/projects/p1/artifacts/a-file'))
     })
 
-    it('A6: Remove is disabled for a caller holding artifact:edit and not artifact:delete', async () => {
-      // The two keys are separate on purpose — a company may grant one without the other — so the
-      // menu asks them separately. `artifact:delete` is UNQUALIFIED for everyone who holds it,
-      // which is why Remove asks `can` rather than `canOnScope`.
-      mockPermissions(['artifact:edit'])
+    it('A6: shuts the row actions for a reader without project:contribute', async () => {
+      mockPermissions(['project:read'])
       renderTable([replacement])
 
-      await waitFor(() => expect(screen.getByTestId('Artifacts.Row.Actions')).toBeEnabled())
-      await userEvent.click(screen.getByTestId('Artifacts.Row.Actions'))
-
-      expect(await screen.findByTestId('Artifacts.Row.Delete')).toHaveAttribute(
-        'aria-disabled',
-        'true',
-      )
-      expect(screen.getByTestId('Artifacts.Row.Edit')).not.toHaveAttribute('aria-disabled', 'true')
+      const actions = await screen.findByTestId('Artifacts.Row.Actions')
+      // The tooltip is the barrier: a refused row and a pending one are both disabled.
+      await userEvent.hover(actions.parentElement as HTMLElement)
+      await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent('held by Member'))
+      expect(actions).toBeDisabled()
     })
 
     /*
@@ -267,7 +261,7 @@ describe('ArtifactTable', () => {
       property of the ROW can produce that.
     */
     it('greys Correct… and Remove… on a sign-off record, and says why inside the menu', async () => {
-      mockPermissions(['artifact:edit', 'artifact:delete'])
+      mockPermissions(['project:contribute'])
       renderTable([anArtifact({ id: 'a-signed', title: 'Signed off', writeOnce: true })])
 
       await waitFor(() => expect(screen.getByTestId('Artifacts.Row.Actions')).toBeEnabled())
@@ -289,7 +283,7 @@ describe('ArtifactTable', () => {
     })
 
     it('leaves both live on an ordinary row, so the test above is about writeOnce', async () => {
-      mockPermissions(['artifact:edit', 'artifact:delete'])
+      mockPermissions(['project:contribute'])
       renderTable([replacement])
 
       await waitFor(() => expect(screen.getByTestId('Artifacts.Row.Actions')).toBeEnabled())
@@ -301,8 +295,9 @@ describe('ArtifactTable', () => {
       expect(screen.queryByTestId('Artifacts.Row.WriteOnce')).not.toBeInTheDocument()
     })
 
-    it('disables the actions for a PROJECT row when the grant is PLAN_SCOPE, and not for a plan row', async () => {
-      mockPermissions(['artifact:edit'], { 'artifact:edit': 'PLAN_SCOPE' })
+    it('refuses Correct on a PROJECT row under a PLAN_SCOPE grant, and not on a plan row', async () => {
+      // No grant carries the qualifier today; the mechanism is retained, so the client keeps to it.
+      mockPermissions(['project:contribute'], { 'project:contribute': 'PLAN_SCOPE' })
       renderTable([replacement, planRow])
 
       const byRow = (title: string) =>
@@ -311,8 +306,14 @@ describe('ArtifactTable', () => {
           .find((button) => button.getAttribute('aria-label')?.includes(title))!
 
       await waitFor(() => expect(byRow('Cycle snapshot')).toBeEnabled())
-      expect(byRow('Sign-off v2'))
-        .toBeDisabled()
+      await userEvent.click(byRow('Sign-off v2'))
+      expect(await screen.findByTestId('Artifacts.Row.Edit')).toHaveAttribute('aria-disabled', 'true')
+      // The server checks a delete on the key alone.
+      expect(screen.getByTestId('Artifacts.Row.Delete')).not.toHaveAttribute('aria-disabled', 'true')
+
+      await userEvent.keyboard('{Escape}')
+      await userEvent.click(byRow('Cycle snapshot'))
+      expect(await screen.findByTestId('Artifacts.Row.Edit')).not.toHaveAttribute('aria-disabled', 'true')
     })
   })
 })
@@ -320,7 +321,7 @@ describe('ArtifactTable', () => {
 describe('the table has real column headers', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
-    mockPermissions(['artifact:edit'])
+    mockPermissions(['project:contribute'])
   })
 
   it('emits th, not td, in its header row', () => {

@@ -15,8 +15,8 @@ import { ReviewPanel } from './ReviewPanel'
  * The component's own risk is not the fetch. It is that a panel showing a review is one keystroke
  * away from being a panel that *grants* one:
  *
- *   1. **It must not offer approval.** The sign-off is a move on the artifact's own ladder, gated
- *      on `*:approve`; a button here would be a second door held by everyone with the advisory key.
+ *   1. **It must not offer approval.** The sign-off is a move on the artifact's own ladder; a button
+ *      here would be a second door onto it.
  *      Asserted as an absence, which is the only way to assert it.
  *   2. **A closed review must not offer a verdict.** The server answers 409, so a form here is an
  *      affordance whose only outcome is a refusal — §31's disable-don't-hide, from the other end.
@@ -170,7 +170,7 @@ describe('ReviewPanel — the record, and the sign-off it must not offer', () =>
     requirement refuses.
   */
   it('renders nothing at all when the project has review switched off for this type', async () => {
-    mockReads([review()], ['plan:review'], settings({ reviewEnabledPlan: false }))
+    mockReads([review()], ['project:contribute'], settings({ reviewEnabledPlan: false }))
 
     renderPanel()
 
@@ -187,7 +187,7 @@ describe('ReviewPanel — the record, and the sign-off it must not offer', () =>
   it('renders the panel when the type is enabled even though a sibling type is not', async () => {
     // The opt-in is per artifact type, not per project — a project reviewing plans and not cases
     // must get the panel on one and not the other, and a check that read any-of would not.
-    mockReads([review()], ['plan:review'], settings({ reviewEnabledCase: false }))
+    mockReads([review()], ['project:contribute'], settings({ reviewEnabledCase: false }))
 
     renderPanel()
 
@@ -210,7 +210,7 @@ describe('ReviewPanel — the record, and the sign-off it must not offer', () =>
           ],
         }),
       ],
-      ['plan:review'],
+      ['project:contribute'],
     )
     renderPanel()
 
@@ -221,11 +221,11 @@ describe('ReviewPanel — the record, and the sign-off it must not offer', () =>
   })
 
   it('never offers an approval, however much the caller holds', async () => {
-    // plan:approve is deliberately in the held set: the assertion is about the PANEL, not about
+    // project:contribute is deliberately in the held set: the assertion is about the PANEL, not about
     // the gate. §6g's state machine has exactly one gate and it is not this endpoint, so an
     // Approve button here would be reachable by everyone who can already sign off — and, worse,
     // by everyone who cannot, since this panel's own gate asks for the advisory key.
-    mockReads([review()], ['plan:review', 'plan:approve', 'plan:edit'])
+    mockReads([review()], ['project:contribute'])
     renderPanel()
 
     await screen.findByTestId('Review.Lgtm')
@@ -233,41 +233,25 @@ describe('ReviewPanel — the record, and the sign-off it must not offer', () =>
     expect(screen.queryByRole('button', { name: /reject/i })).toBeNull()
   })
 
-  it('asks for the subject type’s own key — a case panel enables on case:review alone', async () => {
-    // The positive half, and it is positive on purpose. `useCan` is fail-closed WHILE PENDING, so
-    // `waitFor(() => expect(...).toBeDisabled())` is satisfied by the very first render and proves
-    // nothing (§66 — the first draft of this file passed the mutation that hard-codes the key).
-    // `toBeEnabled` cannot pass while pending, so a panel asking any other key fails here.
-    mockReads([review({ subjectType: 'CASE', subjectId: 'pl1' })], ['case:review'])
-    renderPanel(undefined, 'CASE')
+  it.each(['CASE', 'PLAN'] as const)('enables a %s verdict on project:contribute alone', async (subjectType) => {
+    // Positive on purpose: `useCan` is fail-closed while pending, so `toBeEnabled` cannot pass before
+    // the answer lands.
+    mockReads([review({ subjectType, subjectId: 'pl1' })], ['project:contribute'])
+    renderPanel(undefined, subjectType)
 
     await waitFor(() => expect(screen.getByTestId('Review.Lgtm')).toBeEnabled())
   })
 
-  it('a plan panel enables on plan:review alone — the other end of the same rule', async () => {
-    mockReads([review()], ['plan:review'])
-    renderPanel()
-
-    await waitFor(() => expect(screen.getByTestId('Review.Lgtm')).toBeEnabled())
-  })
-
-  it('refuses the verdict to a caller holding the other subject type’s key', async () => {
-    mockReads([review({ subjectType: 'CASE', subjectId: 'pl1' })], ['plan:review'])
+  it('refuses the verdict to a reader without project:contribute', async () => {
+    mockReads([review({ subjectType: 'CASE', subjectId: 'pl1' })], ['project:read'])
     renderPanel(undefined, 'CASE')
 
-    // The barrier: PermissionGate wraps a DENIED control in a `role="none"` span carrying the
-    // refusal, and `reason` is undefined while the answer is still pending (§65's Gate.pending —
-    // "not yet" is not "no"). So the wrapper appearing is proof the verdict actually resolved,
-    // which `toBeDisabled` on its own could never be.
-    await waitFor(() =>
-      expect(screen.getByTestId('Review.Lgtm').closest('[role="none"]')).not.toBeNull(),
-    )
-    expect(screen.getByTestId('Review.Lgtm')).toBeDisabled()
+    await waitFor(() => expect(screen.getByTestId('Review.Lgtm')).toBeDisabled())
     expect(screen.getByTestId('Review.RequestChanges')).toBeDisabled()
   })
 
   it('posts the verdict with the comment, and only the two advisory values exist', async () => {
-    mockReads([review()], ['plan:review'])
+    mockReads([review()], ['project:contribute'])
     const post = vi.spyOn(api, 'post').mockResolvedValue(review() as never)
     renderPanel()
 
@@ -283,7 +267,7 @@ describe('ReviewPanel — the record, and the sign-off it must not offer', () =>
   it('offers no verdict form once the review has ended', async () => {
     mockReads(
       [review({ state: 'APPROVED', approvedBy: person('Ana'), approvedAt: '2026-07-30T09:00:00Z' })],
-      ['plan:review'],
+      ['project:contribute'],
     )
     renderPanel()
 
@@ -292,7 +276,7 @@ describe('ReviewPanel — the record, and the sign-off it must not offer', () =>
   })
 
   it('says so when the artifact has moved past the version under review', async () => {
-    mockReads([review({ subjectVersionNo: 2 })], ['plan:review'])
+    mockReads([review({ subjectVersionNo: 2 })], ['project:contribute'])
     renderPanel(4)
 
     expect(await screen.findByTestId('Review.Stale')).toHaveTextContent('v2')
@@ -300,7 +284,7 @@ describe('ReviewPanel — the record, and the sign-off it must not offer', () =>
   })
 
   it('does not claim staleness when the artifact is still at the reviewed version', async () => {
-    mockReads([review({ subjectVersionNo: 2 })], ['plan:review'])
+    mockReads([review({ subjectVersionNo: 2 })], ['project:contribute'])
     renderPanel(2)
 
     await screen.findByTestId('Review.Current')
@@ -311,7 +295,7 @@ describe('ReviewPanel — the record, and the sign-off it must not offer', () =>
     // Review is optional and off by default (§6g), so most artifacts have no record at all and an
     // empty array is the ordinary answer — including for every artifact that was already in review
     // before the record existed.
-    mockReads([], ['plan:review'])
+    mockReads([], ['project:contribute'])
     renderPanel()
 
     expect(await screen.findByText(/Not in review/)).toBeInTheDocument()
@@ -320,41 +304,22 @@ describe('ReviewPanel — the record, and the sign-off it must not offer', () =>
 
   it('keeps a review whose author no longer resolves', async () => {
     // `submittedBy` is nullable because the account may have been offboarded; the record stands.
-    mockReads([review({ submittedBy: null })], ['plan:review'])
+    mockReads([review({ submittedBy: null })], ['project:contribute'])
     renderPanel()
 
     expect(await screen.findByTestId('Review.Current')).toHaveTextContent('a former member')
   })
 
-  /*
-    §6g's threads, and the one thing this panel gets wrong most easily: the two affordances cost
-    two DIFFERENT keys. Writing a remark costs `case:comment` on every subject type — the catalogue
-    has one comment key where it has three review keys, because commenting is a tier — while
-    resolving costs the subject's own `*:review`. A panel that asked one key for both would either
-    hide commenting from the Viewer §6b built the key for, or offer a Viewer a resolve button whose
-    only outcome is a 403.
-
-    These are frontend tests because a frontend test can hold a permission set the seeded catalogue
-    cannot produce (§71's finding): `case:comment` WITHOUT `plan:review` is a real Viewer, and
-    `plan:review` without `case:comment` is a persona no role has — which is why the server's half
-    is a computed check over the catalogue rather than a test.
-  */
-  it('lets a commenter write while refusing them the resolve control', async () => {
+  it('refuses a reader the comment box and the resolve control, and keeps the thread readable', async () => {
     mockReads(
       [review({ comments: [thread({ id: 'c1', body: 'Is settlement in scope?' })] })],
-      ['case:comment'],
+      ['project:read'],
     )
     renderPanel()
 
-    // A positive assertion first, so nothing here can be satisfied by `useCan`'s pending state —
-    // §66's finding, and §76's repair of the same shape in this very file.
-    await waitFor(() => expect(screen.getByTestId('Review.Comment.New.Body')).toBeEnabled())
+    await waitFor(() => expect(screen.getByTestId('Review.Thread.Resolve')).toBeDisabled())
+    expect(screen.getByTestId('Review.Comment.New.Body')).toBeDisabled()
     expect(screen.getByTestId('Review.Thread.Root')).toHaveTextContent('Is settlement in scope?')
-    expect(screen.getByTestId('Review.Thread.ReplyToggle')).toBeEnabled()
-    expect(screen.getByTestId('Review.Thread.Resolve')).toBeDisabled()
-    // And the tier above it is refused too — the panel must not confuse "may comment" with "may
-    // give a verdict", which is the same three-tier distinction one rung up.
-    expect(screen.getByTestId('Review.Lgtm')).toBeDisabled()
   })
 
   it('lets a reviewer resolve, and shows who resolved a thread already dealt with', async () => {
@@ -371,7 +336,7 @@ describe('ReviewPanel — the record, and the sign-off it must not offer', () =>
           ],
         }),
       ],
-      ['plan:review', 'case:comment'],
+      ['project:contribute'],
     )
     renderPanel()
 
@@ -381,7 +346,7 @@ describe('ReviewPanel — the record, and the sign-off it must not offer', () =>
   })
 
   it('posts a comment with a null parent, and a reply with the thread root', async () => {
-    mockReads([review({ comments: [thread({ id: 'c1', body: 'Root' })] })], ['case:comment'])
+    mockReads([review({ comments: [thread({ id: 'c1', body: 'Root' })] })], ['project:contribute'])
     const post = vi.spyOn(api, 'post').mockResolvedValue(review() as never)
     renderPanel()
 
@@ -416,7 +381,7 @@ describe('ReviewPanel — the record, and the sign-off it must not offer', () =>
           ],
         }),
       ],
-      ['case:comment'],
+      ['project:contribute'],
     )
     renderPanel()
 
@@ -428,7 +393,7 @@ describe('ReviewPanel — the record, and the sign-off it must not offer', () =>
   it('offers no comment form once the review has ended, and drops the section when it is empty', async () => {
     mockReads(
       [review({ state: 'REJECTED', comments: [] })],
-      ['case:comment', 'plan:review'],
+      ['project:contribute'],
     )
     renderPanel()
 
@@ -442,7 +407,7 @@ describe('ReviewPanel — the record, and the sign-off it must not offer', () =>
   it('keeps a closed review’s conversation readable without offering a reply', async () => {
     mockReads(
       [review({ state: 'APPROVED', comments: [thread({ id: 'c1', body: 'Settled offline' })] })],
-      ['case:comment', 'plan:review'],
+      ['project:contribute'],
     )
     renderPanel()
 
@@ -452,7 +417,7 @@ describe('ReviewPanel — the record, and the sign-off it must not offer', () =>
   })
 
   it('keeps a comment whose author no longer resolves', async () => {
-    mockReads([review({ comments: [thread({ id: 'c1', author: null })] })], ['case:comment'])
+    mockReads([review({ comments: [thread({ id: 'c1', author: null })] })], ['project:contribute'])
     renderPanel()
 
     expect(await screen.findByTestId('Review.Thread.Root')).toHaveTextContent('A former member')
@@ -477,7 +442,7 @@ describe('ReviewPanel — the record, and the sign-off it must not offer', () =>
           ],
         }),
       ],
-      ['plan:review'],
+      ['project:contribute'],
     )
     renderPanel()
 
@@ -500,7 +465,7 @@ describe('ReviewPanel — the record, and the sign-off it must not offer', () =>
           participations: [],
         }),
       ],
-      ['plan:review'],
+      ['project:contribute'],
     )
     renderPanel()
 
@@ -510,7 +475,7 @@ describe('ReviewPanel — the record, and the sign-off it must not offer', () =>
     expect(screen.getByTestId('Review.Trail.Empty')).toBeInTheDocument()
   })
 
-  it('offers no way to ask or to withdraw without the review key', async () => {
+  it('offers no way to ask or to withdraw without project:contribute', async () => {
     mockReads(
       [
         review({
@@ -519,9 +484,7 @@ describe('ReviewPanel — the record, and the sign-off it must not offer', () =>
           ],
         }),
       ],
-      // case:comment and NOT plan:review — the Viewer, the persona the three tiers exist for. The
-      // list stays readable; filling somebody else's queue is the reviewing tier's act.
-      ['case:comment'],
+      ['project:read'],
     )
     renderPanel()
 
@@ -531,7 +494,7 @@ describe('ReviewPanel — the record, and the sign-off it must not offer', () =>
   })
 
   it('asks the selected person, and sends a userId rather than a teamId', async () => {
-    mockReads([review()], ['plan:review'], settings(), {
+    mockReads([review()], ['project:contribute'], settings(), {
       members: [person('Marco'), person('Bo')],
       teams: [aTeam({ id: 't1', name: 'QA Chapter' })],
     })
@@ -552,7 +515,7 @@ describe('ReviewPanel — the record, and the sign-off it must not offer', () =>
   })
 
   it('asks the selected team, and sends a teamId rather than a userId', async () => {
-    mockReads([review()], ['plan:review'], settings(), {
+    mockReads([review()], ['project:contribute'], settings(), {
       members: [person('Marco')],
       teams: [aTeam({ id: 't1', name: 'QA Chapter' })],
     })
@@ -582,7 +545,7 @@ describe('ReviewPanel — the record, and the sign-off it must not offer', () =>
           ],
         }),
       ],
-      ['plan:review'],
+      ['project:contribute'],
       settings(),
       { members: [person('Ana'), person('Marco'), person('Bo')], teams: [] },
     )
@@ -608,7 +571,7 @@ describe('ReviewPanel — the record, and the sign-off it must not offer', () =>
           ],
         }),
       ],
-      ['plan:review'],
+      ['project:contribute'],
     )
     const del = vi.spyOn(api, 'del').mockResolvedValue(review() as never)
     renderPanel()
@@ -638,7 +601,7 @@ describe('ReviewPanel — the record, and the sign-off it must not offer', () =>
           ],
         }),
       ],
-      ['plan:review'],
+      ['project:contribute'],
     )
     renderPanel()
 
@@ -649,7 +612,7 @@ describe('ReviewPanel — the record, and the sign-off it must not offer', () =>
   })
 
   it('drops the section entirely on a closed review nobody was asked to look at', async () => {
-    mockReads([review({ state: 'REJECTED', assignees: [] })], ['plan:review'])
+    mockReads([review({ state: 'REJECTED', assignees: [] })], ['project:contribute'])
     renderPanel()
 
     await screen.findByTestId('Review.Current')

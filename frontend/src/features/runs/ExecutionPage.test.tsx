@@ -36,9 +36,9 @@ const STATUSES: CaseStatus[] = [
 ]
 
 /*
-  Prefix `2c` — pre-assigned to this area and grepped across backend/src, frontend/src and
-  packages before minting. Three executions, so `j` and `k` both have somewhere to go and the
-  middle one is neither end of the queue.
+  Prefix `2c` — pre-assigned to this area and grepped across the backend's sources and tests,
+  frontend/src and packages before minting. Three executions, so `j` and `k` both have somewhere to
+  go and the middle one is neither end of the queue.
 */
 const EX_1 = '2c000000-0000-4000-8000-000000000001'
 const EX_2 = '2c000000-0000-4000-8000-000000000002'
@@ -66,7 +66,7 @@ function anExecutionSummary(id: string, caseKey: string): TestExecutionSummary {
 /** Everything this screen reads. `runStatus` and `permissions` are what the arms vary. */
 function mockReads({
   runStatus = 'IN_PROGRESS',
-  permissions = ['result:submit', 'result:amend', 'run:execute'],
+  permissions = ['result:submit', 'project:contribute'],
   execution = anExecution({ id: EX_2, caseKey: 'TC-2', caseTitle: 'The TC-2 case', lockVersion: 3 }),
 }: {
   runStatus?: RunStatus
@@ -231,7 +231,7 @@ describe('ExecutionPage keyboard', () => {
 
   it('records nothing for a caller who holds neither result key', async () => {
     const user = userEvent.setup()
-    mockReads({ permissions: ['run:execute'] })
+    mockReads({ permissions: ['project:contribute'] })
     const sent = mockSubmit()
     await renderScreen()
     await waitFor(() => expect(screen.getByTestId('Execution.Action.PASSED')).toBeDisabled())

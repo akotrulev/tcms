@@ -1,0 +1,188 @@
+using System.Diagnostics;
+using System.Diagnostics.Metrics;
+using Tcms.Http.Contract;
+using Tcms.Http.Telemetry;
+
+namespace Tcms.Tracker;
+
+/// <summary>
+/// <c>Tcms.Tracker</c>'s source and meter (plan 030 §4). Spans carry the company, project and user ids; no title, description,
+/// label or status name goes into any attribute.
+/// </summary>
+internal static class TrackerTelemetry
+{
+    private static readonly ModuleTelemetry Module = TcmsTelemetry.For("Tracker");
+
+    /// <summary>One create, from the gate to the commit; tagged with its outcome.</summary>
+    public const string IssueCreateSpan = "tracker.issue.create";
+
+    /// <summary>One field edit, from the gate to the save; tagged with its outcome.</summary>
+    public const string IssueUpdateSpan = "tracker.issue.update";
+
+    /// <summary>One move asked for, from the gate to the save; tagged with its outcome.</summary>
+    public const string IssueTransitionSpan = "tracker.issue.transition";
+
+    /// <summary>One whole-company re-projection of <c>issue_fact</c>.</summary>
+    public const string IssueFactRefreshSpan = "tracker.issue_fact.refresh";
+
+    /// <summary>One whole-company rebuild of the issue documentation link mirror.</summary>
+    public const string DocLinksRefreshSpan = "tracker.doc_links.refresh";
+
+    /// <summary>One board create, update or delete, from the gate to the commit; tagged with its operation and outcome.</summary>
+    public const string BoardWriteSpan = "tracker.board.write";
+
+    /// <summary>One card dropped into a column, from the lookup to the answer; tagged with its outcome.</summary>
+    public const string BoardMoveSpan = "tracker.board.move";
+
+    /// <summary>One backlog placement, from the gate to the commit; tagged with its outcome.</summary>
+    public const string IssueRankSpan = "tracker.issue.rank";
+
+    /// <summary>One release's full readiness answer, from the lookup to the answer; tagged with its verdict.</summary>
+    public const string ReleaseReadinessSpan = "tracker.release.readiness";
+
+    /// <summary>One publish asked for, from the lookup to the save; tagged with its outcome.</summary>
+    public const string ReleasePublishSpan = "tracker.release.publish";
+
+    /// <summary>One dry run, from the gate's yes to the assembled preview; tagged with its provider and outcome.</summary>
+    public const string ImportPreviewSpan = "tracker.import.preview";
+
+    /// <summary>One accepted run, from its dispatch to its end; tagged with its provider and outcome.</summary>
+    public const string ImportRunSpan = "tracker.import.run";
+
+    /// <summary>One company's sweep for stranded runs, inside its <c>job.company</c> span.</summary>
+    public const string ImportReapSpan = "tracker.import.reap";
+
+    /// <summary>One draft upload, from the gate to the commit; tagged with its outcome.</summary>
+    public const string AttachmentUploadSpan = "tracker.attachment.upload";
+
+    /// <summary>One claim of drafts by id, from the gate to the commit; tagged with its outcome.</summary>
+    public const string AttachmentClaimSpan = "tracker.attachment.claim";
+
+    /// <summary>One file removal, from the gate to the bytes; tagged with its outcome.</summary>
+    public const string AttachmentRemoveSpan = "tracker.attachment.remove";
+
+    /// <summary>One company's sweep of expired drafts, inside its <c>job.company</c> span.</summary>
+    public const string DraftSweepSpan = "tracker.draft.sweep";
+
+    /// <summary>One comment edit, from the gate to the commit; tagged with its outcome.</summary>
+    public const string CommentEditSpan = "tracker.comment.edit";
+
+    /// <summary>One comment delete, from the gate to the bytes; tagged with its outcome.</summary>
+    public const string CommentDeleteSpan = "tracker.comment.delete";
+
+    /// <summary>One upload link asked for, from the gate to the save; tagged with its outcome.</summary>
+    public const string UploadLinkIssueSpan = "tracker.upload_link.issue";
+
+    /// <summary>One send to an upload link, from the lookup to the answer; tagged with its outcome and never with the link.</summary>
+    public const string UploadLinkRedeemSpan = "tracker.upload_link.redeem";
+
+    public const string RemovedReason = "removed";
+
+    public const string CommentDeletedReason = "comment_deleted";
+
+    public const string IssueDeletedReason = "issue_deleted";
+
+    public const string DraftExpiredReason = "draft_expired";
+
+    public const string ReasonTag = "reason";
+
+    public const string CompletedOutcome = "completed";
+
+    public const string FailedOutcome = "failed";
+
+    public const string AbandonedOutcome = "abandoned";
+
+    public const string ProviderTag = "provider";
+
+    public const string OperationTag = "operation";
+
+    public const string LevelTag = "level";
+
+    public const string RowsTag = "tcms.rows";
+
+    public static ActivitySource Source => Module.Source;
+
+    /// <summary>Issues filed, by <c>level</c> (<c>epic</c>, <c>story</c>, <c>task</c>). A replayed create files nothing and is not counted.</summary>
+    public static readonly Counter<long> IssuesCreated = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.issues.created", "{issue}", "Issues created.");
+
+    /// <summary>
+    /// Moves that changed a status or were refused by the workflow, by <c>outcome</c>. A move to the status the issue is already in
+    /// is a retry and is not counted.
+    /// </summary>
+    public static readonly Counter<long> Transitions = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.transitions", "{transition}", "Issue status moves.");
+
+    /// <summary>
+    /// Cards dropped onto a column that changed the issue's status or were refused by the workflow, by <c>outcome</c>. A drop onto
+    /// the column the card is in already writes nothing and is not counted.
+    /// </summary>
+    public static readonly Counter<long> BoardMoves = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.board.moves", "{move}", "Board card moves.");
+
+    /// <summary>Releases marked released. Publishing one already out writes nothing and is not counted.</summary>
+    public static readonly Counter<long> ReleasesPublished = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.releases.published", "{release}", "Releases published.");
+
+    /// <summary>
+    /// Calls handed to an import source, by <c>provider</c> and <c>outcome</c> (<c>ok</c>, <c>refused</c>, <c>unavailable</c>);
+    /// a site the guard refused counts as <c>refused</c> though no source was asked.
+    /// </summary>
+    public static readonly Counter<long> ImportSourceCalls = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.import.source_calls", "{call}", "Calls to an import source.");
+
+    /// <summary>Import runs that ended, by <c>provider</c> and <c>outcome</c> (<c>completed</c>, <c>failed</c>, <c>abandoned</c>).</summary>
+    private static readonly Counter<long> ImportRuns = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.import.runs", "{run}", "Import runs ended.");
+
+    /// <summary>Issues written by completed import runs.</summary>
+    public static readonly Counter<long> ImportIssuesWritten = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.import.issues_written", "{issue}", "Issues written by imports.");
+
+    /// <summary>The size of each draft stored.</summary>
+    public static readonly Histogram<long> AttachmentSize = Module.Meter.CreateHistogram<long>(
+        "tcms.tracker.attachment.size", "By", "Size of a file uploaded for an issue.");
+
+    /// <summary>Drafts claimed for an issue or a comment, once the claim has committed.</summary>
+    public static readonly Counter<long> FilesClaimed = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.attachment.claimed", "{file}", "Drafts claimed.");
+
+    /// <summary>
+    /// Files whose row is gone, by <c>reason</c> (<c>removed</c>, <c>comment_deleted</c>, <c>issue_deleted</c>,
+    /// <c>draft_expired</c>).
+    /// </summary>
+    private static readonly Counter<long> FilesRemoved = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.attachment.removed", "{file}", "Files removed.");
+
+    /// <summary>Files whose bytes could not be deleted after their row was: each is logged with its storage key.</summary>
+    public static readonly Counter<long> FilesOrphaned = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.attachment.orphaned", "{file}", "Files left on disk without a row.");
+
+    /// <summary>Upload links handed out.</summary>
+    public static readonly Counter<long> UploadLinksIssued = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.upload_link.issued", "{link}", "Upload links issued.");
+
+    /// <summary>
+    /// Sends to an upload link, by <c>outcome</c> (<c>stored</c>, <c>unknown</c>, <c>expired</c>, <c>forbidden</c>,
+    /// <c>invalid</c>, <c>too_large</c>).
+    /// </summary>
+    public static readonly Counter<long> UploadLinksRedeemed = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.upload_link.redeemed", "{send}", "Files sent to upload links.");
+
+    public static void FilesRemovedBy(string reason, int count) =>
+        FilesRemoved.Add(count, new KeyValuePair<string, object?>(ReasonTag, reason));
+
+    public static void RunEnded(string provider, string outcome) =>
+        ImportRuns.Add(
+            1,
+            new KeyValuePair<string, object?>(ProviderTag, provider),
+            new KeyValuePair<string, object?>(TelemetryAttributes.Outcome, outcome));
+
+    /// <summary>The provider as the metric and span spell it: <c>jira_cloud</c>, <c>jira_data_center</c>, <c>azure_devops</c>.</summary>
+    public static string ProviderName(ImportProvider provider) => provider switch
+    {
+        ImportProvider.JIRA_CLOUD => "jira_cloud",
+        ImportProvider.JIRA_DATA_CENTER => "jira_data_center",
+        _ => "azure_devops",
+    };
+}

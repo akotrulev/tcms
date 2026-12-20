@@ -54,7 +54,7 @@ import { trackerConnectionStateLabels, trackerProviderLabels } from '../../lib/l
  *
  * ## Two lists about two different things, deliberately on one screen
  *
- * A binding is the project's: non-secret, `integration:manage` to read or write, an ordinary form.
+ * A binding is the project's: non-secret, `project:settings` to read or write, an ordinary form.
  * A connection is a person's, and lives on their own account page. The reason they share a screen
  * anyway is the one operational question a lead actually arrives with — *why can nobody on this
  * team file defects?* — whose answer is either "there is no binding" or "nobody has connected", and
@@ -74,7 +74,7 @@ import { trackerConnectionStateLabels, trackerProviderLabels } from '../../lib/l
  *
  * ## The reads are gated, so this is `NotificationSettingsPage`'s shape
  *
- * `integration:manage` gates the reads as well as the writes, so a Test Engineer opening this gets
+ * `project:settings` gates the reads as well as the writes, so a Member opening this gets
  * no read-only view — they get no data. The rail entry is un-listed for them (005 C2), the page
  * still renders if they arrive by a pasted link, and it says who can configure it rather than
  * showing an empty table that would claim this project has no bindings.
@@ -103,7 +103,7 @@ export function TrackerSettingsPage() {
   const gate = useCan(projectId);
   // Fail-closed while pending is right for a control and wrong for a fetch, so the verdict is read
   // twice: this drives the reads, `gate.pending` below keeps the refusal off screen until it is real.
-  const allowed = !gate.pending && gate.can('integration:manage');
+  const allowed = !gate.pending && gate.can('project:settings');
 
   const bindings = useTrackerBindings(projectId, allowed);
   const members = useTrackerConnectedMembers(projectId, allowed);
@@ -120,7 +120,7 @@ export function TrackerSettingsPage() {
         documentTitle={project.data ? `Issue tracker · ${project.data.name}` : 'Issue tracker'}
         subtitle="Which tracker this project links and files into. Each person connects their own account — nothing here holds a credential."
         actions={
-          <PermissionGate projectId={projectId} permission="integration:manage">
+          <PermissionGate projectId={projectId} permission="project:settings">
             {({ allowed: mayManage, reason }) => (
               <Button
                 variant="primary"
@@ -155,9 +155,9 @@ export function TrackerSettingsPage() {
               {/* The permission and the role that holds it — a person cannot be named on this
                   codebase (005 C1b dropped the endpoint that would answer it). */}
               <span>
-                Binding a tracker needs <Identifier variant="muted">integration:manage</Identifier>,
-                which you do not hold, so this project’s tracker bindings are not shown. A test lead
-                or a project administrator can configure them.
+                Binding a tracker needs <Identifier variant="muted">project:settings</Identifier>,
+                which you do not hold, so this project’s tracker bindings are not shown. A Manager or
+                a Company Admin can configure them.
               </span>
             </Banner>
           ) : (

@@ -1,11 +1,11 @@
 /**
- * The client-side half of the access model — the arithmetic two screens must agree about.
+ * The client-side half of the access model — the arithmetic the screens must agree about.
  *
- * `GET /role-assignments` answers one flat list of the grants the caller may administer. Two
+ * `GET /role-assignments` answers one flat list of the grants the caller may read. Two
  * populations live in it and they read very differently on a project screen:
  *
- *   - a grant **naming** a project — "Ana is a Test Lead on Online Banking";
- *   - a grant naming **no** project whose role is PROJECT-scope — "Ana is a Test Lead on every
+ *   - a grant **naming** a project — "Ana is a Manager on Online Banking";
+ *   - a grant naming **no** project whose role is PROJECT-scope — "Ana is a Member on every
  *     project in this company", the inheritance the roles spec added as §A1.1 on 2026-08-02.
  *
  * Both arrive with `projectId: null` in the second case, so `projectId === null` is **not**
@@ -20,7 +20,7 @@
  * §A1.1's rule is **replace, not union**: a grant naming the project wins outright over the
  * inherited one, *including when it confers less*. So an inherited row on a project screen is
  * either live or dead, and rendering all of them as live would tell an administrator that the
- * colleague they just demoted to Viewer here is still a Test Lead here.
+ * colleague they just made Manager here is still only a Member here.
  *
  * The switch is *whether a grant naming the project exists* — never what it confers. A check
  * written as "do they have project permissions" unions the two and silently undoes every
@@ -33,7 +33,76 @@
  * a plausible list. So the overridden set is seeded from the project's team grants expanded
  * through the org chart before any user grant is looked at.
  */
-import type { RoleAssignment, Team } from '../../api/types';
+import type { Role, RoleAssignment, Team } from '../../api/types';
+
+/**
+ * A project role that runs the project — told by what it holds, never by its name (plan §6b).
+ */
+export function isManagerRole(role: Role): boolean {
+  return role.scope === 'PROJECT' && role.permissions.includes('project:members');
+}
+
+/** The role somebody joins a project with: the grantable project role that does not run it. */
+export function memberRoleOf(roles: readonly Role[]): Role | undefined {
+  return roles.find((role) => role.assignable && role.scope === 'PROJECT' && !isManagerRole(role));
+}
+
+export function managerRoleOf(roles: readonly Role[]): Role | undefined {
+  return roles.find((role) => role.assignable && isManagerRole(role));
+}
+
+/** Where a row of a project's people list comes from, in the order the list shows them. */
+const ORIGINS = ['direct', 'team', 'company', 'companyAdmin'] as const;
+
+export type PeopleOrigin = (typeof ORIGINS)[number];
+
+export interface PeopleRow {
+  grant: RoleAssignment;
+  origin: PeopleOrigin;
+  /** A company-wide grant this project's own grant replaces (§A1.1). */
+  replaced: boolean;
+}
+
+/** `null` for a grant that gives nobody a place on this project — Finance, Account Manager. */
+function originOf(grant: RoleAssignment, projectId: string): PeopleOrigin | null {
+  if (namesProject(grant, projectId)) return grant.team ? 'team' : 'direct';
+  if (isInherited(grant)) return 'company';
+  const overTheCompany = grant.projectId === null && grant.role.permissions.includes('project:read');
+  return overTheCompany ? 'companyAdmin' : null;
+}
+
+export function subjectName(grant: RoleAssignment): string {
+  return grant.user?.displayName ?? grant.team?.name ?? '';
+}
+
+/** Everybody a project's People screen lists: by origin, then by name. */
+export function projectPeople(
+  grants: readonly RoleAssignment[],
+  teams: readonly Team[],
+  projectId: string,
+): PeopleRow[] {
+  const overridden = overriddenUserIds(grants, teams, projectId);
+  const rows: PeopleRow[] = [];
+  for (const grant of grants) {
+    const origin = originOf(grant, projectId);
+    if (!origin) continue;
+    rows.push({ grant, origin, replaced: isOverriddenHere(grant, overridden, grants, projectId) });
+  }
+  return rows.sort(
+    (a, b) =>
+      ORIGINS.indexOf(a.origin) - ORIGINS.indexOf(b.origin) ||
+      subjectName(a.grant).localeCompare(subjectName(b.grant)) ||
+      a.grant.id.localeCompare(b.grant.id),
+  );
+}
+
+/** No person holds a Manager grant naming this project — the state the last-Manager rule allows
+ * only when somebody was removed from the company. */
+export function hasNoManager(grants: readonly RoleAssignment[], projectId: string): boolean {
+  return !grants.some(
+    (grant) => namesProject(grant, projectId) && grant.user && isManagerRole(grant.role),
+  );
+}
 
 /** A grant that names a project — the project's own staffing, and the only revocable-here kind. */
 export function namesProject(grant: RoleAssignment, projectId: string): boolean {

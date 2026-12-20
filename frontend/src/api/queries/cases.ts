@@ -973,7 +973,7 @@ export function useCreatePlanCase(projectId: string) {
  * `api.upload`, never `api.post`: the body is `FormData`, and the client's one rule about that is
  * that no `Content-Type` may be hand-set — the browser generates `multipart/form-data; boundary=…`
  * and the boundary is the only thing telling the server where a part ends. `upload` also defaults
- * to the **long** budget, because a 10MB file over hotel wifi outruns the 10s interactive one and
+ * to the **transfer** budget, because a large file over hotel wifi outruns the 10s interactive one and
  * the failure then reads as a broken server rather than a slow link.
  *
  * ## The case is invalidated, not patched
@@ -1005,7 +1005,7 @@ export function useAttachCaseFile(projectId: string, caseId: string) {
 /**
  * Removes a file from a case. **A hard delete — the bytes go with the row.**
  *
- * Costs `case:edit`, the same key the upload does, and deliberately **without** `evidence:delete`'s
+ * Costs `project:contribute`, the same key the upload does, and deliberately **without** an
  * `OWN` arm: whoever may edit the case may remove any of its files, including one somebody else
  * attached. See `components/AttachmentList.tsx` and the endpoint's own description — an authorship
  * arm here would make removing the screenshot stricter than removing the step that references it.

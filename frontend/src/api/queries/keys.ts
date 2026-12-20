@@ -22,6 +22,8 @@ import type {
 export const keys = {
   me: ['me'] as const,
   permissions: (p: string) => ['me', 'permissions', p] as const,
+  /** Every answer about what the caller holds — a grant changed or revoked may be their own. */
+  permissionsRoot: ['me', 'permissions'] as const,
   /** Instance configuration, identical for every caller — cached forever per session. */
   socialProviders: ['auth', 'social-providers'] as const,
   mySocialIdentities: ['me', 'social-identities'] as const,
@@ -45,6 +47,11 @@ export const keys = {
    */
   projectRepositories: (p: string) => ['projects', p, 'repositories'] as const,
   projectMembers: (p: string) => ['projects', p, 'members'] as const,
+  /**
+   * The project's CI credentials (034). Not under {@link apiTokens}: the same rows on the wire,
+   * behind `project:members` on this project rather than company `token:issue`.
+   */
+  ciCredentials: (p: string) => ['projects', p, 'ci-credentials'] as const,
   /**
    * The project's environments — the vocabulary a run form picks from.
    *
@@ -247,7 +254,7 @@ export const keys = {
    * Two keys rather than one with a `find` over the list, unlike most detail reads in this factory
    * — and here the reason is not a difference of shape. `GET …/notification-channels/{id}` and the
    * list serve the **same** schema, because this resource has no `*Summary`. What differs is
-   * reachability: the list is refused outright for a caller without `integration:manage`, so a
+   * reachability: the list is refused outright for a caller without `project:settings`, so a
    * detail read served out of a cache entry that never populated would be indistinguishable from a
    * channel that does not exist.
    */
@@ -269,7 +276,7 @@ export const keys = {
    *
    * Two keys, `notificationChannels`' pair and for its reason rather than a shape difference:
    * `GET …/bindings/{id}` serves exactly what the list serves, but the list is **refused** for a
-   * caller without `integration:manage`, so a detail read served out of an entry that never
+   * caller without `project:settings`, so a detail read served out of an entry that never
    * populated would be indistinguishable from a binding that does not exist.
    */
   /**
@@ -374,6 +381,10 @@ export const keys = {
    */
   workflow: (p: string) => ['projects', p, 'workflow'] as const,
   users: ['users'] as const,
+
+  /** The disk figures (035): this company's files, and every company's against the disk. */
+  companyStorage: ['storage-usage', 'company'] as const,
+  instanceStorage: ['storage-usage', 'instance'] as const,
   teams: ['teams'] as const,
   /**
    * The whole org chart in one entry (§9.5).
@@ -401,9 +412,9 @@ export const keys = {
    *
    * `GET /role-assignments` still declares a `projectId` filter and the handler still binds it; the
    * SPA no longer asks. The filter returns only the grants *naming* that project, and there is no
-   * filter for the ones naming none — so it cannot assemble `ProjectAccessPage`, which needs both
-   * populations to compute §A1.1's override across them. Every consumer therefore reads the whole
-   * list and partitions it, which also means every consumer shares this cache entry.
+   * filter for the ones naming none — so it cannot assemble a project's People screen, which needs
+   * both populations to compute §A1.1's override across them. Every consumer therefore reads the
+   * whole list and partitions it, which also means every consumer shares this cache entry.
    */
   roleAssignments: ['role-assignments'] as const,
   /**
@@ -634,7 +645,7 @@ export const keys = {
    * the key is what the route carries.
    *
    * Under `['issues', key]`'s prefix, so a story edit refreshes it: linking a case *is* an
-   * `issue:edit`, and the story's own detail read is what the panel sits on.
+   * `issue:write`, and the story's own detail read is what the panel sits on.
    */
   issueTestCases: (key: string) => ['issues', key, 'test-cases'] as const,
   /**

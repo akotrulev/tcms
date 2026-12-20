@@ -32,7 +32,7 @@ import { stepKeywordLabels } from '../../lib/labels';
  * a Background step is a **precondition** in this product's model, one per step (amendment AM1),
  * and a precondition is a library entry that other cases attach. So each entry offers *Create
  * precondition and attach*, which really does write — `POST .../conditions`, under
- * `library:manage`. Nothing else here writes anything.
+ * `project:contribute`. Nothing else here writes anything.
  *
  * ## The four refusals are the answer, not a failure
  *
@@ -44,7 +44,7 @@ import { stepKeywordLabels } from '../../lib/labels';
  *
  * ## Disabled, not hidden
  *
- * A caller without `library:manage` sees the Background entries and a disabled button with the
+ * A caller without `project:contribute` sees the Background entries and a disabled button with the
  * reason on it — the parse still worked, and the rows still apply. Hiding the offer would make a
  * Background look like something the paste silently dropped.
  */
@@ -209,7 +209,7 @@ export function PasteGherkinDialog({
                           >
 "Attached"</Badge>
                         ) : (
-                          <PermissionGate projectId={projectId} permission="library:manage">
+                          <PermissionGate projectId={projectId} permission="project:contribute">
                             {({ allowed }) => (
                               <Button
                                 size="sm"

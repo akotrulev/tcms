@@ -74,7 +74,7 @@ describe('PermissionGate', () => {
   })
 
   it('disables the control and explains why when the caller does not', async () => {
-    vi.spyOn(api, 'get').mockResolvedValue(answer(['case:read']))
+    vi.spyOn(api, 'get').mockResolvedValue(answer(['project:read']))
 
     renderGated(
       <PermissionGate projectId={PROJECT} permission="case:create">
@@ -99,10 +99,10 @@ describe('PermissionGate', () => {
    */
   it('shows the reason on hover, which a Tooltip wrapped directly on a disabled control cannot', async () => {
     const user = userEvent.setup()
-    vi.spyOn(api, 'get').mockResolvedValue(answer(['case:read']))
+    vi.spyOn(api, 'get').mockResolvedValue(answer(['project:read']))
 
     renderGated(
-      <PermissionGate projectId={PROJECT} permission="case:delete">
+      <PermissionGate projectId={PROJECT} permission="project:contribute">
         {({ allowed }) => (
           <button type="button" disabled={!allowed} data-testid="Delete">
             Delete
@@ -117,16 +117,16 @@ describe('PermissionGate', () => {
     await user.hover(button.parentElement as HTMLElement)
 
     expect(await screen.findByRole('tooltip')).toHaveTextContent(
-      'Needs Delete test cases, held by Test Engineer, Test Lead and Company Admin.',
+      'Needs Edit, review and approve work, held by Member, Manager and Company Admin.',
     )
   })
 
   it('does not wrap or explain an allowed control, so an enabled button carries no tooltip', async () => {
     const user = userEvent.setup()
-    vi.spyOn(api, 'get').mockResolvedValue(answer(['case:delete']))
+    vi.spyOn(api, 'get').mockResolvedValue(answer(['project:contribute']))
 
     renderGated(
-      <PermissionGate projectId={PROJECT} permission="case:delete">
+      <PermissionGate projectId={PROJECT} permission="project:contribute">
         {({ allowed }) => (
           <button type="button" disabled={!allowed} data-testid="Delete">
             Delete
@@ -152,7 +152,7 @@ describe('PermissionGate', () => {
   describe('the wrapper the denied branch needs', () => {
     const denied = (wrapper: 'inline' | 'block') => (
       <ul role="menu">
-        <PermissionGate projectId={PROJECT} permission="suite:delete" wrapper={wrapper}>
+        <PermissionGate projectId={PROJECT} permission="project:contribute" wrapper={wrapper}>
           {({ allowed }) => (
             <li role="menuitem" aria-disabled={!allowed} data-testid="Delete">
               Delete
@@ -163,7 +163,7 @@ describe('PermissionGate', () => {
     )
 
     it('lays out as a block inside a menu, so the items stack instead of flowing inline', async () => {
-      vi.spyOn(api, 'get').mockResolvedValue(answer(['case:read']))
+      vi.spyOn(api, 'get').mockResolvedValue(answer(['project:read']))
       renderGated(denied('block'))
 
       const item = await screen.findByTestId('Delete')
@@ -174,7 +174,7 @@ describe('PermissionGate', () => {
     })
 
     it('lays out inline by default, for a flex row of buttons', async () => {
-      vi.spyOn(api, 'get').mockResolvedValue(answer(['case:read']))
+      vi.spyOn(api, 'get').mockResolvedValue(answer(['project:read']))
       renderGated(denied('inline'))
 
       const anchor = (await screen.findByTestId('Delete')).parentElement as HTMLElement
@@ -182,7 +182,7 @@ describe('PermissionGate', () => {
     })
 
     it('marks the wrapper presentational, so it does not break menu/menuitem for a screen reader', async () => {
-      vi.spyOn(api, 'get').mockResolvedValue(answer(['case:read']))
+      vi.spyOn(api, 'get').mockResolvedValue(answer(['project:read']))
       renderGated(denied('block'))
 
       const anchor = (await screen.findByTestId('Delete')).parentElement as HTMLElement
@@ -231,10 +231,10 @@ describe('PermissionGate', () => {
     // A render prop, not `cloneElement`: an `<a>` takes neither `disabled` nor `aria-disabled`
     // meaningfully, and cloning a prop onto whatever arrives is how a disabled-LOOKING anchor
     // ships — one that still navigates on Enter and on middle-click (§31).
-    vi.spyOn(api, 'get').mockResolvedValue(answer(['case:read']))
+    vi.spyOn(api, 'get').mockResolvedValue(answer(['project:read']))
 
     renderGated(
-      <PermissionGate projectId={PROJECT} permission="case:edit">
+      <PermissionGate projectId={PROJECT} permission="project:contribute">
         {({ allowed }) =>
           allowed ? (
             <a href="/projects/x/cases/1/edit" data-testid="EditCase">
@@ -262,14 +262,14 @@ describe('PermissionGate', () => {
    * exactly that a component test can pass for the wrong reason: an element the framework never
    * processed is neither enabled nor disabled, and "not disabled" read identically to "not there".
    */
-  describe('authorId — case:delete OWN', () => {
+  describe('authorId — project:contribute OWN', () => {
     const CALLER = '99999999-9999-4999-8999-999999999999'
     const COLLEAGUE = '88888888-8888-4888-8888-888888888888'
 
     const renderDelete = (authorId: string | null) =>
       render(
         <TestProviders client={createTestQueryClient()} userId={CALLER}>
-          <PermissionGate projectId={PROJECT} permission="case:delete" authorId={authorId}>
+          <PermissionGate projectId={PROJECT} permission="project:contribute" authorId={authorId}>
             {({ allowed }) => (
               <button type="button" disabled={!allowed} data-testid="Delete">
                 Delete
@@ -280,7 +280,7 @@ describe('PermissionGate', () => {
       )
 
     it('enables Delete on the callers own case and disables it on a colleagues', async () => {
-      vi.spyOn(api, 'get').mockResolvedValue(answer(['case:delete'], { 'case:delete': 'OWN' }))
+      vi.spyOn(api, 'get').mockResolvedValue(answer(['project:contribute'], { 'project:contribute': 'OWN' }))
 
       const mine = renderDelete(CALLER)
       await waitFor(() => expect(screen.getByRole('button', { name: 'Delete' })).toBeEnabled())
@@ -291,7 +291,7 @@ describe('PermissionGate', () => {
     })
 
     it('explains it with the restriction, and the tooltip is reachable', async () => {
-      vi.spyOn(api, 'get').mockResolvedValue(answer(['case:delete'], { 'case:delete': 'OWN' }))
+      vi.spyOn(api, 'get').mockResolvedValue(answer(['project:contribute'], { 'project:contribute': 'OWN' }))
       renderDelete(COLLEAGUE)
       await waitFor(() => expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled())
 
@@ -303,7 +303,7 @@ describe('PermissionGate', () => {
     })
 
     it('disables Delete on an UNAUTHORED case rather than treating null as a match', async () => {
-      vi.spyOn(api, 'get').mockResolvedValue(answer(['case:delete'], { 'case:delete': 'OWN' }))
+      vi.spyOn(api, 'get').mockResolvedValue(answer(['project:contribute'], { 'project:contribute': 'OWN' }))
       renderDelete(null)
 
       await waitFor(() => expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled())
@@ -312,8 +312,8 @@ describe('PermissionGate', () => {
     it('leaves an unqualified grant enabled on every row, author or not', async () => {
       // The guard that keeps the three tests above from passing against a gate that disables
       // Delete for everybody — which is what a wrong `authorId` comparison would produce, and
-      // which would look like a working feature to anyone who only tested the Test Engineer.
-      vi.spyOn(api, 'get').mockResolvedValue(answer(['case:delete']))
+      // which would look like a working feature to anyone who only tested the Member.
+      vi.spyOn(api, 'get').mockResolvedValue(answer(['project:contribute']))
       renderDelete(COLLEAGUE)
 
       await waitFor(() => expect(screen.getByRole('button', { name: 'Delete' })).toBeEnabled())
@@ -324,14 +324,14 @@ describe('PermissionGate', () => {
    * The any-of form (§255), for an action a caller can reach by more than one route.
    *
    * The `.feature` import is the one that needed it: a folder plans `CREATE` rows and `UPDATE`
-   * rows, so either `case:create` or `case:edit` gives a caller work the screen can do — and the
+   * rows, so either `case:create` or `project:contribute` gives a caller work the screen can do — and the
    * server answers 200 with the rest of the rows refused. Gating on one of the two would grey the
    * entry point out for somebody it would have served, which is this component's own rule inverted.
    */
   describe('several keys, any one of which is enough', () => {
     function renderImport() {
       return renderGated(
-        <PermissionGate projectId={PROJECT} permission={['case:create', 'case:edit']}>
+        <PermissionGate projectId={PROJECT} permission={['case:create', 'project:contribute']}>
           {({ allowed }) => (
             <button type="button" disabled={!allowed} data-testid="Import">
               Import feature files
@@ -342,16 +342,16 @@ describe('PermissionGate', () => {
     }
 
     it('enables the control on the SECOND key alone', async () => {
-      // `case:edit` and not `case:create`: a gate asking only about the first would disable this,
+      // `project:contribute` and not `case:create`: a gate asking only about the first would disable this,
       // and the caller can still have every existing case rewritten from the file.
-      vi.spyOn(api, 'get').mockResolvedValue(answer(['case:read', 'case:edit']))
+      vi.spyOn(api, 'get').mockResolvedValue(answer(['project:read', 'project:contribute']))
       renderImport()
 
       await waitFor(() => expect(screen.getByRole('button', { name: 'Import feature files' })).toBeEnabled())
     })
 
     it('disables it only when neither is held, and names both', async () => {
-      vi.spyOn(api, 'get').mockResolvedValue(answer(['case:read']))
+      vi.spyOn(api, 'get').mockResolvedValue(answer(['project:read']))
       renderImport()
 
       await waitFor(() => expect(screen.getByRole('button', { name: 'Import feature files' })).toBeDisabled())
@@ -360,8 +360,7 @@ describe('PermissionGate', () => {
       // to ask for a permission when the other was already on its way to them. The holders are the
       // UNION for the same reason — a role holding either key is a role that could unblock this.
       expect(await screen.findByRole('tooltip')).toHaveTextContent(
-        'Needs Create test cases or edit test cases, held by Automation Service, Test Engineer, '
-          + 'Test Lead and Company Admin.',
+        'Needs Create test cases or edit, review and approve work, held by Member, Manager and Company Admin.',
       )
     })
   })

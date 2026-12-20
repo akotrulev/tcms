@@ -262,15 +262,12 @@ function statusReason(artifact: Artifact, titles: Map<string, string>): string {
  * status chip beside the title — which is where a reader looks, and where a tooltip actually
  * fires (MUI raises no events on a disabled `MenuItem`).
  *
- * ## The two permissions are asked differently, and the difference is the schema's
+ * ## One key, asked two ways, as the server asks it
  *
- * `canOnScope('artifact:edit', rowIsPlanScoped)` is exactly what the server evaluates for the first
- * three items: `V19` made that key qualifiable, and although nothing carries `PLAN_SCOPE` since
- * `V52` the mechanism is retained deliberately (roles spec §A5), so asking the plain key would be a
- * client that fails **open** the day a migration qualifies it again. `artifact:delete` is
- * unqualified for everyone who holds it — `V19`'s own comment says so and
- * `ArtifactWriteService.delete` gates it with plain `writeGranted` — so Remove asks `can`, and
- * asking it by scope would invent a narrowing the server does not have.
+ * `canOnScope('project:contribute', rowIsPlanScoped)` mirrors `ArtifactWriteService`'s check by the
+ * row's scope on correct, archive and restore; a delete is checked on the key alone, so Remove asks
+ * `can`. No grant carries `PLAN_SCOPE` today (the mechanism is retained, roles spec §A5), so the two
+ * answers agree until one does.
  *
  * ## Archive does not confirm and Remove does
  *
@@ -288,9 +285,9 @@ function ArtifactRowActions({ artifact, projectId }: { artifact: Artifact; proje
   const setStatus = useSetArtifactStatus(projectId);
 
   const planScoped = artifact.scope === 'PLAN';
-  const allowed = gate.canOnScope('artifact:edit', planScoped);
-  const mayRemove = gate.can('artifact:delete');
-  const reason = gate.reasonOnScope('artifact:edit', planScoped) ?? undefined;
+  const allowed = gate.canOnScope('project:contribute', planScoped);
+  const mayRemove = gate.can('project:contribute');
+  const reason = gate.reasonOnScope('project:contribute', planScoped) ?? undefined;
 
   /*
     A sign-off record refuses both content acts, and since C7 the client can say so BEFORE the

@@ -36,9 +36,9 @@ import { ClassificationValueDialog } from './ClassificationValueDialog';
  * `locked` is what tells them apart. It is **not** "read-only" — that reading made
  * `company:vocabulary` a permission covering nothing — it means the dimension belongs to the
  * company, so its values are edited by a Company Admin at company scope while the project's own
- * Feature tree is edited by a Test Lead here. So every gated control on this page reads the
+ * Feature tree is edited by a Manager here. So every gated control on this page reads the
  * dimension's flag to choose which question to ask, and both branches are ordinary
- * disable-don't-hide (§31): a Test Lead sees the company's axes with their controls greyed and a
+ * disable-don't-hide (§31): a Manager sees the company's axes with their controls greyed and a
  * tooltip saying why, rather than not seeing that the axes exist.
  *
  * ## Why the whole vocabulary and not just Feature
@@ -52,7 +52,7 @@ import { ClassificationValueDialog } from './ClassificationValueDialog';
  *
  * The render draws this as a left rail of dimensions and one pane (`07-settings-admin.html`, frame
  * B). It is not ported that way, and the reason is the paragraph above: the point of this screen is
- * that **one caller sees two different answers on one page** — a Test Lead's own Feature tree
+ * that **one caller sees two different answers on one page** — a Manager's own Feature tree
  * editable beside the company's axes greyed. A rail that shows one dimension at a time hides the
  * comparison the screen exists to make. What the render's frame is really about is its empty
  * state, and that is ported exactly, typical values and all.

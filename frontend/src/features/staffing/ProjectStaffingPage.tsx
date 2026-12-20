@@ -29,8 +29,8 @@ import { NO_PROFILE, allocationLabel, capacityLabel } from './capacityCopy';
  * <h2>This screen names no other project, and that is the whole of 017 D-f</h2>
  *
  * Each person's row carries their **company-wide total** percentage and the over-allocation flag,
- * and nothing else about where the rest of that percentage went. A Project Manager holds
- * `staffing:read` on their own projects and no company-wide key, so listing *"Acme Loyalty 50% +
+ * and nothing else about where the rest of that percentage went. A Manager holds
+ * `time:approve` on their own projects and no company-wide key, so listing *"Acme Loyalty 50% +
  * Bergstrom Portal 30%"* here would disclose, through a project-scope grant, the existence and
  * staffing of projects they cannot see.
  *
@@ -43,7 +43,7 @@ import { NO_PROFILE, allocationLabel, capacityLabel } from './capacityCopy';
  *
  * `/staffing` and `/directory` check `staffing:directory` before they render, because their refusal
  * has something bespoke to say — *open that project's Staffing* — that no generic refusal can. Here
- * there is nothing bespoke: a caller without `staffing:read` gets `DataRegion`'s Refused state,
+ * there is nothing bespoke: a caller without `time:approve` gets `DataRegion`'s Refused state,
  * which names the permission the server refused on and offers the org chart to find somebody who
  * can grant it. That is strictly better copy than a hand-written panel, and it is this file's
  * standing shape for a project screen — routed for everybody, gated on the controls (§31).
@@ -71,7 +71,7 @@ export function ProjectStaffingPage() {
   const window = view.data ? { from: view.data.from, to: view.data.to } : null;
 
   const allocate = (label: string, testId: string) => (
-    <PermissionGate projectId={projectId} permission="staffing:allocate">
+    <PermissionGate projectId={projectId} permission="time:approve">
       {({ allowed }) => (
         <Button
           size="sm"

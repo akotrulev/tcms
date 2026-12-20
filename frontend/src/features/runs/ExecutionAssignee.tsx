@@ -63,7 +63,7 @@ export function ExecutionAssignee({
 
   return (
     <div data-testid="Execution.Assignee">
-      <PermissionGate projectId={projectId} permission="run:execute">
+      <PermissionGate projectId={projectId} permission="project:contribute">
         {({ allowed }) => (
           <Field
             label="Assigned to"

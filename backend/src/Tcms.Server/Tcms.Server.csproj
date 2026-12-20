@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <RootNamespace>Tcms.Server</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Tcms.Auth/Tcms.Auth.csproj" />
+    <ProjectReference Include="../Tcms.Billing/Tcms.Billing.csproj" />
+    <ProjectReference Include="../Tcms.Crm/Tcms.Crm.csproj" />
+    <ProjectReference Include="../Tcms.Documentation/Tcms.Documentation.csproj" />
+    <ProjectReference Include="../Tcms.Execution/Tcms.Execution.csproj" />
+    <ProjectReference Include="../Tcms.Http/Tcms.Http.csproj" />
+    <ProjectReference Include="../Tcms.Identity/Tcms.Identity.csproj" />
+    <ProjectReference Include="../Tcms.Integration/Tcms.Integration.csproj" />
+    <ProjectReference Include="../Tcms.Project/Tcms.Project.csproj" />
+    <ProjectReference Include="../Tcms.Provisioning/Tcms.Provisioning.csproj" />
+    <ProjectReference Include="../Tcms.Reporting/Tcms.Reporting.csproj" />
+    <ProjectReference Include="../Tcms.Repository/Tcms.Repository.csproj" />
+    <ProjectReference Include="../Tcms.Staffing/Tcms.Staffing.csproj" />
+    <ProjectReference Include="../Tcms.Storage/Tcms.Storage.csproj" />
+    <ProjectReference Include="../Tcms.Tenancy/Tcms.Tenancy.csproj" />
+    <ProjectReference Include="../Tcms.Time/Tcms.Time.csproj" />
+    <ProjectReference Include="../Tcms.Tracker/Tcms.Tracker.csproj" />
+    <ProjectReference Include="../Tcms.Work/Tcms.Work.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="YamlDotNet" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The contract itself, linked rather than copied (plan 025 D9): the stub table is read from it. -->
+    <EmbeddedResource Include="../../../docs/specs/openapi.yaml" Link="Contract/openapi.yaml" LogicalName="$(RootNamespace).openapi.yaml" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The schema, copied verbatim from the Java Flyway folder (plan 025 D5); the migrate verb reads it here. -->
+    <None Include="../../db/migrations/V*.sql" Link="db/migrations/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

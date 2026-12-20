@@ -48,8 +48,8 @@ export class TcmsApiError extends Error {
    *
    * A `string` rather than a `PermissionKey`: the server's catalogue is the authority, and a key
    * this build cannot name must still print as its own text rather than be dropped. That is not a
-   * hypothetical — `doc:review` was seeded by `V71` and absent from the generated union for a whole
-   * contract wave, which is the drift this looseness survives.
+   * hypothetical — a key was once seeded by a migration and absent from the generated union for a
+   * whole contract wave, which is the drift this looseness survives.
    *
    * **Null on most refusals today.** The envelope carries the member; the backend sites that fill
    * it in land progressively, so every consumer degrades to prose rather than assuming a key.

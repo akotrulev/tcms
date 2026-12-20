@@ -40,7 +40,7 @@ function evidence(id = 'e1'): Evidence {
   }
 }
 
-function mockPermissions(keys: PermissionKey[] = ['evidence:attach', 'evidence:delete']) {
+function mockPermissions(keys: PermissionKey[] = ['result:submit', 'project:contribute']) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) {
       return heldPermissions(keys)
@@ -120,7 +120,7 @@ describe('StepEvidence', () => {
     )
   })
 
-  it('refuses the upload without evidence:attach', async () => {
+  it('refuses the upload without result:submit', async () => {
     mockPermissions([])
     renderStrip()
 

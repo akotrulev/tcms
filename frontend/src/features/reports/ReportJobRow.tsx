@@ -174,7 +174,7 @@ export function ReportJobRow({ projectId, job }: { projectId: string; job: Repor
           appear together — and keying each on the URL it needs is what stops a deployment that
           produced only one of the two from rendering a link to `undefined`.
 
-          Neither is permission-gated. The caller held `report:export` to reach the 202 that made
+          Neither is permission-gated. The caller held `project:contribute` to reach the 202 that made
           this row, and a control disabled for the person who created the thing it opens teaches the
           wrong rule — the refusal, if it somehow comes, is rendered where it is raised.
         */}

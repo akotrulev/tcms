@@ -1,16 +1,16 @@
 <!-- orientation-cache v1 -->
 # be-dotnet — orientation cache
 
-**Last verified:** 2026-12-16
-**Baseline commit:** `08b90a9c` (025 G1 changed no code; plan 025 filed to `docs/plans/implemented/`)
-**Fingerprints (sha256, first 12):** `backend-dotnet/global.json` d0f5d4db736c ·
-`backend-dotnet/Directory.Build.props` dcd495929003 · `backend-dotnet/Directory.Packages.props` ad29fc54d856
+**Last verified:** 2026-12-20
+**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change), + 033 Q1 (`c02569c3`) and B1 (`8f25c5a6`) and B2 (`50aa21a6`) and B3 and B4 (both queue-committed), + 033 O1 (`e92d449a`), C1 (`5863c6e0`) and C2 (queue-committed), + 033 P1, Q2, I1, S1, S2, I2, I3 (`4a9b5703`) and G1 (queue-committed after it), + 034 C1 (`0910397e`), S1 (`595164a4`) and B1 (queue-committed after it), + 034 TD1, TD2, Q1 (`0fbb0622`) and B2 (`06058464`) and B3 (`711117cc`) and B4 (queue-committed after it), + 035 C1 (`41c579f9`), I1 (`10fe48bd`) and B1 (queue-committed after it) and B2 (queue-committed after it) and B3 (queue-committed after it) and B4 (queue-committed after it). Plans 025–032 are filed under `docs/plans/implemented/`.
+**Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c ·
+`backend/Directory.Build.props` dcd495929003 · `backend/Directory.Packages.props` 70bbcec95f01
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
-(§4, D5–D18) outrank it. `backend/` is the Java backend — not this agent's tree.
+(§4, D5–D18) outrank it; so do `docs/plans/implemented/026-*.md` to `032-*.md` (their Decisions; 032's `Status:` holds 033's starting facts). **Since 033 I1 `backend/` is the .NET solution and the Java is deleted** (compose services: `backend`, `migrate`, `operator`). 033 DOC1 rewrote the paths above the Session log; the log keeps the ones of its day. ~~Read `backend-dotnet/` anywhere below as `backend/`~~ → superseded 2026-12-19. A "Java" class or method named below is what the .NET code was ported from, not a file to open.
 
 ## Version lane
-- .NET SDK 10.0.405 pinned, `rollForward: latestFeature` (`backend-dotnet/global.json`); TFM `net10.0`
+- .NET SDK 10.0.405 pinned, `rollForward: latestFeature` (`backend/global.json`); TFM `net10.0`
   for every project (`Directory.Build.props`). 10.0.301 and 8/7/6 SDKs are also installed.
 - Central package management: `Directory.Packages.props` is the only version source. NUnit stays
   4.x (4.6.1) though 5.0 exists; NSwag.Core.Yaml 14.8.0 + NJsonSchema.CodeGeneration.CSharp 11.6.2.
@@ -20,8 +20,16 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   read openapi.yaml (plan D23) — do not reach for it. `Microsoft.EntityFrameworkCore.Design` 10.0.16 in
   `tools/Tcms.Scaffold` only (B4; `DesignTimePackageTests` refuses it in src/). Local tools: `.config/dotnet-tools.json` — reportgenerator 5.6.3,
   dotnet-ef 10.0.16.
+- 026 B3: `Microsoft.IdentityModel.JsonWebTokens` 8.25.0 (Tcms.Auth) and `Microsoft.Bcl.Cryptography` pinned 10.0.16 —
+  8.25.0 brings 10.0.2 transitively, a NU1903 advisory that fails the build; drop the pin when IdentityModel moves past it.
+  `BCrypt.Net-Next` is in Tcms.Identity (`PasswordHasher`) and the integration harness (seeded hashes).
+- 026 B4: `Microsoft.IdentityModel.Protocols.OpenIdConnect` 8.25.0 and `Novell.Directory.Ldap.NETStandard` 4.1.0
+  (Tcms.Auth). **Not System.DirectoryServices.Protocols** (plan 026 D31): its macOS libldap cannot be told to trust a
+  configured CA for LDAPS; Novell's managed `SslStream` path takes a validation callback.
+- 026 B5: `MailKit` 5.1.1 (Tcms.Identity), beside the existing `MimeKit` 5.1.1 pin.
+- 028 B9: `Cronos` 0.13.0 (Tcms.Execution).
 
-## Build, run & test (from `backend-dotnet/`)
+## Build, run & test (from `backend/`)
 - `dotnet build Tcms.slnx` — warnings are errors; `dotnet format Tcms.slnx --verify-no-changes`.
 - `dotnet test tests/<Project>`; never the unfiltered suite outside the plan's gate task.
 - `dotnet run --project tools/Tcms.ContractGen` regenerates the contract models; works from the
@@ -39,7 +47,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `EnterInstance` once), `CompanyContextMissingException`, `IOutbox`/`IDisplayKeys` (B5 implemented, see below),
   `AddTcmsTenancy()`, `services.RegisterModule(Assembly)`; `Persistence/`: `TcmsDbContext`, `TcmsMigrator`,
   `MigrationScriptOrder`, `CompanyConnectionInterceptor`, `TcmsConnectionStrings` + `ConnectionStringValidator`,
-  `TcmsModelCacheKeyFactory`. `backend-dotnet/db/migrations/V1…V15` = the Java Flyway files verbatim.
+  `TcmsModelCacheKeyFactory`. `backend/db/migrations/V1…V15` = the Java Flyway files verbatim; V16 (034 B1) is the first written here; V17 and V18 are 035's.
 - Tenancy B5 (plan D36): references `Tcms.Http` + the ASP.NET shared framework (Http must never reference back).
   `Outbox/` types are in namespace `Tcms.Tenancy` (`Outbox`, `OutboxLedger`, `OutboxDispatcher`,
   `OutboxDispatcherService` hosted, `OutboxOptions` ← `Tcms:Outbox` + `OutboxOptionsValidator` ValidateOnStart,
@@ -49,17 +57,464 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `Persistence/OutboxStatus` / `CompanyStatus` string constants. `OutboxOptions.Backoff` empty = default ladder
   (the binder appends to a filled list).
 - `src/Tcms.Storage` (B4, B6): `AddTcmsStorage()` registers its assembly as a model module, binds `StorageOptions`
-  (`Storage:{Evidence,Reports,RawReports}:Root`, defaults `/var/lib/tcms/*`; `MaxFileBytes` 10 MiB, `MaxRequestBytes`
-  12 MiB; `StorageOptionsValidator` on start) and the singletons `IAttachmentStore`, `IReportStore`, `IRawReportStore`,
+  (`Storage:{Evidence,Reports,RawReports}:Root`, defaults `/var/lib/tcms/*`; `MaxFileBytes` 100 MiB, `MaxRequestBytes`
+  105 MiB, `MinFreePercent` 5, `WarnFreePercent` 10 (035 B1); `StorageOptionsValidator` on start) and the singletons `IAttachmentStore`, `IReportStore`, `IRawReportStore`,
   `IBlobInventory`. `BlobRoot` (internal) = the Java `FilesystemBlobStore`: resolves then refuses an escaping key, probes
-  its root (create + write) in its constructor, i.e. on a store's first resolution, not at host start (plan D37).
+  its root (create + write) in its constructor. `StorageRootProbe` (internal `IHostedService`, 027 B5, reverses 025 D37) resolves the three stores in
+  `StartAsync`, so an unwritable root fails host start; every unit-test host that calls `AddTcmsRepository` needs `IAttachmentStore` (a substitute in `RepositoryServices`).
   `StorageRoot` enum = the Java `BlobRoot`. `BlobUpload.Key(company, owner, IIdGenerator)`. `Persistence/Attachment`
   (scaffolded) + `Attachment.Behaviour.cs` (factories take id + `DateTimeOffset now`) + `AttachmentQueries`
   (`OwnedBy`/`OwnedById` with `AttachmentOwner`, never a string). Upload endpoints call `.WithUploadLimits(options)`.
   `InternalsVisibleTo Tcms.Storage.UnitTests`; unit tests derive from `TempRoot` (a temp dir per test).
+- Plan 026 B1 modules (one `Add<Module>()` each, called in `TcmsApp` after `AddTcmsStorage`, each `RegisterModule`s its
+  assembly): `src/Tcms.Project` (→ Http, Tenancy), `src/Tcms.Identity` (→ Http, Tenancy, **Project**), `src/Tcms.Auth`
+  (→ Http, Tenancy, Identity), `src/Tcms.Provisioning` (→ Tenancy, Identity, Project, Storage; no tables). Project must
+  never reference Identity (cycle); Project declares ports, Identity implements. Unit tests: `Tcms.<Module>.UnitTests`,
+  each with `<Module>Services.Build()` and a registration test; Identity/Project/Auth also `ScaffoldedMappingTests`.
+- **`Project` is a namespace and an entity (plan 026 D11):** outside `Tcms.Project.Persistence` a bare `Project` is
+  CS0118 — write `using ProjectEntity = Tcms.Project.Persistence.Project;`.
+- Identity core (026 B2): `PermissionKeys.All` is the compiled-in catalogue (D22; `PermissionCatalogueTests` compares
+  it with `frontend/src/lib/permissions.ts`, linked into `Tcms.Identity.UnitTests`' output). `IPermissionEvaluator` →
+  internal scoped `PermissionEvaluator` (memo per scope; `ForgetMemoizedAnswers()`; no API token cap until B3, D23).
+  Raw SQL over the unmapped `role_permission` lives in `RoleAssignmentQueries` (`db.Database.SqlQuery<T>($"…")`, aliases
+  quoted to the record's property names, `IN (:ids)` → `= ANY({array})`). Status values are string constants
+  (`Persistence/UserStatus`, `MembershipStatus`, `RoleScope`); role ids `Role.<Name>Id`. Entity mutators bump `LockVersion`
+  by hand (no `@Version`). `Tcms.Project` declares `IProjectAccess`/`IPeopleDirectory`/`ITeamDirectory`/
+  `IProjectMemberDirectory`; Identity implements them. `Persistence.Team` collides with `Tcms.Http.Contract.Team`: alias it.
+- Auth (026 B3): `AddTcmsAuth()` + `UseTcmsAuth()` (in `TcmsApp` after `UseStatusCodePages`): `PublicRouteLimitMiddleware`
+  → `TcmsAuthenticationMiddleware` (calls `AuthenticateAsync()` on the policy scheme `Tcms` → `TcmsSession` |
+  `TcmsApiToken`; deny-by-default **before routing**, bodiless 401 with status pages off; no `UseAuthentication`/
+  `UseAuthorization`, plan D27) → `TokenRateLimitMiddleware`. Handlers enter the request's company **once** on success;
+  every pre-auth read runs in a child scope (`IServiceScopeFactory.CreateAsyncScope` + its own `Enter*`, D24). Claims:
+  `Tcms.Http.TcmsClaims` (`sub`, `co`, `pv`, `tkn`) and `ClaimsPrincipal.UserId()`. Sessions: internal `SessionTokens`
+  (`Issue`, `VerifyAsync`; HS256 over UTF-8 of `Tcms:Auth:Jwt:Secret`, required, D4). Sign-in pieces to reuse:
+  `PasswordSignIn`, `CurrentUserService.DescribeAsync`, `AccountSecurityService`, `SignInGuard`, `AbuseLog` (no email),
+  `AuthTelemetry` (spans `auth.sign_in`/`auth.authenticate`, counters `tcms.auth.sign_in`, `tcms.auth.rate_limited`).
+  Limits: `Limits/` (GCRA `GcraBucket`, `KeyedBuckets`, `AttemptBackoff`, `ClientAddress` from the connection IP),
+  options `Tcms:RateLimit` (+`:Unauthenticated`), Java defaults. Endpoints: `MapAuthEndpoints()`, `MapMeEndpoints()`.
+- Federation (026 B4), `src/Tcms.Auth/`: `Oidc/` (`OidcOptions` ← `Tcms:Auth:Oidc`, SPA origin from
+  `Tcms:Invitation:BaseUrl`; `OidcDiscovery`, `OidcClient`, `OidcIdTokenVerifier`, `FlowSecrets`, `FlowUrls`,
+  `OutboundFailure`), `Sso/` (`ProviderResolution` over `tcms_resolve_identity_provider`, `SsoLoginService`,
+  `SsoEndpoints`), `Ldap/` (`LdapOptions` ← `Tcms:Auth:Ldap` incl. `TrustedCaFile`, `LdapDirectory`, `LdapValues`,
+  `BindThrottle`, `LdapLoginService`, `LdapEndpoints`), `Social/` (`SocialOptions` ← `Tcms:Auth:Social`,
+  `GithubUserClient`, `SocialLoginService` (scoped), `SocialEndpoints` incl. `/me/social-identities`), `Tcms.Tenancy.ChildScopes`
+  (`InInstanceAsync`/`InCompanyAsync` — the D24 child scope as a singleton seam; moved to Tenancy by B5), `SsoLoginAttemptPurge` +
+  hosted `SsoLoginAttemptPurgeService`. Every outbound call: `IHttpClientFactory.CreateClient(OidcHttp.ClientName)`
+  (one named client, `SocketsHttpHandler` primary — the test CA's `TrustInHttpClients` needs that — redirects off,
+  no retries). Identity: `ProviderSecrets` (AES-GCM, `Tcms:Auth:ProviderSecretKey` required), `IdentityProviderService`
+  + `IdentityProviderEndpoints`, `FederatedIdentityService` over internal `IFederatedAccounts`, `SocialIdentityService`.
+  `Persistence/ProviderKind` (string constants) — the contract enum is `IdentityProviderKind`; `Identity.Persistence.
+  IdentityProvider` collides with `Http.Contract.IdentityProvider`: alias one. Tenancy: `AuditEvent.Record(...)`.
+- People and access (026 B5), `src/Tcms.Identity/`: `AdminDirectory` (concrete, also `IAdminDirectory`):
+  - `ReachOfAsync` returns `AdminReach`, the seven fields plus `MayStaff`/`MaySee`.
+  - `ListUsersAsync`, `ListRolesAsync`, `ListRoleAssignmentsAsync`, `ViewOfAsync`.
+  - `PeopleByIdAsync`: the one people map, including REMOVED members.
+  - Grants render through `RoleAssignmentRendering`.
+- Write services: `MembershipInviteService`, `MembershipRemovalService`, `RoleGrantService` (outcomes `RoleGrant`,
+  `RoleChange`, `RoleRevocation`), `ProjectInviteService`, `ProjectCiCredentialService`, `GranteeLookupService`, `AuditLogService` (`AuditLogQuery`, `AuditTrail`, `AuditEventPage`).
+- `ProjectMembershipService` is also `IProjectMemberDirectory`: one path to the answer.
+- Endpoints: `MapAdminEndpoints`, `MapGranteeEndpoints`, `MapProjectMemberEndpoints`, `MapAuditLogEndpoints`, and
+  `Tcms.Auth.MapInvitationEndpoints`.
+- Invitations: `InvitationService` (concrete, also `IInvitationService`; `Delivered()` is what `emailed` reads, D36).
+  - `InvitationTokens`: a SHA-256 hex digest is stored.
+  - Mailers: `IInvitationMailer` is `SmtpInvitationMailer` (MailKit, plain SMTP, D37) or
+    `UnconfiguredInvitationMailer`, chosen on `MailOptions.IsConfigured`.
+  - Options: `InvitationOptions` from `Tcms:Invitation` (`Validity` is a TimeSpan, D38); `MailOptions` from
+    `Tcms:Mail`.
+  - `IdentityTelemetry`: span `identity.invitation.send`, counter `tcms.identity.invitation.sent{outcome}`.
+- After-commit work: `Tcms.Tenancy.Persistence.AfterCommit`, a scoped EF transaction interceptor.
+  - `RunAsync(db, work, ct)` runs at once with no transaction; otherwise it runs on `CommitAsync` and is dropped on
+    rollback.
+  - A synchronous `Commit` with work queued throws.
+- `Tcms.Http.ContractEnum.Parse<T>(wire)` maps a stored string to a generated enum by its wire name.
+- `Tcms.Http.Contract.AuditEvent` collides with `Tcms.Tenancy.Persistence.AuditEvent`: alias one.
+- Permissions on endpoints: `.RequirePermission("<key>")` (`Tcms.Identity.PermissionEndpoints`; 404 without
+  `project:read` on a `{projectId}` route, else 403 at PROJECT/COMPANY/SYSTEM, D28). `Tcms.Project` cannot call it.
+- Projects (026 B7), `src/Tcms.Project/`: gate in services through `ProjectGate` → `IProjectAccess` (plan 026 D41), not
+  `RequirePermission`: `VisibleAsync`/`ReadGrantedAsync`/`WriteGrantedAsync` → `GateResult` (`Allowed(Project)`/`Denied`/
+  `Unreachable` = 404), `ReachableForWriteAsync` + `HoldsAsync(RequiredPermission)` for a key known late. `ProjectService`
+  is the one `Project` view assembler; `ProjectSettingsService.EffectiveAsync` the policy in force; `ProjectKeys` the real
+  `IProjectKeys`. Field errors: `FieldErrors` (ordered). Ports declared here, implemented later: `IClientDirectory`
+  (`Tcms.Crm`, 032 B2), `IReviewImpactSource` (IEnumerable, none). `Tcms.Project.UnitTests`' `ProjectServices`
+  substitutes `IProjectAccess`/`IPeopleDirectory` (Identity's in the host); `TestIds.Next()` since `Guid.NewGuid` is banned.
+- Reviews (026 B8), `src/Tcms.Project/`: `ReviewService` (internal, scoped) behind `MapReviewEndpoints` (6 ops); a write
+  resolves the review through its project (`ReachableForWriteAsync` → review by id + project → `HoldsAsync`), then a
+  `ReviewWrite` outcome. Rules live in pure `ReviewPolicy` (`Decide` → `ReviewMove`, `Refusals`, `StandingLgtms`,
+  `PeerVerdictOf`), rendering in `ReviewRendering` over `ReviewRows`; `ReviewSubjectTypes` maps the enum to its column
+  (`CASE`), noun and the one write key; `ReviewSettings.ReviewEnabledFor`. The ladder half is the **public** `IReviewLadder`
+  (`MovedAsync`/`RefusesAsync`/`RefusesEachAsync`/`ReReviewOnEditAsync`, same scoped instance) — 027–029's ladders call it.
+  Events `ReviewRequested/Approved/VerdictEvent` (aggregate `review`) go through `IOutbox` in the row's save;
+  `ReviewSubjectType` members carry `[JsonStringEnumMemberName("CASE")]`, so payloads say `CASE` (plan 026 D45). Column
+  constants `Persistence/ReviewStates`, `ReviewParticipationKinds`, `ReviewVerdicts`. `ITrackerBindingDirectory` is
+  answered by `Tcms.Integration` (029 B3). Span `review.transition` + counter `tcms.review.transitions{to_state}` live in
+  `ProjectTelemetry` and fire only from `MovedAsync` (no caller until 027/028, D46). Unit-test rows: `ReviewTestRows`.
+- Teams, org chart, tokens, assistants (026 B6), `src/Tcms.Identity/`:
+  - `TeamWriteService` (outcome `TeamWrite`, validation `TeamEdit`), `OrgChartService`, `ApiTokenService` (outcome
+    `ApiTokenOutcome`; `MintOwnedAsync`/`RevokeOwnedAsync` are the assistants' no-permission paths), `AssistantService`.
+  - `AdminDirectory.ListTeamsAsync`/`TeamViewOfAsync` is the one team assembler; `StatusNameOf` the one status rule.
+  - Minting: `ApiTokenSecrets.NewSecret()` → `ApiTokenSecret`; `ApiToken.Issue(...)` → `MintedApiToken` (token + lookup row,
+    add both); `ApiToken.Revoke`. `UtcInstant.Of` for `timestamptz` → wire.
+  - A contract input whose non-nullable member must be told from "absent" is read through an internal body record
+    (`TeamMemberBody`, `ApiTokenRequest`), as B3–B5 did (`LoginBody`, `EmailDomainsBody`).
+  - Endpoints: `MapTeamEndpoints`, `MapOrgChartEndpoints`, `MapApiTokenEndpoints`, `MapAssistantEndpoints`.
+  - Counters `tcms.identity.api_token.issued`/`.revoked` {surface} (plan D40). `ProblemResults.Conflict(title, detail, errors)`.
+- API tokens: `Tcms.Tenancy.TokenContext`/`ITokenContext`/`ApiTokenPrincipal` (scoped, set once); the evaluator caps by
+  the token's role and pin and keys its memo on it. `ApiTokenSecrets.Hash`/`Prefix`, `ApiTokenOptions`
+  (`Tcms:ApiToken:LastUsedResolution`), `ApiToken.IsUsable`/`MarkUsed`; minting is B6's (above).
+- Plan 027 B1: `src/Tcms.Repository` (→ Http, Tenancy, Storage, Identity, Project; `ModuleRules.Declarations` row, not a leaf),
+  `AddTcmsRepository()` (not `AddRepository()`, D11) called in `TcmsApp` after `AddTcmsAuth`; 19 scaffolded tables, all
+  `ICompanyOwned`, no navigations; the two `search_vector` columns scaffold computed+stored with no template rule (D12).
+  `CaseReviewSubjects`/`SuiteReviewSubjects` = internal scoped `IReviewSubjectDirectory`s over an internal `Live(projectId, id)`
+  query, `TryAddEnumerable`-registered. `Tcms.Repository.UnitTests` has `RepositoryServices.Build()` (tenancy + repository only).
+  `Tcms.Project.UnitTests`' "no subject directory" test still holds: its host does not register Repository.
+- Plan 027 B2, `src/Tcms.Repository/Suites/` (namespace `Tcms.Repository.Suites`), scoped in `AddTcmsRepository()`, `MapSuiteEndpoints()` in `TcmsApp`:
+  - `SuiteEndpoints` → `SuiteWriteService`/`SuiteStatusService`/`SuiteService`; outcomes are one sealed `SuiteWrite` family; bodies are nullable-member records
+    (`SuiteBody`, `ConditionRefBody`, `SuiteStatusBody`). The gate is `ProjectScope` over `IProjectAccess` (`IsVisibleAsync`, `WriteGateAsync`, `HoldsAsync`), **not**
+    `RequirePermission`: its 403 names the key, which the suite tests forbid (plan D23). `Tcms.Project`'s `ProjectGate`/`GateResult`/`RequiredPermission` are internal.
+  - `SuiteMembership` = the four Java native queries via `db.Database.SqlQuery<Row>($"…")`, aliases quoted to the row record; the suite union lives only there.
+    `SuiteVersions` (composition snapshot `{"caseIds":[…]}` + SHA-256 hex = `SuiteComposition`) also holds `HoldersBeforeAsync`/`ReconcileAfterCaseWriteAsync`: B4+ case
+    writes read the holders BEFORE they mutate and reconcile after. Pure rules, unit-tested: `SuiteEdit.Validate`, `SetDiff<T>`, `SuiteConditionPlan.Compute`,
+    `LifecycleLadder` (module root, shared with the case ladder), `SuiteEndpoints.TryParseIfMatch`/`Refusal`. `ConditionLibrary` is the two library reads (B6 extends it).
+  - Entity mutators bump `LockVersion` by hand: `Suite.ApplyEdit/ApplyStatus/SoftDelete/ApplyCompositionVersion`. A write that can race catches `DbUpdateConcurrencyException`
+    (the transaction rolls back on dispose) and answers `SuiteWrite.Stale` → `ProblemResults.Stale("suite")`. Span `repository.suite.write` via `RepositoryTelemetry`.
+  - `Tcms.Repository.UnitTests`' `RepositoryServices` registers `AddTcmsProject()` over `IProjectAccess`/`IPeopleDirectory`/`ITeamDirectory` substitutes.
+  - `Tcms.Http.Contract.Suite` is the wire view and collides with `Persistence.Suite` (alias `SuiteEntity`/`SuiteView`); `Condition` and `ReviewSubjectType` collide too.
+- Plan 027 B3, `src/Tcms.Repository/Cases/` (namespace `Tcms.Repository.Cases`), scoped in `AddTcmsRepository()`; `MapCaseEndpoints`/`MapCrossProjectSearchEndpoints`/`MapTagEndpoints`/`MapStepSuggestionEndpoints` in `TcmsApp`:
+  - `CaseEndpoints` is a `static partial class` (D7): `CaseEndpoints.cs` calls `MapReads`; B4+ add their own `Map…` part and call it. Query binding is `[AsParameters]` records (`CaseListParameters`, `CaseSearchParameters`) → `CaseQuery`/`CrossProjectSearchQuery`.
+  - One predicate: `db.Matching(request, scope)` (extension, `CaseSpecifications`) → `.OrderedBy(db, sort)` (`CaseSort`); `CaseSearch` runs page, total, `TallyAsync(FacetColumn)` and `TallyHealthAsync` over it. Subqueries are captured `IQueryable`s tested with `Contains`, never a join. `CaseScope` guards its own contradictions.
+  - Rendering: `CaseSummaries` (list rows, four queries) → `CaseRenderer` (detail) with `CaseConditions.ForCaseAsync` (read half) and `CaseClassifications.LiveValueIdsOfAsync`; people through `CaseOwners.ResolveAsync` → `PeopleIndex[Guid?]` (null-tolerant). `CaseDetailService.LiveInProjectAsync(db, projectId, caseId)` is the one live-case-in-project read. `LiveSuites.OfProjectAsync`. `Wire.Instant(DateTime)` for `timestamptz`.
+  - The gate is `ProjectScope` (`IsVisibleAsync`, `VisibleProjectsAsync`), not `RequirePermission` (reads answer a bodiless 404). `Tcms.Project.IProjectClassification.VocabularyAsync(projectId)` is the ungated vocabulary port; `ProblemResults.BadRequest(title, detail)` exists.
+  - `HealthSignals` (Java order; each column an `Expression<Func<CaseHealth,bool>>`; `Rank`, `AnyOf`), `CaseHealth.Behaviour.cs` (`Signals()`, `LastResult()`, pure `ResultOf`). The contract `HealthSignal` enum's declared order is NOT the Java's.
+  - Span `repository.case.search` (`RepositoryTelemetry.CaseSearchSpan`, tag `scope`). (B3 left the write halves to B4; B4 took all of them, including `CaseConditions`' — D25.)
+  - Unit-testing a composed query: `CaseSql.Of(db => …)` (`tests/Tcms.Repository.UnitTests/Cases/`) → `ToQueryString()`; the text shows `@param` names and the WHERE clause, and the select list always names `search_vector`, so assert on the text after `WHERE`.
+- Plan 027 B4, the case writes, same folder; `CaseEndpoints.Write.cs` = `MapWrites` (POST/PATCH/DELETE/PUT status):
+  - Four services (`CaseCreateService`, `CaseUpdateService`, `CaseDeleteService`, `CaseStatusService`), each: `ProjectScope` gate (reachable → bodiless 404, else the action-named 403) → `CaseWriteTrace.RunAsync(operation, …)`
+    (span `repository.case.write`; maps `DbUpdateConcurrencyException` → `CaseWrite.Stale`) → own transaction → `SuiteVersions.HoldersBeforeAsync` BEFORE mutating, `ReconcileAfterCaseWriteAsync` after → audit row → commit → `RepositoryTelemetry.CasesWritten.Add`.
+    Outcome is one sealed family `CaseWrite` mapped once by `CaseEndpoints.Refusal(outcome, action)`. `PATCH` binds a `JsonElement` → `PatchBody` + `As<CaseRequest>()`; a malformed body is a 400 `errors.body`.
+  - `CaseEdit.Validate(CaseRequest, CaseEditContext)` is pure (collects every error; the Java messages verbatim) → `Outcome.Valid(Edit, Tags)`; `CaseRequest.Overlay(stored, sent, patch)` is the PATCH merge (`CaseEdit.AsRequest(row, steps)` builds the stored side).
+    `CaseVersions.Hash(edit)` = SHA-256 hex over camelCase JSON in declaration order (not promised byte-equal to Jackson; D25). `JavaUuidOrder` sorts as `java.util.UUID` does.
+  - `CaseContentWriter.ReconcileAsync` order is load-bearing: steps → classifications (delete flushed first: the V2 `case_classification_integrity` trigger) → conditions → opt-outs → tags. `CaseSteps` keeps ids a request names and saves before it removes leftovers.
+    EF has no auto-flush: `SaveChangesAsync` before `CaseRenderer` reads, and `ReconcileAfterCaseWriteAsync` saves itself. `CaseRenderer.RenderAsync(companyId, projectId, row, suites, vocabularies, ct)` skips re-reading the vocabulary.
+  - Entity behaviour in `Persistence/*.Behaviour.cs`: `TestCase.Create/ApplyEdit/MoveToStatus/ReturnToDraftWithEdit/AdvanceVersion/SoftDelete` (`LockVersion` is bumped by hand; the demotion and version advance ride the edit's bump).
+    `CaseStatusService.ActionFor(previous, target)` is for B6's bulk path. `ProjectScope.HoldsOnAuthoredAsync` answers the OWN-qualified `case:delete` (`NotTheAuthor` 403).
+  - Unit fixtures: `CaseEditFixtures.Request(format, steps…)` / `Context()` / `ErrorsOf` / `ValidOf` (a valid request changed with `with`). `Guid.NewGuid()` is banned in tests too (RS0030): use fixed ids.
+- Plan 027 B5, same module (scoped in `AddTcmsRepository()`; `MapAiProposalEndpoints()` and `MapCaseAttachmentEndpoints(StorageOptions)` in `TcmsApp`, the latter takes the bound options for `.WithUploadLimits`):
+  - `Lifecycle/` (namespace `Tcms.Repository.Lifecycle`): `CaseQuarantineService` (`QuarantineWrite`; `case_flake` row made on demand with `CaseFlake.Unscored`), `CaseDraftService` (`DraftWrite`; one buffer per case+user, 256 KiB UTF-8 cap, `Stale` = lockVersion != case row, discard = `ExecuteDeleteAsync`),
+    `CaseCloneService` (builds a `CaseRequest` from `CaseEdit.AsRequest`, calls `CaseCreateService.CreateAsync`, then a SECOND transaction copies attachment rows + `case.cloned` audit, then `store.Copy`s bytes; replay copies nothing; no suite reconcile of its own, as the Java). Routes live in `CaseEndpoints.Lifecycle.cs` (`MapLifecycle`); `CaseEndpoints.DraftResult` is the draft mapper.
+  - `Attachments/`: `CaseAttachmentService` (`AttachmentWrite`; stage → row + audit → save → `Publish` → commit (035 B2); span `repository.attachment.upload`, histogram `tcms.repository.attachment.size`), `CaseAttachmentEndpoints` (reads the multipart form by hand so an over-limit body answers the Java's 413 via `ProblemResults.PayloadTooLarge`),
+    `AttachmentViews.Of` (shared with `CaseRenderer`). `Cases/FlakeViews.Of` is the shared case_flake rendering.
+  - `Proposals/`: `AiProposalService` (file/list/get; idempotency lookup BEFORE validation; payload stored as unvalidated `CaseRequest` JSON; `verdict_source` derived NONE/EXTERNAL, never bound), `AiProposalDecisionService` (accept = `CaseCreateService.CreateAsync` with key `"ai-proposal:"+id`, then a second transaction records the decision + audit + `repository.proposal_accepted` outbox event only when claims exist; a token credential is refused before anything is read; span `repository.proposal.decide`, counter `tcms.repository.proposals.decided{verdict}`),
+    `ProposalFiling` (pure validation), `ProposalClaims` (raw SQL over `doc_block`/`doc_page` + pure `Judge`), `ProposalAcceptedEvent` (wire names pinned by test), `ProposalWrite` (one family for filing + decisions). The `Awaits-029` Verifies tests need the doc-page endpoints (029), so `ProposalClaims`' SQL is exercised by no gate test.
+  - Behaviour partials: `CaseFlake`, `TestCaseDraft`, `AiProposal` (`File/Accept/Reject`, status constants).
+- Plan 027 B6, same module (scoped in `AddTcmsRepository()`; `MapConditionEndpoints()` in `TcmsApp`, `MapBulk` from `MapCaseEndpoints`):
+  - `Conditions/` (namespace `Tcms.Repository.Conditions`): `ConditionService` (`FindLibraryAsync` null = 404, `CreateAsync`, `UpdateAsync`; outcomes one sealed `ConditionWrite`, the Java `Conflict` is `Stale`), pure `ConditionEdit.Validate(ConditionBody)` (`type` is a string, unknown = `type` field error) and `ConditionQuery` (`Needle` = escaped lower-cased `LIKE` pattern, `Types`), `ConditionEndpoints.Rendered` (the one mapping for both writers).
+    **`Suites/ConditionLibrary` is the one library read class** (`LiveIdsInProjectAsync`, `LiveByIdsAsync`, `FindLibraryAsync`, `FindLiveInProjectAsync` tracked, `UsageOfAsync`): B7's import reads (`findLiveImportedInProject`, `createImported`, `retitleImported`) go there and into `ConditionService`. `Condition.Behaviour.cs`: `Create`, `CreateImported`, `ApplyEdit` (bumps `LockVersion`).
+  - `Bulk/` (namespace `Tcms.Repository.Bulk`): `BulkCommand` (private ctor, seven sealed subtypes; `ChangesAuthoredContent`/`AuditAction`/`AuditDetail` are abstract members: C# cannot make a `switch` over it exhaustive, so `BulkCommandTests` reflects over the nested types, plan D27), `BulkVerdict` (`Name` = the metric's `verdict`), pure `BulkOperations.Parse`,
+    `BulkVerdicts.Evaluate` over `BulkContext` (a preview and a commit share it), `CaseBulkService` (parse BEFORE the gate, a preview opens no transaction, `HoldersBeforeAsync` before the first mutation, one audit row whose id is the response's `auditEventId`, a move/automation change writes a version through `CaseEdit.Of` after the mutation), `BulkOutcome`.
+    Row mutators `TestCase.ApplyAutomationStatus/AssignOwner/MoveToSuite` bump `LockVersion`. Owner membership = `IProjectMemberDirectory.MembersOfAsync` (Identity implements it; `RepositoryServices` substitutes it).
+  - Signals: span `repository.bulk.apply` (`RepositoryTelemetry.BulkApplySpan`; tags `action`, `dry_run`, `outcome`), counter `tcms.repository.bulk.items{action,verdict}` for committed runs only (D27). `BulkOperationBody` binds through `PatchBody(...).As<T>()` (a malformed body = 400 `body`). Ledger: `ConditionKind`/`ConditionRepository`/`ConditionUsage` are `dropped`.
+  - `Features/` (B7; namespace `Tcms.Repository.Features`): `GherkinScenarios` (pure; `Parse`/`ParseFeature`/`Render*`) over NuGet **`Gherkin` 43.1.1**: the classic parser, so errors are a thrown `CompositeParserException` (not Java 42's `ParseError` envelope), and `Parser.Parse(string)` takes a FILE PATH: always `Parse(new StringReader(text))` (D28 (1)). Refusals are `GherkinSyntaxException(GherkinRefusal, message, line?)`; endpoints answer `ProblemResults.Gherkin(type, title, sentence, line)`
+    (`type` = `gherkin-syntax|outline|many-scenarios|empty`, `line` omitted for empty and 413 `PasteTooLarge`). `ImportPlanning` (pure rules), `FeatureImportService` (`RunAsync` → sealed `ImportOutcome`: NotFound/Invalid/Planned/Raced; plan and apply are one code path, apply inside one `WriteTransaction`; every write goes through `CaseCreateService`/`CaseUpdateService`/`SuiteWriteService`/`ConditionService.CreateImportedAsync|RetitleImportedAsync`, provenance through `TestCase.RecordImport`),
+    `FeatureImportEndpoints` (`MapFeatureImportEndpoints()`; `Respond` is the one outcome→status map), `GherkinBackfill` (+ `GherkinBackfillPlan`, `GherkinBackfillReport`; public `IGherkinBackfill` for the host verb, 033 B1; orchestration covered by `MigrateGherkinSource*Tests`). The paste endpoints are `Cases/CaseEndpoints.Gherkin.cs` (`MapGherkin`; body read by hand, `text/plain` only, 256 KiB + 1 cap, 415 for JSON). Fixture `tests/Tcms.Repository.UnitTests/Features/Gherkin/everything.feature` is copied to the output directory.
+  - **`WriteTransaction.BeginAsync(db, ct)`** (B7, `src/Tcms.Repository/`): begin-or-join. Every write service that an import composes opens through it; EF throws on a nested `BeginTransactionAsync`, and a joined `RollbackAsync` throws (let the exception reach the owner). A new write service that may run inside another's transaction must use it, not `db.Database.BeginTransactionAsync`.
+  - Signals (B7): spans `repository.gherkin.parse`, `repository.feature_import.run`; counter `tcms.repository.feature_import.files{outcome}` (committed applies only, D28 (5)). `FeatureImportBody.Mode/OnExisting` are strings so an absent value is a 400 and not a default (`ImportInput.From`); a contract type named `ImportInput` also exists in `Tcms.Http.Contract` (alias in tests).
+- Plan 027 B8, same module: `Health/` and `Dashboard/` (namespaces `Tcms.Repository.Health`, `.Dashboard`):
+  - `CaseHealthRecomputeService : ICaseHealthRecompute` (`RecomputeAsync(HealthTrigger, ct)`; the one-argument call is the extension `CaseHealthRecomputeExtensions`, = `Schedule`) runs eight steps in one `WriteTransaction`. The seven fact sources are internal scoped classes over `db.Database.ExecuteSqlAsync($"""…""")`, the Java SQL verbatim: no `company_id` predicate, RLS is the company (D29 (1)).
+    `DocumentationFacts` (no interface) rewrites the `case_doc_link` mirror before `SpecLinkage` reads it. Signals: span `repository.health.recompute` (`trigger`, `cases`), `tcms.repository.health.recomputes{trigger}`, `…recompute.duration` (s); committed runs only.
+  - `CaseHealthOptions` (`Tcms:CaseHealth`: `Enabled`, `LongUnexecuted` 90 d, `StaleAutomation` 14 d, TimeSpans, `90.00:00:00` not ISO) + validator. `AddTcmsRepository(IConfiguration? = null)` reads `Enabled` at registration: off removes `CaseHealthJob`, `CaseHealthPass` and both `AddOutboxHandler<RecomputeRequest, …>`s (a factory host's `UseSetting` may arrive too late for it, D29 (2)).
+    `CaseHealthJob` creates its `PeriodicTimer` (2 min, then `Interval` 1 h set before each pass) in `StartAsync`, because .NET 10 starts `ExecuteAsync` off-thread; it calls `ICaseHealthPass` (`CaseHealthPass` = `CompanyJobScope.ForEachCompanyAsync`), the seam a unit test fakes.
+  - Dashboard: `DashboardService` (pure statics `Health`, `Lifecycle`, `CoverageOf`, `FeatureLabels`), `DashboardTallies` (LINQ subqueries over `CaseSpecifications.Matching`), `DashboardEndpoints`. Contract `DashboardTile.Filter`/`Segments.Filter` are `object`: the service gives `Dictionary<string, object>`; `RecentActivity.Date` is a midnight-UTC `DateTimeOffset` the generated converter writes as `yyyy-MM-dd`.
+  - Unit tests `RepositoryServices.Build(IConfiguration?)`; `Tcms.Repository.UnitTests` references the TimeProvider.Testing package. `CaseHealthBinding.Thresholds` (integration harness) reads `IOptions<CaseHealthOptions>`.
+- Plan 028 B1: `src/Tcms.Execution` (→ Http, Tenancy, Storage, Identity, Project; not a leaf), `AddTcmsExecution()` (027 D11's
+  naming, 028 D9) in `TcmsApp` after `AddTcmsRepository`; not in `ProvisioningVerb`. 12 scaffolded tables, all `ICompanyOwned`,
+  no behaviour yet; `step_result` → `StepOutcome`; `TestRun`/`StepOutcome` have `LockVersion` with no token.
+  Entity names collide with `Tcms.Http.Contract` (`TestPlan`, `TestRun`, `TestExecution`, `Evidence`, `DefectLink`,
+  `Configuration`, `IngestionJob`, `RunSchedule`): alias one. `Tcms.Execution.UnitTests` has `ExecutionServices.Build()`
+  (tenancy + execution only). Gate shape for this module: 028 D10 (own `ProjectScope` over `IProjectAccess`, B2 creates it).
+- Plan 028 B2, `src/Tcms.Execution/`: `ICaseFacts`/`CaseFacts` (the only reads of `repository`'s tables: `SqlQueryRaw` + `NpgsqlParameter`,
+  the Java SQL with `= ANY(@x)`, no company predicate; records in `CaseFactsRecords.cs`, snapshot parsing in `PinnedSnapshot`), internal
+  `ProjectScope` (`IsVisibleAsync`, `WriteGateAsync`, `Holds…Async`), `ConfigurationService.OfAsync`, `PlanReviewSubjects`, `PlanRunGateImpact`,
+  `ExecutionTelemetry` (span `execution.plan.create`), `FieldErrors`. `Plans/` (namespace `Tcms.Execution.Plans`): `MapPlanEndpoints()`,
+  `PlanCreateService` (`ReplayOfAsync`/`WriteAsync`), `PlanService.ViewOfAsync`, one `PlanWrite` family, pure `PlanEdit`/`PlanScope`/
+  `PlanCriteria`/`PlanSnapshot`/`PlanViews`. Entity aliases: `TestPlanRow` for the entity beside `Http.Contract.TestPlan`.
+  `ExecutionServices.Build()` substitutes `IProjectAccess`. A request body with strings the contract makes enums is an internal nullable record
+  (`PlanWriteBody`). `Tcms.Server.UnitTests/IdempotencyKeyCapTests` reads source text: spell a cap `const int MaxIdempotencyKey = 200;`.
+- Plan 028 B3, `Plans/`: `PlanUpdateService`, `PlanCloneService` (→ `PlanCreateService.WriteAsync(…, clonedFrom, ct)`),
+  `PlanStatusService`, `PlanArchiveService`, `PlanDeleteService`, pure `PlanLifecycle` (keys, moves, `ReviewStanding`);
+  `PlanWrite.RefusedBy(gate)` / `OrStaleAsync` (race on `lock_version` → `Stale`), `PlanRows.LivePlanAsync` (tracked),
+  module-level `IfMatch.TryParse`. Entity mutators in `TestPlan.Behaviour.cs` bump `LockVersion` once per write.
+  `ExecutionServices.Build()` substitutes `IReviewLadder` too. A plan move is the first caller of `IReviewLadder` outside
+  `repository`, so the 026 review tests' plan subjects are green.
+- Plan 028 B4, `Runs/` (namespace `Tcms.Execution.Runs`): `MapRunEndpoints()` (B5 adds the execution routes), `RunService`
+  (`ViewOfAsync`), `RunCreateService.CreateAsync(…, clonedFrom, ct)` (manual door only), `RunCloneService`, `RunStatusService`, pure
+  `RunEdit`/`RunLifecycle`/`ApprovalGating`/`RunScopeDocument`, `RunWrite`, `RunRows` (`db.LiveRuns`, `db.StartIfNotStartedAsync`).
+  Module root: `ExecutionViews` (`RenderAsync`, static `Tally`), `ResultStatuses`, `ExecutionPeople`, `Instant.Of`,
+  `MapConfigurationEndpoints()`. `ExecutionServices.Build()` also substitutes `IPeopleDirectory` and `ICompanyMembershipRepository`;
+  `Runs/TestIds.Of(n)` there (`Guid.NewGuid` is banned). Project settings from `execution`: `db.Set<Tcms.Project.Persistence.ProjectSettings>()`
+  → `ToSettings()`, else `Defaults`.
+- Plan 028 B5, `Executions/` (namespace `Tcms.Execution.Executions`): `ExecutionService` (find, record), `ExecutionAssignmentService`,
+  `ExecutionBulkAssignService`, `ExecutionTargets` (the one reading of a `…/executions/{id}` path), pure `ResultRules`/`BulkAssignRules`,
+  outcome `ExecutionWrite`; routes in `Runs/RunEndpoints.Executions.cs`; the one-execution view is `ExecutionViews.DetailAsync`
+  (evidence read by B6's `EvidenceViews`). Verdict writers: `TestExecution.Record`/`AssignTo` (bump `LockVersion`), `StepOutcome.Record`/`Amend`.
+  `AuditEvent.PartOf(operationId)` marks a bulk row. `RunLifecycle.ClosedMessage`. Counter `tcms.execution.results.recorded{source}`,
+  span `execution.result.record`. The contract's `durationMs` response is int32: keep a stored one `<= int.MaxValue`.
+- Plan 028 B6: `Attachments/` (namespace `Tcms.Execution.Attachments`: `MapEvidenceEndpoints(StorageOptions)`, `EvidenceService`,
+  `EvidenceViews.OfExecutionAsync`) and `Defects/` (`MapDefectLinkEndpoints()`, `DefectLinkService`, pure `DefectLinkRules`,
+  `DefectLinkViews.Of`, `TrackerDefectLinkBackstop` over `integration.tracker_issue_created`, the module's first outbox
+  handler). `evidence.attachment_id` is a database key not in the model: save the attachment first, remove the evidence first.
+  Span `execution.evidence.attach`, histogram `tcms.execution.evidence.size`. `ExecutionServices.Build()` also substitutes
+  `IAttachmentStore` and `ITrackerBindingDirectory`.
+- Plan 028 B7: `Statistics/` (namespace `Tcms.Execution.Statistics`: `PlanStatisticsService` = `IPlanStatistics`, pure
+  `PlanAggregation`, `PlanListStatistics`/`PlanMeasures` behind `PlanViews.Render`, `RollupFacts` = the only reads of
+  `reporting`'s tables) and `History/` (`CaseHistoryService` + `CaseHistorySummaries`, `SuiteHistoryService` = `ISuiteHistory`
+  + `SuiteTallies`, `VersionMarkerViews`). Module root `QueryChoice` (an enum query parameter with a named `400`);
+  `ExecutionViews.KindOf` and the two `Tally`s are the one status-to-bucket arithmetic.
+- Plan 028 B8: `Ingestion/` (namespace `Tcms.Execution.Ingestion`: `MapIngestionEndpoints()`, `IngestionService`,
+  `IngestionReadService`, `AutomationMatcher`, pure `IngestionEdit`/`IngestionRules`/`MatchLadder`/`IngestionPayload`; four
+  `IReportParser`s behind the singleton `ReportParsers`; `ReportXml`/`ReportJson` are the only parses) and `Mappings/`
+  (`MapAutomationMappingEndpoints()`, `AutomationMappingService`). `RunCreateService.CreateIngestedAsync` writes in the
+  caller's transaction (`CurrentTransaction` null = it opens its own); its counter goes through `AfterCommit`.
+  `ResultStatuses.InOrderAsync` is position-then-name. Spans `execution.ingestion.ingest`, `execution.report.parse`;
+  counters `tcms.execution.ingestion.jobs{format,outcome}`, `…ingestion.unmatched`. `ExecutionServices.Build()` also
+  substitutes `IRawReportStore`. The unit project links the Java's `gherkin/import/report.json`.
+- Plan 028 B9: `Schedules/` (namespace `Tcms.Execution.Schedules`: `MapRunScheduleEndpoints()`, `RunScheduleService`,
+  `RunScheduleFiring` = `IRunScheduleFiring`, pure `CronSchedule` (Cronos; differences from Spring = plan 028 D33) and
+  `RunScheduleEdit`, `RunScheduleJob` → `IRunSchedulePass` = `RunSchedulePass` (`CompanyJobScope` + one `ChildScopes`
+  scope per fire), `Tcms:RunSchedule:Enabled`). `RunCreateService.CreateScheduledAsync` is the third door. Span
+  `execution.schedule.fire`, counter `tcms.execution.schedule.fired{outcome}`, both emitted by the firing service.
+  `execution` has no `Pending` port and no pending ledger row. Reuse for a timed job: `RunScheduleJob` (options read in
+  `StartAsync`, timer created there). To drive an internal job pass once, a throwaway integration test resolves it by
+  reflection from `Suite.App!.Services`.
+- Plan 029 B1: `src/Tcms.Documentation` and `src/Tcms.Integration` (→ Http, Tenancy, Storage, Identity, Project),
+  `AddTcmsDocumentation()` / `AddTcmsIntegration()` in `TcmsApp` after `AddTcmsExecution`; not in `ProvisioningVerb`.
+  `Tcms.Integration` is in `ModuleRules.Leaves`. 6 scaffolded tables each, all `ICompanyOwned`, no behaviour yet:
+  `DocSpace`, `DocPage` (`Path` = `LTree`, `SearchVector` trigger-maintained), `DocBlock`, `DocPageVersion`, `DocLink`,
+  `Artifact`; `NotificationChannel`/`Subscription`/`Delivery`, `TrackerBinding`/`Identity`/`IssueCreation`. `jsonb` →
+  `string`. B2 reads and writes the four `DocPage*`/`DocBlock`/`DocSpace` ones, B3 the three tracker ones, B6 the three
+  `Notification*` ones. Unit tests: `DocumentationServices.Build()`,
+  `IntegrationServices.Build()`. Gate shape: 029 D10 (own `ProjectScope`, B2 and B3 create them).
+- Plan 029 B2: documentation pages. `Tcms.Documentation/Pages/` (`DocPageEndpoints` with the `Refusal` switch,
+  `DocPageService` reads and search, `DocPageWriteService`, pure `PageContent`, `PageVersions`); module root holds
+  `ProjectScope`, `CatalogueFacts`, `BlockLinks`/`PageLinks`, `PageAttachments`, `DocReviewSubjects`/`DocReviewImpact`.
+  Gotchas: a `jsonb` column mapped to `string` reads back re-spaced, so compare parsed values before assigning
+  (`BlockContent.Over`); `LTree` needs no `CAST` through EF; save the token-carrying row before inserting its next
+  version row; unit `DocumentationServices` substitutes `IProjectAccess` and `IPeopleDirectory`.
+- Plan 029 B3, `src/Tcms.Integration/`: `AddTcmsIntegration(IConfiguration? = null)` (the configuration picks
+  `Tcms:Integration:Tracker:Fake` at registration; a factory host's `UseSetting` does arrive in time here).
+  - Module root: `SecretCipher` (nonce‖ciphertext‖tag, `Tcms:Integration:SecretKey` required), `SecretRedaction`,
+    `SecretHint`, `OutboundUrlGuard` (`CheckAsync` → `Verdict`; mirrored block for 030), `OutboundHttp` (named clients
+    `tracker`, `webhook`; loggers removed because a URL can be a credential), `ProjectScope` (`CheckAsync(userId,
+    projectId, permission)` → `Gate`), `GatedRead<T>`, `IntegrationTelemetry`, `Instant`.
+  - `Tracker/`: `ITrackerPort` (Jira, Azure DevOps over `TrackerClient`; `FakeTrackerAdapter`), `TrackerCache`,
+    `TrackerBindings` (the `ITrackerBindingDirectory`), three services with one sealed `…Write` family each, three
+    `Map…Endpoints`. Request bodies are nullable records with strings for enums.
+  - `Tcms.Http.Contract.TrackerBinding`/`TrackerIdentity` collide with the entities: alias (`BindingRow`, `IdentityRow`).
+  - `IntegrationServices.Build(configure, configuration)` substitutes `IProjectAccess` and `IProjectMemberDirectory`;
+    override the `tracker` client's primary handler to test transport (`StubHandler`).
+- Plan 029 B4, `src/Tcms.Documentation/`: `Links/` (`BlockLinkService`, `ExternalLinkService`, `IssueLinkService`,
+  one `LinkWrite<TView>` family over `LinkOutcome`, `LinkResults`, `LinkTrace` = span + counter, `LinkAudit`, `LinkUrl`,
+  `LinkAcceptedProposal`; `MapExternalLinkEndpoints`/`MapIssueLinkEndpoints`; block link routes stay in
+  `DocPageEndpoints`) and `Plans/` (`PlanDocumentService`, `PlanFacts` = the three `test_plan` reads,
+  `MapPlanDocumentEndpoints`). `ProjectScope.GateAsync` (was `WriteGateAsync`) serves writes and keyed reads.
+  `DocPageService.RenderAsync(row)` is the detail view; `DocPageWriteService.AdoptAsync`/`ReleaseAsync` the subject
+  writes. Entity names `DocLink`/`DocBlock`/`DocPage` collide with `Http.Contract`: alias `…Row`. Unit
+  `DocumentationServices` also substitutes `ITrackerBindingDirectory`.
+- Plan 029 B5, `src/Tcms.Documentation/`: `Artifacts/` (`ArtifactService` reads, `ArtifactWriteService` with the pure
+  `ArtifactRules`, `ArtifactViews`, `ReportFacts`; `MapArtifactEndpoints`/`MapArtifactFileEndpoints(StorageOptions)`)
+  and `Attachments/` (`DocPageAttachmentService`, `MapDocPageAttachmentEndpoints(StorageOptions)`). Module root:
+  `UploadForm` (null = over the limit), `Downloads` (header-safe `inline`/`attachment`), `WriteSpan`/`IWriteOutcome`,
+  `ProjectScope.HoldsOnScopeAsync` (PLAN_SCOPE keys). No EF relationship runs from `Artifact` to `Attachment`: save the
+  attachment first, delete it after the artifact. `DocumentationServices` also substitutes `IAttachmentStore`; its
+  `ICompanyContext` is the real `CompanyContext` (`EnterCompany`, not `.Returns`). `Tcms.Http.ProblemResults.Forbidden(title,
+  detail, errors)` is the 403 with field errors.
+- Plan 029 B6, `src/Tcms.Integration/Notifications/` (`AddNotifications()` inside `AddTcmsIntegration`;
+  `MapNotificationChannelEndpoints()`): `NotificationChannelService` (one `NotificationChannelWrite` family), six
+  `IOutboxHandler`s → `NotificationDispatcher` over `INotificationLedger` and `INotificationChannelPort` (Slack, Teams,
+  email over `Tcms:Mail` with MailKit, `Tcms:Integration:Mail:FromAddress`). A new notice = payload record, text in
+  `NotificationTexts`, notifier, `NotificationEvents.Deliverable` and the contract enum.
+  `IntegrationServices` also substitutes `IPeopleDirectory` and `ITeamDirectory`.
+  **A URL that is a credential must not reach a span:** `OutboundHttp.WebhookHandler()` sets
+  `ActivityHeadersPropagator = null` (029 D34); `RemoveAllLoggers()` does not cover tracing.
+  MailKit's `SendAsync(message, ct)` needs `using MailKit;`, and its `Timeout` does not bound async reads.
+- Plan 030 B1: `src/Tcms.Tracker` and `src/Tcms.Work` (→ Http, Tenancy, Storage, Identity, Project; neither a leaf),
+  `AddTcmsTracker()` / `AddTcmsWork()` in `TcmsApp` after `AddTcmsIntegration`; not in `ProvisioningVerb`. 16 + 1 scaffolded
+  tables, all `ICompanyOwned`; `issue_link` → `VerificationLink`, `derived_item_annotation` →
+  `CardAnnotation`. Only `Issue`, `Board`, `Release` carry a concurrency token. **`board_column_status` and
+  `issue_label_assignment` key on `company_id` first** (`FindAsync` takes all three; the Java id classes have two).
+  Entity names that collide with `Tcms.Http.Contract`: `Board`, `BoardColumn`, `ImportRun`, `Issue`, `IssueComment`,
+  `IssueDocLink`, `Release`, `CardAnnotation` (alias one). Unit tests: `TrackerServices.Build()`, `WorkServices.Build()`
+  (B2: `TrackerServices` substitutes `IProjectAccess`, `IPeopleDirectory`, `IProjectKeys`,
+  `ICompanyMembershipRepository`). Gate shape for both: 030 D10. `Tcms.ArchitectureTests/NoVelocityAnywhereTests` reads
+  every `src/**/*.cs` and `openapi.yaml` (030 D6).
+- Plan 030 B2, `src/Tcms.Tracker/Issues/`: `IssueEndpoints` + `IssueSearchEndpoints`; `IssueService` (reads),
+  `IssueWriteService` (sealed `IssueWrite` outcomes), `IssueSearchService`; reuse `IssueViews` (`ViewOfAsync`,
+  `SummariesAsync`, `WatchersOfAsync`), `IssueQueries` (`LiveIssues`, `Filtered`, `reassign*`), `IssueCatalogue`,
+  `CloseGuard.Binds`, `CriteriaColumn`. Root: `ProjectScope` (`VisibleAsync`, `AllVisibleAsync`, `GateAsync`),
+  `TrackerTelemetry`, `FieldErrors`, `Instant`. Writers in `Persistence/Issue.Behaviour.cs` bump `LockVersion` by hand.
+  **Issue keys are `IProjectKeys`, not `IDisplayKeys`** (030 D23). `rank` is `ValueGeneratedOnAdd`
+  (`IssueRankConfiguration`) so V5's trigger assigns it: a column a trigger fills needs this beside the scaffold.
+- Plan 030 B3, `src/Tcms.Tracker/{Workflow,Comments,DocLinks,Facts,Agent}/`: `WorkflowService : IWorkflowService` (B4 wires
+  `claimNewStatus` into `ApplyReplaceAsync`), `TransitionService : ITransitionService` (the only status move,
+  `Issue.MoveTo`; `TransitionOutcome.Stale` = 409), `IssueFactProjection` (the only `src` file that writes `issue_fact`,
+  checked by text, comments included) and `DocLinkProjection`, both fed by outbox handlers over the empty `StateChanged`.
+  Root: `WriteTransaction` (begins unless one is open), `TrackerAudit`, `ProjectScope.GatedAsync`. `Tcms.Project` exposes
+  `IProjectRepositories` (ungated). No namespace under `Tcms.Tracker` may be named `Transitions` (a contract type).
+- Plan 030 B4, `src/Tcms.Tracker/Boards/`: `BoardConfigEndpoints` + `LabelEndpoints`; `BoardConfigService` (outcome
+  `BoardConfigOutcome`, `Stale` = 409; `ClaimNewStatusAsync` is what `WorkflowService` calls), `BoardCoverageService`,
+  `LabelService` (no importer seam yet: B8), pure `BoardRules`/`BoardViews`/`LabelRules`/`LabelSet`. Reuse `BoardReads`
+  (`db.BoardsOfAsync`, `ColumnsOfAsync`, `ClaimsOfAsync`, `WorkflowStatusesAsync`). A board write saves the board row
+  first (it is the lock), and columns are parked at negative positions before a reorder (`uq_board_column_position`).
+  Span `tracker.board.write`. No `Pending` board-config, coverage or label stub remains.
+- Plan 030 B5, `src/Tcms.Tracker/Boards/`: `BoardCardService`, `BoardMoveService` (drops go through `ITransitionService`;
+  `Stale` = 409), `RankService` (two native queries; respace past scale 12). Card faces, filters, backlog and WIP
+  breaches are the pure `ProjectCards`, fed by `ProjectCardsReader` (ungated, per project); also pure `BoardLanes`,
+  `BoardScope`, `RankRules`, `BoardFilters`. Unit tests build a project's rows with `Boards/CardWorld`.
+  `Releases/ReleaseFacts` (B6 added the version queries) and `LinkedCaseFacts` exist.
+  Reuse `Workflow/TransitionRefusals`, `IssueViews.MovesOffered`/`RefOf`. No `Pending` card, move or rank stub remains.
+- Plan 030 B6, `src/Tcms.Tracker/Releases/`: `ReleaseEndpoints`, `ReadinessEndpoints`, `VerificationEndpoints`;
+  `ReleaseService` (`Stale` = 409; the importer's un-gated `ImportReleasesAsync`), `ReadinessService` (`SummaryOfAsync`, `PercentagesOfAsync`),
+  `RoadmapService`, `VerificationService`; pure `ReleaseRules`, `ReadinessRules`, `RoadmapLanes`, `VerificationViews`;
+  `ReleaseQueries` (`ReleasesOfAsync`, `ReleaseByIdAsync`); `Release.Behaviour.cs` bumps `LockVersion` by hand.
+  `Tcms.Http.Contract.LastResult` collides with `Releases.LastResult` in a test namespace: alias one.
+- Plan 030 B7, `src/Tcms.Tracker/Imports/`: `ImportEndpoints` (partial; the run half is `ImportEndpoints.Runs.cs`), `ImportPreviewService` +
+  pure `ImportPreviewRules` and `DroppedFields`, `ImportSources.CallAsync` (the one door to a source: site check, pick by
+  `Supports`, count), `ImportHttp` + client `tracker-import`, `ImportUrlGuard` (a mirrored copy of
+  `Integration/OutboundUrlGuard`'s marked block, held by a test), `Jira`/`AzureDevOpsImportSource`, `ImportSettings`
+  (`Tcms:Tracker:Imports`), `ImportQueries.AlreadyImportedAsync`, `ImportConnectionBody` (a class: the generated
+  `ImportConnection.ToString()` prints the token). `Tcms.Http.Contract.ImportRun` collides with the entity: alias it.
+  Source unit tests use `Imports/SourceUnderTest` (stub handler behind the named client) and public IP literals, so
+  the guard makes no lookup.
+- Plan 030 B8, same folder: `ImportRunService` + pure `ImportRunRules`; singleton `Channel<ImportDispatch>` →
+  `ImportRunner` (hosted; `CompanyJobScope.RunInCompanyAsync`; the dispatch carries the request's `ActivityContext`) →
+  `ImportWriter` + pure `ImportWriteRules`; `ImportReaperJob` → `IImportReapPass` → `IImportReaper`
+  (`ImportQueries.FailRunAsync` fails only a `RUNNING` row). Un-gated seams another module's writer takes are registered
+  concrete and forwarded (`LabelService`, `ReleaseService`). `ImportConnection`, `ConfirmedImport` and `ImportDispatch`
+  hold the source token: never records, never interpolated. `Tcms.Identity`'s
+  `ICompanyMembershipRepository.FindByEmailsAsync` finds members by address. Own integration tests:
+  `Tracker/ImportRunHistoryTests`. A background task's span takes its parent from the context carried on its message
+  (`StartActivity(name, ActivityKind.Internal, context)`).
+- Plan 030 B9, `src/Tcms.Work/`: `BoardEndpoints`, `AnnotationEndpoints`; `BoardService` (gate = own `ProjectScope`),
+  `BoardFacts` (the module's only reads of other modules' tables; rows in `BoardFactsRows.cs`), pure `BoardCards`
+  (assembly, assignee filter, sort) over `BoardRows`, `AnnotationService` (one `ON CONFLICT` upsert; the scaffolded
+  `CardAnnotation` entity is read-only). Names resolve through `IPeopleDirectory`. An annotation is read by card *kind*
+  but written under the card's `sourceType` by the SPA (030 D32). `WorkServices.Build()` substitutes `IProjectAccess`,
+  `IPeopleDirectory`, `ITeamDirectory`.
+- Plan 031 B1: `src/Tcms.Reporting` (→ Http, Tenancy, Storage, Identity, Project; not a leaf), `AddTcmsReporting()` (031 D9)
+  in `TcmsApp` after `AddTcmsWork`; not in `ProvisioningVerb`. `ReportArtifact`, `ReportDefinition`, `ReportJob` (behaviour in
+  `Persistence/*.Behaviour.cs`); `jsonb`, `format` and `status` are `string`, `timestamptz` is `DateTime`, no concurrency token. Unit tests:
+  `ReportingServices.Build()` (tenancy + reporting). `execution_fact`, `suite_run_summary`, `plan_snapshot` stay unmapped
+  (031 D3). Gate shape: 031 D10 (own `ProjectScope`, B5 creates it).
+- Plan 031 B2: `AddTcmsReporting(IConfiguration? = null)` (`Tcms:Reporting:Enabled` read at registration; off = no
+  `ExecutionFactJob` or `ReportJobWorker`, no `execution.results_changed` handler). Internal `ExecutionSource` (partial: reads incl.
+  `FindRunAsync`, `.Facts.cs`, `.Rollups.cs`) and `DocumentationSource` (`BlocksAsync`, `VerifyingCasesByBlockAsync`) are
+  registered as themselves and as `IExecutionSource`/`IDocumentationSource`. `ExecutionFactRefreshService` /
+  `RollupRefreshService` open or join a transaction (`WriteTransaction`) and count after commit (`AfterCommit`).
+  `ReportingOptions` (`Tcms:Reporting`), `ReportingTelemetry`. Unit `ReportingServices.Build(params (key, value))` /
+  `.Services(…)`.
+- Plan 031 B3, the computation seam: a report = an internal `IReportComputation` (`Type`, `Description`, `Freshness`
+  default `Live`, `ComputeAsync`) registered as itself, under its own interface and by `TryAddEnumerable`, computing
+  inside `ComputeTrace.RunAsync` (span `reporting.compute`, `tcms.reporting.compute.duration`). `ReportComputations`
+  (registry), `ReportTypes.Refusal` (the one unknown-type sentence), `ReportParameters.Parse`/`Merge`, `ReportHeaders`,
+  `ReportFigures.Count`/`Share`. `AggregateExecutionReport.Queries.cs` is the raw-SQL pattern (`SqlQueryRaw`, fresh
+  `NpgsqlParameter`s per command, quoted aliases). Bad parameters are `ReportRefusal.Because(sentence)`: an
+  `ArgumentException` whose sentence a failed job may show; any other exception's text never leaves the server (031 D24).
+- Plan 031 B4: `RunSummaryReport` (partial; `SqlQuery<T>($"…")` statements), `CoverageMatrixReport` over the pure
+  `CoverageMatrix` (spine, ladder, sections; unit-tested without a database). Shared by reports and headers:
+  `ReportProjects.ProjectLabelAsync`, `CaseLabel.Display`, `ReportFigures.Count`/`Share`/`Plural`/`Duration`/`KindOrder`.
+  `sum(bigint)` comes back `numeric`: map it as `decimal`.
+- Plan 031 B5: module gate `ProjectScope.GateAsync(userId, projectId, key, ct)` → `Unreachable`/`Denied`/`Allowed`, keys in
+  `ReportPermissions`. `ReportDefinitionService` (outcome `DefinitionOutcome`), `ReportDefinitionEndpoints`;
+  `Analytics/` (namespace `Tcms.Reporting.Analytics`): `IDeliveryFacts`/`DeliveryFacts` (the only file naming
+  `issue_fact`/`release`; `ReportingReadsAndNeverWritesTests` enforces it), three services with a static `ComputeAsync`
+  the unit tests call, `AnalyticsEndpoints`, `AnalyticsTrace`. An optional numeric query parameter the Java binds is read
+  as a `string`: ASP.NET answers an empty `?days=` with `400` where Spring uses the default. Unit `ReportingServices`
+  also substitutes `IProjectAccess`.
+- Plan 031 B6: `ReportRenderers` (singleton) over `IReportRenderer` (HTML, Markdown, JSON): call `Render(format, document)`
+  (span `reporting.render`), `Require`/`Find` for content type and extension. `ReportDocument(header, model)`;
+  `ReportCapabilitiesView.Of` answers the contract record. Report lists are copied on construction.
+- Plan 031 B7: the job pipeline. `ReportJobService` (`ReportJobRules` = the refusal sentences), `ReportReadService`,
+  `ReportEndpoints`, and `ReportJobWorker` → `IReportJobPass` → `CompanyJobScope` → `IReportJobRunner` (1 min, then every
+  30 s). Job state moves only by conditional `ExecuteUpdate` (`ReportJobRows`). Unit `ReportingServices` also substitutes
+  `IReportStore`.
+- Plan 032 B1: `src/Tcms.{Crm,Time,Staffing,Billing}` (→ Http, Tenancy, Identity, Project; no Storage, none a leaf),
+  `AddTcms{Crm,Time,Staffing,Billing}()` in `TcmsApp` after `AddTcmsReporting`; not in `ProvisioningVerb`. 17 scaffolded
+  tables, all `ICompanyOwned`, no behaviour yet; ten carry a token; `PersonSkill` keys `(company_id, user_id, skill_id)`;
+  `timestamptz` is `DateTime`, `date` is `DateOnly`. 14 entity names are also `Http.Contract` types: alias one. Unit
+  tests: `<Module>Services.Build()`.
+- Plan 032 B2, `src/Tcms.Crm/` (`AddTcmsCrm()`, also in `ProvisioningVerb`): `MapClientEndpoints()` /
+  `MapProjectClientEndpoints()`, `ClientService`, `ProjectClientService`, own `ProjectScope`, `CrmClientDirectory` =
+  `IClientDirectory` (`NamesOfAsync`, `ExistsInCompanyAsync`, `ActiveClientsAsync`, `ContactsOfAsync`). Outcome
+  `CrmOutcome<T>` mapped once by `CrmResults`; `db.TrySaveAsync` (`ClientQueries`) turns a lost `lock_version` into
+  `Stale`. A company-scope route is gated in its service (`IProjectAccess.CanDoInCompanyAsync` + the Java sentence),
+  not `RequirePermission` (032 D15). `Tcms.Project.IProjectViews.ViewOfChangedAsync` is the `Project` view for a module
+  that changed the row. A unit host calling `AddTcmsProject()` substitutes `IClientDirectory`.
+  Contract `Client`/`ClientContact` collide with the entities: alias (`ClientEntity`/`ClientView`). Span
+  `crm.client.create`.
+- Plan 032 B3, `src/Tcms.Time/`: `MapTimesheetEndpoints()` / `MapTimeEntryEndpoints()` / `MapRollupEndpoints()` over
+  `TimesheetService`, `TimeEntryService` (also the one way a period is found or created), `RollupService.RestateAsync`
+  (call inside the writer's transaction; it takes an advisory lock per issue, D17), `TimesheetViews`, `IssueFacts` (the
+  one file naming `issue_fact`), own `ProjectScope` (`GateAsync`, `GrantingAsync`, `HoldsAnywhereAsync`). Outcome
+  `TimeOutcome<T>` mapped by `TimeResults`. A unit host calling `AddTcmsTime()` substitutes `IProjectAccess` and
+  `IPeopleDirectory`. Spans `time.entry.log`, `time.timesheet.decide`; meters `tcms.time.entries.logged`,
+  `tcms.time.timesheets.decided`. 34 operations left on the stub table.
+- Plan 032 B4, `src/Tcms.Staffing/`: `MapStaffingEndpoints()` / `MapAllocationEndpoints()` over `StaffingService`,
+  `ProfileService`, `AbsenceService`, `AllocationService`, `CapacityReader` (the one load behind every capacity figure),
+  `TimeFacts` (the one file naming `time_entry`/`timesheet_period`), own `ProjectScope`; pure `Capacity`. Outcome
+  `StaffingOutcome<T>` mapped by `StaffingResults`; `db.LockUntilCommitAsync(key, ct)` (`StaffingLocks`) before a
+  check-then-write (D18). A unit host substitutes `IProjectAccess` and `IPeopleDirectory`. Spans
+  `staffing.allocation.write`, `staffing.capacity.read`; meter `tcms.staffing.allocation.conflicts`. 19 operations left
+  on the stub table at B4, all `billing`'s.
+- Plan 032 B5, `src/Tcms.Billing/`: `MapRateCardEndpoints()` / `MapBudgetEndpoints()` / `MapExpenseEndpoints()` over
+  `RateCardService` (`CardsForAsync`, ungated batch), `BudgetService` (private `ViewsAsync` builds the money view),
+  `ExpenseService`; pure `PricingService.RateFor`, `Burn`, `*Edit` validators; `ApprovedTimeFacts` (the one file naming
+  `time_entry`/`timesheet_period`), `IssueSubjectFacts` (the one naming `issue_fact`), `PersonRoles`, `EntryLabels`;
+  `ProjectScope` (`GateAsync`, and `CompanyWideGateAsync` for budget writes, D21). Outcome `BillingOutcome<T>` mapped by
+  `BillingResults`; `db.LockUntilCommitAsync` (`BillingLocks`, D20). A unit host substitutes `IProjectAccess`,
+  `IPeopleDirectory`, `IClientDirectory` and `IRoleAssignmentRepository`. Every grant a person holds, for pricing:
+  `IRoleAssignmentRepository.ProjectRolesHeldByAsync` → `HeldProjectRole` (`Tcms.Identity`). Span
+  `billing.budget.burn`.
+- Plan 032 B6, same module: `MapInvoiceEndpoints()` / `MapBillingSummaryEndpoints()` / `MapClientBillingEndpoints()`;
+  `InvoiceService` (gates, draft, issue with one retry, discard), `InvoiceReader` (draft computed on read, issued read
+  from its rows), `BillingSummaryService`, `ClientBillingService`; pure `InvoiceLines`, `InvoiceNumbers`,
+  `DraftableTotals`, `ClientBillingRows`, `BillingWindows`; `BudgetService.ViewsForAsync` (ungated). Spans
+  `billing.invoice.draft` / `.issue`, counter `tcms.billing.invoices.issued`. No operation is left on the stub table.
+- A scaffolded `HasDefaultValue(x)` makes EF omit the CLR default from the insert (0 stored as x). Where 0 or `false`
+  is a legal value, add `ValueGeneratedNever()` in a hand-written `<Entity>ValuesConfiguration` (032 D24); the shape
+  in modules outside 032 is unchecked.
+- `invoice_line` rows of one issue share `created_at`; read them `created_at, id` (032 D23).
+- A number in a refusal sentence is written as a literal: interpolating a `decimal` follows the machine's culture.
+- A `TestCase` mutation run with a constant `false` condition needs `-p:TreatWarningsAsErrors=false` (CS0162).
+- Compose without touching the dev data: `COMPOSE_PROJECT_NAME=tcms-<task> docker compose up -d --build --wait`
+  (needs `.env`; ports 5432/8080/8081 free), then `down -v` under the same name (032 B4).
+- Coverage over unit + integration: pass `-- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover`
+  to both `dotnet test --collect` runs, or the reportgenerator merge loses branches.
+- Money and hours (032 B1): `Tcms.Http.TcmsDecimal` (`HalfUp`, `DivideHalfUp`, `FromDouble`; `FromDouble` throws past
+  `decimal`'s range) is the one rounding. `Math.Round`/`decimal.Round` without a mode are banned everywhere. The
+  analyzer cannot ban the `(decimal)double` cast (no operator method on a built-in conversion), so
+  `Tcms.ArchitectureTests/DecimalCastTests` refuses it in the four modules' source.
+- ~~A Java-parity check for pure code: `javac` the Java sources plus a `main` and `cmp` the two renders (031 B6)~~ →
+  superseded 2026-12-19: there are no Java sources.
 - `tools/Tcms.ContractGen` (console); `tools/Tcms.Scaffold` + `tools/scaffold.sh` (B4, below); tests: `Tcms.ContractGen.Tests`, `Tcms.ArchitectureTests`,
   `Tcms.Http.UnitTests`, `Tcms.Server.UnitTests`, `Tcms.Tenancy.UnitTests`, `Tcms.Storage.UnitTests` (B6).
-- `backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`).
+- ~~`backend-dotnet/port/` and `scripts/dotnet-port/` belong to T1 (`tooling-engineer`)~~ → superseded 2026-12-19: the tools
+  are deleted and the tables frozen in `docs/dotnet-port/` (033 D6).
+
+- Plan 033 C1, `tests/Tcms.ContractTests` (Docker-free, ~6 s, references `Tcms.Server`; `openapi.yaml` linked into its
+  output): the contract against itself and the server. `ContractRouteTableTests` lives here now (`RouteTable.cs` is
+  linked from `Tcms.Server.UnitTests`). `OpenApiContract` = the YAML as written; `HandlerBodies` = each operation's
+  read and written body types, from handler **IL** (`CompiledCalls`), because handlers declare no response metadata;
+  `ShapeComparison` = schema against CLR type by `TcmsJson` names, recursively. **A new hand-written response type needs
+  a row in `HandWrittenResponses`** and a member that differs from its schema one in `DivergenceByDecision`
+  (`ContractConventionTests.Pairing.cs`, 033 D32–D37). Answer a body with a generic `Results.*<T>` from the endpoint
+  class or a method returning `IResult`, or `Should_SeeEveryBody…` fails. To see a text rule fail, edit the
+  `openapi.yaml` copy in `bin/`, run `--no-build`, then copy the real one back (`PreserveNewest` will not).
+- Plan 033 C2, same project: `ContractEnumTests` (**a new server spelling of a contract enum needs a `Restatements`
+  row**), `ContractParameterBindingTests` (`RequestReads` = hand-read query and form keys, from IL; **read them with a
+  literal key**; a new method reading the request outside a handler's reach needs a `ReadersThatAreNoHandler` row) and
+  `ErrorBodyPolicyTests` (scans `src/` text: a new `StatusCodes.Status4xx` outside `ContainerProblems.For(` needs a
+  `WritesAStatusByHand` row, and `errors` passed to `Conflict`/`Forbidden`/`Unprocessable` a `BlockerKeyedSites` one).
+  The host composes its refusals through `TcmsRefusals` (`AddTcmsRefusals`, `UseTcmsRefusals`), which the tests
+  compose over a `TestServer` (033 D38–D41).
 
 ## Seams and conventions
 - Analyzers: `.editorconfig` `[*.cs]` rows = both lint tables; `BannedSymbols.txt` (all projects) +
@@ -70,8 +525,11 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `[JsonConstructor]`, `init` properties, STJ attributes, `JsonStringEnumMemberName` enum names
   (`JsonLibraryVersion = 10`), `IReadOnlyList`/`IReadOnlyDictionary`. A schema that lists properties
   is closed (no `JsonExtensionData` bag). 468 types: the 376 component schemas + 92 named inline ones.
-- Module rule: `tests/Tcms.ArchitectureTests/ModuleRules.cs` — `FoundationModules` constant,
-  `CompositionRoot = "Tcms.Server"`; `ProjectGraph` parses `src/**/*.csproj`.
+- Module rule: `tests/Tcms.ArchitectureTests/ModuleRules.cs` — `FoundationModules` (Http, Tenancy, Storage, Project,
+  Identity), `CompositionRoot = "Tcms.Server"`, `Declarations` (each module's allowed references — a new `src/` project
+  needs a row, `ModuleStructureTests` fails otherwise, and Server must reference it), `Leaves` (Auth, Provisioning);
+  `ArchitectureRulesTests` also requires every `src/Tcms.X/**/*.cs` namespace to be `Tcms.X[.…]`. `ProjectGraph` parses
+  `src/**/*.csproj`.
 - Tests: NUnit constraint model, `Should_X_When_Y`, synchronous tests return `void`, async ones `Task`.
 
 - Errors: every refusal is a `ProblemResult` (`application/problem+json`, `TcmsJson.Options`). The stable
@@ -83,11 +541,45 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   optional members (found by nullability on the generated record).
 - Endpoints: modules map into `app.MapGroup(TcmsApp.ApiPrefix)` **before** `MapContractStubs`, which skips
   any operation already mapped (`RouteKey`: method + path, parameters as `{}`). Health:
-  `HealthEndpoint.MapTcmsHealth()`, GET/HEAD only; add checks with `AddHealthChecks().AddCheck…`.
-- DI: `AddTcmsHttp()` registers `TimeProvider.System` and `IIdGenerator` with `TryAddSingleton`.
+  `HealthEndpoint.MapTcmsHealth()`, GET/HEAD only, three paths (033 B4): `/actuator/health` (every check + `groups`),
+  `/liveness` (no check), `/readiness` (checks tagged `HealthEndpoint.ReadinessTag`). Add checks with
+  `AddHealthChecks().AddCheck…` and tag a dependency check `readiness`. `PublicRoutes` and the telemetry filter already
+  cover everything under `/actuator/health`.
+- DI: `AddTcmsHttp()` registers `TimeProvider.System` and `IIdGenerator` with `TryAddSingleton`. `UuidV7IdGenerator`
+  is monotonic within a millisecond (plan 026 D35), so `ThenBy(id)` is creation order even on a frozen test clock.
 - Operator verbs: `OperatorVerb` delegate `(IReadOnlyList<string>, CancellationToken) → Task<int>`,
   registered in `Program.cs`'s dictionary. `migrate` = `new MigrateVerb(Console.Error).RunAsync`: config via
-  `Host.CreateApplicationBuilder`, `ConnectionStrings:Owner` only; exits 0 / 1 (script failed) / 2 (config).
+  `VerbHost` (`Host.CreateApplicationBuilder` + the owner string), `ConnectionStrings:Owner` only; exits 0 / 1 (script
+  failed) / 2 (config). A registered verb is found anywhere among the arguments, by exact name (plan 026 D48).
+- `health [--url=…]` (033 B4), `Verbs/HealthVerb.cs`: the image's probe. No host, no telemetry; one `GET` of readiness on
+  the first `ASPNETCORE_HTTP_PORTS` port (else 8080), 3 s on an injected `TimeProvider`; exits 0 / 1 / 2 (usage). Takes
+  no configuration arguments. `Program.cs` passes it the handler and the environment variable.
+- Host verbs (033 B1), `src/Tcms.Server/Verbs/`: for a verb that needs a non-foundation module. `MigrateGherkinSourceVerb`
+  composes Tenancy, Storage, Project, Identity, Repository **and Crm** (`IClientDirectory`) on `ConnectionStrings:App`
+  (`VerbHost.AppConnectionAsync`), not the owner. Spans come from `OperatorTelemetry` (`Tcms.Operator`). Its own flags are
+  filtered out before `VerbHost.CreateBuilder`: the configuration command line reads the argument after a bare `--flag` as
+  its value and loses that setting. `OperatorOptions`/`OperatorUsageException` are public. Test the composition with
+  `--environment=Development` (validates the container) against a closed port.
+- Demo seed (033 B2, B3), `src/Tcms.Server/Seeding/`: `SeedDemoDataCommand` composes every module through `AddSeeding` on
+  `ConnectionStrings:App` alone (033 D26). `DemoDataSeeder` provisions (`ICompanyProvisioning`), then one scope per company:
+  `DemoCompanySeeder` → `DemoProjectSeeder` (`IDemoProjectSeeder`): `DemoRepositorySeeder` → `DemoLifecycleSeeder` →
+  `DemoExecutionSeeder` (`DemoPlanSeeder`, `DemoRunSeeder`, `DemoAutomationSeeder`, then rollups, execution facts, case
+  health) → `DemoWorkspaceSeeder`. Data: `DemoContent`. Refusals go through `DemoSeedReport.Refusal(DemoElement.X, …)`,
+  which counts `tcms.operator.seed.refusals`. **A module service expects a request's `DbContext`**, so the seed clears the
+  tracker before service calls (`IDemoStore.Forget`). No hosted worker runs: the outbox is left for the running server.
+  As in Java, the settings write is refused and every demo project keeps default settings, so no review opens (033 D28).
+  Unit fakes: `tests/Tcms.Server.UnitTests/Seeding/ContentWorld` (content), `SeedingWorld` (company),
+  `OperatorSignals` (spans and refusal counter).
+- Module services a host verb writes through have public interfaces (033 D25): `I<Name>Service` in Identity, Project,
+  Crm, Staffing, Time, Billing, Documentation, Integration, Tracker, Repository, Execution (the interface holds only the
+  methods the verb calls; its request and outcome records are public with it); `ICompanyProvisioning` (provision in the company's
+  scope) and `IInvitationService.ReissueAsync`.
+- Provisioning verbs (026 B9): a new one = a name in `Tcms.Provisioning.OperatorCommands.All` + an `IOperatorCommand`
+  singleton (`Name`, `SpanName`, `Usage`, `RunAsync(OperatorOptions, ct)` → `OperatorAnswer`) in `AddTcmsProvisioning`;
+  `OperatorCommandRunner` owns the span, exit codes and printing. `Tcms.Server.ProvisioningVerb` composes the modules
+  (no Auth) over the **owner** string and never starts the host, so it resolves the OTel providers itself. Commands open
+  scopes through `ChildScopes`; `CompanyLookup.BySlugAsync` finds the company first. Logs → stderr, answers → stdout.
+  A new table must be company-owned or added to `ExportTables.Excluded`, or every export refuses.
 - Persistence: one `TcmsDbContext` (D6) over one `NpgsqlDataSource` singleton (`ConnectionStrings:App`, also
   `DbDataSource`); the interceptor is scoped and per-scope instances do not split EF's internal provider
   (tested). Company filter = EF 10 named filter `"company"`; instance scope folds to `WHERE FALSE`. The
@@ -103,31 +595,279 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `tools/Tcms.Scaffold/CodeTemplates/EFCore/*.t4` and run `tools/scaffold.sh <Module> <every table of the
   module>` (Docker, ~10 s, idempotent). Behaviour goes in `<Entity>.Behaviour.cs` (same namespace). Rules:
   sealed partial, private ctor, private setters, no navigations (FKs as `HasOne<T>().WithMany()`),
-  `ICompanyOwned` iff `company_id uuid NOT NULL`, arrays as `IReadOnlyList<T>`, `lock_version` →
-  concurrency token. A Java name that differs from EF's singular table name → `TcmsPluralizer.JavaNames`
-  (`Outbox` → `OutboxEntry`). Status/enum columns scaffold as `string`.
+  `ICompanyOwned` iff the table has FORCE RLS (pg_class, read by scaffold.sh into `TCMS_SCAFFOLD_RLS_TABLES`) **and**
+  `company_id uuid NOT NULL` (plan 026 D10 — `membership_invitation`, `api_token_lookup`, `sso_login_attempt` are not), arrays as `IReadOnlyList<T>`, `lock_version` →
+  concurrency token, except the tables in `unversionedTables` in `EntityTypeConfiguration.t4` (028 D6, D18). A Java name that differs from EF's singular table name → `TcmsPluralizer.JavaNames`
+  (`Outbox` → `OutboxEntry`, `ProjectRepository` → `ProjectRepo`, `StepResult` → `StepOutcome`, `ProjectSettings` → `ProjectSettings`). Status/enum
+  columns scaffold as `string`. `TcmsModelTests` (Server.UnitTests) pins the host's exact table and filtered-table sets:
+  scaffolding a table means editing it. `scaffold.sh` under zsh: pass tables as separate words (`${=var}`), not one string.
+
+## Files on issues and comments (035; after B3)
+- `attachment.project_id` is NOT NULL (V17/V18): every factory takes `projectId` third, and a harness SQL insert names it.
+  Owners add `Issue`, `IssueComment`, `Draft`; `ForDraft`; ~~`ClaimForIssue`, `ClaimForComment`~~ → removed by B3: claiming is `IssueFiles.ClaimAsync`, one conditional update.
+- `IAttachmentStore.PutStreamAsync(key, stream, ct)` returns a `StagedBlob` (`Written` = `BlobFacts(size, sha256)`; temp
+  `.tcms-upload-*` in the root): insert the row, `Publish()`, commit; disposing removes what was not published.
+  `PutAsync` is gone from this port (tests use `Staging.PutAsync`). `BlobUpload` carries a `Stream`, and every
+  `Attachment.For*` factory takes `(…, storageKey, upload, staged.Written, userId, now)`.
+- Disk floor: `IDiskSpace` + `Admits`/`IsBelow`; `WithUploadLimits` refuses on `Content-Length`, the store after the
+  write, both by `DiskNearlyFullException`, which `TcmsExceptionHandler` answers 507 (warning log,
+  `tcms.storage.upload.refused`). A test host that resolves an upload filter needs an `IDiskSpace`.
+- `StorageUsage` (scoped, one company: `ByProjectAsync`, `TotalAsync`); `Tcms.Identity` references `Tcms.Storage`
+  (`StorageUsageService`, so a test calling `AddTcmsIdentity` with `ValidateOnBuild` also calls `AddTcmsStorage`). A
+  foundation module's references are pinned twice: `ModuleRules` and `ArchitectureRulesTests`' test cases.
+- `UploadFormFeature` reads every upload form: a file part over `UploadLimits.MemoryThresholdBytes` (1 MiB) goes to a temp
+  file, a field over it is refused (D23). Setting `FormOptions` alone changes nothing on these endpoints.
+- `upload_link` (RLS) and `upload_link_lookup` (instance-level, ERD §0.1, export-excluded) are scaffolded in Tracker.
+- `ContractRouteTableTests` is in `Tcms.ContractTests` and pins no stub (035 B4); the project is 47 of 47.
+- Upload links (B4), `Tracker/Attachments/`: `UploadLinkRedeemer` (singleton; `ChildScopes`, never the request's scope) →
+  `UploadLinkService` (`IssueAsync`/`CheckAsync`/`StoreAsync`), `UploadLinkSecret`, `LinkRedemption`. The link's origin is
+  `IOptions<InvitationOptions>.BaseUrl` (D34). Comment edit/delete are in `CommentService`.
+- **The one anonymous write is `PUT /api/v1/upload-links/{token}`**: opened by `Tcms.Auth.PublicRoutes.IsPublic(HttpRequest)`
+  (the middleware decides; `AllowAnonymous()` alone does nothing here), token templated by `PublicRoute.Of`, listed in
+  `Auth/EndpointAccessTests.DeliberatelyPublic`. No rate limit (D38).
+- A race on a comment or a link is staged as `Tracker/ConcurrentCommentTests` and `UploadLinkRedemptionTests` do; the
+  latter also sends a chunked body (a non-seekable stream).
+- A new `src/` table moves: `TcmsModelTests` (both lists), the module's registration test, `ExportTables` if not
+  company-owned, and `SchemaConventionTests`' policy and instance-level counts. A new migration moves `MigrateVerbTests`
+  and `TcmsMigratorTests`.
+- `Tcms.Tracker/Attachments/`: `IssueFiles` (ungated rows: `RowsOf(issueId)` covers the issue's and its comments' files;
+  claim, remove, sweep, `DeleteBytes`), `IssueAttachmentService` (gated), the two endpoint classes, `MarkdownReferences`
+  (`attachment:<id>`), `DraftSweeper` (minute :07) → `IDraftSweepPass`. Rows and audit commit first, bytes after (D33).
+  `IssueViews` and `CommentService` take `IssueFiles`; a test composing Tracker registers an `IAttachmentStore`.
+- A test drives a job's whole pass with `Suite.App.Services.GetRequiredService<IDraftSweepPass>()`
+  (`Tracker/DraftSweepTests`); the clock is `Suite.App.Time`, rows are aged with `Seed.AttachmentCreatedAtAsync`.
+  A race on a row is made with `RunRowLock.HoldAsync(…, rowId, sql)` (any table; `@run` is the id).
+- An integration run can die before any test with Testcontainers' `ResourceReaperException` (all red in one minute);
+  run it again.
+- A migration is proved on data with a throwaway `postgres:17` + `deploy/postgres/initdb/10-tcms-roles.sql`, applying the
+  scripts with `psql -1` as `tcms_owner` and seeding as superuser under `session_replication_role = replica` (seed the FK
+  targets the backfill's own update checks).
+
+## Two project roles (034; after B4)
+- **Check sites name the 11 keys (B2).** `Tcms.ArchitectureTests/RetiredPermissionKeysTests` fails on a retired key or
+  role name under `src/` (struck-through spans skipped; in `*.g.cs` and scaffolded files only code is read). A retired
+  key passed to the evaluator still **throws** and answers **500**.
+- **Only Automation Service reads a project without `project:contribute`.** A 403-behind-read test signs in as it
+  (the `Reader` persona of the case, plan and doc seeders). Nobody on a project is refused `case:create`,
+  `result:submit` or `issue:write`: that refusal is a person off the project (404).
+- One key removed distinctions: `LifecycleLadder` has no `Keys`/`PermissionFor`, `BulkCommand` no `Permission`,
+  `ReviewSubjectTypes.WritePermission` replaces the per-subject keys, `report:view`/`export` are one.
+- `Role.ManagerId` / `Role.MemberId` (`…012` / `…013`); harness `RoleIds.Manager` / `.Member`. `// 034: was Viewer`
+  now only marks a decided test (B3).
+- `role_assignment` has two more unique indexes, `uq_role_assignment_project_user` / `_team` (one direct grant per
+  grantee per project). `RoleGrantService.DuplicateGrantIndexes` lists them (B4); the scaffolded
+  `RoleAssignmentConfiguration` does not declare them (no column changed).
+- **Grant rules live in `RoleGrantService`** (`RoleGrantRules` for the pure refusals). A write that can leave a project
+  without a Manager, or that must be one-at-a-time per project, takes `db.LockProjectAsync(projectId)` (`ProjectLock`,
+  `SELECT … FOR UPDATE`) inside its transaction before reading. A removed member's grant rows stay: not listed, not
+  counted as a Manager, and back if they are invited again (D32).
+- **`Tcms.Project` cannot reference `Tcms.Identity`** (Identity references Project). It declares `IProjectManagers`;
+  `RoleGrantService` implements it (D28). A unit host that calls `AddTcmsProject()` without Identity substitutes it.
+- `EnsureProjectGrantAsync` is the grant for a caller that has passed its own gate and holds a transaction.
+- Project-gated endpoints outside `Tcms.Project` use `.RequirePermission("project:members")` (404 without `project:read`,
+  403 without the key), before the body is judged: `ProjectInvitationEndpoints`, `ProjectCiCredentialEndpoints`.
+- `GET /role-assignments` reads wider than it writes (D17): `AdminReach.MayReadGrant`, not `MayStaff`.
+- The demo seed invites people before it creates projects, so each names the plan's Manager (D30).
+- A test that grants one grantee two project roles on one project now fails on those indexes. A company-wide grantee
+  may still hold two (tests stage a company-wide or team Manager through `Seed`; the API refuses it, plan D26).
+- A test that revokes or demotes a project's only Manager gets `409 last-manager`: stage a second one.
+- A data migration over a forced-RLS table loops `company` and sets `app.current_company` (V13, V15, V16).
+  Prove it on a populated scratch database: `Schema/TwoProjectRolesMigrationTests` (`ScratchDatabase.MigrateTo(n)`).
+  V1 itself seeds one `company` row.
+- Two unit tests pin the script list, both move with each migration: `Tcms.Server.UnitTests` `MigrateVerbTests`
+  (count) and `Tcms.Tenancy.UnitTests` `TcmsMigratorTests` (V1…Vn).
+- ~~The contract stub table is empty again (B4)~~ → ~~10 stubs since 035 C1/B1~~ → empty again since 035 B4.
+- A `~DemoSeed` filter matches only Server.UnitTests' seeding tests; the integration class is `SeedDemoDataTests`.
+- Red after B4: the two SPA-catalogue tests (FE1), `QuarantineRuleTests` (plan D20), `ExportTablesTests` (plan D27);
+  `packages` typecheck at `writes.test.ts` (T1). Repository, Execution and Documentation tests still assert `Does.Not.Contain` on
+  retired keys, which can no longer fail.
 
 ## Known unknowns
-- No auth (plan 2). Nothing sets the company in a web request yet.
+- Counts "on Java", `BothBackends` and `DotnetOnly` below record gates run before 033 I1 and Q2; there is one target now.
+- `ModuleStructureTests`' undeclared-module example is `Tcms.Unlisted` (032 D27): a module of that name would redden it.
+- 032 G1 gate facts: coverage base `b026a6d0` (168 hand-written files; 6 unit + 1 integration OpenCover, 90.6%
+  branches). `.Crm.|.Time.|.Staffing.|.Billing.` is 307 on .NET (~8 s) and 272 `BothBackends` on Java. No Java social env
+  needed. Stub table empty (310 of 310); `check.py` 0 pending in every module.
+- The shared integration host's clock is frozen: rows written in one test share `created_at`, so every ordering needs an
+  id tie-break or the test is flaky (029 D36). Every `OrderBy…(CreatedAt)` under `src/` had one at B6.
+- **A client string in a response header must be ASCII on Kestrel**, else `500`; `TestServer` does not check, so no integration
+  test sees it (028 D28 (2)). `EvidenceEndpoints.Disposition` is the safe form; `CaseAttachmentEndpoints.ContentAsync` (027) still
+  has the unsafe one. Documentation's two downloads use `Downloads.Disposition` (029 B5).
+- A fresh worktree needs `dotnet restore tools/Tcms.Scaffold` before `tools/scaffold.sh` (NETSDK1004 otherwise). `scaffold.sh` builds
+  `Tcms.Server`, so the module's `Add…` call and `using` must compile before the first scaffold run.
+- `TcmsModelTests` (Server.UnitTests) must list each module's tables twice: all tables, and the company-filtered ones.
+- `Tcms.Auth.UnitTests`' `AuthServices.Build()` needs `AddTcmsIdentity()` (added in B3). A test host must supply
+  `Tcms:Auth:Jwt:Secret` (≥ 32 chars, not `?`/`-`-prefixed): the host fails `ValidateOnStart` without it.
+- The shared integration host runs default limits on a frozen clock: the public-route global bucket (60) and the
+  failed-sign-in ceiling (20) never refill (plan 026 D29); the whole 904-test run met no `429` (G1).
+- A test host must also supply `Tcms:Auth:ProviderSecretKey` (base64, 32 bytes) since B4. `compose.yaml`'s `backend`
+  maps it from `TCMS_IDENTITY_SECRET_KEY` and the JWT secret from `TCMS_JWT_SECRET` (026 G1).
+- Integration harness: RestSharp 114 follows redirects itself, past `AllowAutoRedirect`; `ApiClient.ForDotnet` sets
+  `FollowRedirects = false` (plan 026 D33). Unit-testing outbound HTTP: a handler-level double that is also the
+  `IHttpClientFactory` (`tests/Tcms.Auth.UnitTests/Federation/StubHttp.cs`), never an `HttpClient` substitute.
+  NSubstitute over an internal interface needs `InternalsVisibleTo DynamicProxyGenAssembly2` (Tcms.Identity has it);
+  a fixture whose substitutes are configured per test needs `[FixtureLifeCycle(LifeCycle.InstancePerTestCase)]`.
 - Unit tests that call `AddTcmsTenancy()` need TimeProvider, IIdGenerator, logging and an IConfiguration —
   `tests/Tcms.Tenancy.UnitTests/TenancyServices.cs` (`Refused` = a connection string that fails at once).
-- Whole-plan coverage (G1): run every unit project and `Tcms.IntegrationTests` with `--collect:"XPlat Code Coverage"
+- Whole-plan coverage (G1; 027 G1 did the same): run every unit project and `Tcms.IntegrationTests` with `--collect:"XPlat Code Coverage"
   --results-directory TestResults/<run>`, then one `reportgenerator` over all seven cobertura files with
   `-filefilters` = `+*<path>` per file (`;`-joined). `tools/Tcms.Scaffold` is loaded by no test: `TcmsPluralizer` is
   proven by re-running `tools/scaffold.sh` and seeing a clean `git status`.
-- Java target: `cp .env.example .env`; `docker compose up -d --build` (project name `tcms`, volumes `tcms_pgdata`,
-  `tcms_tcmsblobs` — shared by name with every checkout, so check `docker volume inspect` dates before `down -v`);
-  `--profile dotnet up` also starts the default services.
+- ~~Java target: `docker compose up -d --build`, with .NET under `--profile dotnet`~~ → superseded 2026-12-19: the default
+  stack is .NET. It names the project `tcms` (volumes `tcms_pgdata`, `tcms_tcmsblobs`), shared by name with every
+  checkout, so check `docker volume inspect` dates before `down -v`.
 - Coverage for Tenancy merges the unit and the filtered integration run; exclude the `[GeneratedRegex]` class
   (`-classfilters:"-System.Text.RegularExpressions.Generated*"`).
+- MailKit's `SecureSocketOptions.Auto` upgrades onto any advertised STARTTLS. GreenMail advertises it with a private
+  certificate, so every send failed; the mailer uses `None` (D37).
+- A `dotnet build` analyzer error such as `NUnit2009` has a mixed-case id. Grep the build output for `error`, not
+  `error [A-Z0-9]+`, or a red test build reads as green.
+- `FullyQualifiedName~Grantee` also catches Q4's `OrgChartEndpointTests.TheGaps_Should_CountNoInvitedGrantee…`.
+- reportgenerator `-filefilters` from a zsh loop: `for f in ${=files}` — a plain `$files` is one word in zsh, and the
+  filter silently matches nothing but the last entry.
+- A revoked API token is refused at authentication (`401`) before routing, so a test reading an unported operation with
+  one is green before that operation lands (plan 026 D39).
+- Q4's `.Auth.|.Identity.` filter without `&TestCategory!~Awaits` runs 504 with 4 `Awaits-030` reds (B8); B7's 500/500 had
+  the exclusion.
+- `ReviewService`'s writes are reachable only through a ladder (027/028): its branch coverage is 2/115 until then (D46).
+- NUnit `Is.SubsetOf` counts duplicates: `[a, a]` is not a subset of `[a, b]` (plan 026 D47). Use `.Distinct()`.
+- `export-company` needs a company with a project: `case_status`, a sentinel, is seeded per project (plan 026 D51).
+- A query against a refused port throws EF's `InvalidOperationException` with the `NpgsqlException` inside; assert on
+  `GetBaseException()`.
 - .NET 10 `BackgroundService.StartAsync` runs `ExecuteAsync` off-thread: await `ExecuteTask.WaitAsync(timeout)`,
   never assume it completed synchronously.
+- Gate runs (026 G1): the unit projects run in parallel after one build (`--no-build`, one output folder each).
+  ~~A Java run beside a coverage run needs a copy of `bin/`~~ → superseded 2026-12-19.
+- `tcms.job.company.failed` is emitted by no integration test: run the image with `OTEL_EXPORTER_OTLP_ENDPOINT` and
+  `tcms_app`'s `outbox` rights revoked for over a minute (`OutboxDispatcherService.InitialDelay`), plan 026 D53.
+- Verbs from the image (033 D49): `docker compose run --rm operator <verb>` for the four that write as the owner,
+  `backend <verb>` for the rest. The image prints a harmless `libgssapi_krb5.so.2` load error.
+- **A request URL can be a credential** (033 D59): `TcmsApp` holds `Microsoft.AspNetCore` at `Warning`, and
+  `PublicRouteLimitMiddleware` puts `PublicRoute`'s templated path into the server span's `url.path`. A new route with a
+  secret in its path belongs in `PublicRoute.Of`. The instrumentation already redacts query values in spans.
+- 033 G1 gate facts: 22 Docker-free projects 4,668 tests (~3 min one at a time), integration 4,124 (~6 min, one red:
+  `ExportTablesTests`, 033 D47). Coverage base `c02569c3^` over `backend-dotnet/src backend/src` (the old and new folder, because the range spans the rename) with `-l0 -M`
+  (234 files), merged with reportgenerator from the unit and integration cobertura files. `npm install` under npm 10
+  strips `libc` fields from both lockfiles: restore them.
+
+- A `Tcms.IntegrationTests` run under `--collect:"XPlat Code Coverage"` writes its cobertura file only when run as `dotnet test tests/Tcms.IntegrationTests --no-build`
+  (not as a copied dll). The unit run plus the filtered integration run merged is how a service's branches are counted; `SuiteVersions`' case half and `SuiteMembership.SuitesByCaseAsync`'
+  empty branch wait for B4–B6.
+- `LifecycleLadder`'s Java sixteen-pair table: exactly seven pairs ask the approve key (every move from APPROVED, and every move to it).
+
+- A Q2 list/search test never seeds `case_health` flags: a case-health read with data is proven by Q7's tests (green since B8); `Seed.CaseHealthResultAsync` writes the last-result columns only.
+- Coverage of an in-process integration run: the cobertura file had zero hits for every `src` assembly on one run and full hits on the next (same command). Re-run it before believing 0%; check the `hits` sum per package.
+- Plan 027 G1 gate facts: a plan's coverage set is `git diff --name-only <merge of the PREVIOUS plan> HEAD -- backend/src` minus `*.g.cs` and files headed "Scaffolded by tools/scaffold.sh"
+  (a plan file's own first commit predates the plans before it: 027's literal command listed 026's 376 files, D30). The filter list is built with a `while read` loop writing `+*src/Tcms.X/…;`
+  (reportgenerator, `-classfilters:"-System.Text.RegularExpressions.Generated*"`); nine cobertura files merge (seven unit projects + `.Repository.` + `.Project.Review` integration runs, `--no-build`).
+- `Awaits-*` results at 028's filing: 029 = 14, 030 = 4, 031 = 12, every other plan 0; count with `--filter "TestCategory=Awaits-0NN" --list-tests 2>/dev/null | grep -c '^    '` (no match still prints a header line). `stubbed 202 of 310` prints from
+  `ContractRouteTableTests.Should_AccountForEveryOperation…` (`--logger "console;verbosity=detailed"`).
+- Telemetry smoke (G1): run the filtered `.Repository.` integration set under `OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317`, wait ~15 s, find a trace with
+  `curl -G $G/tempo/api/search --data-urlencode 'q={name="repository.case.write"}'`, then `SMOKE_SPANS="<all spans>" deploy/local/smoke.sh <id> <metrics…>`. ~~The Java~~ A `compose` run creates
+  `tcms_pgdata`/`tcms_tcmsblobs` (check `docker volume ls | grep ^tcms` first; a run that finds none created them and may `down -v`).
+
+- A `Tcms.IntegrationTests` run once failed two fixtures' `OneTimeSetUp` with "The migrator failed … operation has timed out"
+  (Testcontainers start under load); the same command passed on the next run.
+- Q3's nested fixtures filter as `FullyQualifiedName~ExecutionEndpointTests+Runs` (`+`, not `.`).
+- A whole integration run red in `OneTimeSetUp` with `ResourceReaperException: Initialization has been cancelled` (every test
+  ~1 min) is Testcontainers' cleanup container failing to start, not the code: the same command passed on the next run (028 B5).
+
+- The integration host's clock never fires a timer: to watch a scheduled worker run, build
+  `new TcmsAppFactory(connection, b => b.UseSetting("Tcms:Reporting:Enabled", "true"), productionClock: true)` in a
+  temporary test (about 60 s for the first pass, 031 B7).
+
+- Nullable analysis reads `Assert.That(x.Equals((T?)null), …)` as a null test of `x`: a later `x.Member` in the lambda is CS8602.
+
+- A warm rollup has no committed test until 031: to check `RollupFacts`, temporarily bind `Harness/ReportingRollupBinding` to
+  the Java `reporting/ExecutionSource` statements through `ExecuteSqlRawAsync` (double the braces), run `RollupAgreement`
+  (12/12 at B7), restore the file.
+- 028 G1 gate facts: the coverage set is `git diff --name-only --diff-filter=d b53dc0cd HEAD -- backend/src` minus `*.g.cs` and scaffolded files (166), merged from the Execution and Server unit runs and the two filtered integration runs.
+  The telemetry smoke needs no `RunScheduleJob` run: `RunScheduleFiringTests` emit both schedule signals. `deploy/local/smoke.sh span:execution.run.create <metrics…>` needs no trace id.
+
+- ReportGenerator merging two **Cobertura** files takes each line's larger branch count, not the union (031 B2 read 75%
+  for 81.2%): collect OpenCover (`-- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover`)
+  before merging unit and integration runs.
+- A unit test's `ActivityListener.ShouldListenTo` must match the source by name: reading `XxxTelemetry.Source` there
+  runs inside that class's static initialiser and poisons the type for every later test.
+
+- 029 G1 gate facts: coverage base `dc8cdae7` (175 files; 14 unit + 1 integration cobertura). A whole `.NET` integration
+  run is 3,109 tests in ~2.6 min, the Java `BothBackends` run 2,495 in 5–7 min. ~~The Java containers need
+  `TCMS_SOCIAL_GITHUB_CLIENT_ID` and `_SECRET`~~ → superseded 2026-12-19 (026 D14). The one standing red
+  is 026 D47's `ExportTablesTests` (029 D38).
+- A custom `role` row makes every role list and grant answer 500 (the name is parsed into the closed `RoleName`); a
+  fixture adding one is `[NonParallelizable]` (029 D37). Instance grants `Seed` writes are stamped `epoch` and left out
+  of `AccessProbe.InstanceGrantCountAsync`.
+- Loki through Grafana refuses a page over 4 MiB (`ResourceExhausted`, not JSON): page `query_range` with `limit=800`,
+  and check the line count before believing that a search found nothing.
+
+- A lost `lock_version` race is provable without threads: in one `HostUnitOfWork` scope load the row, bump
+  `lock_version` through `SqlSession.SuperuserAsync`, then call the writing service (030 B4).
+- NSubstitute answers an unconfigured `Task<IReadOnlyList<T>?>` with an empty list, not null: a 404 test returns null
+  explicitly.
+
+- 030 G1 gate facts: coverage base `bedd3559` (206 files; 4 unit + 2 integration cobertura, 83.7% branches). Java
+  `BothBackends` for `.Tracker.`/`.Work.` is 214 and needed no social env. `Awaits-*` at 030's filing: 031 = 12, every
+  other 0. No standing test emits `outbox.dispatch` for a tracker event, the Jira/ADO client span, or the reaper job's
+  `job.company`: a throwaway `DotnetOnly` test (own `TcmsAppFactory`, `host.Time.Advance` minute by minute,
+  `PeriodicTimer` waits because `Task.Delay` is banned) produces all three (030 D33).
+
+- 031 G1 gate facts: coverage base `c6ae2ca9` (98 files; 2 unit + 2 integration OpenCover, 91.2% branches). Java
+  `BothBackends` for `.Reporting.` is 78 in 7.5 min and needed no social env. To watch the dispatcher and a timed job:
+  a temporary `DotnetOnly` test with its own `TcmsAppFactory` (`UseSetting("Tcms:Reporting:Enabled","true")`), advancing
+  `host.Time` a minute at a time and waiting on a real `PeriodicTimer`; `OutboxFlow.CoalesceAsync` records the event.
 
 ## Session log
+- 2026-12-20 · BUILD (035 B4) · comment edit and delete, one-time upload links, the one anonymous write; 604 tracker, 292 auth unit, 47 contract, 623 gate integration; 87.2% branches; D34–D38.
+- 2026-12-20 · BUILD (035 B3) · drafts, claim, issue files, safe serving, removal, issue delete, draft sweeper; 565 tracker unit, 374 gate integration; 86.2% branches; D32–D33.
+- 2026-12-20 · BUILD (035 B2) · staged streaming uploads, disk floor 507, two storage reads; 1132 gate integration; 93.2% branches.
+- 2026-12-20 · BUILD (035 B1) · V17/V18, three owner types, 100 MiB limits, upload-link entities, 10 stubs; 154 storage unit, 114 gate integration; 92.4% branches; D22–D26.
+- 2026-12-20 · BUILD (034 B4) · grant rules, last Manager, project invitations, first Manager, CI credentials, D17 reads; 781 of 783 in the gate filter (D20, SPA-areas); 88.9% branches over 27 files; D28–D32.
+- 2026-12-20 · BUILD (034 B3) · the other modules' tests on Manager/Member; 1725 of 1740 integration (13 AC13, SPA-areas, ExportTables); product code unchanged bar six entity comments.
+- 2026-12-20 · BUILD (034 B2) · check sites on the 11 keys, four modules' tests green; SPA-areas test red until FE1.
+- 2026-12-20 · BUILD (034 B1) · V16 two project roles, seed test, 5 stubbed; halfway stop until B3.
+- 2026-12-19 · GATE (033 G1) · whole set on the renamed tree; one known red (D47); fixed request URLs (invitation tokens, OAuth codes) in logs and spans (D59); 86.3% branches over 234 files.
+- 2026-12-19 · BUILD (033 C2) · contract enum, parameter-binding and error-body rules; `TcmsRefusals` split out of `TcmsApp`; 47 contract, 258 server unit, 134 architecture; D38–D41.
+- 2026-12-19 · BUILD (033 C1) · `Tcms.ContractTests` (convention and pairing rules, route table moved in); no `src/` change; 17 contract, 258 server unit, 134 architecture; D32–D37.
+- 2026-12-19 · BUILD (033 B4) · health probe groups and the `health` verb; 260 server unit, 78 `.Ops.` + seed + Gherkin integration; 100% branches over the 5 touched files.
+- 2026-12-19 · BUILD (033 B3) · project, content and execution seeders; 223 server unit, 67/67 seed + Gherkin integration; 95.8% branches over `Seeding/` + `Verbs/`; image seeds a fresh compose database, exit 0; D28–D30.
+- 2026-12-19 · BUILD (033 B2) · `seed-demo-data` command and workspace seeder; 177 server unit; 41 green + 26 red on `B3` in the seed and Gherkin integration filter; 93.4% branches over `Seeding/`; D25–D27.
+- 2026-12-19 · GATE (032 G1) · whole set green; 90.6% branches over 168 files; 0 stubbed; smoke found 8 spans + 4 metrics; no `src/` change; D11 resolved with the user (one test's example name); 134/134 architecture; plan filed.
+- 2026-12-19 · BUILD (032 B6) · invoices and the two billing summaries (7 ops); 0 stubbed; 137 billing unit, 116 `.Billing.` integration, 132 BothBackends on Java; 90.6% branches.
+- 2026-12-19 · BUILD (032 B5) · rate cards, pricing, budgets and burn, expenses (12 ops), the billing boundary rule; 7 stubbed; 96 billing unit, 85 BothBackends on Java; 91.5% branches.
+- 2026-12-19 · BUILD (032 B4) · staffing profiles, skills, absences, capacity, allocations (15 ops); 19 stubbed; 90 `.Staffing.` integration, 81 staffing unit, 81 BothBackends on Java; 92.9% branches.
+- 2026-12-19 · BUILD (032 B3) · timesheets, entries, approval, rollups (12 ops); 34 stubbed; 69 `.Time.` integration, 94 time unit, 63 BothBackends on Java; 89.1% branches.
+- 2026-12-19 · BUILD (032 B2) · clients, contacts, project client, IClientDirectory (10 ops); 46 stubbed; 30 of 31 `.Crm.` (B6's billing), 29 crm unit, 26 BothBackends on Java; 90% branches.
+- 2026-12-19 · BUILD (032 B1) · Tcms.Crm/Time/Staffing/Billing and their unit projects, 17 tables, TcmsDecimal, the cast rule; 84/85 architecture (plan D11), 138 http, 66 server, 22 new module unit, 100 schema.
+- 2026-12-19 · GATE (031 G1) · whole set green first pass; 91.2% branches over 98 files; 56 stubbed; smoke found 9 spans + 5 metrics; no `src/` change; plan filed.
+- 2026-12-19 · BUILD (031 B7) · report jobs, worker, downloads and capabilities (6 ops); 56 stubbed; 87 + 280 integration, 314 reporting unit, 70 architecture, 66 server unit; 91.2% branches.
+- 2026-12-19 · BUILD (031 B6) · HTML, Markdown and JSON renderers, registry, capabilities; 270 reporting unit, 209 integration, 70 architecture, 66 server unit; 90.6% branches.
+- 2026-12-19 · BUILD (031 B5) · saved definitions and delivery analytics (6 ops), the tracker-table rule; 62 stubbed; 25 + 184 integration, 180 reporting unit, 70 architecture, 66 server unit; 89.6% branches.
+- 2026-12-19 · BUILD (031 B4) · run summary and coverage matrix reports; 184 integration, 133 reporting unit, 52 architecture, 66 server unit; 89.0% branches.
+- 2026-12-19 · BUILD (031 B3) · aggregate execution report and computation seam; 59 + 87 integration, 103 reporting unit, 52 architecture, 66 server unit; 86.2% branches.
+- 2026-12-19 · BUILD (031 B2) · fact log, rollups, refresh job and results handler; 87 integration, 35 reporting unit, 52 architecture, 100 schema, 66 server unit; 81.2% branches.
+- 2026-12-19 · BUILD (031 B1) · Tcms.Reporting and its unit project, 3 tables, no template change; 52 architecture, 5 reporting unit, 66 server unit, 100 schema; 031 D9–D13 carry 028–030's facts into the later blocks.
+- 2026-12-19 · GATE (030 G1) · whole set green first pass; 83.7% branches over 206 files; 68 stubbed; smoke found 17 spans + 8 metrics; no code changed; plan filed.
+- 2026-12-19 · BUILD (030 B9) · the work board and annotations (2 ops); 68 stubbed; 68 `.Work.` + 284 `.Tracker.` integration, 26 work unit; 87.9% branches.
+- 2026-12-19 · BUILD (030 B8) · import runs, writer, dispatch, reaper (3 ops); 70 stubbed; 283 `.Tracker.` integration, 499 tracker unit; 80.3% branches. The port ledger and `queries.tsv` are under `backend-dotnet/port/`, `check.py` runs from the repo root.
+- 2026-12-19 · BUILD (030 B7) · Jira/ADO sources, import client, URL guard, preview (2 ops); 73 stubbed; 15/15 bound, 449 tracker unit; 82.7% branches. `dotnet build`'s default logger wraps error text, so a line grep shows only the project: use `-tl:off`.
+- 2026-12-19 · BUILD (030 B6) · releases, readiness, roadmap, verification (11 ops); 75 stubbed; 234 integration, 361 tracker unit; 82.6% branches.
+- 2026-12-19 · BUILD (030 B5) · board cards, moves, backlog, ranks (4 ops); 86 stubbed; 202 + 1 integration, 298 tracker unit; 83.2% branches (`LabelService` 7/20).
+- 2026-12-19 · BUILD (030 B4) · board configuration, status claim, coverage, labels (11 ops); 90 stubbed; 166 integration, 208 tracker unit; 77.7% branches (`LabelService` 0/20 until B5, plan D26).
+- 2026-12-19 · BUILD (030 B3) · workflow, transitions, comments, watchers, doc links, issue fact, agent context (9 ops, 2 handlers); 79/79 bound, 169 tracker unit; 84.9% branches.
+- 2026-12-19 · BUILD (030 B2) · issue CRUD and search (6 ops); 31/31 `IssueEndpointTests`, 121 tracker unit, 100 schema; 93.3% lines, 81.8% branches.
+- 2026-12-19 · BUILD (030 B1) · Tcms.Tracker + Tcms.Work and their unit projects, 17 tables, the no-velocity rule; 116 stubbed; 52 architecture, 23 + 3 unit, 85 schema.
+- 2026-12-19 · GATE (029 G1) · whole set; three reds (two isolation defects fixed in the tests, one known); 88.3% branches over 175 files; 116 stubbed; smoke found 9 spans + 8 metrics; no `src/` change; plan filed.
+- 2026-12-19 · BUILD (029 B6) · notification channels (6 ops), ledger, 3 adapters, 6 notifiers; 116 stubbed; 168 + 332 integration, 208 unit; 90.2% branches.
+- 2026-12-19 · BUILD (029 B5) · artifact register, files, page attachments (10 ops); 122 stubbed; 332 filtered integration, 267 unit; 92.4% branches.
+- 2026-12-19 · BUILD (029 B4) · link writes, issue links, plan document, accepted-proposal links (12 ops + 1 handler); 132 stubbed; 323 filtered integration, 182 unit; 87.4% branches.
+- 2026-12-19 · BUILD (029 B2) · documentation page operations (7), search, versions, review subject and impact; 93/93 filtered, 103 unit; 89.2% branches.
+- 2026-12-19 · BUILD (029 B1) · Tcms.Documentation + Tcms.Integration and their unit projects, 12 tables scaffolded, no template change; 029 D9–D14 carry 028's facts into the later blocks.
+- 2026-12-18 · GATE (028 G1) · whole set green first pass (643 unit and architecture, 598 `.Execution.` + 114 review integration, 673 BothBackends on Java); 88.2% branches over 166 files; 164 stubbed; smoke found 10 spans + 8 metrics; no code changed; plan filed.
+- 2026-12-18 · BUILD (028 B9) · run schedules (5 ops), Cronos, firing service and job; 164 stubbed; 712 integration, 547 execution unit; 87.4% branches.
+- 2026-12-18 · BUILD (028 B8) · CI ingestion, four report parsers, automation mappings; 169 stubbed; 666 integration, 478 unit; 88.3% branches.
+- 2026-12-18 · BUILD (028 B7) · plan statistics, case and suite history, the plan list's pass rate and coverage; 176 stubbed; 106 + 495 integration, 372 unit; 86.3% branches.
+- 2026-12-18 · BUILD (028 B6) · evidence attach/download/delete, defect link/unlink, tracker backstop; 179 stubbed; 129 + 365 integration, 295 unit; 83.1% branches.
+- 2026-12-18 · BUILD (028 B3) · plan edit, status, clone, archive, delete; 194 stubbed; B3 classes 93/93, Review 160 filter green; 143 unit tests; 93% branches.
 - 2026-12-16 · BUILD (025 B1) · created the solution, analyzers, ContractGen and the two test projects.
 - 2026-12-16 · BUILD (025 B2) · error envelope, JSON, ids, health, verbs, 310 contract stubs; two test projects.
 - 2026-12-16 · BUILD (025 B3) · migrator + migrate verb, Tcms.Tenancy (context, DbContext, interceptor, B5 stubs), DB health check.
-- 2026-12-16 · BUILD (025 B4) · Tcms.Scaffold templates + scaffold.sh; five foundation tables scaffolded; Tcms.Storage.
-- 2026-12-16 · BUILD (025 B5) · outbox (producer, ledger, dispatcher, hosted loop, options), CompanyJobScope, DisplayKeys; Q2's 38 green.
-- 2026-12-16 · BUILD (025 B6) · storage: three stores, BlobRoot, inventory, options + upload limits, Attachment factories/queries; 94 unit tests.
-- 2026-12-16 · GATE (025 G1) · whole set green first pass (348 unit, 168 integration, 3 BothBackends on Java); 90.2% branches over 91 files; no code changed; plan filed.

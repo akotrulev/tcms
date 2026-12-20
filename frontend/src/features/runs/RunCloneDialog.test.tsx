@@ -22,7 +22,7 @@ import { drivingAFailedWrite } from '../../test/renderFailures'
  *   2. **A typed value overrides.** The pair is what makes the empty-means-keep rule a rule rather
  *      than a dialog that ignores two inputs.
  *   3. **§6g's gate refusal offers the override, disabled rather than hidden without
- *      `case:approve`** — and the retry re-reads the form. A 409 naming an action the UI does not
+ *      `project:contribute`** — and the retry re-reads the form. A 409 naming an action the UI does not
  *      offer is a design bug (`ui-rules`), and this endpoint's 409 is *only* the gate.
  *   4. **`overrideApprovalGate` is absent from an ordinary clone**, or every cloned run in the
  *      product claims an override nobody made.
@@ -143,7 +143,7 @@ describe('RunCloneDialog', () => {
 
   describe('§6g gating', () => {
     it('does not send overrideApprovalGate on an ordinary clone', async () => {
-      mockPermissions(['case:approve'])
+      mockPermissions(['project:contribute'])
       const post = vi.spyOn(api, 'post').mockResolvedValue(aRun({ id: 'run-2' }) as never)
       renderDialog()
 
@@ -155,10 +155,10 @@ describe('RunCloneDialog', () => {
       expect(body).not.toHaveProperty('overrideApprovalGate')
     })
 
-    it('offers the override to a caller holding case:approve, and retries with the flag', async () => {
+    it('offers the override to a caller holding project:contribute, and retries with the flag', async () => {
       // The gate's refusal is the subject: it is the thing that raises the override.
       drivingAFailedWrite()
-      mockPermissions(['case:approve'])
+      mockPermissions(['project:contribute'])
       const post = vi
         .spyOn(api, 'post')
         .mockRejectedValueOnce(gateRefusal())
@@ -181,10 +181,10 @@ describe('RunCloneDialog', () => {
       await waitFor(() => expect(onCloned).toHaveBeenCalled())
     })
 
-    it('disables the override for a caller without case:approve rather than hiding it', async () => {
+    it('disables the override for a caller without project:contribute rather than hiding it', async () => {
       // The gate's refusal is the subject: it is what puts the disabled override on screen.
       drivingAFailedWrite()
-      mockPermissions(['run:create'])
+      mockPermissions(['result:submit'])
       vi.spyOn(api, 'post').mockRejectedValue(gateRefusal())
       renderDialog()
 

@@ -1245,7 +1245,7 @@ function clientsVerdict(fault: ClientsFault, path: string): FaultVerdict {
  * reaches this state would land on an unfaulted body.
  *
  * `/projects/{id}/budget-burn` is deliberately NOT faulted. It is the one endpoint in the module a
- * Test Engineer may call and it carries no money at all (019 D-h), so there is no money-shaped
+ * Member may call and it carries no money at all (019 D-h), so there is no money-shaped
  * state here for it to be in — and answering it from this arm would put a billing fault on a
  * project screen.
  */
@@ -1551,7 +1551,7 @@ function faultPerson(fault: StaffingFault, id: string, displayName: string): unk
         {
           personId: id,
           weeklyHours: 40,
-          jobTitle: 'Test Engineer',
+          jobTitle: 'QA Engineer',
           location: 'Malmö',
           experienceSince: '2020-09-01',
           experienceYears: 6,

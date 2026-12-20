@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Java `integration` module (plan 029 B1): notification channels and their deliveries, and the issue tracker bindings, identities and filed issues. A leaf: only the composition root references it. -->
+  <PropertyGroup>
+    <RootNamespace>Tcms.Integration</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Tcms.Http/Tcms.Http.csproj" />
+    <ProjectReference Include="../Tcms.Tenancy/Tcms.Tenancy.csproj" />
+    <ProjectReference Include="../Tcms.Storage/Tcms.Storage.csproj" />
+    <ProjectReference Include="../Tcms.Identity/Tcms.Identity.csproj" />
+    <ProjectReference Include="../Tcms.Project/Tcms.Project.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- An email channel over the invitations' relay, Tcms:Mail (plan 029 B6). -->
+    <PackageReference Include="MailKit" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Tcms.Integration.UnitTests" />
+    <!-- NSubstitute over the internal ledger, project and channel ports. -->
+    <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
+    <!-- Harness/IntegrationBinding drives the services, as the Java tests autowire them (plan 029 Q3). -->
+    <InternalsVisibleTo Include="Tcms.IntegrationTests" />
+  </ItemGroup>
+</Project>

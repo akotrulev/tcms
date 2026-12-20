@@ -15,7 +15,7 @@ import { drivingAFailedWrite } from '../../test/renderFailures'
  * Four things are locked here, and every one is invisible to the build and the linter:
  *
  *   1. **The scope-qualified 403 lands on the scope selector, not in a banner.** This is the one
- *      the whole slice turns on. A Test Engineer holds `artifact:edit` — just not at project scope
+ *      the whole slice turns on. A Member holds `project:contribute` — just not at project scope
  *      — so `PermissionGate` cannot disable the button and §31's disable-don't-hide rule is
  *      structurally unavailable: the SPA's permission model is keys-only and has no qualifier to
  *      read. The server therefore answers that single refusal with a *body*, and if the dialog
@@ -58,7 +58,7 @@ const registered = {
 }
 
 /**
- * The gate reads `artifact:edit`; nothing else in this dialog reads anything.
+ * The gate reads `project:contribute`; nothing else in this dialog reads anything.
  *
  * Keys are `ALL` unless named in `qualified` — the shape `/me/permissions` has carried since §65,
  * and the reason this dialog can disable a control instead of waiting for the server to refuse it.
@@ -113,7 +113,7 @@ describe('RegisterArtifactDialog', () => {
     vi.restoreAllMocks()
     onClose = vi.fn()
     onRegistered = vi.fn()
-    mockPermissions(['artifact:edit'])
+    mockPermissions(['project:contribute'])
   })
 
   /*
@@ -134,11 +134,11 @@ describe('RegisterArtifactDialog', () => {
         }))
     }
 
-    it('offers a Test Engineer the plan and refuses them the project', async () => {
-      mockPermissions(['artifact:edit'], { 'artifact:edit': 'PLAN_SCOPE' })
+    it('offers a Member the plan and refuses them the project', async () => {
+      mockPermissions(['project:contribute'], { 'project:contribute': 'PLAN_SCOPE' })
       renderDialog()
 
-      // The caller HOLDS artifact:edit, so the dialog opens and its Register button is enabled.
+      // The caller HOLDS project:contribute, so the dialog opens and its Register button is enabled.
       // Only the one choice their grant does not cover is closed off.
       const options = await scopeOptions()
       expect(options).toHaveLength(2)
@@ -146,10 +146,10 @@ describe('RegisterArtifactDialog', () => {
       expect(options.find((o) => /one plan/i.test(o.name))?.disabled).toBe(false)
     })
 
-    it('leaves both open for a Test Lead, so the test above is about the qualifier', async () => {
+    it('leaves both open for a Manager, so the test above is about the qualifier', async () => {
       // Without this, the assertion above passes just as well against a dialog whose project
       // option is disabled for everybody — which would lock out the role the feature is for.
-      mockPermissions(['artifact:edit'])
+      mockPermissions(['project:contribute'])
       renderDialog()
 
       // Awaited, not snapshotted: the gate is fail-closed while its query is in flight, so the
@@ -163,7 +163,7 @@ describe('RegisterArtifactDialog', () => {
       // The default is computed at mount, when the permission query is still in flight and the
       // gate is fail-closed. Landing on a value the user cannot submit — and cannot see why — is
       // worse than the 403 this replaces.
-      mockPermissions(['artifact:edit'], { 'artifact:edit': 'PLAN_SCOPE' })
+      mockPermissions(['project:contribute'], { 'project:contribute': 'PLAN_SCOPE' })
       renderDialog()
 
       await waitFor(() => {
@@ -174,7 +174,7 @@ describe('RegisterArtifactDialog', () => {
     })
 
     it('explains the restriction instead of claiming they lack the permission', async () => {
-      mockPermissions(['artifact:edit'], { 'artifact:edit': 'PLAN_SCOPE' })
+      mockPermissions(['project:contribute'], { 'project:contribute': 'PLAN_SCOPE' })
       renderDialog()
 
       await waitFor(() => {
@@ -457,7 +457,7 @@ describe('RegisterArtifactDialog', () => {
 
       await userEvent.type(screen.getByTestId('Artifacts.Dialog.TitleField'), 'Huge export')
       await choose('Artifacts.Dialog.Kind', /file to upload/i)
-      pick(sized('dump.zip', 25 * 1024 * 1024))
+      pick(sized('dump.zip', 110 * 1024 * 1024))
 
       expect(screen.getByTestId('Artifacts.Dialog.FileHelp')).toHaveTextContent(/dump\.zip/)
       await userEvent.click(screen.getByTestId('Artifacts.Dialog.Submit'))
@@ -467,7 +467,7 @@ describe('RegisterArtifactDialog', () => {
     it('keeps the scope qualifier for an upload — bytes change nothing about who may write a row', async () => {
       // The same `PLAN_SCOPE` restriction as the reference create, on the same control. A second
       // dialog for uploads is where this would have been forgotten.
-      mockPermissions(['artifact:edit'], { 'artifact:edit': 'PLAN_SCOPE' })
+      mockPermissions(['project:contribute'], { 'project:contribute': 'PLAN_SCOPE' })
       renderDialog()
 
       await choose('Artifacts.Dialog.Kind', /file to upload/i)
@@ -501,7 +501,7 @@ describe('RegisterArtifactDialog', () => {
     ]
 
     it('offers only what the server would accept — ACTIVE, and not an inherited row', async () => {
-      mockPermissions(['artifact:edit'], {}, candidates)
+      mockPermissions(['project:contribute'], {}, candidates)
       renderDialog('plan-1')
 
       const select = await screen.findByTestId('Artifacts.Dialog.Supersedes')
@@ -515,7 +515,7 @@ describe('RegisterArtifactDialog', () => {
     })
 
     it('sends the chosen artifact as supersedes, and null when nothing is chosen', async () => {
-      mockPermissions(['artifact:edit'], {}, candidates)
+      mockPermissions(['project:contribute'], {}, candidates)
       const post = vi.spyOn(api, 'post').mockResolvedValue(registered as never)
       renderDialog('plan-1')
 
@@ -529,7 +529,7 @@ describe('RegisterArtifactDialog', () => {
     })
 
     it('sends null rather than an empty string for an ordinary registration', async () => {
-      mockPermissions(['artifact:edit'], {}, candidates)
+      mockPermissions(['project:contribute'], {}, candidates)
       const post = vi.spyOn(api, 'post').mockResolvedValue(registered as never)
       renderDialog('plan-1')
 

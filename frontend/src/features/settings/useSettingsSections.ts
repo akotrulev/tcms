@@ -12,7 +12,7 @@ import { useCan } from '../../auth/useCan';
  * The predicate is the one the rail applied to these same eleven entries before they left it, and
  * it is deliberately not "may they *write* it": ~~a section is listed for a caller who can change
  * it~~ → the test is **whether the page can be read** (005 C2). `Review policy`, `Classification`,
- * `Workflow` and `Access & roles` all render read-only for a caller without the write key and are
+ * `Workflow` and `People` all render read-only for a caller without the write key and are
  * therefore listed for everybody; the four gated ones cost their key on the *read*, so what a
  * caller without it would get is a whole screen that exists only to refuse them.
  *

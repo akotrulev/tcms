@@ -1,0 +1,124 @@
+<#@ template hostSpecific="true" #>
+<#@ assembly name="Microsoft.EntityFrameworkCore" #>
+<#@ assembly name="Microsoft.EntityFrameworkCore.Design" #>
+<#@ assembly name="Microsoft.EntityFrameworkCore.Relational" #>
+<#@ assembly name="Microsoft.Extensions.DependencyInjection.Abstractions" #>
+<#@ parameter name="EntityType" type="Microsoft.EntityFrameworkCore.Metadata.IEntityType" #>
+<#@ parameter name="Options" type="Microsoft.EntityFrameworkCore.Scaffolding.ModelCodeGenerationOptions" #>
+<#@ parameter name="NamespaceHint" type="System.String" #>
+<#@ import namespace="System.Collections.Generic" #>
+<#@ import namespace="System.Linq" #>
+<#@ import namespace="System.Text" #>
+<#@ import namespace="Microsoft.EntityFrameworkCore" #>
+<#@ import namespace="Microsoft.EntityFrameworkCore.Design" #>
+<#@ import namespace="Microsoft.Extensions.DependencyInjection" #>
+<#
+    // TCMS house style (plan 025 D16). Edited from `dotnet new ef-templates` (EF Core 10.0.16):
+    //  - every table is scaffolded, simple join tables included: there are no navigations to carry them;
+    //  - `public sealed partial class`: behaviour goes in a hand-written <Entity>.Behaviour.cs partial beside it;
+    //  - a private parameterless constructor, for EF's materializer only;
+    //  - `{ get; private set; }` on every property; no navigation properties — foreign keys are scalar ids,
+    //    as in the Java entities, and the relationship lives in the configuration (EntityTypeConfiguration.t4);
+    //  - `ICompanyOwned` on a table under FORCE ROW LEVEL SECURITY whose `company_id` is a NOT NULL uuid
+    //    (ERD §0.1; plan 026 D10). The RLS set is read from pg_class by tools/scaffold.sh and handed over in
+    //    TCMS_SCAFFOLD_RLS_TABLES. A nullable `company_id` (`instance_audit_event`: the company acted on) is
+    //    data, and so is a NOT NULL one on the exception list (`membership_invitation`, `api_token_lookup`,
+    //    `sso_login_attempt`: the company a pre-authentication credential targets) — the company filter
+    //    would hide those rows from the very lookup they exist for;
+    //  - a Postgres array (EF's `List<T>`) is exposed as `IReadOnlyList<T>`: no mutable list on the surface;
+    //  - no `= null!` on reference properties: CS8618 is suppressed once, on the materializer constructor.
+    var services = (IServiceProvider)Host;
+    var code = services.GetRequiredService<ICSharpHelper>();
+
+    var rlsTables = (Environment.GetEnvironmentVariable("TCMS_SCAFFOLD_RLS_TABLES")
+            ?? throw new InvalidOperationException("TCMS_SCAFFOLD_RLS_TABLES is unset: run tools/scaffold.sh, not dotnet ef."))
+        .Split(',', StringSplitOptions.RemoveEmptyEntries);
+    var companyOwned = rlsTables.Contains(EntityType.GetTableName())
+        && EntityType.GetProperties().Any(p => p.GetColumnName() == "company_id" && !p.IsNullable && p.ClrType == typeof(Guid));
+    var hasNonNullableReference = EntityType.GetProperties().Any(p => !p.IsNullable && !p.ClrType.IsValueType);
+
+    var usings = new List<string>();
+    if (companyOwned && !(NamespaceHint ?? "").StartsWith("Tcms.Tenancy", StringComparison.Ordinal))
+    {
+        usings.Add("Tcms.Tenancy");
+    }
+
+    foreach (var property in EntityType.GetProperties())
+    {
+        usings.AddRange(code.GetRequiredUsings(property.ClrType)
+            .Where(ns => ns != "System" && ns != "System.Collections.Generic"));
+    }
+
+    foreach (var ns in usings.Distinct().OrderBy(x => x, new NamespaceComparer()))
+    {
+#>
+using <#= ns #>;
+<#
+    }
+
+    if (usings.Count > 0)
+    {
+        WriteLine("");
+    }
+#>
+// Scaffolded by tools/scaffold.sh from the migrated schema (plan 025 D16). Do not edit: change the
+// template in tools/Tcms.Scaffold/CodeTemplates/EFCore/ and re-run. Behaviour goes in <#= EntityType.Name #>.Behaviour.cs.
+namespace <#= NamespaceHint #>;
+
+<#
+    if (!string.IsNullOrEmpty(EntityType.GetComment()))
+    {
+#>
+/// <summary>
+/// <#= code.XmlComment(EntityType.GetComment()) #>
+/// </summary>
+<#
+    }
+#>
+public sealed partial class <#= EntityType.Name #><#= companyOwned ? " : ICompanyOwned" : "" #>
+{
+<#
+    if (hasNonNullableReference)
+    {
+#>
+#pragma warning disable CS8618 // EF materializes every column; the behaviour partial's factories set them all.
+    private <#= EntityType.Name #>()
+    {
+    }
+#pragma warning restore CS8618
+<#
+    }
+    else
+    {
+#>
+    private <#= EntityType.Name #>()
+    {
+    }
+<#
+    }
+
+    foreach (var property in EntityType.GetProperties().OrderBy(p => p.GetColumnOrder() ?? -1))
+    {
+        WriteLine("");
+
+        if (!string.IsNullOrEmpty(property.GetComment()))
+        {
+#>
+    /// <summary>
+    /// <#= code.XmlComment(property.GetComment(), indent: 1) #>
+    /// </summary>
+<#
+        }
+
+        var needsNullable = property.IsNullable && !property.ClrType.IsValueType;
+        var clrType = code.Reference(property.ClrType);
+        if (property.ClrType.IsGenericType && property.ClrType.GetGenericTypeDefinition() == typeof(List<>))
+        {
+            clrType = "IReadOnlyList<" + code.Reference(property.ClrType.GetGenericArguments()[0]) + ">";
+        }
+#>
+    public <#= clrType #><#= needsNullable ? "?" : "" #> <#= property.Name #> { get; private set; }
+<#
+    }
+#>
+}

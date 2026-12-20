@@ -1,0 +1,209 @@
+using Tcms.Http.Contract;
+
+namespace Tcms.Http;
+
+/// <summary>
+/// The refusals the Java <c>Problem</c> factories wrote, over the generated <see cref="Problem"/>.
+/// Each wording says what the caller should do next and never names an internal.
+/// </summary>
+public static class ProblemResults
+{
+    /// <summary>RFC 9457's "no further type information" — what every refusal here is but a few families.</summary>
+    public const string BlankType = "about:blank";
+
+    /// <summary>The 501 type: the operation is in the contract and this backend has not ported it yet.</summary>
+    public const string NotImplementedType = "not-implemented";
+
+    /// <summary>
+    /// A validation rejection (Java <c>Problem.validation</c>). The detail says where to look and the
+    /// <paramref name="errors"/> say what is wrong, so the detail never repeats them.
+    /// </summary>
+    public static ProblemResult BadRequest(IReadOnlyDictionary<string, IReadOnlyList<string>> errors) =>
+        Create(400, "Validation failed", "Check the highlighted fields.", errors: errors);
+
+    /// <summary>
+    /// <see cref="BadRequest(IReadOnlyDictionary{string, IReadOnlyList{string}})"/> in the other sentence the Java used, on teams, tokens,
+    /// assistants, identity providers and automation mappings (plan 033 W1-06).
+    /// </summary>
+    public static ProblemResult DetailsNeedCorrecting(IReadOnlyDictionary<string, IReadOnlyList<string>> errors) =>
+        Create(400, "Validation failed", "Some of the details need correcting.", errors: errors);
+
+    /// <summary>A 400 whose reason is a sentence about the request as a whole, not a field: the request names no bound, or a bound too short.</summary>
+    public static ProblemResult BadRequest(string title, string detail) => Create(400, title, detail);
+
+    /// <summary>A 400 about the request as a whole whose fields are also named (the Java feature import's absent <c>mode</c> and <c>onExisting</c>).</summary>
+    public static ProblemResult BadRequest(string title, string detail, IReadOnlyDictionary<string, IReadOnlyList<string>> errors) =>
+        Create(400, title, detail, errors: errors);
+
+    /// <summary>
+    /// One of the four Gherkin paste refusals (plan 025 D22): <paramref name="type"/> is the stable code a machine client tells apart, the
+    /// sentence is on <c>errors.text</c> (the field the paste dialog's textarea is bound to), and <paramref name="line"/> is the 1-based line the
+    /// refusal is about, left out when no line is the problem.
+    /// </summary>
+    public static ProblemResult Gherkin(string type, string title, string sentence, int? line)
+    {
+        ArgumentNullException.ThrowIfNull(sentence);
+        return new ProblemResult(new Problem(
+            "The pasted text could not be read as a scenario.",
+            new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal) { ["text"] = [sentence] },
+            line,
+            permission: null,
+            scope: null,
+            400,
+            title,
+            type));
+    }
+
+    /// <summary>The 413 both Gherkin endpoints answer: no line, since the refusal is about the whole body.</summary>
+    public static ProblemResult PasteTooLarge() =>
+        Create(413, "Pasted text too large", "This endpoint reads one scenario, up to 256 KiB. Import the file instead.", type: "payload-too-large");
+
+    /// <summary>
+    /// Filing needs the caller's own tracker account and they have not connected one. A type of its own, so a client can offer
+    /// the connect screen rather than the sign-in one a 401 would.
+    /// </summary>
+    public static ProblemResult TrackerNotConnected() =>
+        Create(409, "Connect your tracker account",
+            "Filing an issue uses your own tracker account, and you have not connected one for this tracker yet.",
+            type: "tracker-not-connected");
+
+    /// <summary>The tracker refused or did not answer a filing: nothing was created.</summary>
+    /// <param name="detail">What it said, already redacted.</param>
+    public static ProblemResult TrackerUnavailable(string detail) =>
+        Create(502, "The tracker did not accept it", detail, type: "tracker-unavailable");
+
+    /// <summary>An import's site address is refused before it is dialled (plan 030).</summary>
+    /// <param name="detail">Which rule refused it; it names the host and never the path.</param>
+    public static ProblemResult ImportUrlRefused(string detail) =>
+        Create(400, "That site address cannot be used", detail, type: "import-url-refused");
+
+    /// <summary>The system being imported from rejected the credential, refused the account or did not answer.</summary>
+    /// <param name="detail">One sentence that quotes neither the address nor the credential.</param>
+    public static ProblemResult ImportSourceUnavailable(string detail) =>
+        Create(502, "The source system did not answer", detail, type: "import-source-unavailable");
+
+    /// <summary>The person or team already holds another role directly on the project (plan 034).</summary>
+    public static ProblemResult AlreadyOnProject(string roleName) =>
+        Create(409, "Already on this project", $"Already on this project as {roleName}.", type: "already-on-project");
+
+    /// <summary>A project keeps at least one Manager (plan 034); <paramref name="name"/> is its only one.</summary>
+    public static ProblemResult LastManager(string name) =>
+        Create(409, "A project needs a Manager", $"{name} is this project's only Manager. Make someone else Manager first.",
+            type: "last-manager");
+
+    /// <summary>
+    /// A lost update: the <c>If-Match</c> sent is not the stored version (Java <c>Problem.stale</c>).
+    /// </summary>
+    /// <param name="noun">What to reload, in the user's words: "reload the case" on a suite rename
+    /// sends the reader to the wrong screen.</param>
+    public static ProblemResult Stale(string noun) =>
+        Create(409, "Someone else saved first",
+            $"Reload the {noun} to see the newer version, then reapply your change.");
+
+    /// <summary>
+    /// A 409 that is not a lost update: the request is current and still cannot be done in the
+    /// target's present state. Separate from <see cref="Stale"/>, whose advice (reload) does nothing here.
+    /// </summary>
+    public static ProblemResult Conflict(string title, string detail) => Create(409, title, detail);
+
+    /// <summary>
+    /// A <see cref="Conflict(string, string)"/> whose <paramref name="errors"/> name what still stands in the way, one entry
+    /// per kind, each saying what to clear first (the Java team delete's <c>grants</c>/<c>children</c>).
+    /// </summary>
+    public static ProblemResult Conflict(string title, string detail, IReadOnlyDictionary<string, IReadOnlyList<string>> errors) =>
+        Create(409, title, detail, errors: errors);
+
+    /// <summary>
+    /// A 403 that is not about a catalogue permission (an authorship rule, the target's state), where
+    /// <c>permission</c> has nothing true to say.
+    /// </summary>
+    public static ProblemResult Forbidden(string detail) => Create(403, "Not allowed", detail);
+
+    /// <summary>
+    /// A <see cref="Forbidden(string)"/> under its own title whose <paramref name="errors"/> name the input the caller can change (the
+    /// Java artifact register's refusal at a scope).
+    /// </summary>
+    public static ProblemResult Forbidden(string title, string detail, IReadOnlyDictionary<string, IReadOnlyList<string>> errors) =>
+        Create(403, title, detail, errors: errors);
+
+    /// <summary>A 413 the endpoint itself answers: an upload over its file limit, which the framework reports as an exception no handler can word for the caller.</summary>
+    public static ProblemResult PayloadTooLarge(string title, string detail) => Create(413, title, detail);
+
+    /// <summary>The ordinary 403: the caller lacks <paramref name="permission"/> at <paramref name="scope"/>.</summary>
+    /// <param name="permission">The catalogue key as the roles spec spells it (<c>project:contribute</c>),
+    /// never a role name.</param>
+    public static ProblemResult Forbidden(string detail, string permission, ProblemScope scope) =>
+        Create(403, "Not allowed", detail, permission: permission, scope: scope);
+
+    /// <summary>
+    /// The per-token rate limit refusing before dispatch. The wait goes in <paramref name="detail"/> as
+    /// well as in <c>Retry-After</c>: the CLI prints <c>detail</c> verbatim, and a model handed a
+    /// refusal with no number in it retries at once.
+    /// </summary>
+    public static ProblemResult TooManyRequests(string detail) => Create(429, "Too many requests", detail);
+
+    /// <summary>
+    /// A body the server understood and will not act on. No <c>errors</c> map, deliberately: on the
+    /// password rejection a field map keyed on the account would say whether one exists.
+    /// </summary>
+    public static ProblemResult Unprocessable(string title, string detail) => Create(422, title, detail);
+
+    /// <summary>
+    /// A 422 that names the field it is about — where the field is the caller's own input on their own account (the
+    /// Java <c>MeController</c>'s rejected new password), so the map says nothing about anybody else.
+    /// </summary>
+    public static ProblemResult Unprocessable(
+        string title, string detail, IReadOnlyDictionary<string, IReadOnlyList<string>> errors) =>
+        Create(422, title, detail, errors: errors);
+
+    /// <summary>The 507 of every upload that would leave the disk under its floor (plan 035). Nothing was stored.</summary>
+    public static ProblemResult DiskNearlyFull() =>
+        Create(507, "Disk nearly full",
+            "The server's disk is nearly full, so the file was not stored. Ask your administrator to free space.",
+            type: "disk-nearly-full");
+
+    /// <summary>
+    /// The 409 of claiming by id (plan 035 D18): an id is not a draft of the caller's in the issue's project — somebody else's,
+    /// another project's, already attached, swept or unknown, alike. Nothing was attached.
+    /// </summary>
+    public static ProblemResult NotYourDraft() =>
+        Create(409, "Not your draft",
+            "A file in the list is not a draft you uploaded into this project. Upload it again and send the new id.",
+            type: "not-your-draft");
+
+    /// <summary>The 410 of an upload link past its 15 minutes or already used (plan 035 D19).</summary>
+    public static ProblemResult LinkExpired() =>
+        Create(410, "Upload link expired",
+            "An upload link takes one file, for 15 minutes. Ask for a new one.",
+            type: "link-expired");
+
+    /// <summary>
+    /// The contract stub's answer (plan 025 §6). The type is the stable code, as the gherkin
+    /// refusals' types are; the contract's <c>Problem</c> has no <c>code</c> member (plan 025 D22).
+    /// </summary>
+    /// <param name="operation">The operation as the contract names it — <c>GET /projects/{projectId}</c>,
+    /// the template, never the request's own path.</param>
+    public static ProblemResult NotImplemented(string operation) =>
+        Create(501, "Not implemented",
+            $"{operation} is in the API contract and is not implemented on this server yet.",
+            type: NotImplementedType);
+
+    /// <summary>
+    /// An unhandled failure. The detail carries the trace id the server logged it under, and never the
+    /// exception's message.
+    /// </summary>
+    public static ProblemResult InternalError(string traceId) =>
+        Create(500, "Something went wrong",
+            "The request failed on the server and nothing about it is actionable from here. "
+            + $"If it repeats, quote trace id {traceId}: the server log has the detail under it.");
+
+    internal static ProblemResult Create(
+        int status,
+        string title,
+        string detail,
+        string type = BlankType,
+        string? permission = null,
+        ProblemScope? scope = null,
+        IReadOnlyDictionary<string, IReadOnlyList<string>>? errors = null) =>
+        new(new Problem(detail, errors, line: null, permission, scope, status, title, type));
+}

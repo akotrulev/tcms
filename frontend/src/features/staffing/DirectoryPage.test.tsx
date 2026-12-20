@@ -206,7 +206,7 @@ describe('Skills directory', () => {
   })
 
   it('refuses a caller without staffing:directory with copy naming the project screen', async () => {
-    mockReads({ matching: [], permissions: ['staffing:read'] })
+    mockReads({ matching: [], permissions: ['time:approve'] })
     renderPage()
 
     // Awaited on the copy, for `StaffingPage.test.tsx`'s reason: the panel is on screen from the

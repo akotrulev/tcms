@@ -7,6 +7,7 @@ import { PermissionGate } from '../../components/PermissionGate';
 import { Badge, Banner } from '../../components/kit';
 import { Button, Switch } from '../../components/ui';
 import { Link as RouterLink } from 'react-router-dom';
+import { IssueDescriptionPanel } from './IssueDescriptionPanel';
 import { LinkedSpecPanel } from './LinkedSpecPanel';
 import { StatusBadge } from './StatusBadge';
 
@@ -44,18 +45,17 @@ import { StatusBadge } from './StatusBadge';
 export function TaskPanels({ issue }: { issue: Issue }) {
   return (
     <>
-      <Panel title="Description" testId="Task.Description">
-        {issue.description ? (
-          <p className="m-0 text-[13px] leading-[1.6] whitespace-pre-wrap text-ink-2">
-            {issue.description}
-          </p>
-        ) : (
-          <p className="m-0 text-[12.5px] text-ink-3" data-testid="Task.Description.Empty">
-            No description. The acceptance criteria on{' '}
-            {issue.parentKey ?? 'the parent story'} are what this is measured against.
-          </p>
-        )}
-      </Panel>
+      <IssueDescriptionPanel
+        key={issue.key}
+        issue={issue}
+        testId="Task.Description"
+        empty={
+          <>
+            No description. The acceptance criteria on {issue.parentKey ?? 'the parent story'} are
+            what this is measured against.
+          </>
+        }
+      />
 
       {issue.agentEligible && <AssistantContextPanel issue={issue} />}
       {issue.prUrl && <PullRequestPanel issue={issue} />}
@@ -91,7 +91,7 @@ export function AssistantRailPanel({ issue }: { issue: Issue }) {
               changes.
             </p>
           </div>
-          <PermissionGate projectId={issue.projectId} permission="issue:edit">
+          <PermissionGate projectId={issue.projectId} permission="issue:write">
             {({ allowed }) => (
               <Switch
                 checked={issue.agentEligible}

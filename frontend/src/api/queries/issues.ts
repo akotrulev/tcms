@@ -7,13 +7,14 @@ import {
   type UseQueryResult,
 } from '@tanstack/react-query';
 import { useRef } from 'react';
-import { TIMEOUTS, api, newIntentKey, qs } from '../client';
+import { ApiError, TIMEOUTS, api, newIntentKey, qs } from '../client';
 import { describeError } from '../../lib/describeError';
 import type {
   AgentTaskContext,
   Issue,
   IssueComment,
   IssueCommentInput,
+  CommentEditInput,
   IssueCompletion,
   IssueDocLink,
   IssueFilters,
@@ -236,7 +237,7 @@ export function useAgentTaskContext(key: string, enabled: boolean): UseQueryResu
  * The project's statuses, types and legal moves.
  *
  * Read by every screen that renders a status or a type — including the read-only ones — which is
- * why the endpoint costs `issue:read` rather than `issue:workflow`, and why this is keyed on the
+ * why the endpoint costs `project:read` rather than `project:settings`, and why this is keyed on the
  * project rather than under an issue: it outlives every issue that names it, and an issue-scoped
  * key would be refetched by every issue write.
  */
@@ -300,6 +301,9 @@ export function useUpdateIssue(key: string) {
         timeoutMs: TIMEOUTS.interactive,
       }),
     onSuccess: (issue) => {
+      // The answer is the whole issue, with the files the save claimed. Shown before the refetch, or
+      // the saved text names files the cached issue does not list yet.
+      client.setQueryData(keys.issue(key), issue);
       void client.invalidateQueries({ queryKey: keys.issueRoot });
       void client.invalidateQueries({ queryKey: keys.issuesRoot(issue.projectId) });
       void client.invalidateQueries({ queryKey: keys.workItemRoot });
@@ -466,6 +470,61 @@ export function useCreateIssueComment(key: string) {
       void client.invalidateQueries({ queryKey: keys.issueComments(key) });
       void client.invalidateQueries({ queryKey: keys.issue(key) });
     },
+  });
+}
+
+/** Editing one comment's text. The answer replaces the row, so the old words do not flash back. */
+export function useUpdateIssueComment(key: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ commentId, body }: CommentEditInput & { commentId: string }) =>
+      api.patch<IssueComment>(
+        `/issues/${encodeURIComponent(key)}/comments/${commentId}`,
+        { body },
+        { timeoutMs: TIMEOUTS.interactive },
+      ),
+    onSuccess: (saved) => {
+      client.setQueryData<IssueComment[]>(keys.issueComments(key), (rows) =>
+        rows?.map((row) => (row.id === saved.id ? saved : row)),
+      );
+    },
+    // The issue's key is the prefix of its comments', so both are read again: a save claims the
+    // files its text names, and a refusal may mean the comment is already gone.
+    onSettled: () => void client.invalidateQueries({ queryKey: keys.issue(key) }),
+  });
+}
+
+/**
+ * Deleting one comment, with its files.
+ *
+ * The row goes at once and comes back if the server refuses. A 404 is not a refusal: somebody else
+ * deleted the comment first, which is what was asked for.
+ */
+export function useDeleteIssueComment(key: string) {
+  const client = useQueryClient();
+  const queryKey = keys.issueComments(key);
+  return useMutation({
+    mutationFn: async (commentId: string) => {
+      try {
+        await api.del<void>(`/issues/${encodeURIComponent(key)}/comments/${commentId}`, {
+          timeoutMs: TIMEOUTS.interactive,
+        });
+      } catch (error) {
+        if (!(error instanceof ApiError && error.status === 404)) throw error;
+      }
+    },
+    onMutate: async (commentId) => {
+      await client.cancelQueries({ queryKey, exact: true });
+      const previous = client.getQueryData<IssueComment[]>(queryKey);
+      client.setQueryData<IssueComment[]>(queryKey, (rows) =>
+        rows?.filter((row) => row.id !== commentId),
+      );
+      return { previous };
+    },
+    onError: (_error, _commentId, context) => {
+      if (context?.previous) client.setQueryData(queryKey, context.previous);
+    },
+    onSettled: () => void client.invalidateQueries({ queryKey: keys.issue(key) }),
   });
 }
 

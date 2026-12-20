@@ -18,8 +18,8 @@ import { allocationLabel } from './capacityCopy';
 /**
  * One allocation on `/projects/:projectId/staffing` — who, how much, and for how long.
  *
- * Both writes cost `staffing:allocate` and are **disabled with a reason, never hidden** (§31): a
- * Test Lead who can read this screen and cannot change it learns that allocating is a thing this
+ * Both writes cost `time:approve` and are **disabled with a reason, never hidden** (§31): a
+ * reader who can see this screen and cannot change it learns that allocating is a thing this
  * product does and is worth asking for. `PermissionGate` owns the tooltip-anchor half of that,
  * which is the half that is silently wrong when a call site spells it itself.
  *
@@ -57,7 +57,7 @@ export function AllocationRow({
       </TableCell>
       <TableCell align="right">
         <span className="flex justify-end gap-1">
-          <PermissionGate projectId={projectId} permission="staffing:allocate">
+          <PermissionGate projectId={projectId} permission="time:approve">
             {({ allowed }) => (
               <Button
                 size="sm"
@@ -69,7 +69,7 @@ export function AllocationRow({
               </Button>
             )}
           </PermissionGate>
-          <PermissionGate projectId={projectId} permission="staffing:allocate">
+          <PermissionGate projectId={projectId} permission="time:approve">
             {({ allowed }) => (
               <Button
                 size="sm"

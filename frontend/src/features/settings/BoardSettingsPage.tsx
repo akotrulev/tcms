@@ -85,7 +85,7 @@ const TEST_ID = 'BoardSettings';
  *
  * **The subnav is one entry, not five.** The mockup's row is *General · Workflow · Boards ·
  * Repositories · Imports*; ~~Repositories is M5's and Imports is M4's~~ → **Imports landed in 014
- * and is in the rail now, gated on `issue:import`; Repositories is still M5's**, and a nav link
+ * and is in the rail now, gated on `project:contribute`; Repositories is still M5's**, and a nav link
  * that leads nowhere is worse than an absent one. This screen adds Boards to the project rail
  * beside Workflow and nothing else.
  *
@@ -112,7 +112,7 @@ export function BoardSettingsPage() {
         documentTitle={project.data ? `Boards · ${project.data.name}` : 'Boards'}
         subtitle="Every board over this project, the statuses each column claims, and the check that says the claims add up."
         actions={
-          <PermissionGate projectId={projectId} permission="board:configure">
+          <PermissionGate projectId={projectId} permission="project:settings">
             {({ allowed, reason }) => (
               <Button
                 variant="primary"
@@ -230,8 +230,8 @@ function BoardSettings({
     component.
   */
   const gate = useCan(projectId);
-  const canEdit = gate.can('board:configure');
-  const reason = gate.reason('board:configure');
+  const canEdit = gate.can('project:settings');
+  const reason = gate.reason('project:settings');
 
   /*
     One draft per board, re-seeded when the server's copy changes identity. Keyed on the fields
@@ -646,9 +646,9 @@ function DeleteBoardDialog({
  * The project's labels — the informal, fast-moving axis (scope §12.2), and the screen where a
  * label's colour is finally chosen.
  *
- * **`board:configure`**, not a `label:*` key: there is none, and creating or renaming a project's
+ * **`project:settings`**, not a `label:*` key: there is none, and creating or renaming a project's
  * labels is project configuration beside columns and WIP limits (012 D-e). Putting a label *on* an
- * issue costs `issue:edit` and happens on the issue.
+ * issue costs `issue:write` and happens on the issue.
  *
  * The ten colour slots are `--color-label-1` … `--color-label-10`, declared in `index.css` by this
  * task. They were deliberately undeclared until now, and three files carried a comment saying why:

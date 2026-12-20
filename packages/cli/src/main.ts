@@ -276,8 +276,8 @@ function consentQuestion(command: Command, positionals: readonly string[]): stri
  * the only party that knows why it refused"*~~ → **superseded.** The server deliberately does not
  * know: its 403 body is a fixed *"You do not have permission to do this"* naming no key, and the
  * only party that can name one is the command, which declares it. So the same refusal read
- * *"Cannot edit this case: this token's role does not hold `case:edit`. Ask a project
- * administrator…"* through the MCP and *"You do not have permission to do this."* here — on the
+ * *"Cannot edit this case: this token's role does not hold `project:contribute`. Ask a
+ * project Manager…"* through the MCP and *"You do not have permission to do this."* here — on the
  * surface a **person** uses to find out what to ask for. `describeFailure` is that copy, and the
  * surface spec's §6 claimed all along that both adapters shared it.
  *
@@ -299,6 +299,7 @@ function report(error: unknown, out: Output, command: Command, json: boolean): n
     // A read has no declared permission and needs none: a refused read answers 404, whose copy
     // names nothing at all. See `core/refusal.ts` for why that boundary is not negotiable.
     permission: command.write?.permission ?? 'a permission this token does not hold',
+    rule: command.write?.rule,
     write: command.write !== undefined,
   });
 

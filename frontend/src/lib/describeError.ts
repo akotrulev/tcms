@@ -11,6 +11,7 @@
  */
 
 import { ApiError, TimeoutError } from '../api/client';
+import { TOO_LARGE_SENTENCE } from './attachments';
 import { refusalSentence } from './permissions';
 
 export interface DescribedError {
@@ -49,6 +50,16 @@ export interface DescribedError {
 
 /** The five members every non-refusal shares, so each branch below states only what it decides. */
 const NOT_REFUSED = { isRefused: false, permission: null, scope: null } as const;
+
+/**
+ * The two refusals of a project's people list, by their `type`. The server's `detail` is the
+ * sentence in both: it names the only Manager, or the role already held, and neither is something
+ * this client knows better.
+ */
+const PEOPLE_REFUSALS: Readonly<Record<string, string>> = {
+  'last-manager': 'A project needs a Manager',
+  'already-on-project': 'Already on this project',
+};
 
 /**
  * `ProblemErrorAttributes` on the server words these for an API *caller* — "Check the request
@@ -157,6 +168,18 @@ export function describeError(error: unknown): DescribedError {
       };
     }
     if (error.status === 409) {
+      const peopleRefusal = PEOPLE_REFUSALS[error.problemType ?? ''];
+      if (peopleRefusal) {
+        return {
+          ...shared,
+          title: peopleRefusal,
+          body: error.detail,
+          retryable: false,
+          isAuth: false,
+          ...NOT_REFUSED,
+          isAddressWrong: false,
+        };
+      }
       /*
         Not every 409 is a lost update, and the two want opposite advice.
 
@@ -200,6 +223,18 @@ export function describeError(error: unknown): DescribedError {
         title: 'Too many requests',
         body: 'The server asked us to slow down. It will retry shortly.',
         retryable: true,
+        isAuth: false,
+        ...NOT_REFUSED,
+        isAddressWrong: false,
+      };
+    }
+    // Only an upload answers 507, and "try again in a moment" would be a lie about a full disk.
+    if (error.status === 507) {
+      return {
+        ...shared,
+        title: 'Not enough room',
+        body: "The server's disk is nearly full — ask your administrator.",
+        retryable: false,
         isAuth: false,
         ...NOT_REFUSED,
         isAddressWrong: false,
@@ -260,6 +295,15 @@ export function describeError(error: unknown): DescribedError {
     ...NOT_REFUSED,
     isAddressWrong: false,
   };
+}
+
+/**
+ * Why a file did not upload. A 413 is bodiless and means one thing on an upload, which
+ * {@link describeError} cannot know: other writes answer 413 about other limits.
+ */
+export function uploadFailureSentence(error: unknown): string {
+  if (error instanceof ApiError && error.status === 413) return `${TOO_LARGE_SENTENCE}.`;
+  return describeError(error).body;
 }
 
 /**

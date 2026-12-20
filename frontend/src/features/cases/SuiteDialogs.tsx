@@ -107,7 +107,7 @@ const SERVER_FIELDS = {
  * Maps a rejected write onto the form.
  *
  * The server answers RFC-7807 with an `errors` map keyed by the *input schema's* field names, so a
- * `name` error lands on the name input. Anything else — a 403 from a Viewer, a 409, a network
+ * `name` error lands on the name input. Anything else — a 403, a 409, a network
  * failure — has no field to land on and goes to the form-level alert through `describeError`, the
  * one place an error becomes user-facing copy.
  */

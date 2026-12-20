@@ -7,7 +7,7 @@ import {
   type UseQueryResult,
 } from '@tanstack/react-query';
 import { useRef } from 'react';
-import { ApiError, api, fetchArtifact, newIntentKey, qs } from '../client';
+import { ApiError, api, newIntentKey, qs } from '../client';
 import type {
   Artifact,
   ArtifactCirculation,
@@ -142,47 +142,6 @@ export function useVerifiedRequirements(
 }
 
 /**
- * An attachment's **bytes**, for the one surface that has to render them rather than offer them.
- *
- * ## Why this exists at all, and why it is not an `<img src>`
- *
- * The session is a bearer token this client sets per request — `SecurityConfiguration` is
- * `STATELESS` and there is no cookie anywhere — so a browser-initiated request to an `/api/v1/…`
- * URL carries **no credential** and answers **401**. An `<img src={attachment.url}>` renders as a
- * broken image with nothing failing in any gate, which is exactly the hole `FileDownloadLink` was
- * extracted to close for anchors. `fetchArtifact` is the same guarded, budgeted, credential-carrying
- * read both use.
- *
- * ## Why an image block gets this and an attachment ROW does not
- *
- * §126 phase 4 recorded the absence of thumbnails as a decision: honouring them on the file list
- * would mean fetching **every** attachment of a page into memory on load, unbounded, with no
- * thumbnail endpoint to ask for something smaller. An `image` block is the opposite case on all
- * three counts — the picture *is* the content, the count is bounded by the blocks somebody wrote,
- * and a block that renders nothing is not a tidier list but a missing paragraph.
- *
- * ## The cached value is the `Blob`, never an object URL
- *
- * An object URL is a **lifetime**, not a value: whoever creates one must revoke it, and a revoked
- * URL sitting in a query cache is a broken image on the next mount that reads it. So the cache holds
- * the blob — an ordinary immutable value — and the component derives a URL from it in an effect and
- * revokes that URL when it unmounts. Two blocks showing one file then share a single download.
- *
- * `staleTime: Infinity` because these bytes cannot change: an attachment is never rewritten, it is
- * hard-deleted, and a deleted one takes the block with it (the server refuses the delete otherwise).
- */
-export function useAttachmentBlob(
-  url: string | undefined,
-): UseQueryResult<Blob> {
-  return useQuery({
-    queryKey: keys.attachmentBlob(url ?? ''),
-    queryFn: ({ signal }) => fetchArtifact(url ?? '', { signal }).then((result) => result.blob),
-    enabled: !!url,
-    staleTime: Infinity,
-  });
-}
-
-/**
  * Creates a page.
  *
  * `status` is deliberately absent from `DocPageInput` — the server always creates a `DRAFT`, and
@@ -231,8 +190,7 @@ export function useUpdateDocPage(projectId: string, pageId: string) {
  * Publishes, unpublishes or archives a page.
  *
  * A separate hook rather than a `status` field on the edit, because it is a separate permission
- * (`doc:publish` — ~~which Test Engineer does not hold~~ → held by every contributor since `V52`,
- * §210, and still its own key and its own audit row) — and `ui-rules` is explicit that a state
+ * (`project:contribute`, held by every Member, and still its own audit row) — and `ui-rules` is explicit that a state
  * transition is an action, never an editable status control.
  */
 export function useSetDocPageStatus(projectId: string, pageId: string) {
@@ -276,10 +234,10 @@ export function useDeleteDocPage(projectId: string) {
 }
 
 /**
- * Attaches a file to a documentation page (#49), gated on **`doc:edit`**.
+ * Attaches a file to a documentation page (#49), gated on **`project:contribute`**.
  *
- * `doc:edit` and not `doc:publish`: an image on a page is part of what the page says, and the
- * publication state is a separate act with a separate key. It is also **not** author-qualified, for
+ * An image on a page is part of what the page says, so it costs what rewriting the page costs
+ * (~~a separate key from publishing~~ → one key, plan 034). It is also **not** author-qualified, for
  * `useAttachCaseFile`'s reason one entity over — the same key already rewrites every block on the
  * page, so an authorship arm on the picture would be stricter than the paragraph beside it.
  *
@@ -308,7 +266,7 @@ export function useAttachDocPageFile(projectId: string, pageId: string) {
   });
 }
 
-/** Removes a file from a page. Hard delete, `doc:edit`, no author arm — see the attach above. */
+/** Removes a file from a page. Hard delete, `project:contribute`, no author arm — see the attach above. */
 export function useDeleteDocPageFile(projectId: string, pageId: string) {
   const client = useQueryClient();
   return useMutation({
@@ -448,7 +406,7 @@ export function useRegisterArtifactFile(projectId: string) {
 /**
  * Corrects an artifact's title, category or description — **A6, and the register's first edit**.
  *
- * `artifact:edit` has had a UI writer since §126 and it could only ever *register* or *archive*;
+ * `project:contribute` has had a UI writer since §126 and it could only ever *register* or *archive*;
  * nothing could change what a row says. So `ArtifactTable`'s own comment was right that a typo
  * could only be answered by superseding or by delete-and-recreate, and both of those say something
  * untrue about the project in order to fix a spelling.
@@ -551,7 +509,7 @@ export function usePlanDocument(
 /**
  * Adopts an existing page as the plan's business-requirements document (§97 D4′).
  *
- * **`doc:edit`, not `plan:edit`** — the write lands on the page's `subjectType`/`subjectId` and
+ * **`project:contribute`** — the write lands on the page's `subjectType`/`subjectId` and
  * nothing on the plan, which is the same act as editing the page seen from the other end.
  *
  * Both keys are seeded, and the plan key by **prefix**: this page is reached as *the plan's

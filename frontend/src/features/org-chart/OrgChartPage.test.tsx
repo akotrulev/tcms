@@ -47,7 +47,7 @@ const LEAD = anOrgChartPerson({
   ...aUserRef({ id: 'u-lead', displayName: 'L. Lead', email: 'lead@acme.test' }),
   teams: [QA],
   leadsTeams: [QA],
-  projects: [anOrgChartAssignment({ projectId: ATLAS.id, roleName: 'Test Lead', via: 'DIRECT' })],
+  projects: [anOrgChartAssignment({ projectId: ATLAS.id, roleName: 'Manager', via: 'DIRECT' })],
 })
 
 const ENGINEER = anOrgChartPerson({
@@ -56,7 +56,7 @@ const ENGINEER = anOrgChartPerson({
   projects: [
     anOrgChartAssignment({
       projectId: ATLAS.id,
-      roleName: 'Test Engineer',
+      roleName: 'Member',
       via: 'TEAM',
       viaTeam: QA,
     }),
@@ -155,7 +155,7 @@ describe('OrgChartPage', () => {
             projects: [
               anOrgChartAssignment({
                 projectId: ATLAS.id,
-                roleName: 'Test Engineer',
+                roleName: 'Member',
                 via: 'INHERITED',
               }),
             ],

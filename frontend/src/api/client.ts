@@ -41,6 +41,11 @@ export const TIMEOUTS = {
   interactive: 10_000,
   /** Reports, exports, bulk operations. */
   long: 60_000,
+  /**
+   * A file in either direction: up to 100 MB over a link the product does not choose. The same ten
+   * minutes `@tcms/client` gives one; the lab proxy cuts an upload off sooner, at five.
+   */
+  transfer: 600_000,
 } as const;
 
 export class ApiError extends Error {
@@ -79,7 +84,7 @@ export class ApiError extends Error {
    * `Problem.permission` — the catalogue key the refusal is about (005 C1a).
    *
    * The Refused state's whole subject: a 403 that says "ask a project lead" and nothing else
-   * leaves the reader with no request to make, while "you need `case:approve`" — labelled from the
+   * leaves the reader with no request to make, while "you need `project:contribute`" — labelled from the
    * same catalogue `GET /me/permissions` is labelled from — is a sentence they can take to an
    * administrator. Read as an unconstrained string rather than a `PermissionKey`: the server's
    * catalogue is the authority and a key this client cannot label must still render as its own
@@ -95,6 +100,11 @@ export class ApiError extends Error {
    * It changes who to ask, which is the actionable half. Null whenever `permission` is.
    */
   readonly scope: string | null;
+  /**
+   * RFC-7807 `type` — the problem's stable identifier, where the contract gives it one
+   * (`last-manager`, `already-on-project`). Null when the body carried none.
+   */
+  readonly problemType: string | null;
 
   constructor(
     status: number,
@@ -106,6 +116,7 @@ export class ApiError extends Error {
     line: number | null = null,
     permission: string | null = null,
     scope: string | null = null,
+    problemType: string | null = null,
   ) {
     super(detail);
     this.name = 'ApiError';
@@ -118,6 +129,7 @@ export class ApiError extends Error {
     this.line = line;
     this.permission = permission;
     this.scope = scope;
+    this.problemType = problemType;
   }
 
   /** True when the server rejected individual fields, so a form can land them per input. */
@@ -214,6 +226,80 @@ interface RequestOptions {
    * layers up as a region that failed to load for no stated reason.
    */
   responseType?: 'json' | 'text';
+  /**
+   * The share of the request body sent so far, 0 to 1. `upload` only: `fetch` cannot report it, so a
+   * call that asks is sent through `XMLHttpRequest`.
+   */
+  onProgress?: (fraction: number) => void;
+}
+
+/**
+ * A `fetch` for a multipart POST that also reports how much has been sent.
+ *
+ * It answers with a `Response` and rejects as `fetch` does, so everything around it in `request` —
+ * the fault seam, the budget, the problem parsing — is the one path both transports share.
+ */
+function sendWithProgress(
+  url: string,
+  body: FormData,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+  onProgress: (fraction: number) => void,
+): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(signal.reason);
+      return;
+    }
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', url);
+    Object.entries(headers).forEach(([name, value]) => xhr.setRequestHeader(name, value));
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress(event.loaded / event.total);
+    };
+    xhr.onload = () => {
+      const received = new Headers();
+      for (const name of ['x-correlation-id', 'retry-after']) {
+        const value = xhr.getResponseHeader(name);
+        if (value !== null) received.set(name, value);
+      }
+      resolve(
+        new Response(xhr.status === 204 ? null : xhr.responseText, {
+          status: xhr.status,
+          statusText: xhr.statusText,
+          headers: received,
+        }),
+      );
+    };
+    xhr.onerror = () => reject(new TypeError('The upload did not reach the server.'));
+    xhr.onabort = () => reject(signal.reason);
+    signal.addEventListener('abort', () => xhr.abort(), { once: true });
+    xhr.send(body);
+  });
+}
+
+function send(
+  path: string,
+  init: RequestInit,
+  options: RequestOptions,
+  signal: AbortSignal,
+): Promise<Response> {
+  const headers = {
+    // A FormData body must NOT carry a hand-set Content-Type. The browser generates
+    // `multipart/form-data; boundary=…`, and the boundary is the only thing that tells the
+    // server where one part ends — set the header here and it is lost, after which the
+    // server cannot parse a single part and answers 400 for a request that looks correct
+    // in devtools.
+    ...(init.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
+    ...authHeader(),
+    ...(options.idempotencyKey ? { 'Idempotency-Key': options.idempotencyKey } : {}),
+    ...options.headers,
+    ...(init.headers as Record<string, string> | undefined),
+  };
+  if (options.onProgress && init.body instanceof FormData) {
+    return sendWithProgress(`${BASE}${path}`, init.body, headers, signal, options.onProgress);
+  }
+  return fetch(`${BASE}${path}`, { ...init, signal, headers });
 }
 
 async function request<T>(path: string, init: RequestInit = {}, options: RequestOptions = {}): Promise<T> {
@@ -231,25 +317,7 @@ async function request<T>(path: string, init: RequestInit = {}, options: Request
     const faulted = import.meta.env.DEV
       ? maybeFault(path, signal, (init.method as string | undefined) ?? 'GET')
       : null;
-    res = await (
-      faulted ??
-      fetch(`${BASE}${path}`, {
-        ...init,
-        signal,
-        headers: {
-          // A FormData body must NOT carry a hand-set Content-Type. The browser generates
-          // `multipart/form-data; boundary=…`, and the boundary is the only thing that tells the
-          // server where one part ends — set the header here and it is lost, after which the
-          // server cannot parse a single part and answers 400 for a request that looks correct
-          // in devtools.
-          ...(init.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
-          ...authHeader(),
-          ...(options.idempotencyKey ? { 'Idempotency-Key': options.idempotencyKey } : {}),
-          ...options.headers,
-          ...init.headers,
-        },
-      })
-    );
+    res = await (faulted ?? send(path, init, options, signal));
   } catch (error) {
     // AbortSignal.timeout() rejects with a TimeoutError DOMException; a caller-driven
     // cancellation is an AbortError. Only the first is a failure worth surfacing.
@@ -271,6 +339,7 @@ async function request<T>(path: string, init: RequestInit = {}, options: Request
     let line: number | null = null;
     let permission: string | null = null;
     let scope: string | null = null;
+    let problemType: string | null = null;
     try {
       const body = await res.json();
       detail = body.detail ?? body.title ?? detail;
@@ -283,6 +352,7 @@ async function request<T>(path: string, init: RequestInit = {}, options: Request
       // and not the string "undefined" inside a sentence.
       permission = typeof body.permission === 'string' ? body.permission : null;
       scope = typeof body.scope === 'string' ? body.scope : null;
+      problemType = typeof body.type === 'string' ? body.type : null;
       if (body.errors && typeof body.errors === 'object') {
         fieldErrors = body.errors as Record<string, string[]>;
       }
@@ -299,6 +369,7 @@ async function request<T>(path: string, init: RequestInit = {}, options: Request
       line,
       permission,
       scope,
+      problemType,
     );
   }
 
@@ -399,13 +470,14 @@ export const api = {
    * A `multipart/form-data` POST — today only evidence upload.
    *
    * <p>Separate from `post` rather than a body-type branch inside it, because the two differ in
-   * more than serialization: the caller must not set `Content-Type` (see `request`), and an upload
-   * carries a file over a link the product does not choose, so it defaults to the **long** budget.
-   * A 10 MB attachment on hotel wifi outruns the 10s interactive one, and the failure looks like a
-   * broken server rather than a slow connection.
+   * more than serialization: the caller must not set `Content-Type` (see `send`), and an upload
+   * carries a file over a link the product does not choose, so it defaults to the **transfer**
+   * budget. A large attachment on hotel wifi outruns the 10s interactive one, and the failure looks
+   * like a broken server rather than a slow connection. `onProgress` reports the bytes sent and
+   * `signal` cancels.
    */
   upload: <T>(path: string, form: FormData, options?: RequestOptions) =>
-    request<T>(path, { method: 'POST', body: form }, { timeoutMs: TIMEOUTS.long, ...options }),
+    request<T>(path, { method: 'POST', body: form }, { timeoutMs: TIMEOUTS.transfer, ...options }),
 };
 
 /**
@@ -441,8 +513,15 @@ export async function fetchArtifact(
   url: string,
   options: { signal?: AbortSignal; timeoutMs?: number } = {},
 ): Promise<{ blob: Blob; filename: string | null }> {
-  const res = await artifactResponse(url, options);
-  return { blob: await res.blob(), filename: filenameFrom(res.headers.get('content-disposition')) };
+  const timeoutMs = options.timeoutMs ?? TIMEOUTS.transfer;
+  const res = await artifactResponse(url, { ...options, timeoutMs });
+  try {
+    return { blob: await res.blob(), filename: filenameFrom(res.headers.get('content-disposition')) };
+  } catch (error) {
+    // The budget can run out while the body is still arriving, which for a large file is most of it.
+    if (error instanceof DOMException && error.name === 'TimeoutError') throw new TimeoutError(timeoutMs);
+    throw error;
+  }
 }
 
 /**
@@ -526,6 +605,15 @@ async function artifactResponse(
  */
 function filenameFrom(header: string | null): string | null {
   if (!header) return null;
+  // `filename*` carries the real name; the plain `filename` beside it is its ASCII stand-in.
+  const encoded = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(header);
+  if (encoded?.[1]) {
+    try {
+      return decodeURIComponent(encoded[1].trim());
+    } catch {
+      // A malformed escape leaves the stand-in.
+    }
+  }
   const quoted = /filename\s*=\s*"([^"]*)"/i.exec(header);
   if (quoted?.[1]) return quoted[1];
   const bare = /filename\s*=\s*([^;]+)/i.exec(header);

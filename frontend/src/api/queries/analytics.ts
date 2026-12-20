@@ -3,7 +3,7 @@
  *
  * <h2>Three reads, one permission, and no writes</h2>
  *
- * All three cost `report:view`, which every project-scoped role that renders a rail at all holds —
+ * All three cost `project:contribute`, which every project-scoped role that renders a rail at all holds —
  * so there is no gate to model here and no mutation to invalidate. Nothing on this screen changes
  * anything; what the figures report changes when the *work* changes, which is the tracker's.
  *

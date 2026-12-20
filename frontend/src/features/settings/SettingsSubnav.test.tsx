@@ -3,7 +3,7 @@ import { Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../../api/client'
 import type { PermissionKey } from '../../api/types'
-import { heldPermissions } from '../../test/permissions'
+import { MANAGER_KEYS, MEMBER_KEYS, heldPermissions } from '../../test/permissions'
 import { createTestQueryClient } from '../../test/queryClient'
 import { TestProviders } from '../../test/TestProviders'
 import { SettingsSubnav } from './SettingsSubnav'
@@ -43,8 +43,32 @@ describe('SettingsSubnav', () => {
   })
 
   it('lists it when the key is held', async () => {
-    renderSubnav(['project:read', 'issue:import', 'project:audit'], '/projects/p1/settings/general')
+    renderSubnav(['project:read', 'project:contribute', 'project:audit'], '/projects/p1/settings/general')
     await waitFor(() => expect(screen.getByTestId('Settings.Subnav.Imports')).toBeInTheDocument())
     expect(screen.getByTestId('Settings.Subnav.Projectaudit')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['a Member', MEMBER_KEYS, false],
+    ['a Manager', MANAGER_KEYS, true],
+  ] as const)('lists the Manager sections for %s only when they are theirs', async (_who, keys, offered) => {
+    renderSubnav([...keys], '/projects/p1/settings/general')
+
+    // Imports is a Member's, so its arrival is the proof the permission answer is in.
+    await screen.findByTestId('Settings.Subnav.Imports')
+    for (const section of ['Notifications', 'Issuetracker', 'Projectaudit']) {
+      expect(screen.queryByTestId(`Settings.Subnav.${section}`) !== null).toBe(offered)
+    }
+  })
+
+  it.each([
+    ['a Member', MEMBER_KEYS, false],
+    ['a Manager', MANAGER_KEYS, true],
+  ] as const)('TP-052 (AC17, AC13): offers %s People, and CI credentials only to a Manager', async (_who, keys, offered) => {
+    renderSubnav([...keys], '/projects/p1/settings/people')
+
+    await screen.findByTestId('Settings.Subnav.Imports')
+    expect(screen.getByTestId('Settings.Subnav.People')).toHaveAttribute('aria-current', 'page')
+    expect(screen.queryByTestId('Settings.Subnav.CIcredentials') !== null).toBe(offered)
   })
 })

@@ -45,7 +45,7 @@ const project = (
   description: null,
   archived: false,
   caseCount: 0,
-  myRole: 'Viewer',
+  myRole: 'Member',
   color,
 })
 
@@ -162,7 +162,7 @@ describe('AppShell — the top bar', () => {
   })
 
   it('spends one entry on Settings, not eleven', async () => {
-    renderShell(`/projects/${OLB}/cases`, ['issue:import', 'integration:manage', 'project:audit'])
+    renderShell(`/projects/${OLB}/cases`, ['project:contribute', 'project:settings', 'project:audit'])
     await barReady()
 
     const { menu } = await openMore()
@@ -252,7 +252,7 @@ describe('AppShell — the gated entries (005 C2, 021 §1)', () => {
   })
 
   it('draws no Administration section for a caller holding none of its three keys', async () => {
-    renderShell(`/projects/${OLB}/cases`, ['case:read'])
+    renderShell(`/projects/${OLB}/cases`, ['project:read'])
     await barReady()
 
     const { launcher } = await openLauncher()
@@ -262,7 +262,22 @@ describe('AppShell — the gated entries (005 C2, 021 §1)', () => {
     expect(launcher.queryByRole('menuitem', { name: /^API tokens/ })).toBeNull()
     expect(launcher.queryByRole('menuitem', { name: /^Single sign-on/ })).toBeNull()
     expect(launcher.queryByRole('menuitem', { name: /^Company audit/ })).toBeNull()
+    expect(launcher.queryByRole('menuitem', { name: /^Storage/ })).toBeNull()
   })
+
+  it.each(['company:settings', 'system:settings'] as const)(
+    'lists Storage for a holder of %s (035 AC14)',
+    async (key) => {
+      renderShell(`/projects/${OLB}/cases`, [key])
+      await barReady()
+
+      const { launcher } = await openLauncher()
+      expect(await launcher.findByRole('menuitem', { name: /^Storage/ })).toHaveAttribute(
+        'href',
+        '/admin/storage',
+      )
+    },
+  )
 
   it('draws the section for a caller holding ONE of the three, with only that entry in it', async () => {
     renderShell(`/projects/${OLB}/cases`, ['token:issue'])
@@ -286,7 +301,7 @@ describe('AppShell — the gated entries (005 C2, 021 §1)', () => {
   })
 
   it.each([
-    ['a Test Engineer', ['case:read', 'time:log'] as PermissionKey[]],
+    ['a Member', ['project:read', 'time:log'] as PermissionKey[]],
     ['an Account Manager', ['client:read', 'time:log'] as PermissionKey[]],
   ])('does not render Billing for %s', async (_who, permissions) => {
     renderShell(`/projects/${OLB}/cases`, permissions)
@@ -371,7 +386,7 @@ describe('AppShell — the project switcher', () => {
 
 /**
  * Create (023 D13): only routes that exist, each gated on the key its list page's New button uses,
- * and **disabled rather than hidden** (§31) — a Viewer seeing a greyed "Release" learns the
+ * and **disabled rather than hidden** (§31) — a caller without the key seeing a greyed "Release" learns the
  * capability exists; seeing none learns the product cannot do it.
  */
 describe('AppShell — Create', () => {
@@ -382,7 +397,7 @@ describe('AppShell — Create', () => {
   }
 
   it('offers Issue, Test case and Release as links for a caller who holds their keys', async () => {
-    renderShell(`/projects/${OLB}/cases`, ['issue:create', 'case:create', 'release:manage'])
+    renderShell(`/projects/${OLB}/cases`, ['issue:write', 'case:create', 'project:contribute'])
     await barReady()
 
     const menu = await openCreate()
@@ -394,7 +409,7 @@ describe('AppShell — Create', () => {
   })
 
   it('keeps every item, disabled, for a caller holding none of the keys', async () => {
-    renderShell(`/projects/${OLB}/cases`, ['case:read'])
+    renderShell(`/projects/${OLB}/cases`, ['project:read'])
     await barReady()
 
     const menu = await openCreate()
@@ -606,7 +621,7 @@ describe('AppShell — the user menu (021 R11, 023 §3)', () => {
    * — a PROJECT-scope grant, so there is no company-wide question this shell could ask first.
    */
   it('lists approvals for a caller who can approve nothing, with no count beside it', async () => {
-    renderShell(`/projects/${OLB}/cases`, ['case:read'])
+    renderShell(`/projects/${OLB}/cases`, ['project:read'])
     await barReady()
     await openMenu()
 

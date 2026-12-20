@@ -25,10 +25,8 @@ import { drivingAFailedWrite } from '../../test/renderFailures'
  * assertion kept from it is the inverse — the rail must render `caseCount` verbatim — because the
  * cheap way to reintroduce the defect is a helper that "helpfully" adds something.
  *
- * The ladder tests below are untouched in substance and re-pointed at the new locators. They are
- * the load-bearing half of the file: `suiteMoves` is the client's copy of
- * `LifecycleLadder.permissionFor`, so a wrong row is a control that enables for a Test Engineer
- * and 403s when pressed — §31's failure, invisible to `tsc` because both keys are strings.
+ * The ladder tests below are re-pointed at the new locators. `suiteMoves` is the client's copy of
+ * the server's ladder, and every move costs `project:contribute` (~~a key per edge~~ → plan 034).
  */
 
 const PROJECT = '11111111-1111-1111-1111-111111111111'
@@ -83,9 +81,9 @@ function countOf(name: string): number {
 
 describe('SuiteList — the count is the wire count', () => {
   beforeEach(() => {
-    // The rail gates its write affordances on `useCan`; a Viewer answer keeps them disabled and
+    // The rail gates its write affordances on `useCan`; a caller without the key answer keeps them disabled and
     // out of the way of the arithmetic under test.
-    vi.spyOn(api, 'get').mockResolvedValue(heldPermissions(['case:read'], {}, PROJECT) as never)
+    vi.spyOn(api, 'get').mockResolvedValue(heldPermissions(['project:read'], {}, PROJECT) as never)
   })
 
   it('renders each suite’s own caseCount, adding nothing to it', () => {
@@ -133,7 +131,7 @@ describe('SuiteList — the count is the wire count', () => {
 
 describe('SuiteList — order', () => {
   it('sorts by name, so the rail does not reshuffle between loads', () => {
-    vi.spyOn(api, 'get').mockResolvedValue(heldPermissions(['case:read'], {}, PROJECT) as never)
+    vi.spyOn(api, 'get').mockResolvedValue(heldPermissions(['project:read'], {}, PROJECT) as never)
     renderList([suite('1', 'Zebra', 1), suite('2', 'Alpha', 1), suite('3', 'Mango', 1)])
 
     const names = screen.getAllByTestId('SuiteList.Item').map((item) => item.textContent ?? '')
@@ -175,7 +173,7 @@ describe('SuiteList — the status ladder', () => {
   })
 
   it('offers a draft exactly the two edges it has, and no others', async () => {
-    withPermissions(['case:read', 'suite:manage', 'suite:approve'])
+    withPermissions(['project:read', 'project:contribute'])
     renderList(at('DRAFT'))
     await menuFor('Payments')
 
@@ -194,7 +192,7 @@ describe('SuiteList — the status ladder', () => {
    * not have and send somebody hunting for the permission that unlocks it.
    */
   it('no longer offers "New suite inside", in any state and for any holder', async () => {
-    withPermissions(['case:read', 'suite:manage', 'suite:approve', 'suite:delete'])
+    withPermissions(['project:read', 'project:contribute'])
     renderList(at('DRAFT'))
     await menuFor('Payments')
 
@@ -205,7 +203,7 @@ describe('SuiteList — the status ladder', () => {
   })
 
   it('offers a deprecated suite only the way back to draft', async () => {
-    withPermissions(['case:read', 'suite:manage', 'suite:approve'])
+    withPermissions(['project:read', 'project:contribute'])
     renderList(at('DEPRECATED'))
     await menuFor('Payments')
 
@@ -216,15 +214,15 @@ describe('SuiteList — the status ladder', () => {
 
   /**
    * §208 on the client, and the pair of it. Before §208 both of these items were dead in a
-   * contributor's hands: `Deprecate…` on a draft cost `suite:approve`, and so did the only way back
+   * contributor's hands: `Deprecate…` on a draft cost `project:contribute`, and so did the only way back
    * from `DEPRECATED` — so a contributor could neither retire a folder nor undo a retirement.
    *
    * The barrier matters more than usual here. Every item is disabled while the permission answer is
    * in flight, so an assertion that an item is *enabled* passes vacuously against a component that
    * never resolves — hence the `waitFor`, which is the shape §201/§202 built for the fetch half.
    */
-  it('lets an engineer deprecate a draft — retiring unsigned structure is suite:manage', async () => {
-    withPermissions(['case:read', 'suite:manage'])
+  it('lets a Member deprecate a draft — retiring unsigned structure is project:contribute', async () => {
+    withPermissions(['project:read', 'project:contribute'])
     renderList(at('DRAFT'))
     await menuFor('Payments')
 
@@ -237,7 +235,7 @@ describe('SuiteList — the status ladder', () => {
   })
 
   it('lets an engineer restore a deprecated suite — reviving unmakes nothing', async () => {
-    withPermissions(['case:read', 'suite:manage'])
+    withPermissions(['project:read', 'project:contribute'])
     renderList(at('DEPRECATED'))
     await menuFor('Payments')
 
@@ -249,8 +247,8 @@ describe('SuiteList — the status ladder', () => {
     )
   })
 
-  it('lets an engineer submit a draft for review — that edge needs only suite:manage', async () => {
-    withPermissions(['case:read', 'suite:manage'])
+  it('lets a Member submit a draft for review — that edge needs only project:contribute', async () => {
+    withPermissions(['project:read', 'project:contribute'])
     renderList(at('DRAFT'))
     await menuFor('Payments')
 
@@ -262,34 +260,19 @@ describe('SuiteList — the status ladder', () => {
     )
   })
 
-  /**
-   * THE assertion of §75 on the client, and the one the old target-decides rule fails.
-   *
-   * `DRAFT` is not an approval-shaped target, so a rule reading the target alone leaves this at
-   * `suite:manage` — which this caller holds. The move is the unmaking of a lead's sign-off, and
-   * the item must be dead in this caller's hands.
-   */
-  it('greys "Return to draft" on an APPROVED suite for an engineer who cannot approve', async () => {
-    withPermissions(['case:read', 'suite:manage'])
+  it('greys every move on an APPROVED suite for a reader without project:contribute', async () => {
+    withPermissions(['project:read'])
     renderList(at('APPROVED'))
     await menuFor('Payments')
 
-    // The barrier first: without it this passes against a component that never gates anything,
-    // because every item is disabled while the permission answer is still in flight.
     await waitFor(() =>
-      expect(screen.getByTestId('SuiteList.Menu.Move.DRAFT')).toHaveAttribute(
-        'aria-disabled',
-        'true',
-      ),
+      expect(screen.getByTestId('SuiteList.Menu.Move.DRAFT')).toHaveAttribute('aria-disabled', 'true'),
     )
-    expect(screen.getByTestId('SuiteList.Menu.Move.DEPRECATED')).toHaveAttribute(
-      'aria-disabled',
-      'true',
-    )
+    expect(screen.getByTestId('SuiteList.Menu.Move.DEPRECATED')).toHaveAttribute('aria-disabled', 'true')
   })
 
-  it('lets a lead take an approval back', async () => {
-    withPermissions(['case:read', 'suite:manage', 'suite:approve'])
+  it('lets a Member take an approval back', async () => {
+    withPermissions(['project:read', 'project:contribute'])
     renderList(at('APPROVED'))
     await menuFor('Payments')
 
@@ -302,7 +285,7 @@ describe('SuiteList — the status ladder', () => {
   })
 
   it('sends the target status as an absolute PUT, with no If-Match', async () => {
-    withPermissions(['case:read', 'suite:manage'])
+    withPermissions(['project:read', 'project:contribute'])
     const put = vi.spyOn(api, 'put').mockResolvedValue(aSuite() as never)
     renderList(at('DRAFT'))
     const user = await menuFor('Payments')
@@ -327,7 +310,7 @@ describe('SuiteList — the status ladder', () => {
   it('renders the refusal in the rail, naming the suite it is about', async () => {
     // The refused write is the subject: the rail is where its message has to appear.
     drivingAFailedWrite()
-    withPermissions(['case:read', 'suite:manage'])
+    withPermissions(['project:read', 'project:contribute'])
     vi.spyOn(api, 'put').mockRejectedValue(
       Object.assign(new Error('conflict'), {
         status: 409,
@@ -355,7 +338,7 @@ describe('SuiteList — the status ladder', () => {
   })
 
   it('badges a suite that is not a draft, and leaves a draft unbadged', async () => {
-    withPermissions(['case:read'])
+    withPermissions(['project:read'])
     const { unmount } = renderList(at('APPROVED'))
     expect(screen.getByTestId('SuiteList.Item.Status')).toHaveTextContent('Approved')
     unmount()

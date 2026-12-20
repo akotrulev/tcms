@@ -56,7 +56,7 @@ const LINES = [
   anInvoiceLine({
     projectId: 'p-loyalty',
     projectName: 'Acme Loyalty',
-    appliesTo: 'Test Engineer',
+    appliesTo: 'Member',
     scope: 'ROLE',
     hours: 24,
     rate: 78,

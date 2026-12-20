@@ -35,10 +35,10 @@ import { RegisterArtifactDialog } from '../artifacts/ArtifactDialogs';
  * job produced no artifact, so the two agree — and the one that cannot offer a control leading to
  * a refusal is the URL.
  *
- * ## The key is the register's, and the mismatch is the point
+ * ## The key is the register's
  *
- * `artifact:edit`, not `report:view`. A reader who may look at reports and may not write the
- * register sees this disabled with the gate's own sentence, rather than a 403 after filling the
+ * `project:contribute`: a reader without it
+ * sees this disabled with the gate's own sentence, rather than a 403 after filling the
  * form in — §31. Asked unqualified: the scope this would register at is chosen *inside* the
  * dialog, so the question here is whether the caller may register anything at all.
  */
@@ -70,8 +70,8 @@ export function PinReportButton({
 
   if (!job.downloadUrl) return null;
 
-  const allowed = gate.can('artifact:edit');
-  const reason = gate.reason('artifact:edit');
+  const allowed = gate.can('project:contribute');
+  const reason = gate.reason('project:contribute');
 
   return (
     <div className="flex flex-col items-end gap-2">
