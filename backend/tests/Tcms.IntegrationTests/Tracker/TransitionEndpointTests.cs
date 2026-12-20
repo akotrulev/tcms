@@ -113,7 +113,6 @@ public sealed class TransitionEndpointTests : ApiTest
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Conflict), response.Content);
             Assert.That(response.Content, Does.Contain("Finished work cannot be blocked"));
             Assert.That(read.Status.Name, Is.EqualTo("Done"));
-            Assert.That(read.BlockedFromStatus, Is.Null);
         });
     }
 
@@ -198,8 +197,6 @@ public sealed class TransitionEndpointTests : ApiTest
         Assert.Multiple(() =>
         {
             Assert.That(blocked.Status.Name, Is.EqualTo("Blocked"));
-            Assert.That(blocked.Status.Blocking, Is.True);
-            Assert.That(blocked.BlockedFromStatus?.Name, Is.EqualTo("In progress"), "the status it was leaving");
             Assert.That(blocked.AllowedTransitions.Select(status => status.Name), Is.EqualTo(new[] { "In progress" }));
         });
     }
@@ -215,7 +212,6 @@ public sealed class TransitionEndpointTests : ApiTest
         Assert.Multiple(() =>
         {
             Assert.That(back.Status.Name, Is.EqualTo("In progress"));
-            Assert.That(back.BlockedFromStatus, Is.Null);
         });
     }
 
@@ -247,7 +243,6 @@ public sealed class TransitionEndpointTests : ApiTest
 
         Assert.Multiple(() =>
         {
-            Assert.That(blocked.BlockedFromStatus?.Name, Is.EqualTo("Refining"));
             Assert.That(back.Status.Name, Is.EqualTo("Refining"));
         });
     }

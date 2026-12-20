@@ -34,4 +34,9 @@ public sealed partial class IssueStatus : ICompanyOwned
     /// At most one per project, which uq_issue_status_one_blocking enforces over the true rows only. Entering this status records issue.blocked_from_status_id and leaving it clears that; the remembered origin is a legal target without an issue_transition row, because listing ten reverse pairs would make &quot;back to where it was&quot; indistinguishable from &quot;to anywhere&quot; (021 D-b, D-c). NOT a fourth issue_status.kind: blocked work is in flight and not done, which is what IN_PROGRESS already means to every percentage in the product.
     /// </summary>
     public bool Blocking { get; private set; }
+
+    /// <summary>
+    /// What automation means by this status — TO_DO, WORKING, IN_REVIEW or DONE — whatever the project named it; NULL when it has none. At most one status per role per project (uq_issue_status_role). Read-only through the API, and a status with a role cannot be removed (plan 037 D13).
+    /// </summary>
+    public string? Role { get; private set; }
 }

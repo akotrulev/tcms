@@ -1,8 +1,8 @@
 <!-- orientation-cache v1 -->
 # be-dotnet — orientation cache
 
-**Last verified:** 2026-12-20 (036 B4 built; uncommitted at the time, the queue commits)
-**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change), + 033 Q1 (`c02569c3`) and B1 (`8f25c5a6`) and B2 (`50aa21a6`) and B3 and B4 (both queue-committed), + 033 O1 (`e92d449a`), C1 (`5863c6e0`) and C2 (queue-committed), + 033 P1, Q2, I1, S1, S2, I2, I3 (`4a9b5703`) and G1 (queue-committed after it), + 034 C1 (`0910397e`), S1 (`595164a4`) and B1 (queue-committed after it), + 034 TD1, TD2, Q1 (`0fbb0622`) and B2 (`06058464`) and B3 (`711117cc`) and B4 (queue-committed after it), + 035 C1 (`41c579f9`), I1 (`10fe48bd`) and B1 (queue-committed after it) and B2 (queue-committed after it) and B3 (queue-committed after it) and B4 (queue-committed after it), + 036 C1 (`df84cf22`), B1, B2 (`8a73ca55`), B3 (`ad13d594`) and B4 (queue-committed after it). Plans 025–032 are filed under `docs/plans/implemented/`.
+**Last verified:** 2026-12-20 (037 B1 built; uncommitted at the time, the queue commits)
+**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change), + 033 Q1 (`c02569c3`) and B1 (`8f25c5a6`) and B2 (`50aa21a6`) and B3 and B4 (both queue-committed), + 033 O1 (`e92d449a`), C1 (`5863c6e0`) and C2 (queue-committed), + 033 P1, Q2, I1, S1, S2, I2, I3 (`4a9b5703`) and G1 (queue-committed after it), + 034 C1 (`0910397e`), S1 (`595164a4`) and B1 (queue-committed after it), + 034 TD1, TD2, Q1 (`0fbb0622`) and B2 (`06058464`) and B3 (`711117cc`) and B4 (queue-committed after it), + 035 C1 (`41c579f9`), I1 (`10fe48bd`) and B1 (queue-committed after it) and B2 (queue-committed after it) and B3 (queue-committed after it) and B4 (queue-committed after it), + 036 C1 (`df84cf22`), B1, B2 (`8a73ca55`), B3 (`ad13d594`) and B4 (queue-committed after it), + 037 C1 (`d573ad6b`) and B1 (queue-committed after it). Plans 025–032 are filed under `docs/plans/implemented/`.
 **Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c ·
 `backend/Directory.Build.props` dcd495929003 · `backend/Directory.Packages.props` 70bbcec95f01
 
@@ -722,6 +722,20 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - **Legacy test harness**: `ReleaseFlow.DoneStoryAsync` also includes the story (`Seed.IncludeIssueRowAsync`); `DeliveryIssueRow.ReleaseIncludedAt`. `Seed.TargetIssueRowAsync` only sets `release_id` (no stack, not "in").
 - **Test seams**: `Seed.StackedReleaseAsync`, `Seed.Stack*`, `Harness/Clients/StackClient.cs`, `StackProbe`; every seeded project already holds Main/1.0.0.
 
+## Three-column board marks (037; after B1)
+- **Schema**: `V21__board_marks.sql` — `issue_status.role` (`TO_DO|WORKING|IN_REVIEW|DONE`, partial unique per project),
+  `issue.blocked_at/blocked_reason/blocked_by`, `issue_type.needs_refinement`, `board.kind`. Additive: `blocking` and
+  `blocked_from_status_id` stay until V22 (B2). 21 migrations; pinned counts to bump: `MigrateVerbTests`, `TcmsMigratorTests`.
+- **Role/kind on the wire**: `ContractEnum.ParseOrNull<T>(string?)` (`Tcms.Http`) for nullable columns; `IssueCatalogue.Ref`,
+  `ScopeRow` (`CountedSet.cs` SQL selects `s.role`), `LegalMove.ToRole` (`Tcms.Work/BoardFacts.cs`), `BoardViews.KindOf`.
+  `Board.Create` sets `BUILDING`.
+- **501 on request members** (D9): `ProblemResults.NotImplemented("<op> with <member>")` returned before any service call —
+  `stackId` (card move), `statusId` (create), `blocked` (issue list, board cards). B3/B4 delete each guard.
+- **Pending stubs in `Tcms.ContractTests`** until B3: `ContractRouteTableTests` (2), `StubbedUntilPlan037B3`,
+  three `DivergenceByDecision` rows. `WorkflowStatusBody` carries `Role`, not `Blocking` (a PUT writes `blocking=false`, D15).
+- **Test shims** until B2: three `Assert.Ignore` workflow tests; `BoardFlow.BlockingStatusName`; `TrackerProbe.StatusesAsync` reads `role`.
+- Integration runs on this Mac need `TESTCONTAINERS_RYUK_DISABLED=true` (the reaper container would not start).
+
 ## Known unknowns
 - Counts "on Java", `BothBackends` and `DotnetOnly` below record gates run before 033 I1 and Q2; there is one target now.
 - `ModuleStructureTests`' undeclared-module example is `Tcms.Unlisted` (032 D27): a module of that name would redden it.
@@ -857,6 +871,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `host.Time` a minute at a time and waiting on a real `PeriodicTimer`; `OutboxFlow.CoalesceAsync` records the event.
 
 ## Session log
+- 2026-12-20 · BUILD (037 B1) · V21 board marks, 4 entities re-scaffolded, role/kind returned, 501 guards on 5 request members, block/unblock stubbed; 184 Schema+Tenancy integration, 742 tracker unit, 47 contract; 3 workflow tests ignored until B2 (D14, D15).
 - 2026-12-20 · BUILD (036 B2) · seven stack operations, release list/update re-based, NextVersion, repository stackId, imports into "Imported"; 662 tracker unit, 241 gate integration (6 Q1 classes 127); 83.9% branches over the four files; D23–D25.
 - 2026-12-20 · BUILD (036 B1) · V19/V20, stack + issue_fact entities scaffolded, create/delete/publish of releases removed, 9 stubs; 180 Schema+Tenancy integration, 602 tracker unit; 100% branches over Release.Behaviour.cs.
 - 2026-12-20 · BUILD (035 B4) · comment edit and delete, one-time upload links, the one anonymous write; 604 tracker, 292 auth unit, 47 contract, 623 gate integration; 87.2% branches; D34–D38.

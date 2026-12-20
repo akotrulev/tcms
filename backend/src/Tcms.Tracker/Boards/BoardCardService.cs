@@ -38,6 +38,7 @@ internal sealed class BoardCardService(TcmsDbContext db, ProjectScope scope, Pro
             board.Id,
             columns.Select(column => facts.BreachOf(column, columnOfStatus)).OfType<WipBreach>().ToList(),
             BoardLanes.Of(axis, cards, facts),
+            [],
             axis);
     }
 

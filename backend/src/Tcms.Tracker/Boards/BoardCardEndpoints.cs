@@ -26,6 +26,11 @@ public static class BoardCardEndpoints
         IBoardCardService cards,
         CancellationToken cancellationToken)
     {
+        if (query.Blocked is not null)
+        {
+            return ProblemResults.NotImplemented("GET /boards/{boardId}/cards with blocked");
+        }
+
         var (filter, errors) = BoardFilters.Parse(new BacklogParameters(
             query.LabelId, query.AssigneeId, query.EpicKey, query.Level, query.Priority, query.Unparented, null, null));
         if (errors is not null)
@@ -45,7 +50,9 @@ public static class BoardCardEndpoints
         HttpContext http,
         IBoardMoveService moves,
         CancellationToken cancellationToken) =>
-        Answer(await moves.MoveAsync(http.User.UserId(), boardId, key, body.ToColumnId ?? Guid.Empty, cancellationToken));
+        body.StackId is not null
+            ? ProblemResults.NotImplemented("POST /boards/{boardId}/cards/{key}/move with stackId")
+            : Answer(await moves.MoveAsync(http.User.UserId(), boardId, key, body.ToColumnId ?? Guid.Empty, cancellationToken));
 
     internal static IResult Answer(TrackerGate<BoardMoveOutcome> gate) => gate switch
     {

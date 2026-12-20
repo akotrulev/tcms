@@ -60,7 +60,7 @@ internal sealed class IssueViews(
             allowedTransitions: await AllowedTransitionsAsync(userId, issue, catalogue, cancellationToken),
             assignee: Person(everyone, issue.AssigneeId),
             attachments: await files.OfIssueAsync(issue.Id, issue.IssueKey, cancellationToken),
-            blockedFromStatus: BlockedOrigin(issue, catalogue) is { } origin ? IssueCatalogue.Ref(origin) : null,
+            blocked: null,
             children: children.Select(child => Summary(child, project, catalogue, everyone, releases, stacks, issue, epic, today)).ToList(),
             completion: completion,
             createdAt: Instant.Of(issue.CreatedAt),
@@ -174,6 +174,7 @@ internal sealed class IssueViews(
         return new IssueSummary(
             agentEligible: issue.AgentEligible,
             assignee: Person(everyone, issue.AssigneeId),
+            blocked: null,
             dueDate: Instant.Day(issue.DueDate),
             epicKey: epic?.IssueKey,
             epicTitle: epic?.Title,

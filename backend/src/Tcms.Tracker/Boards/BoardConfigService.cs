@@ -41,6 +41,7 @@ internal sealed class BoardConfigService(
             .Select(board => new BoardSummary(
                 columns.GetValueOrDefault(board.Id),
                 board.Id,
+                BoardViews.KindOf(board),
                 board.Name,
                 claims.GetValueOrDefault(board.Id),
                 BoardViews.SwimlaneOf(board)))

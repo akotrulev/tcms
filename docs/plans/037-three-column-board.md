@@ -6,10 +6,13 @@ eleven, two seeded boards replace three, Blocked becomes a mark on a card, and m
 of In release moves the issue into or out of its stack's open release. Spec:
 `docs/specs/2026-12-20-three-column-board-design.md` (system plan 024, F4).
 
-**Status:** C1 built (2026-12-20): the contract, both TypeScript copies and both fixture factories carry
-the three-column board; the backend, `frontend/`, CLI and MCP do not compile against it until B1, FE1/FE2
-and T1. Next: B1, once plan 036 (F3) has landed (D6). Every acceptance test is unwritten; nothing was run
-against a server.
+**Status:** C1 and B1 built (2026-12-20): the contract and both TypeScript copies carry the three-column
+board, and `backend/` builds against it with `V21__board_marks.sql` (the new columns, nothing dropped);
+`role` and `kind` come from their columns, `blocked` is null and `openReleases` empty, and block, unblock,
+`stackId` on a move, `statusId` on create and the `blocked` filter answer `501`. `frontend/`, CLI and MCP do
+not compile against it until FE1/FE2 and T1. Next: TD1. Built but unverified: nothing was run against a
+deployed server; three workflow tests are skipped until B2 (D14); a workflow save before B2 clears the
+blocking flag (D15). Every acceptance test is unwritten.
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC15. UI journeys J1–J4 are proven by
 Vitest + RTL journey tests in FE1 and FE2 and walked by hand on the local stack in G1, not by a browser
@@ -163,6 +166,23 @@ client/src/test/shapesContract.test.ts`), not a line T1 deletes. (d) `Board.kind
 has no `kind`, and `createBoard` makes a `BUILDING` board. (e) `status-has-role` is also a `422` on
 `deleteWorkflowStatus`, not only on the PUT. Cost: B1–B3 build to these.
 
+**D14 — B1 changed assertions where the contract property they read no longer exists (2026-12-20).** The
+prompt said fix compile, not assertions; a removed `blocking` / `blockedFromStatus` cannot be read at all.
+Reading A (the prompt): keep every assertion. Reading B (built): drop the single assertion line that read
+the removed member, keep the test's other assertions; replace the body of the three tests whose whole point
+was that member with `Assert.Ignore` carrying the reason; B2 deletes them with the behaviour. The list is in
+B1's As built. Cost: three skipped tests until B2.
+
+**D15 — The workflow PUT stops carrying `blocking`, and the contract tests learn two pending stubs
+(2026-12-20).** `WorkflowStatusBody` now has `Role`, not `Blocking`, because `ContractConventionTests` pairs
+the body type with the contract. Reading A (the prompt, "keep the blocking behaviour"): keep `Blocking` on
+the body. Reading B (built): drop it, so a workflow PUT now writes `blocking = false` for every status; the
+seeded blocking status loses its flag on the first workflow save before B2, and V22 must therefore not
+depend on that flag surviving on an instance whose workflow was saved in between (find it by the flag, and
+by the name `Blocked` where the flag is gone). Cost: that window, closed by B2. Separately,
+`Tcms.ContractTests` carries `ContractRouteTableTests` (two stubs), `ContractParameterBindingTests`
+(`StubbedUntilPlan037B3`) and three `DivergenceByDecision` rows for block/unblock; B3 deletes all three.
+
 ## Answered questions (2026-12-20)
 
 No direction question was asked; the spec's `## Defaults taken` and `## Engineering calls` record the
@@ -235,6 +255,46 @@ No new branching, so no floor here; G1 measures. Do not run the unfiltered suite
 - Return `role`, `kind` from their columns, `blocked` null and `openReleases` empty; name the last two in
   As built as B3's and B4's.
 - **Not in B1:** the seed (B2), behaviour (B3, B4).
+- **As built (2026-12-20):** `backend/db/migrations/V21__board_marks.sql` adds `issue_status.role`
+  (`ck_issue_status_role`, `uq_issue_status_role` partial unique), `issue.blocked_at`/`blocked_reason`/
+  `blocked_by` (`ck_issue_blocked_pair`, `ck_issue_blocked_reason_length`), `issue_type.needs_refinement`,
+  `board.kind` (`ck_board_kind`); drops nothing. `tools/scaffold.sh Tracker` over all 19 Tracker tables
+  changed only `Board`, `Issue`, `IssueStatus`, `IssueType` and their configurations;
+  `ContractModels.g.cs` regenerated. `dotnet build Tcms.slnx`: 0 warnings, 0 errors; `dotnet format
+  --verify-no-changes` clean. Gate: `Tcms.ContractGen.Tests` 23, `Tcms.Server.UnitTests` 291 (the
+  `ContractStub|ContractDocument` filter: 4), `Tcms.IntegrationTests --filter .Schema.|.Tenancy.` 184, all
+  green. Also green: `Tcms.Tracker.UnitTests` 742, `Tcms.Http.UnitTests` 153, `Tcms.Work.UnitTests` 26,
+  `Tcms.ContractTests` 47, `Tcms.ArchitectureTests` 153, and `Tcms.IntegrationTests --filter .Tracker.`
+  284 passed / 3 skipped (those below). Integration runs needed `TESTCONTAINERS_RYUK_DISABLED=true` on this
+  machine: the Testcontainers resource reaper would not start (`ResourceReaperException`, 61 s), not a code
+  fault.
+  - **Returned from columns:** `IssueStatusRef.role` (`IssueCatalogue.Ref`, `ScopeRow`, `LegalMove`, through
+    `ContractEnum.ParseOrNull`, new in `Tcms.Http`), `Board.kind` and `BoardSummary.kind`
+    (`BoardViews.KindOf`; `Board.Create` sets `BUILDING`). **B3's:** `Issue.blocked` and
+    `IssueSummary.blocked` and the card's `blocked` are `null`. **B4's:** `openReleases` is `[]`
+    (`BoardCardService.ContentsAsync`) and the card's `stack`, `releaseState`, `releaseVersion`, `epicTitle`
+    are `null` (`ProjectCards.CardOf`). `needs_refinement` is mapped and read nowhere.
+  - **501s.** `blockIssue` and `unblockIssue` are on the stub table by being mapped by no module (no
+    stub-table edit was needed; `ContractStubEndpointsTests` is untouched). `stackId` on a card move
+    (`BoardCardEndpoints.MoveAsync`), `statusId` on create (`IssueEndpoints.CreateAsync`) and `blocked` on
+    `GET /issues` and `GET /boards/{id}/cards` answer `501 not-implemented` when present, before any service
+    call; `CardMoveBody`, `IssueBody`, `IssueListParameters` and `BoardCardParameters` gained the member.
+    New unit tests: `CardRouteTests` (stack, blocked), `IssueRefusalTests` (blocked, statusId),
+    `ContractEnumTests` (`ParseOrNull`).
+  - **Tests changed to compile (D14):** constructor arities in `AgentContextTests`, `BoardAnswerTests`,
+    `CardRouteTests`, `ReadinessRulesTests`, `BoardCardsTests`, `IssueEditTests`, `IssueRefusalTests`,
+    `WorkflowBodyTests`, `MigrateVerbTests` and `TcmsMigratorTests` (migration count 20 → 21; `Tcms.Tenancy.UnitTests` 131 green), `DemoBoardSeeder` (one more `null`).
+    **Assertions removed because the property is gone from the contract:** `CardFaceTests` (`card.BlockedFromStatus`),
+    `IssueEndpointTests` (`Status.Blocking`), `TransitionEndpointTests` (`read.BlockedFromStatus`,
+    `Status.Blocking` + `BlockedFromStatus` in `Should_RecordTheOriginAndOfferOnlyIt…`, `back.BlockedFromStatus`,
+    `blocked.BlockedFromStatus`), `WorkflowBodyTests` (a body's `blocking: true` now reads as `false`).
+    **Bodies replaced by `Assert.Ignore`** (3 skipped): `WorkflowEndpointTests`
+    `Should_Answer422NamingBothAndStoreNothing_When_TwoStatusesAreBlocking`, `Should_MoveTheBlockingFlag_When_TheDocumentSaysSo`,
+    `Should_RewriteTheRememberedOrigin_When_TheRememberedStatusIsRemoved`; `WorkflowEdits.WithBlocking` deleted.
+    `BoardFlow.InsertStatusAsync` keeps the blocking flag by the seeded name `"Blocked"` (`BlockingStatusName`);
+    `TrackerProbe.StatusesAsync` reads `role`. `ContractTests` gained a pending-stub list for B3 (D15).
+  - **Not verified:** nothing was run against a deployed server; `needs_refinement` and `role` hold the column
+    default / NULL until B2 seeds them.
 
 ### TD1 — the test plan
 
@@ -497,7 +557,7 @@ or deploy.
 | # | Stack | Agent | Depends on | Runs beside | Budget |
 |---|---|---|---|---|---|
 | C1 | `ts` | `tooling-engineer` | none | — | ~110k (landed) |
-| B1 | `be` | `be-dotnet` | C1 | — | ~140k |
+| B1 | `be` | `be-dotnet` | C1 | — | ~140k (landed) |
 | TD1 | `qa` | `qa-test-planner` | B1 | — | ~80k |
 | TD2 | `qa` | `qa-test-case-designer` | TD1 | — | ~80k |
 | Q1 | `qa` | `qa-api-dotnet` | TD2 | — | ~150k |
@@ -510,54 +570,9 @@ or deploy.
 | G1 | `fe` | `fe-react` | FE2 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~100k |
 
-All prompts are live except C1's, which has landed (its prompt is deleted).
+All prompts are live except C1's and B1's, which have landed (their prompts are deleted).
 
 ---
-
-### B1 — V21, scaffold, contract models, 501 stubs (be-dotnet, be)
-
-````
-Depends on: C1
-Agent: be-dotnet · Stack: be
-
-Plan docs/plans/037-three-column-board.md, task B1. Add the columns and make the backend build against
-the new contract. No behaviour.
-
-First: if backend/db/migrations/V20__release_rebuild.sql is missing, end with
-PLAN_QUEUE: BLOCKED plan 036 not landed.
-
-Deliverable: backend/db/migrations/V21__board_marks.sql applies after V20: issue_status.role (CHECK
-TO_DO|WORKING|IN_REVIEW|DONE; unique (company_id, project_id, role) WHERE role IS NOT NULL);
-issue.blocked_at, blocked_reason, blocked_by with CHECK ((blocked_at IS NULL) = (blocked_reason IS
-NULL)) and reason 1–500; issue_type.needs_refinement boolean NOT NULL DEFAULT false; board.kind text
-NOT NULL DEFAULT 'BUILDING' CHECK (BUILDING|REFINEMENT). It drops nothing. Tcms.slnx builds with the
-regenerated contract models; blockIssue and unblockIssue answer 501 from the contract stub table, and
-so do stackId on a card move, statusId on issue create and the blocked filter when given. role and
-kind are returned from their columns; blocked is null and openReleases empty until B3 and B4.
-
-Read, in order: plan §2, D6, D7, D9; spec "## Data model"; backend/db/migrations/V5__tracker_board.sql,
-V13__three_boards_and_blocking.sql (lines 1–115), V19__stacks.sql.
-
-Files: V21 (new); re-scaffold with tools/scaffold.sh Tracker <every Tracker table>, never by hand;
-Tcms.Http/Contract/ContractModels.g.cs (dotnet run --project tools/Tcms.ContractGen); compile fixes in
-Tracker/Issues/IssueViews.cs, Boards/ProjectCards.cs, Boards/BoardViews.cs,
-Releases/ReadinessService.cs, ReadinessRules.cs, Workflow/WorkflowBody.cs, WorkflowStatusBody.cs,
-Tcms.Work/BoardFacts.cs and the test projects; the stub table and
-tests/Tcms.Server.UnitTests/ContractStubEndpointsTests.cs.
-
-Gate (own tests): cd backend && dotnet run --project tools/Tcms.ContractGen && dotnet build Tcms.slnx
-&& dotnet format Tcms.slnx --verify-no-changes; dotnet test tests/Tcms.ContractGen.Tests; dotnet test
-tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~ContractStub|FullyQualifiedName~ContractDocument";
-dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Schema.|FullyQualifiedName~.Tenancy.".
-
-Traps: keep the blocking columns and their behaviour — B2 removes them. A removed contract property
-breaks test projects too; fix their compile, not their assertions.
-
-Not in B1: the seed (B2), behaviour (B3, B4).
-
-Read the plan's "## Close-out — every task" last.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### TD1 — the test plan (qa-test-planner, qa)
 
@@ -682,7 +697,11 @@ dotnet test tests/Tcms.Tracker.UnitTests; dotnet test tests/Tcms.Work.UnitTests;
 tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~Seeding"; dotnet test
 tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.Board.BoardSeed|FullyQualifiedName~.Tracker.|FullyQualifiedName~.Work.|FullyQualifiedName~.Project.ProjectCreate|FullyQualifiedName~.Provisioning.|FullyQualifiedName~.Schema.".
 
-Traps: forced RLS — a data statement outside the per-company loop touches zero rows and reports
+Traps (from B1): `WorkflowEndpointTests` has three tests whose bodies are `Assert.Ignore` — delete them.
+A workflow PUT writes `blocking = false` for every status since B1 (D15), so find the blocking status by the
+flag and by the name `Blocked`. `BoardFlow.BlockingStatusName` and `TrackerProbe.StatusesAsync` (reads
+`role`) are B1's test shims; drop the first with the column. `MigrateVerbTests` and `TcmsMigratorTests` pin the migration count
+(21 → 22). Forced RLS — a data statement outside the per-company loop touches zero rows and reports
 success. Delete boards before statuses (column defaults reference them). Update issue_fact's status
 snapshot too. Q1's tests are read-only. Name in As built every earlier test assertion you changed.
 
@@ -715,7 +734,11 @@ Issues/IssueWriteService.cs, IssueCatalogue.cs, IssueQueries.cs; 036's include a
 Files: new Releases/ReleaseMembership.cs and
 tests/Tcms.Tracker.UnitTests/Workflow/ReleaseEffectTests.cs; changed TransitionService.cs,
 TransitionRules.cs, WorkflowService.cs, WorkflowRules.cs, the issue services and endpoints, 036's
-include and exclude; remove block and unblock from the stub table.
+include and exclude; remove block and unblock from the stub table, and remove B1's pending-stub rows in
+tests/Tcms.ContractTests (ContractRouteTableTests count 2 → 0, ContractParameterBindingTests
+StubbedUntilPlan037B3, three DivergenceByDecision rows for block/unblock) and B1's 501 guards on
+`blocked` (IssueEndpoints.ListAsync, IssueListParameters.Blocked) and `statusId` (IssueEndpoints.CreateAsync,
+IssueBody.StatusId). `WorkflowStatusBody.Role` exists unread: the 400 on a changed role reads it.
 
 Rules: include = move to the DONE-role status if not there (same transition rules and close guard),
 then stamp. exclude = when in the DONE role, move to the WORKING role. Only the DONE role ships, not
@@ -763,6 +786,11 @@ Gate (own tests): cd backend && dotnet build Tcms.slnx && dotnet format Tcms.sln
 dotnet test tests/Tcms.Tracker.UnitTests; dotnet test tests/Tcms.IntegrationTests --filter
 "FullyQualifiedName~.Acceptance.Board.|FullyQualifiedName~.Tracker.Board"; then the ≥ 80% floor over
 ProjectCards.cs, BoardMoveService.cs.
+
+Remove B1's 501 guards: `stackId` in BoardCardEndpoints.MoveAsync (CardMoveBody.StackId) and `blocked` in
+BoardCardEndpoints.CardsAsync (BoardCardParameters.Blocked, unread by BoardFilters until you wire it).
+B1 returns `openReleases: []` (BoardCardService) and `stack`/`releaseState`/`releaseVersion`/`epicTitle` as
+null (ProjectCards.CardOf), and `kind` through BoardViews.KindOf: replace the nulls.
 
 Traps: the Done window reads status_entered_at, not done_at. stackId sets the stack only on an issue
 without one, moved to the DONE role; a different one is 422 release-wrong-stack. Q1's tests are

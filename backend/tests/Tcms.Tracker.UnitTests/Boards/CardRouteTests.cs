@@ -17,7 +17,7 @@ public sealed class CardRouteTests
         User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(TcmsClaims.Subject, Reader.ToString())])),
     };
 
-    private static readonly BoardCardParameters AnyCard = new(null, null, null, null, null, null);
+    private static readonly BoardCardParameters AnyCard = new(null, null, null, null, null, null, null);
     private static readonly BacklogParameters AnyRow = new(null, null, null, null, null, null, null, null);
 
     private static int? StatusOf(IResult result) => ((IStatusCodeHttpResult)result).StatusCode;
@@ -39,7 +39,7 @@ public sealed class CardRouteTests
     {
         var cards = Substitute.For<IBoardCardService>();
         cards.ContentsAsync(Reader, Id(1), Arg.Any<BoardCardFilter>(), Arg.Any<CancellationToken>())
-            .Returns(new BoardContents(Id(1), [], [], SwimlaneBy.NONE));
+            .Returns(new BoardContents(Id(1), [], [], [], SwimlaneBy.NONE));
 
         var answer = await BoardCardEndpoints.CardsAsync(Id(1), AnyCard, Caller, cards, CancellationToken.None);
 
@@ -107,13 +107,37 @@ public sealed class CardRouteTests
     }
 
     [Test]
+    public async Task Should_Answer501AndMoveNothing_When_TheMoveNamesAStack()
+    {
+        var moves = Substitute.For<IBoardMoveService>();
+
+        var answer = await BoardCardEndpoints.MoveAsync(Id(1), "ACME-1", new(Id(2), Id(3)), Caller, moves, CancellationToken.None);
+
+        Assert.That(StatusOf(answer), Is.EqualTo(501));
+        await moves.DidNotReceiveWithAnyArgs().MoveAsync(default, default, default!, default, default);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task Should_Answer501AndReadNothing_When_TheBoardCardsAreFilteredByBlocked(bool blocked)
+    {
+        var cards = Substitute.For<IBoardCardService>();
+
+        var answer = await BoardCardEndpoints.CardsAsync(
+            Id(1), AnyCard with { Blocked = blocked }, Caller, cards, CancellationToken.None);
+
+        Assert.That(StatusOf(answer), Is.EqualTo(501));
+        await cards.DidNotReceiveWithAnyArgs().ContentsAsync(default, default, default!, default);
+    }
+
+    [Test]
     public async Task Should_AskForNoColumn_When_TheBodyNamesNone()
     {
         var moves = Substitute.For<IBoardMoveService>();
         moves.MoveAsync(Reader, Id(1), "ACME-1", Guid.Empty, Arg.Any<CancellationToken>())
             .Returns(new TrackerGate<BoardMoveOutcome>.Unreachable());
 
-        var answer = await BoardCardEndpoints.MoveAsync(Id(1), "ACME-1", new(null), Caller, moves, CancellationToken.None);
+        var answer = await BoardCardEndpoints.MoveAsync(Id(1), "ACME-1", new(null, null), Caller, moves, CancellationToken.None);
 
         Assert.That(StatusOf(answer), Is.EqualTo(404));
     }

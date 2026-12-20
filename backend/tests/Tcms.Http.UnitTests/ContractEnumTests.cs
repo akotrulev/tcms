@@ -29,4 +29,22 @@ public sealed class ContractEnumTests
     {
         Assert.Throws<InvalidOperationException>(() => ContractEnum.Parse<PermissionKey>("ProjectRead"));
     }
+
+    [Test]
+    public void Should_StayNull_When_ANullableColumnIsNull()
+    {
+        Assert.That(ContractEnum.ParseOrNull<IssueStatusRole>(null), Is.Null);
+    }
+
+    [Test]
+    public void Should_MapTheWireName_When_ANullableColumnHoldsOne()
+    {
+        Assert.That(ContractEnum.ParseOrNull<IssueStatusRole>("IN_REVIEW"), Is.EqualTo(IssueStatusRole.IN_REVIEW));
+    }
+
+    [Test]
+    public void Should_Refuse_When_ANullableColumnHoldsNoMember()
+    {
+        Assert.Throws<InvalidOperationException>(() => ContractEnum.ParseOrNull<IssueStatusRole>("REVIEWING"));
+    }
 }

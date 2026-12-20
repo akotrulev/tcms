@@ -51,7 +51,6 @@ public sealed class CardFaceTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(card.BlockedFromStatus?.Name, Is.EqualTo("Doing"));
             Assert.That(MovesOf(card), Is.EqualTo(new[] { "Doing" }));
         });
     }

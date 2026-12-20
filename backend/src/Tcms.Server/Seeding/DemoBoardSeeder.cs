@@ -48,6 +48,7 @@ public sealed class DemoBoardSeeder(
                     null,
                     null,
                     keys.Count % 2 == 0,
+                    null,
                     null),
                 DemoIdempotency.Key(projectId, "card", card.Title),
                 cancellationToken);

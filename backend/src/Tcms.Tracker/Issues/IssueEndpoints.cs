@@ -34,6 +34,11 @@ public static class IssueEndpoints
     internal static async Task<IResult> ListAsync(
         [AsParameters] IssueListParameters query, HttpContext http, IssueService issues, CancellationToken cancellationToken)
     {
+        if (query.Blocked is not null)
+        {
+            return ProblemResults.NotImplemented("GET /issues with blocked");
+        }
+
         var level = LevelNamed(query.Level);
         if (level is null && query.Level is not null)
         {
@@ -68,6 +73,11 @@ public static class IssueEndpoints
     internal static async Task<IResult> CreateAsync(
         IssueBody body, HttpContext http, IssueWriteService writes, CancellationToken cancellationToken)
     {
+        if (body.StatusId is not null)
+        {
+            return ProblemResults.NotImplemented("POST /issues with statusId");
+        }
+
         var key = http.Request.Headers["Idempotency-Key"].ToString();
         return await writes.CreateAsync(http.User.UserId(), body, key.Length == 0 ? null : key, cancellationToken) switch
         {

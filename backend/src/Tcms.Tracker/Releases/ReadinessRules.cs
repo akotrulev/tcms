@@ -1,3 +1,4 @@
+using Tcms.Http;
 using Tcms.Http.Contract;
 using Tcms.Tracker.Issues;
 
@@ -19,7 +20,7 @@ internal sealed record ScopeRow(
     string StatusName,
     string Kind,
     int Position,
-    bool Blocking,
+    string? Role,
     decimal? EstimateHours,
     DateOnly? StartDate,
     DateOnly? TargetDate,
@@ -28,7 +29,7 @@ internal sealed record ScopeRow(
 {
     public IssueTypeRef TypeRef() => new(CountsTowardCompletion, TypeId, Enum.Parse<IssueLevel>(Level), TypeName);
 
-    public IssueStatusRef StatusRef() => new(Blocking, StatusId, StatusKind(), StatusName, Position);
+    public IssueStatusRef StatusRef() => new(StatusId, StatusKind(), StatusName, Position, ContractEnum.ParseOrNull<IssueStatusRole>(Role));
 
     public IssueStatusKind StatusKind() => Enum.Parse<IssueStatusKind>(Kind);
 

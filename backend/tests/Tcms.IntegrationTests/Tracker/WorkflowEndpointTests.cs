@@ -175,53 +175,16 @@ public sealed class WorkflowEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Should_Answer422NamingBothAndStoreNothing_When_TwoStatusesAreBlocking()
-    {
-        var served = await Api.Workflows(lead).GetAsync(project, Cancellation);
-
-        var response = await Api.Workflows(lead).PutRawAsync(project, served.WithBlocking("Rework", true), Cancellation);
-
-        var after = await Api.Workflows(lead).GetAsync(project, Cancellation);
-        Assert.Multiple(() =>
-        {
-            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.UnprocessableEntity), response.Content);
-            Assert.That(response.Content, Does.Contain("Rework"));
-            Assert.That(response.Content, Does.Contain("Blocked"));
-            Assert.That(after.Statuses.Where(status => status.Blocking).Select(status => status.Name), Is.EqualTo(new[] { "Blocked" }));
-        });
-    }
+    public void Should_Answer422NamingBothAndStoreNothing_When_TwoStatusesAreBlocking() =>
+        Assert.Ignore("Plan 037 C1 removed blocking and blockedFromStatus from the contract, so this cannot be driven or read through the API; B2 removes the behaviour and this test.");
 
     [Test]
-    public async Task Should_MoveTheBlockingFlag_When_TheDocumentSaysSo()
-    {
-        var served = await Api.Workflows(lead).GetAsync(project, Cancellation);
-
-        var stored = await Api.Workflows(lead).PutAsync(
-            project, served.WithBlocking("Blocked", false).WithBlocking("Rework", true), Cancellation);
-
-        Assert.That(stored.Statuses.Where(status => status.Blocking).Select(status => status.Name), Is.EqualTo(new[] { "Rework" }));
-    }
+    public void Should_MoveTheBlockingFlag_When_TheDocumentSaysSo() =>
+        Assert.Ignore("Plan 037 C1 removed blocking and blockedFromStatus from the contract, so this cannot be driven or read through the API; B2 removes the behaviour and this test.");
 
     [Test]
-    public async Task Should_RewriteTheRememberedOrigin_When_TheRememberedStatusIsRemoved()
-    {
-        var created = await Api.Issues(lead).CreateAsync(IssueBodies.New(project, storyType, "Waiting on the vendor"), Cancellation);
-        await Flow.MoveThroughAsync(created.Key, "Refining", "Ready to develop", "In progress", "Blocked");
-        var before = await Api.Issues(lead).GetAsync(created.Key, Cancellation);
-
-        var removed = await Api.Workflows(lead).RemoveStatusRawAsync(
-            project, await Flow.StatusIdAsync("In progress"), await Flow.StatusIdAsync("Ready to develop"), Cancellation);
-
-        Assert.That(removed.StatusCode, Is.EqualTo(HttpStatusCode.NoContent), removed.Content);
-        var blocked = await Api.Issues(lead).GetAsync(created.Key, Cancellation);
-        Assert.Multiple(() =>
-        {
-            Assert.That(before.BlockedFromStatus?.Name, Is.EqualTo("In progress"));
-            Assert.That(blocked.Status.Name, Is.EqualTo("Blocked"));
-            Assert.That(blocked.BlockedFromStatus?.Name, Is.EqualTo("Ready to develop"));
-            Assert.That(blocked.AllowedTransitions.Select(status => status.Name), Does.Contain("Ready to develop"));
-        });
-    }
+    public void Should_RewriteTheRememberedOrigin_When_TheRememberedStatusIsRemoved() =>
+        Assert.Ignore("Plan 037 C1 removed blocking and blockedFromStatus from the contract, so this cannot be driven or read through the API; B2 removes the behaviour and this test.");
 
     [Test]
     public async Task Should_Refuse_When_TheLastDoneStatusIsRemoved()

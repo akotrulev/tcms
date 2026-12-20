@@ -170,7 +170,7 @@ internal static class BoardCards
     private static Status ToDo() => new(IssueStatusKind.NOT_STARTED, "To do");
 
     private static IssueStatusRef RefOf(LegalMove move) =>
-        new(move.ToBlocking, move.ToStatusId, ContractEnum.Parse<IssueStatusKind>(move.ToKind), move.ToName, move.ToPosition);
+        new(move.ToStatusId, ContractEnum.Parse<IssueStatusKind>(move.ToKind), move.ToName, move.ToPosition, ContractEnum.ParseOrNull<IssueStatusRole>(move.ToRole));
 
     private static UserRef? PersonOf(BoardRows rows, Guid? userId) =>
         userId is { } id ? rows.People.GetValueOrDefault(id) : null;

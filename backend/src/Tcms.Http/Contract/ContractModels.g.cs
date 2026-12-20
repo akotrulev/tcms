@@ -11494,17 +11494,54 @@ namespace Tcms.Http.Contract
 
     }
 
+    /// <summary>
+    /// Plan 037. What automation binds to, so a rename breaks nothing: the board's release effect
+    /// <br/>reads `DONE`, an exclude moves to `WORKING`, a new issue of a type that does not need
+    /// <br/>refinement starts in `TO_DO`, and a merged pull request moves to `IN_REVIEW`. At most one
+    /// <br/>status per project holds each role. A status with a role cannot be removed, and a role is
+    /// <br/>not editable — it is seeded, and `putProjectWorkflow` carries it back unchanged.
+    /// <br/>
+    /// <br/>`DONE` is the role of the status whose entry puts work in its stack's open release. A
+    /// <br/>manager's own status of kind `DONE` ("Won't do") has no role and ships nothing.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum IssueStatusRole
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"TO_DO")]
+        [System.Runtime.Serialization.EnumMember(Value = @"TO_DO")]
+        TO_DO = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"WORKING")]
+        [System.Runtime.Serialization.EnumMember(Value = @"WORKING")]
+        WORKING = 1,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"IN_REVIEW")]
+        [System.Runtime.Serialization.EnumMember(Value = @"IN_REVIEW")]
+        IN_REVIEW = 2,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"DONE")]
+        [System.Runtime.Serialization.EnumMember(Value = @"DONE")]
+        DONE = 3,
+
+
+    }
+
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
     public partial record IssueStatusRef
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public IssueStatusRef(bool @blocking, System.Guid @id, IssueStatusKind @kind, string @name, int @position)
+        public IssueStatusRef(System.Guid @id, IssueStatusKind @kind, string @name, int @position, IssueStatusRole? @role)
         {
             this.Id = @id;
             this.Name = @name;
             this.Kind = @kind;
             this.Position = @position;
-            this.Blocking = @blocking;
+            this.Role = @role;
         }
 
         [System.Text.Json.Serialization.JsonPropertyName("id")]
@@ -11524,19 +11561,17 @@ namespace Tcms.Http.Contract
         public int Position { get; init; }
 
         /// <summary>
-        /// 021 D-b. The one status per project that remembers where a card came from: entering
-        /// <br/>it records `blockedFromStatus` on the issue, and that origin is a legal target on the
-        /// <br/>way out even when no `transitions` pair lists it (D-c). At most one status per project
-        /// <br/>may carry `true`; `putProjectWorkflow` refuses a second with 422.
-        /// <br/>
-        /// <br/>**A flag, not a fourth `IssueStatusKind`** — blocked work is in flight and not done, so
-        /// <br/>it is `IN_PROGRESS` by every percentage, burn-up band and flow band that reads a kind,
-        /// <br/>and a fourth member would touch all of them to express a distinction none of them cares
-        /// <br/>about.
+        /// Plan 037. The status's role, or null for a status a manager added. Read-only: a
+        /// <br/>`putProjectWorkflow` body carries the stored value back, and a body that gives a status a
+        /// <br/>different role, or none, is refused with `400`. ~~`blocking` — the one status that
+        /// <br/>remembered where a card came from~~ → removed 2026-12-20 (plan 037 D8): Blocked is a mark
+        /// <br/>on the issue (`Issue.blocked`), not a status, so there is no origin to remember and every
+        /// <br/>transition is judged by the `transitions` pairs alone.
         /// <br/>
         /// </summary>
-        [System.Text.Json.Serialization.JsonPropertyName("blocking")]
-        public bool Blocking { get; init; }
+        [System.Text.Json.Serialization.JsonPropertyName("role")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<IssueStatusRole>))]
+        public IssueStatusRole? Role { get; init; }
 
     }
 
@@ -11606,7 +11641,7 @@ namespace Tcms.Http.Contract
     public partial record IssueSummary
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public IssueSummary(bool @agentEligible, UserRef? @assignee, System.DateTimeOffset? @dueDate, string? @epicKey, string? @epicTitle, double? @estimateHours, string @key, bool? @overdue, string? @parentKey, System.Guid @projectId, string @projectKey, ReleaseRef? @release, IssueReleaseState? @releaseState, StackRef? @stack, IssueStatusRef @status, string @title, IssueTypeRef @type)
+        public IssueSummary(bool @agentEligible, UserRef? @assignee, IssueBlock? @blocked, System.DateTimeOffset? @dueDate, string? @epicKey, string? @epicTitle, double? @estimateHours, string @key, bool? @overdue, string? @parentKey, System.Guid @projectId, string @projectKey, ReleaseRef? @release, IssueReleaseState? @releaseState, StackRef? @stack, IssueStatusRef @status, string @title, IssueTypeRef @type)
         {
             this.Key = @key;
             this.Title = @title;
@@ -11624,6 +11659,7 @@ namespace Tcms.Http.Contract
             this.Release = @release;
             this.Stack = @stack;
             this.ReleaseState = @releaseState;
+            this.Blocked = @blocked;
             this.AgentEligible = @agentEligible;
         }
 
@@ -11694,8 +11730,70 @@ namespace Tcms.Http.Contract
         [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<IssueReleaseState>))]
         public IssueReleaseState? ReleaseState { get; init; }
 
+        /// <summary>
+        /// The Blocked mark, or null when the issue is not blocked. `GET /issues?blocked=` filters on it.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("blocked")]
+        public IssueBlock? Blocked { get; init; }
+
         [System.Text.Json.Serialization.JsonPropertyName("agentEligible")]
         public bool AgentEligible { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 037. The Blocked mark: an issue that cannot move forward until something else
+    /// <br/>changes. **A mark on the card, not a status** — the card keeps its column and its place in
+    /// <br/>the flow. Set by `POST /issues/{key}/block`, cleared by `POST /issues/{key}/unblock` or by
+    /// <br/>the issue entering a `DONE`-kind status (finished work is not blocked). Null on every
+    /// <br/>read of an issue that is not blocked.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record IssueBlock
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public IssueBlock(UserRef? @by, string @reason, System.DateTimeOffset @since)
+        {
+            this.Reason = @reason;
+            this.Since = @since;
+            this.By = @by;
+        }
+
+        /// <summary>
+        /// Why, in the words of whoever marked it. A blocker nobody can read cannot be cleared by anyone else.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("reason")]
+        public string Reason { get; init; }
+
+        /// <summary>
+        /// When it was marked
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("since")]
+        public System.DateTimeOffset Since { get; init; }
+
+        /// <summary>
+        /// Who marked it. Null when no person did, as on `RoleAssignment` — a conversion at upgrade.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("by")]
+        public UserRef? By { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record BlockInput
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public BlockInput(string @reason)
+        {
+            this.Reason = @reason;
+        }
+
+        /// <summary>
+        /// Required. No reason, or more than 500 characters, is a `400` naming the field.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("reason")]
+        public string Reason { get; init; }
 
     }
 
@@ -11748,7 +11846,7 @@ namespace Tcms.Http.Contract
     public partial record Issue
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public Issue(System.Collections.Generic.IReadOnlyList<AcceptanceCriteria>? @acceptanceCriteria, bool @agentEligible, System.Collections.Generic.IReadOnlyList<IssueStatusRef> @allowedTransitions, UserRef? @assignee, System.Collections.Generic.IReadOnlyList<Attachment> @attachments, IssueStatusRef? @blockedFromStatus, System.Collections.Generic.IReadOnlyList<IssueSummary> @children, IssueCompletion? @completion, System.DateTimeOffset @createdAt, string? @description, System.DateTimeOffset? @doneAt, System.DateTimeOffset? @dueDate, string? @epicKey, string? @epicTitle, double? @estimateHours, string @key, bool? @overdue, string? @parentKey, string? @parentTitle, Priority? @priority, System.Guid @projectId, string @projectKey, string? @prUrl, ReleaseRef? @release, IssueReleaseState? @releaseState, UserRef? @reporter, long @seq, StackRef? @stack, System.Guid? @stackId, System.DateTimeOffset? @startDate, IssueStatusRef @status, System.DateTimeOffset? @statusEnteredAt, System.DateTimeOffset? @targetDate, string @title, IssueTypeRef @type, System.DateTimeOffset? @updatedAt, System.Collections.Generic.IReadOnlyList<UserRef> @watchers)
+        public Issue(System.Collections.Generic.IReadOnlyList<AcceptanceCriteria>? @acceptanceCriteria, bool @agentEligible, System.Collections.Generic.IReadOnlyList<IssueStatusRef> @allowedTransitions, UserRef? @assignee, System.Collections.Generic.IReadOnlyList<Attachment> @attachments, IssueBlock? @blocked, System.Collections.Generic.IReadOnlyList<IssueSummary> @children, IssueCompletion? @completion, System.DateTimeOffset @createdAt, string? @description, System.DateTimeOffset? @doneAt, System.DateTimeOffset? @dueDate, string? @epicKey, string? @epicTitle, double? @estimateHours, string @key, bool? @overdue, string? @parentKey, string? @parentTitle, Priority? @priority, System.Guid @projectId, string @projectKey, string? @prUrl, ReleaseRef? @release, IssueReleaseState? @releaseState, UserRef? @reporter, long @seq, StackRef? @stack, System.Guid? @stackId, System.DateTimeOffset? @startDate, IssueStatusRef @status, System.DateTimeOffset? @statusEnteredAt, System.DateTimeOffset? @targetDate, string @title, IssueTypeRef @type, System.DateTimeOffset? @updatedAt, System.Collections.Generic.IReadOnlyList<UserRef> @watchers)
         {
             this.Key = @key;
             this.Seq = @seq;
@@ -11758,7 +11856,7 @@ namespace Tcms.Http.Contract
             this.AcceptanceCriteria = @acceptanceCriteria;
             this.Type = @type;
             this.Status = @status;
-            this.BlockedFromStatus = @blockedFromStatus;
+            this.Blocked = @blocked;
             this.StatusEnteredAt = @statusEnteredAt;
             this.ProjectId = @projectId;
             this.ProjectKey = @projectKey;
@@ -11834,14 +11932,14 @@ namespace Tcms.Http.Contract
         public IssueStatusRef Status { get; init; }
 
         /// <summary>
-        /// Set while the issue is in the project's `blocking` status (D-b/D-c) — the status it
-        /// <br/>was in when it was blocked, written on entry and cleared on exit. Null everywhere else.
-        /// <br/>It is a legal transition target from the blocking status even when no `transitions`
-        /// <br/>pair lists it, which is what makes `Unblock` one click and no decision.
+        /// Plan 037. The Blocked mark — reason, since, by — or null. ~~`blockedFromStatus`, the
+        /// <br/>status the issue was in when it entered the `blocking` status~~ → removed 2026-12-20
+        /// <br/>(plan 037 D8): there is no blocking status, so there is no origin and nothing to
+        /// <br/>return to; unblocking leaves the issue where it is.
         /// <br/>
         /// </summary>
-        [System.Text.Json.Serialization.JsonPropertyName("blockedFromStatus")]
-        public IssueStatusRef? BlockedFromStatus { get; init; }
+        [System.Text.Json.Serialization.JsonPropertyName("blocked")]
+        public IssueBlock? Blocked { get; init; }
 
         [System.Text.Json.Serialization.JsonPropertyName("statusEnteredAt")]
         public System.DateTimeOffset? StatusEnteredAt { get; init; }
@@ -11951,9 +12049,10 @@ namespace Tcms.Http.Contract
         /// Statuses this issue may legally move to, from where it stands. **Disabled, not
         /// <br/>hidden** on the screen (`task.html`) — a caller can see the move exists. ~~Empty for
         /// <br/>an Epic: D31 derives an epic's status from its stories and it is not editable.~~ →
-        /// <br/>superseded (021 R10): an epic's status is stored and it moves like a story. From a
+        /// <br/>superseded (021 R10): an epic's status is stored and it moves like a story. ~~From a
         /// <br/>`blocking` status the origin (`blockedFromStatus`) is included even when no
-        /// <br/>`transitions` pair lists it.
+        /// <br/>`transitions` pair lists it.~~ → removed 2026-12-20 (plan 037 D8): the `transitions`
+        /// <br/>pairs alone decide.
         /// <br/>
         /// <br/>**Caller-scoped under the review-to-close gate:** when `reviewEnabledIssue` is on,
         /// <br/>`authorMayApproveOwnWork` is off and the caller is this issue's assignee, `DONE`-kind
@@ -12035,22 +12134,26 @@ namespace Tcms.Http.Contract
     }
 
     /// <summary>
-    /// **No `status` field**, for ~~`WorkItemInput`~~'s reason and `TestPlan.create`'s: a create
+    /// ~~**No `status` field**, for `WorkItemInput`'s reason and `TestPlan.create`'s: a create
     /// <br/>that could choose its column is a move no move was recorded for, and "create it directly
     /// <br/>in Done" is the shape that lets a board show completed work nobody did. A new issue
-    /// <br/>enters the project's first status by position.
+    /// <br/>enters the project's first status by position.~~ → superseded 2026-12-20 (plan 037):
+    /// <br/>`statusId` is optional, so a column's **+** creates in that column, and **a status of kind
+    /// <br/>`DONE` is refused** (`422` `status-not-allowed`), which keeps what the old rule was for:
+    /// <br/>nothing is created as done. Absent, the start status follows the type.
     /// <br/>
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
     public partial record IssueInput
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public IssueInput(System.Collections.Generic.IReadOnlyList<string>? @acceptanceCriteria, bool? @agentEligible, System.Guid? @assigneeId, string? @description, System.DateTimeOffset? @dueDate, double? @estimateHours, string? @parentKey, Priority? @priority, System.Guid @projectId, IssueReleaseIntent? @release, System.Guid? @stackId, System.DateTimeOffset? @startDate, System.DateTimeOffset? @targetDate, string @title, System.Guid @typeId)
+        public IssueInput(System.Collections.Generic.IReadOnlyList<string>? @acceptanceCriteria, bool? @agentEligible, System.Guid? @assigneeId, string? @description, System.DateTimeOffset? @dueDate, double? @estimateHours, string? @parentKey, Priority? @priority, System.Guid @projectId, IssueReleaseIntent? @release, System.Guid? @stackId, System.DateTimeOffset? @startDate, System.Guid? @statusId, System.DateTimeOffset? @targetDate, string @title, System.Guid @typeId)
         {
             this.ProjectId = @projectId;
             this.TypeId = @typeId;
             this.Title = @title;
             this.Description = @description;
+            this.StatusId = @statusId;
             this.ParentKey = @parentKey;
             this.AssigneeId = @assigneeId;
             this.Priority = @priority;
@@ -12075,6 +12178,15 @@ namespace Tcms.Http.Contract
 
         [System.Text.Json.Serialization.JsonPropertyName("description")]
         public string? Description { get; init; }
+
+        /// <summary>
+        /// Plan 037. The status to start in; one of this project's, of any kind but `DONE`. Absent: the
+        /// <br/>project's first status by position for a type that needs refinement, otherwise the
+        /// <br/>`TO_DO`-role status.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("statusId")]
+        public System.Guid? StatusId { get; init; }
 
         /// <summary>
         /// **Required for a `TASK`-level type and refused for an `EPIC`-level one.** A Task is a
@@ -12569,6 +12681,29 @@ namespace Tcms.Http.Contract
     }
 
     /// <summary>
+    /// Plan 037. What a board lists. `BUILDING` lists non-epic issues — the work a team is
+    /// <br/>building. `REFINEMENT` lists the issues whose type needs refinement (seeded for Epic and
+    /// <br/>Story) — the rough work being shaped. Set when a board is seeded and not editable: a board
+    /// <br/>created through `createBoard` is `BUILDING`.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum BoardKind
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"BUILDING")]
+        [System.Runtime.Serialization.EnumMember(Value = @"BUILDING")]
+        BUILDING = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"REFINEMENT")]
+        [System.Runtime.Serialization.EnumMember(Value = @"REFINEMENT")]
+        REFINEMENT = 1,
+
+
+    }
+
+    /// <summary>
     /// A row in the board picker. `columnCount` rather than the columns themselves — the picker
     /// <br/>renders "4 columns" and nothing else, and shipping the layout here would make switching
     /// <br/>boards a second read of something already fetched.
@@ -12578,10 +12713,11 @@ namespace Tcms.Http.Contract
     public partial record BoardSummary
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public BoardSummary(int @columnCount, System.Guid @id, string @name, int @statusCount, SwimlaneBy @swimlaneBy)
+        public BoardSummary(int @columnCount, System.Guid @id, BoardKind @kind, string @name, int @statusCount, SwimlaneBy @swimlaneBy)
         {
             this.Id = @id;
             this.Name = @name;
+            this.Kind = @kind;
             this.ColumnCount = @columnCount;
             this.SwimlaneBy = @swimlaneBy;
             this.StatusCount = @statusCount;
@@ -12592,6 +12728,10 @@ namespace Tcms.Http.Contract
 
         [System.Text.Json.Serialization.JsonPropertyName("name")]
         public string Name { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("kind")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<BoardKind>))]
+        public BoardKind Kind { get; init; }
 
         [System.Text.Json.Serialization.JsonPropertyName("columnCount")]
         public int ColumnCount { get; init; }
@@ -12667,11 +12807,12 @@ namespace Tcms.Http.Contract
     public partial record Board
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public Board(System.Collections.Generic.IReadOnlyList<BoardColumn> @columns, System.Guid @id, string @name, System.Guid @projectId, SwimlaneBy @swimlaneBy)
+        public Board(System.Collections.Generic.IReadOnlyList<BoardColumn> @columns, System.Guid @id, BoardKind @kind, string @name, System.Guid @projectId, SwimlaneBy @swimlaneBy)
         {
             this.Id = @id;
             this.ProjectId = @projectId;
             this.Name = @name;
+            this.Kind = @kind;
             this.SwimlaneBy = @swimlaneBy;
             this.Columns = @columns;
         }
@@ -12684,6 +12825,10 @@ namespace Tcms.Http.Contract
 
         [System.Text.Json.Serialization.JsonPropertyName("name")]
         public string Name { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("kind")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<BoardKind>))]
+        public BoardKind Kind { get; init; }
 
         [System.Text.Json.Serialization.JsonPropertyName("swimlaneBy")]
         [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<SwimlaneBy>))]
@@ -12802,16 +12947,48 @@ namespace Tcms.Http.Contract
 
     }
 
+    /// <summary>
+    /// Plan 037. One group of the In release column: an active stack and the release a card dropped
+    /// <br/>there joins. The column draws a group per entry, so an empty stack is still a place to drop.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record BoardOpenRelease
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public BoardOpenRelease(System.Guid @releaseId, System.Guid @stackId, string @stackName, string @version)
+        {
+            this.StackId = @stackId;
+            this.StackName = @stackName;
+            this.ReleaseId = @releaseId;
+            this.Version = @version;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("stackId")]
+        public System.Guid StackId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("stackName")]
+        public string StackName { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("releaseId")]
+        public System.Guid ReleaseId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("version")]
+        public string Version { get; init; }
+
+    }
+
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
     public partial record BoardContents
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public BoardContents(System.Guid @boardId, System.Collections.Generic.IReadOnlyList<WipBreach> @breaches, System.Collections.Generic.IReadOnlyList<BoardLane> @lanes, SwimlaneBy @swimlaneBy)
+        public BoardContents(System.Guid @boardId, System.Collections.Generic.IReadOnlyList<WipBreach> @breaches, System.Collections.Generic.IReadOnlyList<BoardLane> @lanes, System.Collections.Generic.IReadOnlyList<BoardOpenRelease> @openReleases, SwimlaneBy @swimlaneBy)
         {
             this.BoardId = @boardId;
             this.SwimlaneBy = @swimlaneBy;
             this.Lanes = @lanes;
             this.Breaches = @breaches;
+            this.OpenReleases = @openReleases;
         }
 
         [System.Text.Json.Serialization.JsonPropertyName("boardId")]
@@ -12838,6 +13015,15 @@ namespace Tcms.Http.Contract
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("breaches")]
         public System.Collections.Generic.IReadOnlyList<WipBreach> Breaches { get; init; }
+
+        /// <summary>
+        /// Plan 037. Each active stack's open release, in stack order. **Empty unless a column of
+        /// <br/>this board claims the `DONE`-role status**, which is the only column that groups by
+        /// <br/>release; the refinement board always reads an empty array.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("openReleases")]
+        public System.Collections.Generic.IReadOnlyList<BoardOpenRelease> OpenReleases { get; init; }
 
     }
 
@@ -13046,7 +13232,7 @@ namespace Tcms.Http.Contract
     public partial record BoardIssueCard
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public BoardIssueCard(bool @agentEligible, System.Collections.Generic.IReadOnlyList<IssueStatusRef> @allowedTransitions, bool @allStoriesDone, UserRef? @assignee, IssueStatusRef? @blockedFromStatus, System.Guid @columnId, bool @countsTowardCompletion, System.DateTimeOffset? @dueDate, System.Collections.Generic.IReadOnlyList<CardElsewhere> @elsewhere, string? @epicKey, double? @estimateHours, bool @hasAcceptanceCriteria, string @iconCode, string @key, System.Collections.Generic.IReadOnlyList<Label> @labels, LinkedCasesSummary? @linkedCases, bool? @overdue, string? @parentKey, Priority? @priority, string @rank, IssueStatusRef @status, int @subtaskDone, int @subtaskTotal, string @title, IssueLevel @typeLevel, string @typeName)
+        public BoardIssueCard(bool @agentEligible, System.Collections.Generic.IReadOnlyList<IssueStatusRef> @allowedTransitions, bool @allStoriesDone, UserRef? @assignee, IssueBlock? @blocked, System.Guid @columnId, bool @countsTowardCompletion, System.DateTimeOffset? @dueDate, System.Collections.Generic.IReadOnlyList<CardElsewhere> @elsewhere, string? @epicKey, string? @epicTitle, double? @estimateHours, bool @hasAcceptanceCriteria, string @iconCode, string @key, System.Collections.Generic.IReadOnlyList<Label> @labels, LinkedCasesSummary? @linkedCases, bool? @overdue, string? @parentKey, Priority? @priority, string @rank, IssueReleaseState? @releaseState, string? @releaseVersion, StackRef? @stack, IssueStatusRef @status, int @subtaskDone, int @subtaskTotal, string @title, IssueLevel @typeLevel, string @typeName)
         {
             this.Key = @key;
             this.Title = @title;
@@ -13069,7 +13255,11 @@ namespace Tcms.Http.Contract
             this.SubtaskDone = @subtaskDone;
             this.AgentEligible = @agentEligible;
             this.ParentKey = @parentKey;
-            this.BlockedFromStatus = @blockedFromStatus;
+            this.Blocked = @blocked;
+            this.Stack = @stack;
+            this.ReleaseState = @releaseState;
+            this.ReleaseVersion = @releaseVersion;
+            this.EpicTitle = @epicTitle;
             this.Elsewhere = @elsewhere;
             this.LinkedCases = @linkedCases;
             this.AllStoriesDone = @allStoriesDone;
@@ -13140,8 +13330,9 @@ namespace Tcms.Http.Contract
         /// §12.4, verbatim and load-bearing: the legal set must be known **client-side before the
         /// <br/>drag starts**, so a forbidden drop is refused at the drag with the reason rather than
         /// <br/>accepted and reverted. ~~Empty for an Epic (D31)~~ → superseded (021 R10): an epic's
-        /// <br/>status is stored and it moves like a story. From a `blocking` status the origin is
-        /// <br/>included even when no `transitions` pair lists it.
+        /// <br/>status is stored and it moves like a story. ~~From a `blocking` status the origin is
+        /// <br/>included even when no `transitions` pair lists it.~~ → removed 2026-12-20 (plan 037
+        /// <br/>D8): the `transitions` pairs alone decide.
         /// <br/>
         /// <br/>**Caller-scoped under the review-to-close gate:** when `reviewEnabledIssue` is on,
         /// <br/>`authorMayApproveOwnWork` is off and the caller is this issue's assignee, `DONE`-kind
@@ -13171,13 +13362,41 @@ namespace Tcms.Http.Contract
         public string? ParentKey { get; init; }
 
         /// <summary>
-        /// Set while the issue is in the project's `blocking` status (D-b/D-c). The card reads
-        /// <br/>`Blocked · from In test`, so a blocked card sitting on somebody else's board says
-        /// <br/>whose problem it was.
+        /// Plan 037. The Blocked mark, or null; the card shows it as a flag with the reason.
+        /// <br/>~~`blockedFromStatus` — `Blocked · from In test`~~ → removed 2026-12-20 (plan 037 D8):
+        /// <br/>a blocked card stays in its own column, so the column already says where it is.
         /// <br/>
         /// </summary>
-        [System.Text.Json.Serialization.JsonPropertyName("blockedFromStatus")]
-        public IssueStatusRef? BlockedFromStatus { get; init; }
+        [System.Text.Json.Serialization.JsonPropertyName("blocked")]
+        public IssueBlock? Blocked { get; init; }
+
+        /// <summary>
+        /// Plan 037. The issue's stack, or null. The building board groups the In release column
+        /// <br/>by it: a card goes to its own stack's group wherever it is dropped, and a drop never
+        /// <br/>retags.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("stack")]
+        public StackRef? Stack { get; init; }
+
+        /// <summary>
+        /// `TARGETING` or `IN`, or null when the issue has no release. Null exactly when `releaseVersion` is.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("releaseState")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<IssueReleaseState>))]
+        public IssueReleaseState? ReleaseState { get; init; }
+
+        /// <summary>
+        /// The version of the release the issue targets or is in, or null. The card face prints it.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("releaseVersion")]
+        public string? ReleaseVersion { get; init; }
+
+        /// <summary>
+        /// The title of the story-level ancestor's epic, or null; `epicKey` is the key. The refinement board groups by it.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("epicTitle")]
+        public string? EpicTitle { get; init; }
 
         /// <summary>
         /// 021 §2.5. Empty when every descendant this card has is shown here — which is the
@@ -13218,13 +13437,26 @@ namespace Tcms.Http.Contract
     public partial record CardMoveInput
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public CardMoveInput(System.Guid @toColumnId)
+        public CardMoveInput(System.Guid? @stackId, System.Guid @toColumnId)
         {
             this.ToColumnId = @toColumnId;
+            this.StackId = @stackId;
         }
 
         [System.Text.Json.Serialization.JsonPropertyName("toColumnId")]
         public System.Guid ToColumnId { get; init; }
+
+        /// <summary>
+        /// Plan 037. The stack of the group the card was dropped on, in the `DONE`-role column.
+        /// <br/>**Used only when the issue has no stack and the column's default status is the `DONE`
+        /// <br/>role**: the issue is then given this stack and included in its open release. A card that
+        /// <br/>already has a stack goes to its own stack's group wherever it is dropped; a `stackId`
+        /// <br/>different from the issue's is refused with `422` `release-wrong-stack`, and an archived
+        /// <br/>one with `422` `stack-archived`. Absent: no stack is given.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("stackId")]
+        public System.Guid? StackId { get; init; }
 
     }
 

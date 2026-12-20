@@ -14,6 +14,9 @@ public sealed class BoardFlow(TrackerServices services, Guid userId, Guid projec
     private static readonly string[] Line =
         ["Refining", "Ready to develop", "In progress", "In review", "Ready for test", "In test", "Ready to deploy", "Done"];
 
+    /// <summary>The seeded status that carries <c>blocking</c>, which the contract no longer reports (plan 037 C1); B2 removes it.</summary>
+    private const string BlockingStatusName = "Blocked";
+
     public async Task<ProjectWorkflow> WorkflowAsync() =>
         await services.CallAsync<IWorkflowService, ProjectWorkflow?>(
             workflow => workflow.WorkflowAsync(userId, projectId, cancellationToken), cancellationToken)
@@ -29,7 +32,7 @@ public sealed class BoardFlow(TrackerServices services, Guid userId, Guid projec
     {
         var current = await WorkflowAsync();
         var statuses = current.Statuses
-            .Select(status => new SubmittedStatus(status.Id, status.Name, status.Kind, status.Position, status.Blocking))
+            .Select(status => new SubmittedStatus(status.Id, status.Name, status.Kind, status.Position, status.Name == BlockingStatusName))
             .ToList();
         var index = neighbour is null ? 0 : statuses.FindIndex(status => status.Name == neighbour) + 1;
         statuses.Insert(index, new SubmittedStatus(null, name, kind, index, false));

@@ -11,7 +11,7 @@ public sealed class WorkflowBodyTests
     public void Should_KeepAnAbsentIdNullAndNumberByOrder_When_AStatusIsNew()
     {
         var body = new WorkflowBody(
-            [new WorkflowStatusBody(First, "Done", "DONE", null), null, new WorkflowStatusBody(null, "Later", "NOT_STARTED", true)],
+            [new WorkflowStatusBody(First, "Done", "DONE", null), null, new WorkflowStatusBody(null, "Later", "NOT_STARTED", null)],
             null,
             null);
 
@@ -21,7 +21,7 @@ public sealed class WorkflowBodyTests
             statuses, Is.EqualTo(new[]
             {
                 new SubmittedStatus(First, "Done", IssueStatusKind.DONE, 0, false),
-                new SubmittedStatus(null, "Later", IssueStatusKind.NOT_STARTED, 1, true),
+                new SubmittedStatus(null, "Later", IssueStatusKind.NOT_STARTED, 1, false),
             }));
     }
 
@@ -30,7 +30,7 @@ public sealed class WorkflowBodyTests
     [TestCase("2")]
     public void Should_NameTheStatuses_When_AKindIsUnreadable(string? kind)
     {
-        var body = new WorkflowBody([new WorkflowStatusBody(null, "Done", kind, false)], null, null);
+        var body = new WorkflowBody([new WorkflowStatusBody(null, "Done", kind, null)], null, null);
 
         var (document, errors) = body.Read();
 

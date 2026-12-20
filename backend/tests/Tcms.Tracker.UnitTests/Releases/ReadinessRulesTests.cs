@@ -10,7 +10,7 @@ public sealed class ReadinessRulesTests
     private static readonly DateTime Executed = new(2026, 7, 1, 9, 0, 0, DateTimeKind.Utc);
 
     private static ScopeRow Row(Guid id, string kind = "DONE", bool included = true, string level = "STORY") =>
-        new(id, $"ACME-{id}", "title", First, "Story", level, true, Second, "Status", kind, 1, false, null, null, null, included, null);
+        new(id, $"ACME-{id}", "title", First, "Story", level, true, Second, "Status", kind, 1, null, null, null, null, included, null);
 
     private static VersionResult Result(Guid caseId, string kind, bool pass) => new(caseId, kind, pass, Executed, Third, null);
 

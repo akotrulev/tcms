@@ -9,7 +9,7 @@ namespace Tcms.Tracker.UnitTests.Boards;
 [TestFixture]
 public sealed class BoardAnswerTests
 {
-    private static readonly Board View = new([], default, "Team", default, SwimlaneBy.NONE);
+    private static readonly Board View = new([], default, BoardKind.BUILDING, "Team", default, SwimlaneBy.NONE);
 
     private static (int? Status, string? Title, string? Detail) Read(IResult result)
     {

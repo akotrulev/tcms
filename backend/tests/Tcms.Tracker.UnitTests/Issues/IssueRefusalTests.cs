@@ -20,11 +20,38 @@ public sealed class IssueRefusalTests
         await using var provider = TrackerServices.Build();
         await using var scope = provider.CreateAsyncScope();
         var writes = scope.ServiceProvider.GetRequiredService<IssueWriteService>();
-        var body = new IssueBody(null, null, "A title", null, null, null, null, null, null, null, null, null, null, null, null);
+        var body = new IssueBody(null, null, "A title", null, null, null, null, null, null, null, null, null, null, null, null, null);
 
         var outcome = await writes.CreateAsync(default, body, null, CancellationToken.None);
 
         Assert.That(((IssueWrite.Invalid)outcome).Errors["projectId"], Is.EqualTo(new[] { "Choose a project." }));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task Should_Answer501_When_TheListIsFilteredByBlocked(bool blocked)
+    {
+        var query = new IssueListParameters(Guid.Empty, null, null, null, null, null, null, null, null, null, blocked);
+        await using var provider = TrackerServices.Build();
+        await using var scope = provider.CreateAsyncScope();
+
+        var result = await IssueEndpoints.ListAsync(
+            query, new DefaultHttpContext(), scope.ServiceProvider.GetRequiredService<IssueService>(), CancellationToken.None);
+
+        Assert.That(((ProblemResult)result).Problem.Type, Is.EqualTo(ProblemResults.NotImplementedType));
+    }
+
+    [Test]
+    public async Task Should_Answer501_When_ACreateNamesAStatus()
+    {
+        await using var provider = TrackerServices.Build();
+        await using var scope = provider.CreateAsyncScope();
+        var body = new IssueBody(Guid.Empty, Guid.Empty, "A title", null, null, null, null, null, null, null, null, null, null, null, null, Guid.Empty);
+
+        var result = await IssueEndpoints.CreateAsync(
+            body, new DefaultHttpContext(), scope.ServiceProvider.GetRequiredService<IssueWriteService>(), CancellationToken.None);
+
+        Assert.That(((ProblemResult)result).Problem.Type, Is.EqualTo(ProblemResults.NotImplementedType));
     }
 
     [TestCase("EPICS")]
@@ -32,7 +59,7 @@ public sealed class IssueRefusalTests
     [TestCase("1")]
     public async Task Should_NameTheLevelField_When_TheListAsksForAnUnknownLevel(string level)
     {
-        var query = new IssueListParameters(default, level, null, null, null, null, null, null, null, null);
+        var query = new IssueListParameters(default, level, null, null, null, null, null, null, null, null, null);
         await using var provider = TrackerServices.Build();
         await using var scope = provider.CreateAsyncScope();
 

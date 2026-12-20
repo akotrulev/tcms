@@ -133,4 +133,19 @@ public sealed partial class Issue : ICompanyOwned
     /// NULL with a release_id means the issue TARGETS that release; set means its work is IN the release. Readiness and burn-up count both as scope and only the second as done.
     /// </summary>
     public DateTime? ReleaseIncludedAt { get; private set; }
+
+    /// <summary>
+    /// When the issue was marked Blocked; NULL = not blocked. Set exactly when blocked_reason is.
+    /// </summary>
+    public DateTime? BlockedAt { get; private set; }
+
+    /// <summary>
+    /// Why the issue is blocked, 1 to 500 characters; NULL = not blocked.
+    /// </summary>
+    public string? BlockedReason { get; private set; }
+
+    /// <summary>
+    /// Who marked it blocked; NULL when not blocked.
+    /// </summary>
+    public Guid? BlockedBy { get; private set; }
 }

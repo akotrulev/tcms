@@ -144,6 +144,15 @@ internal sealed class IssueConfiguration : IEntityTypeConfiguration<Issue>
         builder.Property(e => e.ReleaseIncludedAt)
             .HasColumnName("release_included_at");
 
+        builder.Property(e => e.BlockedAt)
+            .HasColumnName("blocked_at");
+
+        builder.Property(e => e.BlockedReason)
+            .HasColumnName("blocked_reason");
+
+        builder.Property(e => e.BlockedBy)
+            .HasColumnName("blocked_by");
+
         builder.HasOne<IssueStatus>().WithMany()
             .HasForeignKey(d => d.BlockedFromStatusId)
             .OnDelete(DeleteBehavior.SetNull)

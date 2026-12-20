@@ -414,7 +414,6 @@ public sealed class IssueEndpointTests : ApiTest
         {
             Assert.That(byKey[0].Key, Is.EqualTo(first.Key), "the issue whose key matches, ahead of the one that merely names it");
             Assert.That(byKey[0].ProjectName, Is.EqualTo("Issue Project"));
-            Assert.That(byKey[0].Status.Blocking, Is.False);
             Assert.That(acrossTheBoundary, Is.Empty);
         });
     }

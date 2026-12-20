@@ -39,5 +39,5 @@ internal sealed record IssueCatalogue(
         new(type.CountsTowardCompletion, type.Id, LevelOf(type), type.Name);
 
     public static IssueStatusRef Ref(IssueStatusRow status) =>
-        new(status.Blocking, status.Id, KindOf(status), status.Name, status.Position);
+        new(status.Id, KindOf(status), status.Name, status.Position, ContractEnum.ParseOrNull<IssueStatusRole>(status.Role));
 }

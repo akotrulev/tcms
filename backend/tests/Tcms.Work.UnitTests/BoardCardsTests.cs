@@ -25,8 +25,8 @@ public sealed class BoardCardsTests
         CloseGuarded = new HashSet<Guid>(),
         Moves =
         [
-            new LegalMove(Status, Guid.Empty, "In Review", "IN_PROGRESS", 2, false),
-            new LegalMove(Status, Source, "Done", "DONE", 3, false),
+            new LegalMove(Status, Guid.Empty, "In Review", "IN_PROGRESS", 2, null),
+            new LegalMove(Status, Source, "Done", "DONE", 3, null),
         ],
         People = new Dictionary<Guid, UserRef>
         {

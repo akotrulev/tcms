@@ -42,4 +42,9 @@ public sealed partial class Board : ICompanyOwned
     /// Left to right in the Work strip (021 D-f). A created board takes max + 1 and nothing reorders them yet. Deliberately not unique: two boards created in one instant may tie, and board.name breaks it — issue.rank&apos;s reasoning, one table over.
     /// </summary>
     public int Position { get; private set; }
+
+    /// <summary>
+    /// BUILDING lists non-epic issues; REFINEMENT lists issues whose type needs_refinement. Read-only through the API: a created board is BUILDING (plan 037 D13).
+    /// </summary>
+    public string Kind { get; private set; }
 }

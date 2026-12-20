@@ -14,6 +14,7 @@ public sealed partial class Board
             ProjectId = projectId,
             Name = name,
             SwimlaneBy = swimlaneBy.ToString(),
+            Kind = BoardKind.BUILDING.ToString(),
             Position = position,
         };
 

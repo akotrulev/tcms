@@ -100,13 +100,13 @@ public sealed class TrackerProbe(string ownerConnectionString)
     public Task<IReadOnlyList<IssueStatusRef>> StatusesAsync(Guid companyId, Guid projectId, CancellationToken cancellationToken) =>
         QueryAsync(
             companyId,
-            "SELECT id, name, kind, \"position\", blocking FROM issue_status WHERE project_id = @project ORDER BY \"position\"",
+            "SELECT id, name, kind, \"position\", role FROM issue_status WHERE project_id = @project ORDER BY \"position\"",
             reader => new IssueStatusRef(
-                reader.GetBoolean(4),
                 reader.GetGuid(0),
                 Enum.Parse<IssueStatusKind>(reader.GetString(2)),
                 reader.GetString(1),
-                reader.GetInt32(3)),
+                reader.GetInt32(3),
+                reader.IsDBNull(4) ? null : Enum.Parse<IssueStatusRole>(reader.GetString(4))),
             cancellationToken,
             ("project", projectId));
 
