@@ -176,3 +176,16 @@ question was asked. Not built yet; spec `docs/specs/2026-12-20-connect-ai-design
   person triggered is not, and runs on their key.
 - **Gateway** — the service beside the API that connects the model and outside assistants to the
   product's tools. Avoid: proxy, AI server.
+
+## Settled 2026-12-20 — plan 024 F7 (issue sorting)
+
+- **Sorting** — giving an issue its area, audience, stack and summary, by AI. Avoid: triage, tagging,
+  classification (that is a test case's).
+- **Summary** — one plain line saying what an issue changed, for a tester or customer to read. Avoid:
+  title, description, release note.
+- **Suggested** — a sorted value no person has confirmed; it is in force and can be corrected. Avoid:
+  draft, pending.
+- **Confirmed** — a value a signed-in person set or agreed to; sorting never changes it. An assistant
+  acting for a person does not confirm. Avoid: locked, approved.
+- **Proposed area** — a name AI offers that is not in the project's Area list; a Manager adds it, maps it
+  to an existing area or dismisses it. Avoid: suggested area (suggested values are already in force).
