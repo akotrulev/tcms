@@ -1044,35 +1044,9 @@ what a senior PM or release engineer would answer the same way and asks only the
 | F14 | What happened and what needs you | E6 | F10, F13, F17 | F15 | live |
 | F15 | Operations modules a company can switch off | E7 | F1 | F2–F14, F16, F17 | live |
 
-F1 (plan 034) and F2 (plan 035) are specced and their prompts are deleted.
+F1 (plan 034), F2 (plan 035) and F3 (plan 036) are specced and their prompts are deleted.
 
 ---
-
-### F3 — Stacks, each with one open release
-
-````
-Depends on: F2
-Skill: /product:plan-feature F3 of docs/plans/024-ai-first-workspace-system.md — Stacks, each with one open release
-
-Run the `product:plan-feature` skill for F3 of this system plan: load it with the Skill tool and follow
-it in SYSTEM mode. Structure the brief; do not reinvent what common practice settles. Decide those calls
-yourself, flexibly, list them in the spec for review. Ask only difficult calls you cannot reasonably make
-(never "a default, or configurable?": seed a default that can be changed).
-
-A Manager says which separately released parts the project's product has (Backend,
-Frontend, Mobile, as the project needs); every buildable issue carries one stack, and every stack
-always has exactly one open release that a finished issue can be placed in. A release is Open, then
-Cut, then Closed. In: the project's stack list, the stack on an issue set by a person or an assistant,
-the open release per stack and how its name or version is given, its optional target date and what
-the roadmap, the release calendar and the release burn-up read from it, the release list, and what
-replaces today's Planned and Released states. Out: the board that shows it (F4); a merge placing an
-issue (F5); AI setting the stack (F7); cutting (F8); testing and closing (F10). Builds on §3's Stack,
-Release and Repository, and on D5, D7 and D21: the three screens are re-based, none is retired. Its plan is written for the .NET backend (§3, D25): `be-dotnet` and `qa-api-dotnet` tasks over
-`backend/src/Tcms.<Module>/` and `backend/tests/`, and nothing in Java.
-
-Read the system plan's §2, §3, §5, D1–D27, the open questions that block F3 and task F3 first. Close
-out per its "Close-out — every feature" when the plan is written, or when the user puts F3 on hold.
-````
 
 ### F4 — The three-column board
 
