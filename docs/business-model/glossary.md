@@ -106,3 +106,23 @@ yet; spec `docs/specs/2026-12-12-media-on-issues-and-comments-design.md`.
   Avoid: signed URL, presigned link.
 - **Edited** (comment) — a comment its author changed after posting; it shows the time of the last
   change and keeps no earlier version.
+
+## Settled 2026-12-20 — plan 024 F3 interview (stacks, each with one open release)
+
+Settled in the `/product:plan-feature` session for F3 on 2026-12-20: the stack rule and the start state
+by the product owner, the default stack and the rest decided from standard release practice at the
+owner's direction ("make it flexible"; "seed a default that can be changed"). Not built yet; spec `docs/specs/2026-12-20-stacks-and-open-releases-design.md`.
+
+- **Stack** (sharpened) — an issue *may* carry one and must carry one to be in a release; an epic
+  never carries one, so a story split across stacks stays untagged while its tasks carry theirs. A
+  project starts with one, "Main", which may be renamed or removed; a Manager adds, renames, reorders and archives them, and deletes one that
+  never held an issue. An archived stack takes no new issues and keeps its releases readable.
+- **Open release** — a stack's one release in state Open. It exists from the moment the stack is
+  added; its version is proposed by bumping the stack's previous version (`2.4.0` → `2.5.0`) and any
+  Member may change it, its target date and its description until the cut. A version is unique within
+  its stack, so `Backend 2.4.0` and `Frontend 2.4.0` are two releases.
+- **Target release** — the open release an issue is planned for before its work is in. It counts as
+  the release's scope but not as done; at the cut an issue still only targeting the release moves to
+  the stack's next open release. Avoid: fix version, planned release.
+- **In the release** — an issue whose work is in its stack's open release (merged, or placed there by
+  a person or an assistant). It counts as done in the release's burn-up. Avoid: released, shipped.

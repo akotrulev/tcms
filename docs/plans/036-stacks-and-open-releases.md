@@ -1,0 +1,1060 @@
+# 036 — Stacks, each with one open release — plan (2026-12-20)
+
+**Goal:** A project's Manager lists its stacks (Backend, Frontend, Mobile…), and each stack always has
+exactly one open release with a proposed, editable version and an optional target date. People,
+assistants and CI credentials tag issues with a stack, target the open release ahead of time and move
+an issue in when its work is in. The release list is grouped by stack; Planned and Released become
+Open, Cut and Closed; the roadmap, calendar, burn-up and readiness are re-based; the CLI and MCP do the
+same. Spec: `docs/specs/2026-12-20-stacks-and-open-releases-design.md` (system plan 024, F3).
+
+**Status:** Nothing built. Next: C1, once plan 035 (F2) has landed (D6). Every acceptance test is
+unwritten. The .NET cutover (plan 033) and plan 034 (F1) were already filed as implemented on the
+default branch on 2026-12-20, so `backend/` is the .NET solution and F1's keys exist.
+
+**Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC25. UI journeys J1–J4 are proven by
+Vitest + RTL journey tests in FE1 and FE2 and walked by hand on the local stack in G1, not by a
+browser e2e suite (D4).
+
+---
+
+## 1. What already exists, and what is missing
+
+Read on the default branch (`master`, `6136b976`) on 2026-12-20, where the .NET backend is `backend/`.
+
+| Need | Today | Gap |
+|---|---|---|
+| A project's list of stacks, "Main" by default | Nothing; project defaults are seeded by `tcms_seed_project_defaults` (latest body in `backend/db/migrations/V13__three_boards_and_blocking.sql:116`); the nearest is the classification lists (`frontend/src/features/settings/ClassificationSettingsPage.tsx`) | C1, B1 (table), B2 (service, endpoints), FE1 (Settings → Stacks) |
+| Exactly one open release per stack, Open → Cut → Closed | `release.status` is `PLANNED`/`RELEASED` with `released_at` (`backend/db/migrations/V6__release.sql`); releases belong to a project, created, deleted and published by hand (`backend/src/Tcms.Tracker/Releases/ReleaseService.cs:44`, `:56`, `:60`) | B1 (schema), B2 (lifecycle, `NextVersion`) |
+| A stack on an issue; targeting vs in the release | `issue.release_id` only, meaning "target release" (`V6__release.sql`); no stack (`backend/src/Tcms.Tracker/Persistence/Issue.cs`) | B1, B3 |
+| A repository's stack | `project_repository` has none (`backend/db/migrations/V8__agent.sql`) | B1, B2, FE1 |
+| Readiness and burn-up over a stack's release | Story-level counted set (`backend/src/Tcms.Reporting/Analytics/DeliveryFacts.cs`, `Tcms.Tracker/Releases/ReadinessService.cs`); results matched on version text only (`Tcms.Tracker/Releases/ReleaseFacts.cs`) | B4 |
+| CI naming the stack with its results | `releaseVersion` only (`backend/src/Tcms.Execution/Ingestion/IngestionBody.cs`, `test_run.release_version`) | C1, B1, B4, T1 |
+| Roadmap and calendar per stack | Roadmap by release with epics (`Tcms.Tracker/Releases/RoadmapService.cs`, `RoadmapLanes.cs`); calendar by `targetDate` (`frontend/src/features/releases/CalendarView.tsx:175`) | B4, FE2 |
+| Imports keep working | `ImportReleasesAsync` creates and publishes releases per source version (`ReleaseService.cs:91`) | B2 |
+| Release screens | List, detail, new and "Mark released" (`frontend/src/features/releases/*`); release field on the issue (`frontend/src/features/tracker/IssueDetailPage.tsx`) | FE1, FE2 |
+| CLI and MCP | `release create|edit|list|show`, `tcms_write_release` create/update/delete/publish, `tcms_write_issue.release` by version (`packages/cli/src/writes.ts:2004`, `packages/mcp/src/writes.ts:2384`, `:1728`) | T1 |
+
+## 2. The rules the tasks implement
+
+The spec's `## Components`, `## Error handling` and `## API surface` are the rules. Restated here
+because several tasks enforce one rule each:
+
+- **Stack** — a new project starts with one, "Main", and its open release `1.0.0`
+  (`tcms_seed_project_defaults`); every existing project gets the same in `V20`. Name 1–40 chars,
+  unique per project in any case. Manager (`project:settings`) adds
+  (optional first version, default `1.0.0`; the open release is made in the same transaction), renames,
+  reorders, archives (refused with `409 stack-in-use` while the open release holds an issue or a
+  release of the stack is `CUT`; the empty open release is deleted), unarchives (opens a release with
+  `NextVersion` of the stack's last), deletes (refused with `409 stack-has-history` once any issue,
+  deleted or not, has carried it). Everyone reads the list (`project:read`).
+- **Release** — `OPEN | CUT | CLOSED`; one `OPEN` per active stack, none per archived stack. Members
+  (`project:contribute`) edit version, target date, description while `OPEN`; `422 release-frozen`
+  after. Version unique per stack in any case. No create, delete or publish operation.
+- **`NextVersion`** — `[v]MAJOR.MINOR[.PATCH…][-pre][+build]` → `[v]MAJOR.(MINOR+1).0…`, same segment
+  count and prefix, suffix dropped; `N` → `N+1`; anything else → `<previous>-next`; bump again while
+  taken in the stack. Table in the spec's AC12.
+- **Issue** (`issue:write`) — epics carry no stack and no release (`422 epic-has-no-stack`); an archived
+  stack cannot be set (`stack-archived`); a release needs a stack (`release-needs-stack`), only the
+  stack's open release (`release-not-open`, `release-wrong-stack`); nothing changes while in a `CUT` or
+  `CLOSED` release (`release-frozen`); a stack change moves an open-release membership to the new
+  stack's open release, keeping targeting or in; clearing the stack clears the release. `include` sets
+  `release_included_at` (targeting the open release first if none); `exclude` clears it.
+- **Counted set** (readiness and burn-up, one predicate text in both, as 020 D-f required): non-epic
+  issues with `release_id` = the release whose parent is not in the same release. Scope = targeting +
+  in; done = in (`release_included_at`).
+- **Results** — `(release_stack, release_version)` both given: that release, stack name compared
+  case-insensitively. Version alone: the one release of that version when exactly one stack has it,
+  else none, and readiness reports `resultsWithoutStack`.
+- **Import** — released source versions → `CLOSED` releases in the archived stack "Imported" (made on
+  first need); unreleased → no release, the issues get no stack, the run report lists the names.
+
+## 3. Files and the task that owns each
+
+| Tree | Files | Task |
+|---|---|---|
+| contract | `docs/specs/openapi.yaml`, `frontend/src/api/schema.d.ts`, `packages/client/src/schema.ts`, both `fixtures.ts`, both `contractBodies.ts` | C1 |
+| backend | `db/migrations/V19__stacks.sql`, `V20__release_rebuild.sql`; scaffolded `Tcms.Tracker/Persistence/Stack*.cs`, `Release*.cs`, `Issue*.cs`, `IssueFact*.cs`, `Tcms.Project` repository entity, `Tcms.Execution/Persistence/TestRun*.cs`; `Release.Behaviour.cs`; `Tcms.Http/Contract/ContractModels.g.cs`; `ReleaseEndpoints.cs`, `ReleaseService.cs` (removed operations); `tests/Tcms.Server.UnitTests/ContractStubEndpointsTests.cs`; `docs/specs/2026-07-30-tcms-erd.md` | B1 |
+| backend | `Tcms.Tracker/Releases/StackService.cs`, `StackEndpoints.cs`, `StackRules.cs`, `NextVersion.cs`, `ReleaseService.cs`, `ReleaseRules.cs`, `ReleaseQueries.cs`, `ReleaseEndpoints.cs`, `ReleaseBody.cs`; `Tcms.Project/IProjectRepositories.cs` and the repository endpoint; `tests/Tcms.Tracker.UnitTests/NextVersionTests.cs`, `StackRulesTests.cs` | B2 |
+| backend | `Tcms.Tracker/Issues/IssueService.cs`, `IssueWriteService.cs`, `IssueEdit.cs`, `IssuePatch.cs`, `IssueBody.cs`, `IssueUpdateBody.cs`, `IssueViews.cs`, `IssueEndpoints.cs`; `Tcms.Tracker/Facts/IssueFactProjection.cs`; `tests/Tcms.Tracker.UnitTests/IssueReleaseRulesTests.cs` | B3 |
+| backend | `Tcms.Tracker/Releases/ReadinessService.cs`, `ReleaseFacts.cs`, `RoadmapService.cs`, `RoadmapLanes.cs`; `Tcms.Reporting/Analytics/DeliveryFacts.cs`, `BurnUpService.cs`; `Tcms.Execution/Ingestion/IngestionBody.cs`, `IngestionWrite.cs`, `IngestionService.cs`; `Tcms.Execution/Runs/RunWriteBody.cs`, `RunWrite.cs` | B4 |
+| packages | `packages/cli/src/reads.ts`, `writes.ts`, `commands.ts`; `packages/mcp/src/reads.ts`, `writes.ts`, `tools.ts` | T1 |
+| frontend | `src/api/queries/stacks.ts` (new), `releases.ts`, `keys.ts`, `index.ts`; `features/settings/StacksSettingsPage.tsx` (new), `SettingsSubnav.tsx`, `useSettingsSections.ts`, `RepositoriesSettingsPage.tsx`; `features/tracker/IssueDetailPage.tsx`, `IssueNewPage.tsx`, `StackField.tsx` and `ReleaseField.tsx` (new); `src/lib/labels.ts`; `src/app/router.tsx` (settings route) | FE1 |
+| frontend | `features/releases/ReleaseListPage.tsx`, `ReleaseDetailPage.tsx`, `ReleaseNewPage.tsx` (deleted), `RoadmapView.tsx`, `CalendarView.tsx`, `nextRelease.ts`, `releaseBadge.ts`; `features/analytics/BurnUpFigure.tsx`, `exportCsv.ts`; `features/projects/ProjectOverviewPage.tsx`; `src/app/router.tsx` (the `/releases/new` redirect), `CreateMenu.tsx` | FE2 |
+
+## 4. Running the gates
+
+**Every gate runs locally** (`CLAUDE.md`, "Run the gates locally"). Docker must be running: the
+integration suite boots Postgres 17 through Testcontainers. One gate runs at a time.
+
+```bash
+cd backend
+dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes    # warnings are errors
+dotnet test tests/Tcms.Tracker.UnitTests                                 # one project per call (MSB1008)
+dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.Stacks."
+(cd ../frontend && npm ci && npm run build && npm run lint && npx vitest run src/features/releases)
+(cd ../packages && npm ci && npm run build && npx vitest run --root cli src/writes.test.ts)
+```
+
+**Coverage floor.** coverlet and reportgenerator, ≥ 80% of branches over the task's changed files:
+
+```bash
+dotnet test tests/Tcms.Tracker.UnitTests --collect:"XPlat Code Coverage" --results-directory TestResults
+dotnet tool run reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" \
+  -targetdir:TestResults/coverage -reporttypes:"TextSummary" -filefilters:"+*NextVersion.cs;+*StackRules.cs"
+#   → "Branch coverage" in TestResults/coverage/Summary.txt
+```
+
+TypeScript: `npx vitest run --coverage --coverage.reporter=text --coverage.include=<file> …`.
+
+**Telemetry.** B2–B4's endpoints take span and metric names from the existing scheme (see
+`TrackerTelemetry` — the release publish span `ReleasePublishSpan` is removed with publish; stack
+writes add `StackWriteSpan`). G1 runs the telemetry smoke (`deploy/local/smoke.sh`).
+
+**What a halfway stop leaves:** after B1 the schema is new, the new operations answer `501`, and
+create, delete and publish of releases are gone, so no release can be made until B2. After B2 stacks
+and releases work, issues cannot take a stack until B3. After B3 issues do, but readiness, burn-up,
+roadmap and results still read the old counted set until B4. No screen shows any of it until FE1.
+
+## Decisions
+
+**D1 — The spec file is dated, not numbered.** `docs/specs/` names files `YYYY-MM-DD-<name>.md`
+(plan 034 D1). Cost: none.
+
+**D2 — Gates run locally.** `CLAUDE.md`'s standing directive since 2026-12-16. Cost: none.
+
+**D3 — Q1 is written in `backend/tests/Tcms.IntegrationTests`** (NUnit, Testcontainers,
+`TcmsAppFactory`), as plans 034 and 035. Cost: none.
+
+**D4 — No browser e2e suite; the journeys are RTL journey tests in FE1 and FE2 plus a manual walk in
+G1** on the local stack (`docker compose up --build`, `seed-demo-data`). The repository has no
+Playwright harness (plan 034 D6). Cost: drag-to-reorder in Settings → Stacks is proven on jsdom events
+until G1's walk.
+
+**D5 — The gate task is `fe-react`**, as plans 034 and 035. Cost: a backend failure found in G1 is fixed
+by a frontend-specialist session; G1's prompt carries the backend traps.
+
+**D6 — Plan 035 lands first.** It takes `V17` and `V18`; this plan takes `V19` and `V20` (system plan
+D19, D28). B1 stops with `PLAN_QUEUE: BLOCKED plan 035 not landed` if
+`backend/db/migrations/V18__attachment_project_backfill.sql` does not exist. Cost: F3 is not built
+beside F2.
+
+**D7 — Two migrations: `V19` schema, `V20` delete-then-`NOT NULL`.** Schema and data in separate files
+(`.claude/rules/data/data-migrations.md`), as plan 035 D9. `V20` deletes every release row (system plan
+D5). Cost: none on a rebuilt instance; an instance that kept data loses its releases, by decision.
+
+**D8 — The tracker's release folder is `backend/src/Tcms.Tracker/Releases/`**, and its board folder
+`Boards/`, not `Release/` and `Board/` as system plan §3 and §5 wrote before plan 030 had run. Recorded
+in the system plan as D28 with §3 and §5 corrected. Cost: none.
+
+**D9 — The release create, delete and publish operations are removed outright, with no deprecation
+period.** One deployable; the CLI and MCP ship from the same instance's `/downloads`
+(`docs/specs/client-distribution.md`) and change in T1; instances may be rebuilt (D5). Cost: an older
+CLI calling `release create` gets `404` until updated.
+
+**D10 — `NextVersion` is a pure static class in `Tcms.Tracker/Releases/`**, so F8's cut calls it
+without a service. Cost: none.
+
+**D11 — Readiness and burn-up change their counted set in one task (B4)**, the predicate text kept
+identical in `ReadinessService` and `DeliveryFacts` as 020 D-f required, with a test comparing them.
+Cost: none.
+
+**D12 — A new project starts with one stack, "Main", and its open release `1.0.0`; `V20` gives every
+existing project the same.** The interview first answered "no stacks"; the owner reversed it the same
+day (relayed: seed a default that can be changed), and the spec records both. B1 restates
+`tcms_seed_project_defaults` in `V19`. Cost: a project with several stacks renames "Main" or archives
+it; the empty state remains for a project whose Manager removed every stack.
+
+## Answered questions (2026-12-20)
+
+The interview's answers are in the spec's `## Decisions from the interview`; the calls the owner
+directed the session to make from standard practice are its `## Engineering calls`. None arose while
+writing this plan.
+
+## Open questions
+
+None.
+
+## 5. Tasks
+
+### C1 — the contract: stacks, the three release states, issue stack and release, results' stack
+
+**Stack:** `ts` · **Agent:** `tooling-engineer`
+**Deliverable:** `docs/specs/openapi.yaml` carries the spec's `### Endpoint map`: seven stack
+operations, `includeInRelease` and `excludeFromRelease`; `listReleases`' `stackId` and `status`
+filters; the changed `Release`, `ReleaseSummary`, `ReleaseStatus` (`OPEN|CUT|CLOSED`), `Issue`,
+`IssueInput`/`IssueUpdate` (`stackId`, `release: TARGET|NONE`), `ReadinessSummary`
+(`resultsWithoutStack`), `RoadmapView` (lanes by stack), the repository schema (`stackId`) and the
+results input (`releaseStack`); the new `Stack`, `StackInput`, `StackUpdate`, `StackOrder` — each with
+its `required` array. `createRelease`, `deleteRelease` and `publishRelease` are removed. Both TypeScript
+copies are regenerated and both fixture factories build the new shapes.
+**Depends on:** —
+**Budget:** ~120k. Floor 25k. Skill `tooling:tool-capability-contract` 8k. Spec `## API surface`,
+`## Components` 8k; plan §2 3k. `openapi.yaml`'s release, roadmap, burn-up, issue, repository and
+ingestion paths and schemas ~25k. Fixtures and `contractBodies.ts` ~8k. Modified YAML 4k; regenerated
+copies (diff stat) 2k; fixtures 3k. Read-back 10k. Churn ×1.2.
+**Gate: own tests** — `(cd packages && npm ci && npm run build -w @tcms/client && npx vitest run --root client src/test/contractPairing.test.ts src/test/shapesContract.test.ts src/test/citedFiles.test.ts)`.
+Do not run the unfiltered suites. The C# models are B1's, so `Tcms.ContractGen.Tests` is red from C1
+until B1; record that under As built.
+
+- Descriptions state each operation's key (plan §2) and its refusals (spec `## Error handling`).
+- `cd frontend && npm run gen:api`; `cd packages/client && npm run gen:api`.
+- **Not in C1:** server code (B1–B4), call sites (T1, FE1, FE2).
+
+### B1 — V19, V20, scaffolded entities, contract models, 501 stubs, removed operations
+
+**Stack:** `be` · **Agent:** `be-dotnet`
+**Deliverable:** `backend/db/migrations/V19__stacks.sql` and `V20__release_rebuild.sql` apply on an
+empty database after `V18`, per the spec's `### Tables`. `stack` is RLS-forced and passes
+`SchemaConventionTests`; `uq_release_open_per_stack` refuses a second `OPEN` row for one stack (a test
+in `Schema/`). Entities are re-scaffolded; `Release.Behaviour.cs` has `Status` `Open|Cut|Closed`, no
+`Publish`. The C# contract models are regenerated; the nine new operations answer `501` from the
+contract stub table; create, delete and publish of releases have no endpoint or service method.
+**Depends on:** C1 (the contract the stubs and models follow).
+**Budget:** ~140k. Floor 25k; skills `be-dotnet` 8k, `data:data-migrations` 8k. Plan §2, D6, D7, D9 5k;
+spec `## Data model` 6k. `V6`, `V3`'s `issue_fact`, `V8`'s `project_repository`, `V1`'s RLS block ~10k;
+`Release*.cs`, `ReleaseService.cs`, `ReleaseEndpoints.cs` ~12k; `SchemaConventionTests` ~8k. Migrations
+created 5k; scaffold output and `ContractModels.g.cs` (diff stat) 3k; behaviour and removals 5k; one
+schema test 2k. Read-back 10k. Churn ×1.2.
+**Gate: own tests** — `cd backend && dotnet run --project tools/Tcms.ContractGen && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes`,
+`dotnet test tests/Tcms.ContractGen.Tests`, `dotnet test tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~ContractStub|FullyQualifiedName~ContractDocument"`,
+`dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Schema.|FullyQualifiedName~.Tenancy."`,
+then the floor over `Release.Behaviour.cs`. Do not run the unfiltered suite.
+`Tracker/ReleaseEndpointTests` exercises the removed operations: delete those test methods, name each
+in As built, and leave the rest for B2.
+
+- First: if `backend/db/migrations/V18__attachment_project_backfill.sql` is missing, stop with
+  `PLAN_QUEUE: BLOCKED plan 035 not landed` (D6).
+- V19 per the spec: `stack`; `release.stack_id` (nullable), status `CHECK`, `cut_at`, `closed_at` and
+  their `CHECK`s, `released_at` dropped, `uq_release_version` → `uq_release_stack_version`,
+  `uq_release_open_per_stack`; `issue.stack_id`, `issue.release_included_at` and its `CHECK`;
+  `issue_fact.stack_id`, `issue_fact.release_included_at`; `project_repository.stack_id`;
+  `test_run.release_stack`. RLS block and grants as `V1`'s. Comments carry the why, as `V6` does.
+  `tcms_seed_project_defaults` restated (`CREATE OR REPLACE`) from its latest definition in the
+  directory, with a "Main" stack and its `OPEN` release `1.0.0` added.
+- V20: `DELETE FROM release;` (comment cites system plan D5), a "Main" stack and its open release
+  `1.0.0` for every project, then `ALTER TABLE release ALTER COLUMN stack_id SET NOT NULL`.
+- Entities through `tools/scaffold.sh` (plan 025 D16), never by hand: `Tracker stack release issue
+  issue_fact`, `Project project_repository`, `Execution test_run`.
+- The ERD (`docs/specs/2026-07-30-tcms-erd.md`) gains `stack` and the changed columns.
+- Remove `CreateAsync`, `DeleteAsync`, `PublishAsync` and their endpoints; `ImportReleasesAsync`
+  compiles against the new row and is rewritten in B2 (until then it creates nothing: return an empty
+  map and say so in As built).
+- **Not in B1:** stack behaviour (B2), issue rules (B3), readers (B4).
+
+### TD1 — the test plan
+
+**Stack:** `qa` · **Agent:** `qa-test-planner`
+**Deliverable:** `docs/test-plans/036-stacks-and-open-releases.md` has a `TP-` scenario for each of
+AC1–AC25, each bound to its executor: `qa-api-dotnet` (Q1) for the API-observable ones, `be-dotnet`
+(B2) for AC12's table, `tooling-engineer` (T1) for AC23, `fe-react` (FE1, FE2) for AC4's empty state, AC21 and the
+journeys, and G1's manual walk for J1–J4. It names the harnesses and the Definition of Ready and Done.
+**Depends on:** B1 (the stubs and the schema the harness runs against).
+**Budget:** ~85k. Floor 25k; skill 8k. Spec `## Acceptance criteria`, `## Testing`, `## API surface`
+~12k. Plan §2, §4 5k. `backend/tests/Tcms.IntegrationTests/Harness/` and `Tracker/ReleaseEndpointTests.cs`
+~8k. Plan created 3k. Read-back 6k. Churn ×1.2.
+**Gate: none** — a test plan is a document; the agent's own review (every criterion traced, every
+executor resolves) is the check.
+
+- **Not in TD1:** the cases (TD2) and the tests (Q1, B2, T1, FE1, FE2).
+
+### TD2 — the test cases
+
+**Stack:** `qa` · **Agent:** `qa-test-case-designer`
+**Deliverable:** `docs/test-cases/036-stacks-and-open-releases.md` holds a case for every one of
+AC1–AC25 and a journey case for each of J1–J4, each citing
+`docs/specs/2026-12-20-stacks-and-open-releases-design.md AC<k>` and its `TP-` row.
+**Depends on:** TD1.
+**Budget:** ~90k. Floor 25k; skill 8k. TD1 ~6k; spec `## Acceptance criteria`, `## Experience`, `## Error
+handling` ~12k. Suite created 6k. Read-back 6k. Churn ×1.2.
+**Gate: none** — a test-case suite is a document; the agent's review is the check.
+
+- Boundaries and decision tables: names of 1, 40 and 41 characters; "backend" vs "Backend"; the
+  issue-rule table over (level × stack set × release state × target); archive with 0 and 1 issue in the
+  open release and with a cut release; delete with a deleted issue that once carried the stack; a
+  version alone matching 0, 1 and 2 stacks; a story and its task in one release.
+- **Not in TD2:** automation.
+
+### Q1 — API acceptance tests for the API-observable criteria
+
+**Stack:** `qa` · **Agent:** `qa-api-dotnet`
+**Deliverable:** `backend/tests/Tcms.IntegrationTests/Acceptance/Stacks/` holds acceptance tests for
+AC1–AC11, AC13–AC20, AC22, AC24 and AC25, each citing its `AC<k>` and `TP-` id, each red for
+its recorded reason (`501 not-implemented`, a missing refusal, or an old counted set).
+**Depends on:** TD1 (its scenarios), B1 (the stubs, the schema).
+**Budget:** ~150k. Floor 25k; `qa-dotnet` skills 16k. TD1's rows 6k; spec `## Acceptance criteria`,
+`## API surface` 12k; plan §2 3k. The harness (`Harness/TcmsAppFactory.cs`, `ApiClient.cs`, `Seed.cs`),
+`Tracker/ReleaseEndpointTests.cs`, `Tracker/ReleaseReadinessTests.cs`, `Acceptance/TwoRoles/` as
+patterns ~22k. Seven classes created 16k; a shared fixture 2k. Read-back 10k. Churn ×1.2.
+**Gate: own tests** — `cd backend && dotnet build Tcms.slnx && dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.Stacks."`;
+every test runs and fails for its recorded reason. Red on a compile error, a wrong URL or a `404` from a
+wrong path is a wiring defect to fix here.
+
+- Classes: `StackLifecycleTests` (AC1, AC3, AC4's "Main" on a new project, AC13–AC16), `StackAccessTests` (AC2, AC24 for stacks),
+  `OpenReleaseInvariantTests` (AC5, including two parallel `createStack` and `unarchive` calls),
+  `IssueStackTests` (AC6–AC8, AC10, a Member, an assistant token and a CI token each),
+  `TargetAndIncludeTests` (AC9), `ReleaseEditAndListTests` (AC11, AC17), `ReleaseReadersTests` (AC18,
+  AC19 through the ingestion endpoint, AC20's roadmap), `RepositoryStackTests` (AC22),
+  `ImportedReleasesTests` (AC25 through the existing Jira import harness), `ReleaseIsolationTests`
+  (AC24).
+- **Read-only from here:** every later task but G1 treats these tests as the spec.
+- **Not in Q1:** UI tests (FE1, FE2), package tests (T1), AC12's unit table (B2), fixing anything.
+
+### B2 — stacks, the release lifecycle, `NextVersion`, repositories' stack, imports
+
+**Stack:** `be` · **Agent:** `be-dotnet`
+**Deliverable:** the seven stack operations, the changed `listReleases`/`getRelease`/`updateRelease`
+and the repository `stackId` work per plan §2; `NextVersion` passes AC12's table in
+`tests/Tcms.Tracker.UnitTests/NextVersionTests.cs`; imports follow plan §2. Q1's `StackLifecycleTests`,
+`StackAccessTests`, `OpenReleaseInvariantTests`, `ReleaseEditAndListTests`, `RepositoryStackTests`
+and `ImportedReleasesTests` are green.
+**Depends on:** Q1 (the tests it turns green), B1 (schema, entities; same solution).
+**Budget:** ~150k. Floor 25k; skills `be-dotnet` 8k, `be-dotnet-database-code` 8k. Plan §2, D9, D10 4k;
+spec `## Components` 6k. `ReleaseService.cs`, `ReleaseRules.cs`, `ReleaseQueries.cs`,
+`ReleaseEndpoints.cs`, `ReleaseBody.cs` ~20k; `IProjectRepositories.cs` and its endpoint ~6k; Q1's
+classes ~10k. `StackService`, `StackEndpoints`, `StackRules`, `NextVersion` created 14k; changes 8k;
+two unit test classes 5k. Read-back 10k. Churn ×1.2.
+**Gate: own tests** — `cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes`,
+`dotnet test tests/Tcms.Tracker.UnitTests --filter "FullyQualifiedName~NextVersion|FullyQualifiedName~StackRules"`,
+`dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.Stacks.StackLifecycle|FullyQualifiedName~.Acceptance.Stacks.StackAccess|FullyQualifiedName~.Acceptance.Stacks.OpenReleaseInvariant|FullyQualifiedName~.Acceptance.Stacks.ReleaseEditAndList|FullyQualifiedName~.Acceptance.Stacks.RepositoryStack|FullyQualifiedName~.Acceptance.Stacks.ImportedReleases|FullyQualifiedName~.Tracker.ReleaseEndpoint|FullyQualifiedName~.Schema."`,
+then the floor over `StackService.cs`, `StackRules.cs`, `NextVersion.cs`, `ReleaseService.cs`.
+
+- Every stack write in one transaction with its release change; audit row and `StackChanged` per
+  write; the span `StackWriteSpan` in `TrackerTelemetry`.
+- "Ever carried": test `issue` rows with `stack_id` including soft-deleted ones (`deleted_at` set), and
+  `release` rows of the stack that are not `OPEN` or not empty.
+- Reorder takes every active stack exactly once, else `422`.
+- **Not in B2:** issue rules (B3), readers (B4).
+
+### B3 — the stack and release on an issue: rules, include and exclude, history, the projection
+
+**Stack:** `be` · **Agent:** `be-dotnet`
+**Deliverable:** `createIssue` and `updateIssue` take `stackId` and `release`; `includeInRelease` and
+`excludeFromRelease` work; every rule of plan §2's **Issue** bullet holds with its named `422`;
+`IssueReleaseRulesTests` covers the decision table; the issue's history records stack, target and
+include changes; `IssueFactProjection` writes `stack_id` and `release_included_at`. Q1's
+`IssueStackTests` and `TargetAndIncludeTests` are green.
+**Depends on:** B2 (stacks and open releases exist; same solution).
+**Budget:** ~140k. Floor 25k; skill `be-dotnet` 8k. Plan §2 3k; spec `## Components` (Issues) 3k.
+`IssueService.cs`, `IssueWriteService.cs`, `IssueEdit.cs`, `IssuePatch.cs`, `IssueBody.cs`,
+`IssueUpdateBody.cs`, `IssueViews.cs`, `IssueEndpoints.cs` ~30k; `IssueFactProjection.cs` ~6k; Q1's two
+classes ~6k. Changes 15k; one rules class 4k; one test class 5k. Read-back 10k. Churn ×1.2.
+**Gate: own tests** — `cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes`,
+`dotnet test tests/Tcms.Tracker.UnitTests --filter "FullyQualifiedName~IssueReleaseRules|FullyQualifiedName~NextVersion|FullyQualifiedName~StackRules"`,
+`dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.Stacks.|FullyQualifiedName~.Tracker.Issue"`
+(Q1's reader tests, AC18–AC20, stay red until B4; record which), then the floor over the files it
+changed.
+
+- An epic is any issue whose type's `level` is `EPIC` — never test the type's name.
+- The CI credential holds `issue:write` (F1), so it can tag, target, include; it cannot read the
+  release list. Do not add a key.
+- **Not in B3:** readiness, burn-up, roadmap, results (B4).
+
+### B4 — readiness, burn-up, roadmap and results over stacks
+
+**Stack:** `be` · **Agent:** `be-dotnet`
+**Deliverable:** readiness and burn-up share plan §2's counted set (one predicate text, a test
+comparing the two, D11); burn-up's done line steps on `release_included_at`; ingestion stores
+`releaseStack` and readiness matches results per plan §2, with `resultsWithoutStack`; the roadmap
+answers lanes by stack per the spec. Every Q1 test is green.
+**Depends on:** B3 (the projection columns; same solution).
+**Budget:** ~140k. Floor 25k; skill `be-dotnet` 8k. Plan §2, D11 3k; spec `## Components` (Readers) 3k.
+`ReadinessService.cs`, `ReleaseFacts.cs`, `RoadmapService.cs`, `RoadmapLanes.cs` ~22k;
+`DeliveryFacts.cs`, `BurnUpService.cs` ~10k; ingestion and run-write files ~14k; Q1's
+`ReleaseReadersTests` ~4k. Changes 18k; the predicate test 2k. Read-back 10k. Churn ×1.2.
+**Gate: own tests** — `cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes`,
+`dotnet test tests/Tcms.Tracker.UnitTests`, `dotnet test tests/Tcms.Reporting.UnitTests`,
+`dotnet test tests/Tcms.Execution.UnitTests --filter "FullyQualifiedName~Ingestion"`,
+`dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.Stacks.|FullyQualifiedName~.Tracker.Release|FullyQualifiedName~.Reporting.|FullyQualifiedName~.Execution.Ingestion"`,
+then the floor over the files it changed.
+
+- `Tcms.Reporting` may not import `Tcms.Tracker` (architecture rules): it reads `issue_fact`, which B3
+  extended — never a tracker table.
+- Results stay matched on text (`ReleaseFacts`' own comment says why); the stack name is compared
+  case-insensitively.
+- **Not in B4:** the screens (FE2).
+
+### T1 — the CLI and the MCP server on stacks and releases
+
+**Stack:** `ts` · **Agent:** `tooling-engineer`
+**Deliverable:** the CLI and MCP surface of the spec's `### Command line and MCP` exist with tests;
+`release create` and `release publish` and the `create`, `delete`, `publish` actions of
+`tcms_write_release` are removed; `docs/specs/2026-08-08-mcp-tool-and-command-surface.md` lists the
+change. AC23 is covered by `packages/cli` and `packages/mcp` tests through the contract fixtures.
+**Depends on:** C1 (the contract), B4 (the server the surface describes).
+**Budget:** ~140k. Floor 25k; skill `tooling:tool-capability-contract` 8k. Spec section 3k; plan §2
+3k. `packages/cli/src/reads.ts` and `writes.ts` release and issue commands ~20k; `packages/mcp/src/reads.ts`
+and `writes.ts` release and issue tools ~20k; the surface spec ~6k. Changes 18k; tests 12k. Read-back
+8k. Churn ×1.2.
+**Gate: own tests** — `(cd packages && npm ci && npm run build && npm run lint --workspaces && npx vitest run --root cli src/reads.test.ts src/writes.test.ts src/writeConformance.test.ts && npx vitest run --root mcp)`,
+then the floor over the files it changed.
+
+- `releaseIn` (`packages/mcp/src/reads.ts:1321`) resolves by version alone; it now takes the stack
+  and, with no version, the stack's open release. Keep the reason in its comment: a model given a bare
+  UUID field invents one.
+- **Not in T1:** the web app.
+
+### FE1 — Settings → Stacks, repositories' stack, the issue's stack and release
+
+**Stack:** `fe` · **Agent:** `fe-react`
+**Deliverable:** Settings → Stacks (S1) for Managers; the Repositories page's Stack column; the Stack
+and Release fields on issue detail and new issue, per the spec's `## Experience`. RTL journey tests
+prove J1 and J2's issue part, the empty states, and that a Member sees no Stacks page.
+**Depends on:** C1 (the contract), B4 (the server; FE runs against it in G1).
+**Budget:** ~150k. Floor 25k; skill `fe-react` 8k. Spec `## Experience` 6k. `RepositoriesSettingsPage.tsx`,
+`SettingsSubnav.tsx`, `useSettingsSections.ts`, `IssueDetailPage.tsx`, `IssueNewPage.tsx`,
+`api/queries/releases.ts`, `keys.ts`, `lib/labels.ts`, `lib/permissions.ts` ~35k; test fixtures 6k. New
+page, two fields, the `stacks` query file 20k; changes 10k; tests 15k. Read-back 10k. Churn ×1.2.
+**Gate: own tests** — `(cd frontend && npm ci && npm run build && npm run lint && npx vitest run src/features/settings src/features/tracker src/api)`,
+then the floor over the files it changed.
+
+- Reorder by drag and by keyboard (the board's pattern in `ColumnEditor.tsx`).
+- The issue's Stack picker is hidden for epics by the type's level, never its name.
+- **Not in FE1:** the release screens, roadmap, calendar, burn-up, overview (FE2).
+
+### FE2 — the release list and detail, roadmap, calendar, burn-up, overview
+
+**Stack:** `fe` · **Agent:** `fe-react`
+**Deliverable:** the release list grouped by stack with filters in the URL; the release detail with
+In the release / Targeting and Move in / out; `ReleaseNewPage` deleted and `/releases/new` redirecting
+to the list; roadmap lanes by stack; calendar by state's date with the stack's name; the burn-up figure
+labelling its done line "In the release"; the project overview's line per stack. RTL tests prove AC4,
+AC17, AC20, AC21 and J3, J4.
+**Depends on:** FE1 (the queries and labels; same tree).
+**Budget:** ~140k. Floor 25k; skill `fe-react` 8k. Spec `## Experience` 6k. `features/releases/*` ~30k,
+`BurnUpFigure.tsx`, `exportCsv.ts`, `ProjectOverviewPage.tsx` ~10k, `router.tsx`, `CreateMenu.tsx` ~6k.
+Changes 25k; tests 15k. Read-back 10k. Churn ×1.2.
+**Gate: own tests** — `(cd frontend && npm run build && npm run lint && npx vitest run src/features/releases src/features/analytics src/features/projects src/app)`,
+then the floor over the files it changed.
+
+- `noVelocity.test.ts` and `routeMeta.test.ts` read routes: update them only where a route really
+  changed (`/releases/new`).
+- **Not in FE2:** cutting (F8), the board (F4).
+
+### G1 — the whole set, once, under the lock
+
+**Stack:** `fe` · **Agent:** `fe-react`
+**Deliverable:** Locally these are green: the .NET solution's build with warnings as errors and every
+test project (Q1 included), the frontend build, lint and full Vitest run, the packages build, lint,
+tests and release pack. Branch coverage ≥ 80% over the plan's changed files in each stack. The
+telemetry smoke finds B2–B4's spans. TD1's Definition of Done is checked line by line. J1–J4 are walked
+on the local stack, or listed as unverified in `Status:`.
+**Depends on:** FE2, T1, B4, TD2.
+**Budget:** ~150k. Floor 25k; skills `fe-react` 8k and `engineering:verify` 8k. Plan §4, D2–D5 4k.
+TD1's Definition of Done 3k. Gate output and the fix loop (12k + 2k × 12) 36k. Fixes ~25k. Churn ×1.2.
+**Gate (the last runnable task: the whole set once more across the plan, in run order):**
+
+```bash
+cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
+for p in tests/*/; do dotnet test "$p" --collect:"XPlat Code Coverage" --results-directory TestResults || break; done
+dotnet tool run reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:TestResults/coverage -reporttypes:"TextSummary" \
+  -filefilters:"$(git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- ../docs/plans/036-stacks-and-open-releases.md)" HEAD -- src | sed 's#.*/#+*#' | paste -sd';' -)"
+cd ..
+(cd packages && npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out /tmp/rel036)
+(cd frontend && npm ci && npm run build && npm run lint && npm run test:run)
+(cd frontend && npx vitest run --coverage --coverage.reporter=text $(git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- ../docs/plans/036-stacks-and-open-releases.md)" HEAD -- 'src/**/*.ts' 'src/**/*.tsx' | grep -v test | sed 's#^#--coverage.include=#'))
+```
+
+Then read "Branch coverage" in `backend/TestResults/coverage/Summary.txt`, and run the telemetry smoke:
+the local stack up, the acceptance tests once more with `OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317`,
+then `deploy/local/smoke.sh` for the spans B2–B4 named. The fix loop: reproduce each failure with the
+narrowest filter, fix it there, rerun only what failed, then the whole set once to close. A Q1 test you
+believe wrong stays red as a dated `D<n>`.
+
+- The walk: `docker compose up --build`, `docker compose run --rm backend seed-demo-data`, then J1–J4
+  as a Manager and as a Member.
+- **Not in G1:** feature work, product documentation (DOC1).
+
+### DOC1 — the documentation and the delivery note
+
+**Stack:** `docs` · **Agent:** `documenter`
+**Deliverable:** `docs/features.md` and the work-area guide in `docs/business-model/` describe stacks,
+open releases, targeting and moving in, the release list, and the CLI and MCP commands.
+`docs/deliveries/036-stacks-and-open-releases.md` states what people can do now, what works
+differently (no hand-made releases, no "Mark released" until F8's cut, results naming a stack), and
+which acceptance criteria were not delivered.
+**Depends on:** G1.
+**Budget:** ~110k. Floor 25k; skills `product:doc-business-model` 8k and `product:business-documentation`
+8k. `docs/business-model/INDEX.md` and the work guide ~10k; `docs/features.md` release sections ~10k; the
+code at HEAD ~15k. Guides modified 6k; delivery note 3k. Read-back 6k. Churn ×1.2.
+**Gate: own tests** — the documenter's doc lint over the documents it touched and over
+`docs/deliveries/`. No product code runs.
+
+- Glossary rows *Stack*, *Open release*, *Target release* and *In the release* (2026-12-20) gain their
+  "Called in code".
+- This task deletes the last prompt block, so it files the plan (Close-out step 8).
+
+## Close-out — every task
+
+Before you stop, in this order, in this file. Another task may be running in this working tree:
+re-read this file immediately before these edits, and touch only your own task block, your own prompt
+block and the line that says which have landed.
+
+1. **As built** — append a dated `**As built (YYYY-MM-DD):**` bullet to your task block: what differed
+   from the plan, the ids and names you assigned, what is built but unverified, and the `file:line` or
+   command output that proves the deliverable exists. Never edit an earlier note.
+2. **Decisions** — where you built something differently from the plan, append a dated `D<n>` to
+   `## Decisions` with both readings. A divergence is recorded, never absorbed.
+3. **The blocks below yours** — rewrite, in place, every prompt block whose assumptions your work
+   changed (a renamed file, a changed signature, a moved gate), and write any block left
+   `Blocked on <your id>` from what you now know.
+4. **Status** — rewrite the header `**Status:**` line: what is built, what is next, what is built but
+   unverified. When a task is running beside you, leave it: the next task that waits for you rewrites it.
+5. **Commit the work** — the code, its tests and these plan edits together, on the current branch (under
+   Plan Queue, the plan's branch in its worktree; never check out the default branch), adding only your
+   own files, by path — never `git add -A`. Your prompt block is still in the plan.
+6. **Merge, gate task only** — if you are the task that ran the whole set and this plan runs on its own
+   branch, merge the default branch into it now, resolve every conflict by keeping both sides' rows,
+   re-run the failing suites if code conflicted, and commit the merge, so the plan merges back cleanly
+   and the documentation task after you documents the merged code.
+7. **Your own block** — only now delete it, and update the line above the blocks that says which have
+   landed, in a follow-up commit of its own: `docs: delete <id>'s prompt (<plan>)`. Do not stop between
+   the two commits. Stopping mid-task: keep it, with a `Picking up from:` line. Blocked: keep it, naming
+   the blocker and its owner. When the queue says other tasks of this plan are running beside you, do
+   not commit, stash, reset or check out at all: make this deletion your last edit, and the queue
+   commits the work and the deletion together.
+8. **Filing** — if your deletion left no blocks, rewrite `**Status:**` one final time (what the plan
+   delivered, what is still unverified), `git mv` this plan into `docs/plans/implemented/`, same name and
+   number, and add its row to that folder's README where there is one, in the same follow-up commit.
+
+## Prompts — one per task
+
+Run them in order, one session each; each block is complete on its own. Nothing runs beside anything:
+consecutive tasks share the contract, the .NET solution or the frontend tree, and the project's rule is
+one agent at a time. Every gate runs locally (plan §4). No task starts before plan 035 has landed. No
+prompt may push or deploy.
+
+| # | Stack | Agent | Depends on | Runs beside | Budget |
+|---|---|---|---|---|---|
+| C1 | `ts` | `tooling-engineer` | none | — | ~120k |
+| B1 | `be` | `be-dotnet` | C1 | — | ~140k |
+| TD1 | `qa` | `qa-test-planner` | B1 | — | ~85k |
+| TD2 | `qa` | `qa-test-case-designer` | TD1 | — | ~90k |
+| Q1 | `qa` | `qa-api-dotnet` | TD1, B1 | — | ~150k |
+| B2 | `be` | `be-dotnet` | Q1, B1 | — | ~150k |
+| B3 | `be` | `be-dotnet` | B2 | — | ~140k |
+| B4 | `be` | `be-dotnet` | B3 | — | ~140k |
+| T1 | `ts` | `tooling-engineer` | C1, B4 | — | ~140k |
+| FE1 | `fe` | `fe-react` | C1, B4 | — | ~150k |
+| FE2 | `fe` | `fe-react` | FE1 | — | ~140k |
+| G1 | `fe` | `fe-react` | FE2, T1, B4, TD2 | — | ~150k |
+| DOC1 | `docs` | `documenter` | G1 | — | ~110k |
+
+All prompts are live; none has landed.
+
+---
+
+### C1 — the contract: stacks, the three release states, issue stack and release, results' stack (tooling-engineer, ts)
+
+````
+Depends on: none
+Agent: tooling-engineer · Stack: ts
+
+Plan docs/plans/036-stacks-and-open-releases.md, task C1. Change the REST contract for stacks and
+open releases; write no server or client code.
+
+Deliverable: docs/specs/openapi.yaml carries the spec's "Endpoint map": listStacks, createStack,
+updateStack, reorderStacks, archiveStack, unarchiveStack, deleteStack, includeInRelease,
+excludeFromRelease; listReleases with stackId and status filters; changed Release, ReleaseSummary,
+ReleaseStatus (OPEN|CUT|CLOSED), Issue, the issue create and update inputs (stackId, release:
+TARGET|NONE), ReadinessSummary (resultsWithoutStack), RoadmapView (lanes by stack), the repository
+schema (stackId) and the results input (releaseStack); new Stack, StackInput, StackUpdate, StackOrder.
+Every new schema and inline object has its `required` array. createRelease, deleteRelease and
+publishRelease are removed. Both TypeScript copies regenerated; both fixtures.ts build the new shapes;
+both contractBodies.ts marked regions stay byte-identical.
+
+Read, in order: plan §2 and D9; spec docs/specs/2026-12-20-stacks-and-open-releases-design.md
+"## API surface", "## Error handling", "## Components"; openapi.yaml's /projects/{projectId}/releases,
+/releases/*, /projects/{projectId}/roadmap, /projects/{projectId}/analytics/burn-up, /issues and
+/issues/{key}, the project repository paths, the results ingestion input (search "releaseVersion"),
+and the Release, ReleaseSummary, ReadinessSummary, RoadmapView schemas.
+
+Files: docs/specs/openapi.yaml, frontend/src/api/schema.d.ts, packages/client/src/schema.ts, both
+fixtures.ts, both contractBodies.ts.
+
+Steps: edit the YAML; each description names its key (plan §2: stacks project:settings, list
+project:read; releases project:contribute; issue writes issue:write) and its refusals with their
+`type`; `cd frontend && npm run gen:api`; `cd packages/client && npm run gen:api`; update fixtures.
+
+Gate (own tests): (cd packages && npm ci && npm run build -w @tcms/client && npx vitest run --root
+client src/test/contractPairing.test.ts src/test/shapesContract.test.ts src/test/citedFiles.test.ts).
+Do not run the unfiltered suites. The C# models are B1's: Tcms.ContractGen.Tests is red until B1 —
+record that under As built.
+
+Traps: `required` does not descend into inline objects. Anchor any path-keyed mock arm. A comment
+naming a file that does not exist reddens citedFiles.test.ts.
+
+Not in C1: server code (B1–B4), call sites (T1, FE1, FE2).
+
+Read the plan's "## Close-out — every task" last.
+Close out per the plan's "Close-out — every task" before you stop.
+````
+
+### B1 — V19, V20, scaffolded entities, contract models, 501 stubs, removed operations (be-dotnet, be)
+
+````
+Depends on: C1
+Agent: be-dotnet · Stack: be
+
+Plan docs/plans/036-stacks-and-open-releases.md, task B1. Lay the schema and the stubs for stacks and
+the three release states in the .NET backend.
+
+First: if backend/db/migrations/V18__attachment_project_backfill.sql does not exist, stop and end with
+`PLAN_QUEUE: BLOCKED plan 035 not landed` (D6).
+
+Deliverable: backend/db/migrations/V19__stacks.sql and V20__release_rebuild.sql apply on an empty
+database after V18, per the spec's "### Tables"; `stack` is RLS-forced and passes
+SchemaConventionTests; a new test in tests/Tcms.IntegrationTests/Schema/ proves
+uq_release_open_per_stack refuses a second OPEN release for one stack. Entities re-scaffolded;
+Release.Behaviour.cs has Status Open|Cut|Closed and no Publish. ContractModels.g.cs regenerated; the
+nine new operations answer 501 from the contract stub table; release create, delete and publish have
+no endpoint and no service method. The ERD (docs/specs/2026-07-30-tcms-erd.md) shows `stack` and the
+changed columns.
+
+Read, in order: plan §2, D6, D7, D9; spec "## Data model"; backend/db/migrations/V6__release.sql,
+V3__tracker_core.sql (issue_fact), V8__agent.sql (project_repository), V1__initial_schema.sql's RLS
+block and grants; backend/src/Tcms.Tracker/Persistence/Release*.cs; Releases/ReleaseService.cs,
+ReleaseEndpoints.cs; tests/Tcms.IntegrationTests/Schema/SchemaConventionTests.cs;
+tests/Tcms.Server.UnitTests/ContractStubEndpointsTests.cs.
+
+Steps:
+- V19: `stack` (spec table, uq_stack_name on lower(name), ix_stack_project, ENABLE + FORCE RLS, the
+  V1 policy text exactly, grants); release.stack_id (nullable, FK ON DELETE CASCADE), status CHECK
+  OPEN/CUT/CLOSED default OPEN, cut_at, closed_at and their two CHECKs, released_at and its CHECK
+  dropped, uq_release_version → uq_release_stack_version (company_id, stack_id, lower(version)),
+  uq_release_open_per_stack (company_id, stack_id) WHERE status = 'OPEN'; issue.stack_id (FK ON DELETE
+  RESTRICT) with ix_issue_stack, issue.release_included_at with its CHECK; issue_fact.stack_id,
+  issue_fact.release_included_at; project_repository.stack_id (ON DELETE SET NULL);
+  test_run.release_stack text. Comments carry the why. Restate tcms_seed_project_defaults (CREATE OR
+  REPLACE) from its latest definition in backend/db/migrations/ (V13 on 2026-12-20; check V16–V18),
+  adding a "Main" stack and its OPEN release 1.0.0.
+- V20: DELETE FROM release (comment cites system plan 024 D5), a "Main" stack and its open release
+  1.0.0 for every project, then SET NOT NULL on release.stack_id.
+- Scaffold, never hand-edit: tools/scaffold.sh Tracker stack release issue issue_fact;
+  tools/scaffold.sh Project project_repository; tools/scaffold.sh Execution test_run.
+- dotnet run --project tools/Tcms.ContractGen. Stubs: write no handler; move the stub count in
+  ContractStubEndpointsTests by the nine new operations, with a comment naming plan 036.
+- Remove CreateAsync, DeleteAsync, PublishAsync and their endpoints and the ReleasePublishSpan.
+  ImportReleasesAsync: compile against the new row, create nothing, return an empty map (B2 rewrites
+  it); say so in As built. In tests/Tcms.IntegrationTests/Tracker/ReleaseEndpointTests.cs delete the
+  methods for removed operations and name each in As built.
+
+Gate (own tests): cd backend && dotnet run --project tools/Tcms.ContractGen && dotnet build Tcms.slnx
+&& dotnet format Tcms.slnx --verify-no-changes; dotnet test tests/Tcms.ContractGen.Tests;
+dotnet test tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~ContractStub|FullyQualifiedName~ContractDocument";
+dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Schema.|FullyQualifiedName~.Tenancy.";
+then the ≥ 80% branch floor over Release.Behaviour.cs (plan §4). Do not run the unfiltered suite.
+
+Traps: one `dotnet test` per project (MSB1008). A repository interface without
+`[Transactional(readOnly)]`-equivalent scoping reads zero rows under RLS — follow the existing
+pattern of the module. Every index leads with company_id (SchemaConventionTests checks it).
+
+Not in B1: stack behaviour (B2), issue rules (B3), readers (B4).
+
+Read the plan's "## Close-out — every task" last.
+Close out per the plan's "Close-out — every task" before you stop.
+````
+
+### TD1 — the test plan (qa-test-planner, qa)
+
+````
+Depends on: B1
+Agent: qa-test-planner · Stack: qa
+
+Plan docs/plans/036-stacks-and-open-releases.md, task TD1. Write the test plan for F3.
+
+Deliverable: docs/test-plans/036-stacks-and-open-releases.md with a TP- scenario for each of AC1–AC25
+of docs/specs/2026-12-20-stacks-and-open-releases-design.md, each bound to its executor: qa-api-dotnet
+(Q1) for AC1–AC11, AC13–AC20, AC22, AC24, AC25; be-dotnet (B2) for AC12's unit table;
+tooling-engineer (T1) for AC23; fe-react (FE1, FE2) for AC4's empty state, AC21 and the RTL journeys; G1's manual walk
+for J1–J4 on the local stack. It names the harnesses (backend/tests/Tcms.IntegrationTests with
+TcmsAppFactory; Vitest + RTL; packages Vitest) and the Definition of Ready and Done.
+
+Read, in order: spec "## Acceptance criteria", "## Testing", "## Experience" (Journeys), "## API
+surface"; plan §2, §4, D3, D4; backend/tests/Tcms.IntegrationTests/Harness/ and
+Tracker/ReleaseEndpointTests.cs.
+
+Gate: none — a document; your own review (every criterion traced, every executor resolves) is the
+check.
+
+Not in TD1: the cases (TD2), any test code.
+
+Read the plan's "## Close-out — every task" last.
+Close out per the plan's "Close-out — every task" before you stop.
+````
+
+### TD2 — the test cases (qa-test-case-designer, qa)
+
+````
+Depends on: TD1
+Agent: qa-test-case-designer · Stack: qa
+
+Plan docs/plans/036-stacks-and-open-releases.md, task TD2. Write the test cases for F3.
+
+Deliverable: docs/test-cases/036-stacks-and-open-releases.md with a case for every one of AC1–AC25 and
+a journey case for each of J1–J4, each citing
+`docs/specs/2026-12-20-stacks-and-open-releases-design.md AC<k>` and its TP- row from TD1.
+
+Read, in order: docs/test-plans/036-stacks-and-open-releases.md; spec "## Acceptance criteria",
+"## Experience", "## Error handling"; plan §2.
+
+Cover these boundaries and tables: names of 1, 40 and 41 characters; "backend" vs "Backend"; the
+issue-rule decision table over (issue level × stack set or not × stack archived × release state ×
+targeting or in); archive with 0 and 1 issue in the open release, and with a cut release; delete with a
+soft-deleted issue that once carried the stack; a results version matching 0, 1 and 2 stacks; a story
+and its own task in one release (counted once); NextVersion's table (AC12).
+
+Gate: none — a document; your review is the check.
+
+Not in TD2: automation.
+
+Read the plan's "## Close-out — every task" last.
+Close out per the plan's "Close-out — every task" before you stop.
+````
+
+### Q1 — API acceptance tests for the API-observable criteria (qa-api-dotnet, qa)
+
+````
+Depends on: TD1, B1
+Agent: qa-api-dotnet · Stack: qa
+
+Plan docs/plans/036-stacks-and-open-releases.md, task Q1. Write the API acceptance tests; fix nothing.
+
+Deliverable: backend/tests/Tcms.IntegrationTests/Acceptance/Stacks/ holds tests for AC1–AC11, AC13–AC20, AC22, AC24, AC25 of docs/specs/2026-12-20-stacks-and-open-releases-design.md, each
+citing its AC<k> and TP- id, each failing for its recorded reason (501 not-implemented, a missing
+refusal, or the old counted set).
+
+Classes: StackLifecycleTests (AC1, AC3, AC4's "Main" on a new project, AC13–AC16), StackAccessTests (AC2 as Member, assistant token,
+CI token, Manager), OpenReleaseInvariantTests (AC5, including two parallel createStack and unarchive
+calls), IssueStackTests (AC6–AC8, AC10 as Member, assistant and CI token), TargetAndIncludeTests (AC9),
+ReleaseEditAndListTests (AC11, AC17's order and filters), ReleaseReadersTests (AC18; AC19 through the
+results ingestion endpoint with and without releaseStack; AC20's roadmap lanes),
+RepositoryStackTests (AC22), ImportedReleasesTests (AC25 through the existing Jira import path),
+ReleaseIsolationTests (AC24: another company 404, no grant 404).
+
+Read, in order: docs/test-plans/036-stacks-and-open-releases.md; spec "## Acceptance criteria",
+"## API surface", "## Error handling"; plan §2; backend/tests/Tcms.IntegrationTests/Harness/
+(TcmsAppFactory.cs, ApiClient.cs, Seed.cs); Tracker/ReleaseEndpointTests.cs,
+Tracker/ReleaseReadinessTests.cs and Acceptance/TwoRoles/ as patterns.
+
+Gate (own tests): cd backend && dotnet build Tcms.slnx && dotnet test tests/Tcms.IntegrationTests
+--filter "FullyQualifiedName~.Acceptance.Stacks."; every test runs and fails for its recorded
+reason. A compile error, a wrong URL or a 404 from a wrong path is a wiring defect: fix it here.
+
+From here these tests are read-only to every later task but G1.
+
+Not in Q1: UI tests, package tests, AC12's unit table (B2), fixing product code.
+
+Read the plan's "## Close-out — every task" last.
+Close out per the plan's "Close-out — every task" before you stop.
+````
+
+### B2 — stacks, the release lifecycle, `NextVersion`, repositories' stack, imports (be-dotnet, be)
+
+````
+Depends on: Q1, B1
+Agent: be-dotnet · Stack: be
+
+Plan docs/plans/036-stacks-and-open-releases.md, task B2. Build stacks and the open-release lifecycle.
+
+Deliverable: listStacks, createStack, updateStack, reorderStacks, archiveStack, unarchiveStack,
+deleteStack; the changed listReleases (stackId, status filters, ordered by stack position then Open,
+Cut, Closed newest first), getRelease, updateRelease (version, targetDate, description; 422
+release-frozen unless OPEN; 409 release-version-taken within the stack); repository stackId; imports
+per plan §2 (released versions → CLOSED releases in an archived "Imported" stack made on first need;
+unreleased → no release, names listed in the run report). NextVersion passes AC12's table in
+tests/Tcms.Tracker.UnitTests/NextVersionTests.cs. Q1's StackLifecycleTests, StackAccessTests,
+OpenReleaseInvariantTests, ReleaseEditAndListTests, RepositoryStackTests, ImportedReleasesTests are
+green.
+
+Read, in order: plan §2 (Stack, Release, NextVersion, Import), D9, D10; spec "## Components" (Stacks,
+Releases, Repositories), "## Error handling"; backend/src/Tcms.Tracker/Releases/ReleaseService.cs,
+ReleaseRules.cs, ReleaseQueries.cs, ReleaseEndpoints.cs, ReleaseBody.cs;
+backend/src/Tcms.Project/IProjectRepositories.cs and its endpoint (grep -rl "project_repository\|ProjectRepository" backend/src);
+the Q1 classes above.
+
+Files: new Releases/StackService.cs, StackEndpoints.cs, StackRules.cs, NextVersion.cs; changed
+ReleaseService.cs, ReleaseRules.cs, ReleaseQueries.cs, ReleaseEndpoints.cs, ReleaseBody.cs, the
+repository files; new tests/Tcms.Tracker.UnitTests/NextVersionTests.cs, StackRulesTests.cs.
+
+Rules: every stack write is one transaction with its release change, an audit row and a StackChanged
+CompanyScopedEvent; span StackWriteSpan in TrackerTelemetry. "Ever carried" counts soft-deleted issues
+too. Reorder takes every active stack exactly once, else 422. Archive deletes the empty open release;
+unarchive opens NextVersion of the stack's highest version. NextVersion is a pure static class (D10).
+
+Gate (own tests): cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes;
+dotnet test tests/Tcms.Tracker.UnitTests --filter "FullyQualifiedName~NextVersion|FullyQualifiedName~StackRules";
+dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.Stacks.StackLifecycle|FullyQualifiedName~.Acceptance.Stacks.StackAccess|FullyQualifiedName~.Acceptance.Stacks.OpenReleaseInvariant|FullyQualifiedName~.Acceptance.Stacks.ReleaseEditAndList|FullyQualifiedName~.Acceptance.Stacks.RepositoryStack|FullyQualifiedName~.Acceptance.Stacks.ImportedReleases|FullyQualifiedName~.Tracker.ReleaseEndpoint|FullyQualifiedName~.Schema.";
+then the ≥ 80% floor over StackService.cs, StackRules.cs, NextVersion.cs, ReleaseService.cs.
+
+Traps: Q1's tests are read-only — a test you believe wrong stays red as a dated D<n>. The parallel
+AC5 test relies on the partial unique index; catch its violation and answer 409, never 500. Code
+checks permissions (project:settings, project:read, project:contribute), never role names.
+
+Not in B2: issue rules (B3), readiness, burn-up, roadmap, results (B4).
+
+Read the plan's "## Close-out — every task" last.
+Close out per the plan's "Close-out — every task" before you stop.
+````
+
+### B3 — the stack and release on an issue: rules, include and exclude, history, the projection (be-dotnet, be)
+
+````
+Depends on: B2
+Agent: be-dotnet · Stack: be
+
+Plan docs/plans/036-stacks-and-open-releases.md, task B3. Give issues a stack, a target release and
+"in the release".
+
+Deliverable: createIssue and updateIssue take stackId and release (TARGET|NONE); includeInRelease and
+excludeFromRelease (POST /issues/{key}/release/include|exclude, issue:write) work; every rule of plan
+§2's Issue bullet holds with its named 422; tests/Tcms.Tracker.UnitTests/IssueReleaseRulesTests.cs
+covers the decision table; the issue's history records stack, target and include changes;
+Facts/IssueFactProjection.cs writes stack_id and release_included_at (release_assigned_at as today).
+Q1's IssueStackTests and TargetAndIncludeTests are green.
+
+Read, in order: plan §2 (Issue); spec "## Components" (Issues), "## Error handling";
+backend/src/Tcms.Tracker/Issues/IssueService.cs, IssueWriteService.cs, IssueEdit.cs, IssuePatch.cs,
+IssueBody.cs, IssueUpdateBody.cs, IssueViews.cs, IssueEndpoints.cs; Facts/IssueFactProjection.cs; the
+two Q1 classes.
+
+Rules: epic = the type's level EPIC, never its name. A stack change moves an OPEN-release membership
+to the new stack's open release, keeping targeting or in; clearing the stack clears the release.
+Nothing changes while the issue is in a CUT or CLOSED release (422 release-frozen). include targets the
+open release first when the issue has none. The CI credential holds issue:write (F1): it may tag,
+target and include; add no key.
+
+Gate (own tests): cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes;
+dotnet test tests/Tcms.Tracker.UnitTests --filter "FullyQualifiedName~IssueReleaseRules|FullyQualifiedName~NextVersion|FullyQualifiedName~StackRules";
+dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.Stacks.|FullyQualifiedName~.Tracker.Issue";
+Q1's ReleaseReadersTests stay red until B4 — record which. Then the ≥ 80% floor over the files you
+changed.
+
+Not in B3: readiness, burn-up, roadmap, results (B4).
+
+Read the plan's "## Close-out — every task" last.
+Close out per the plan's "Close-out — every task" before you stop.
+````
+
+### B4 — readiness, burn-up, roadmap and results over stacks (be-dotnet, be)
+
+````
+Depends on: B3
+Agent: be-dotnet · Stack: be
+
+Plan docs/plans/036-stacks-and-open-releases.md, task B4. Re-base the readers on stacks.
+
+Deliverable: readiness (Tcms.Tracker/Releases/ReadinessService.cs) and burn-up
+(Tcms.Reporting/Analytics/DeliveryFacts.cs, BurnUpService.cs) share plan §2's counted set — non-epic
+issues with release_id = the release whose parent is not in the same release — as one predicate text in
+both, with a test comparing them (D11); burn-up's scope line steps on release_assigned_at and its done
+line on release_included_at. Ingestion stores releaseStack on test_run (Tcms.Execution/Ingestion/
+IngestionBody.cs, IngestionWrite.cs, IngestionService.cs; Runs/RunWriteBody.cs, RunWrite.cs) and
+ReleaseFacts.cs matches results per plan §2, with ReadinessSummary.resultsWithoutStack. RoadmapService
+and RoadmapLanes answer lanes by stack per the spec. Every Q1 test is green.
+
+Read, in order: plan §2 (Counted set, Results), D11; spec "## Components" (Readers re-based);
+ReadinessService.cs, ReleaseFacts.cs (its comment on matching by text), RoadmapService.cs,
+RoadmapLanes.cs, DeliveryFacts.cs, BurnUpService.cs, the ingestion and run-write files; Q1's
+ReleaseReadersTests.
+
+Gate (own tests): cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes;
+dotnet test tests/Tcms.Tracker.UnitTests; dotnet test tests/Tcms.Reporting.UnitTests;
+dotnet test tests/Tcms.Execution.UnitTests --filter "FullyQualifiedName~Ingestion";
+dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.Stacks.|FullyQualifiedName~.Tracker.Release|FullyQualifiedName~.Reporting.|FullyQualifiedName~.Execution.Ingestion";
+then the ≥ 80% floor over the files you changed.
+
+Traps: Tcms.Reporting may not reference Tcms.Tracker (tests/Tcms.ArchitectureTests): read issue_fact,
+never a tracker table. Results stay matched on text; compare the stack name case-insensitively.
+
+Not in B4: the screens.
+
+Read the plan's "## Close-out — every task" last.
+Close out per the plan's "Close-out — every task" before you stop.
+````
+
+### T1 — the CLI and the MCP server on stacks and releases (tooling-engineer, ts)
+
+````
+Depends on: C1, B4
+Agent: tooling-engineer · Stack: ts
+
+Plan docs/plans/036-stacks-and-open-releases.md, task T1. Bring the CLI and the MCP server onto stacks.
+
+Deliverable, per the spec's "### Command line and MCP": CLI `tcms stack list`, `tcms stack
+add|rename|archive|unarchive|delete`, `tcms issue create|edit --stack NAME|none`, `tcms issue edit
+--release target|in|none`, `tcms release list [--stack] [--state]`, `tcms release show STACK [VERSION]`,
+`tcms release edit STACK [VERSION] --version|--date|--description`, `tcms result post … --stack NAME`;
+`release create` and `release publish` removed. MCP: tcms_read_release takes stack and version
+(default: the open release) and lists stacks with neither; tcms_write_release keeps only update;
+tcms_write_issue takes stack and release (target|in|null); the results tool takes stack.
+docs/specs/2026-08-08-mcp-tool-and-command-surface.md lists the change. AC23 is covered by tests in
+packages/cli and packages/mcp through the contract fixtures.
+
+Read, in order: spec "### Command line and MCP", "## API surface"; plan §2; packages/cli/src/reads.ts
+(releaseOf, release list/show), writes.ts (release create/edit, result post at the `--release` option);
+packages/mcp/src/reads.ts (releaseIn and tcms_read_release), writes.ts (tcms_write_issue's release field,
+tcms_write_release).
+
+Gate (own tests): (cd packages && npm ci && npm run build && npm run lint --workspaces && npx vitest
+run --root cli src/reads.test.ts src/writes.test.ts src/writeConformance.test.ts && npx vitest run
+--root mcp); then the ≥ 80% floor over the files you changed. Build with the root `npm run build`
+(client → cli → mcp), never `--workspaces`.
+
+Traps: keep releaseIn's reason in its comment (a model given a bare UUID field invents one). A tool's
+gate names F1's keys: stacks writes project:settings, release update project:contribute, issue fields
+issue:write.
+
+Not in T1: the web app.
+
+Read the plan's "## Close-out — every task" last.
+Close out per the plan's "Close-out — every task" before you stop.
+````
+
+### FE1 — Settings → Stacks, repositories' stack, the issue's stack and release (fe-react, fe)
+
+````
+Depends on: C1, B4
+Agent: fe-react · Stack: fe
+
+Plan docs/plans/036-stacks-and-open-releases.md, task FE1. Build the stack settings and the issue's
+stack and release fields.
+
+Deliverable, per the spec's "## Experience": S1 Settings → Stacks (Manager only; list in order; Add with
+name and first version, default 1.0.0; Rename with the warning that CI results naming the old name stop
+matching; Archive / Unarchive; Delete shown only when allowed; reorder by drag and keyboard); the
+Repositories page's Stack column and picker; the Stack picker (hidden for epics by level) and the
+Release field (Targeting / In the release with the action to switch; read-only name when frozen) on
+issue detail and new issue. A new src/api/queries/stacks.ts behind the barrel, keys in keys.ts (never a
+second factory); ReleaseStatus labels in lib/labels.ts. RTL journey tests prove J1, J2's issue part,
+the empty states, and that a Member sees no Stacks page.
+
+Read, in order: spec "## Experience" (Actors, Journeys, Screens, Rendering plan, matrix); plan §2;
+frontend/src/features/settings/RepositoriesSettingsPage.tsx, SettingsSubnav.tsx,
+useSettingsSections.ts, ColumnEditor.tsx (reorder pattern); features/tracker/IssueDetailPage.tsx,
+IssueNewPage.tsx; src/api/queries/releases.ts, keys.ts, index.ts; src/lib/labels.ts, permissions.ts;
+src/test/fixtures.ts.
+
+Gate (own tests): (cd frontend && npm ci && npm run build && npm run lint && npx vitest run
+src/features/settings src/features/tracker src/api); then the ≥ 80% floor over the files you changed.
+`npm run build` is the gate, not `tsc --noEmit`.
+
+Traps: never build your own QueryClient in a test (createTestQueryClient); a test that trips an error
+boundary must call renderingIntoAnErrorBoundary(); anchor path-keyed mock arms. No `sx`, no second
+stylesheet: Tailwind classes only. Gate controls on permissions from lib/permissions.ts, never role
+names.
+
+Not in FE1: release screens, roadmap, calendar, burn-up, overview (FE2).
+
+Read the plan's "## Close-out — every task" last.
+Close out per the plan's "Close-out — every task" before you stop.
+````
+
+### FE2 — the release list and detail, roadmap, calendar, burn-up, overview (fe-react, fe)
+
+````
+Depends on: FE1
+Agent: fe-react · Stack: fe
+
+Plan docs/plans/036-stacks-and-open-releases.md, task FE2. Re-base the release screens on stacks.
+
+Deliverable: the release list grouped by stack in stack order (open release first with version,
+target date, description, in/targeting counts and readiness meter; then Cut; then Closed newest
+first; archived stacks collapsed last), filters stack and state in the URL, the empty state of AC4,
+no "New release" and no "Mark released"; the release detail with an editable header while OPEN and the
+In the release / Targeting lists with Move in / Move out; ReleaseNewPage.tsx deleted and
+/projects/:projectId/releases/new redirecting to the list (CreateMenu updated); the roadmap with one
+lane per active stack; the calendar placing open releases on target dates, cut on cut days, closed on
+closed days, each with its stack's name; BurnUpFigure labelling the done line "In the release" (and
+exportCsv's column); the project overview's line per active stack. RTL tests prove AC4, AC17, AC20,
+AC21, J3 and J4.
+
+Read, in order: spec "## Components" (Readers re-based, Web app), "## Experience"; frontend/src/features/
+releases/* (ReleaseListPage, ReleaseDetailPage, ReleaseNewPage, RoadmapView, CalendarView,
+nextRelease.ts, releaseBadge.ts), features/analytics/BurnUpFigure.tsx, exportCsv.ts,
+features/projects/ProjectOverviewPage.tsx, src/app/router.tsx (the releases block), CreateMenu.tsx.
+
+Gate (own tests): (cd frontend && npm run build && npm run lint && npx vitest run src/features/releases
+src/features/analytics src/features/projects src/app); then the ≥ 80% floor over the files you changed.
+
+Traps: noVelocity.test.ts and routeMeta.test.ts read routes — change them only where a route really
+changed. Measure the bundle before and after if you add a dependency (none is planned).
+
+Not in FE2: cutting (F8), the board (F4).
+
+Read the plan's "## Close-out — every task" last.
+Close out per the plan's "Close-out — every task" before you stop.
+````
+
+### G1 — the whole set, once, under the lock (fe-react, fe)
+
+````
+Depends on: FE2, T1, B4, TD2
+Agent: fe-react · Stack: fe
+
+Plan docs/plans/036-stacks-and-open-releases.md, task G1. Run the whole set once, fix what fails, walk
+the journeys. No feature work.
+
+Deliverable: locally green — the .NET build with warnings as errors and every test project (Q1
+included); the frontend build, lint and full Vitest run; the packages build, lint, tests and release
+pack. ≥ 80% branch coverage over the plan's changed files per stack. The telemetry smoke finds B2–B4's
+spans (StackWriteSpan and the release and issue spans they named). TD1's Definition of Done checked
+line by line. J1–J4 walked on the local stack as a Manager and a Member, or listed as unverified in
+Status.
+
+Read, in order: plan §4, D2–D5; docs/test-plans/036-stacks-and-open-releases.md (Definition of Done);
+the As built notes of every task above.
+
+Gate (run in this order):
+cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
+for p in tests/*/; do dotnet test "$p" --collect:"XPlat Code Coverage" --results-directory TestResults || break; done
+dotnet tool run reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:TestResults/coverage -reporttypes:"TextSummary" -filefilters:"$(git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- ../docs/plans/036-stacks-and-open-releases.md)" HEAD -- src | sed 's#.*/#+*#' | paste -sd';' -)"
+cd ..
+(cd packages && npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out /tmp/rel036)
+(cd frontend && npm ci && npm run build && npm run lint && npm run test:run)
+(cd frontend && npx vitest run --coverage --coverage.reporter=text $(git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- ../docs/plans/036-stacks-and-open-releases.md)" HEAD -- 'src/**/*.ts' 'src/**/*.tsx' | grep -v test | sed 's#^#--coverage.include=#'))
+Then read "Branch coverage" in backend/TestResults/coverage/Summary.txt; telemetry smoke: the local
+stack up, the acceptance tests once more with OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317, then
+deploy/local/smoke.sh.
+
+Fix loop: reproduce each failure with the narrowest filter, fix it there, rerun only what failed, then
+the whole set once to close. A failure that moves between runs is an isolation defect fixed in code,
+never retried until green. A Q1 test you believe wrong stays red as a dated D<n> with both readings.
+
+Walk: docker compose up --build; docker compose run --rm backend seed-demo-data; J1–J4.
+
+Backend traps (you are a frontend specialist here): one dotnet test per project; RLS-empty reads mean
+a missing transaction scope, not missing data; Tcms.Reporting must not reference Tcms.Tracker.
+
+Not in G1: feature work, product documentation (DOC1).
+
+Read the plan's "## Close-out — every task" last.
+Close out per the plan's "Close-out — every task" before you stop.
+````
+
+### DOC1 — the documentation and the delivery note (documenter, docs)
+
+````
+Depends on: G1
+Agent: documenter · Stack: docs
+
+Plan docs/plans/036-stacks-and-open-releases.md, task DOC1. Document F3 for its readers.
+
+Deliverable: docs/features.md and the work-area guide in docs/business-model/ describe stacks, open
+releases, targeting and moving in, the release list, and the CLI and MCP commands;
+docs/deliveries/036-stacks-and-open-releases.md says what people can do now, what works differently (no
+hand-made releases, no "Mark released" until F8's cut, results that should name a stack), and which
+acceptance criteria were not delivered (from G1's Status and As built). The glossary rows Stack, Open
+release, Target release and In the release (2026-12-20) gain their "Called in code".
+
+Read, in order: docs/business-model/INDEX.md and the work guide; docs/features.md's release sections;
+the spec's Goal and Acceptance criteria; G1's As built; the code at HEAD where a guide states
+behaviour.
+
+Gate (own tests): the documenter's doc lint over the documents you touched and docs/deliveries/. No
+product code runs.
+
+You delete the last prompt block, so you also file the plan (Close-out step 8).
+
+Read the plan's "## Close-out — every task" last.
+Close out per the plan's "Close-out — every task" before you stop.
+````

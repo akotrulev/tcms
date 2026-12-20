@@ -2,6 +2,11 @@
 
 ## Session log (newest first)
 
+- **2026-12-20 · `product:plan-feature` · plan 024 F3 interview.** Glossary rows *Stack*
+  (sharpened), *Open release*, *Target release* and *In the release* added. A new project starts with
+  one stack, "Main"; an issue needs a stack only to be in a release; epics never carry one. Spec
+  `docs/specs/2026-12-20-stacks-and-open-releases-design.md`. Nothing built.
+
 - **2026-12-12 · `product:plan-feature` · plan 024 F2 interview.** Glossary rows *File*, *Upload
   link* and *Edited* (comment) added. Issue descriptions and comments become Markdown with files
   shown inline; comments become editable and deletable (author; a Manager may delete). Spec
