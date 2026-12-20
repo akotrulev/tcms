@@ -38,7 +38,14 @@ import { PROCESSES, SHAPES, guideFor, processGuideFor, processNamed } from '@tcm
 import { renderInstructions } from './instructions.js';
 import { RESULT_SCHEMA, failed, ok } from './result.js';
 import { MCP_VERSION, type Session } from './session.js';
-import { annotationsFor, describeFor, isListed, type ToolArm, type ToolDefinition } from './tool.js';
+import {
+  annotationsFor,
+  describeFor,
+  isListed,
+  shapedFor,
+  type ToolArm,
+  type ToolDefinition,
+} from './tool.js';
 import { TOOLS, findTool } from './tools.js';
 
 export const SERVER_NAME = 'tcms';
@@ -256,6 +263,7 @@ export function buildServer(session: Session, tools: readonly ToolDefinition[] =
           ?? tool.gate.permissions[0]
           ?? 'a permission this credential does not hold',
         write: arm !== undefined || tool.arms !== undefined,
+        rule: arm?.rule,
       }) as CallToolResult;
     }
   });
@@ -263,7 +271,8 @@ export function buildServer(session: Session, tools: readonly ToolDefinition[] =
   return server;
 }
 
-function describe(tool: ToolDefinition, session: Session): Tool {
+function describe(registered: ToolDefinition, session: Session): Tool {
+  const tool = shapedFor(registered, session.localFiles);
   return {
     name: tool.name,
     title: tool.title,
@@ -347,7 +356,8 @@ async function withheldConsent(
           confirm: {
             type: 'boolean',
             title: 'Delete this?',
-            description: 'This removes the item. It is a soft delete and is recorded in the audit trail.',
+            description: arm.consequence
+              ?? 'This removes the item. It is a soft delete and is recorded in the audit trail.',
           },
         },
         required: ['confirm'],

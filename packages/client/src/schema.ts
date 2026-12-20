@@ -17310,7 +17310,7 @@ export interface components {
              *     Null on every other type.
              *
              *     A block does not carry the bytes or the URL: it names a file the page already
-             *     holds, so the image has one owner, one delete path and one 10 MB ceiling. Removing
+             *     holds, so the image has one owner, one delete path and one 100 MB ceiling. Removing
              *     that attachment while a block names it is a `409`, not a broken image.
              *
              *     `text` on an `image` is its **alt text** and may not be blank — an image in a

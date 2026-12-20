@@ -37,6 +37,7 @@ import {
 import {
   absence,
   allocation,
+  attachment,
   board,
   boardSummary,
   cardMoveResult,
@@ -150,6 +151,9 @@ const CREATE_WITHOUT_A_KEY: Record<string, string> = {
   'issue release': 'PATCH /issues/{key} declares no If-Match and `Issue` carries no lockVersion — '
     + 'the same wall `tcms_write_issue.update` meets. The field is one reference, so the loss is '
     + 'bounded to two people retargeting one issue in the same moment.',
+  'comment edit': 'PATCH /issues/{key}/comments/{commentId} declares no If-Match and '
+    + '`IssueComment` carries no lockVersion (plan 035). Only the author may edit a comment, so the '
+    + 'race is one person with two editors open, and the loss is the earlier of two texts.',
   'issue attach-pr': 'PATCH /issues/{key} again, so it meets the same wall as `issue release` above '
     + 'and is listed separately rather than covered by implication. Narrower still: the field only '
     + 'ever goes from empty to a URL, and the loss is a link to a pull request that is still on the '
@@ -326,7 +330,37 @@ interface Invocation {
   routes: Record<string, Answer>;
 }
 
+const FILE_ID = '0b7c5d9e-4f1a-4c2b-9d3e-8a6f2c1b4e70';
+const COMMENT_ID = '7e2a9c14-3b6d-4f58-a1c0-5d9e8b2f6a43';
+const SHOT = join(mkdtempSync(join(tmpdir(), 'tcms-cli-')), 'sign-out.png');
+writeFileSync(SHOT, 'bytes');
+
 const INVOCATIONS: Record<string, Invocation> = {
+  // AC15: the four file and comment writes of plan 035.
+  'issue attach': {
+    argv: () => ['issue', 'attach', 'ACME-124', SHOT],
+    path: '/issues/ACME-124/attachments',
+    routes: {
+      'GET /issues/ACME-124': { status: 200, body: issue() },
+      'POST /uploads': { status: 201, body: attachment({ id: FILE_ID, url: '' }) },
+      'POST /issues/ACME-124/attachments': { status: 200, body: issue() },
+    },
+  },
+  'issue file-remove': {
+    argv: () => ['issue', 'file-remove', 'ACME-124', FILE_ID, '--yes'],
+    path: `/issues/ACME-124/attachments/${FILE_ID}`,
+    routes: { [`DELETE /attachments/${FILE_ID}`]: { status: 204 } },
+  },
+  'comment edit': {
+    argv: () => ['comment', 'edit', 'ACME-124', COMMENT_ID, '--body', 'Reproduced on production.'],
+    path: `/comments/${COMMENT_ID}`,
+    routes: { [`PATCH /comments/${COMMENT_ID}`]: { status: 200, body: issueComment() } },
+  },
+  'comment delete': {
+    argv: () => ['comment', 'delete', 'ACME-124', COMMENT_ID, '--yes'],
+    path: `/comments/${COMMENT_ID}`,
+    routes: { [`DELETE /comments/${COMMENT_ID}`]: { status: 204 } },
+  },
   'client create': {
     // No `--project`: a client is COMPANY scope, so this is one of the few writes with no project
     // in its path at all.

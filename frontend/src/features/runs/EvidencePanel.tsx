@@ -8,10 +8,11 @@ import {
   TooltipTrigger,
 } from '../../components/ui';
 import { useRef, useState } from 'react';
-import { MAX_EVIDENCE_BYTES, useAttachEvidence, useDeleteEvidence } from '../../api/queries';
+import { useAttachEvidence, useDeleteEvidence } from '../../api/queries';
 import type { Evidence } from '../../api/types';
 import { Panel } from '../../components/PageHeader';
 import { PermissionGate } from '../../components/PermissionGate';
+import { MAX_UPLOAD_BYTES, UPLOAD_LIMIT_LABEL } from '../../lib/attachments';
 import { describeError } from '../../lib/describeError';
 import { formatBytes, formatDateTime } from '../../lib/format';
 
@@ -53,13 +54,13 @@ export function EvidencePanel({
 
   function choose(file: File | undefined) {
     if (!file) return;
-    if (file.size > MAX_EVIDENCE_BYTES) {
+    if (file.size > MAX_UPLOAD_BYTES) {
       // Copy, not security — the server refuses this with a 413 regardless. It exists so the user
-      // finds out before uploading 10 MB over a slow link, which is the difference between a rule
+      // finds out before uploading 100 MB over a slow link, which is the difference between a rule
       // and a punishment.
       setTooLarge(
         `${file.name} is ${formatBytes(file.size)}. Evidence files are limited to ` +
-          `${formatBytes(MAX_EVIDENCE_BYTES)}.`,
+          `${UPLOAD_LIMIT_LABEL}.`,
       );
       return;
     }

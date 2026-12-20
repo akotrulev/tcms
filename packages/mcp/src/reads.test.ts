@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   agentTaskContext,
+  attachment,
   caseDetail,
   caseHistory,
   casePage,
@@ -48,6 +49,7 @@ import {
   suite,
 } from '../../client/src/test/fixtures.js';
 import { roleMatrix } from '../../client/src/test/roleMatrix.js';
+import { Picture, ok } from './result.js';
 import { READ_TOOLS } from './reads.js';
 import { isListed, type ToolDefinition } from './tool.js';
 import { ME, PROJECT, agentRoutes, api, sessionWith, withApi, type Api } from './test/harness.js';
@@ -668,5 +670,120 @@ describe('the read surface as a whole', () => {
       expect(Object.keys(candidate.inputSchema.properties)).not.toContain('projectId');
       expect(Object.keys(candidate.inputSchema.properties)).not.toContain('companyId');
     }
+  });
+});
+
+/* -------------------------------------------------------------- files (035) ---- */
+
+describe('the files of an issue — AC17', () => {
+  const FILE_ID = '0b7c5d9e-4f1a-4c2b-9d3e-8a6f2c1b4e70';
+  const PNG = [0x89, 0x50, 0x4e, 0x47];
+  const LIMIT = 5_242_880;
+
+  function bytesOf(head: readonly number[], size: number): Uint8Array {
+    const bytes = new Uint8Array(size);
+    bytes.set(head);
+    return bytes;
+  }
+
+  async function read(
+    contentType: string,
+    bytes: Uint8Array,
+  ): Promise<{ answer: unknown; stub: Api }> {
+    const stub = api(agentRoutes({
+      'GET /issues/ACME-124': {
+        status: 200,
+        body: issue({
+          attachments: [attachment({ id: FILE_ID, contentType, sizeBytes: bytes.length })],
+        }),
+      },
+      [`GET /attachments/${FILE_ID}/content`]: { status: 200, bytes },
+    }));
+    const session = await sessionWith(stub);
+    const answer = await withApi(stub, () =>
+      tool('tcms_issue_file_read').run(session, { issue: 'ACME-124', file: FILE_ID }));
+    return { answer, stub };
+  }
+
+  it.each([
+    ['image/png', PNG],
+    ['image/jpeg', [0xff, 0xd8, 0xff, 0xe0]],
+    ['image/gif', [...Buffer.from('GIF89a')]],
+    ['image/webp', [...Buffer.from('RIFF0000WEBP')]],
+  ])('TP-009 %s comes back as a picture', async (contentType, head) => {
+    const { answer } = await read(contentType, bytesOf(head, 64));
+
+    expect(answer).toBeInstanceOf(Picture);
+    const result = ok(answer);
+    expect(result.content[0]).toEqual({
+      type: 'image', mimeType: contentType, data: Buffer.from(bytesOf(head, 64)).toString('base64'),
+    });
+    // Once, in the image block: not again in the machine-readable half.
+    expect(JSON.stringify(result.structuredContent)).not.toContain('base64');
+    expect(JSON.stringify(result.structuredContent).length).toBeLessThan(600);
+  });
+
+  it('TP-050 5,242,880 bytes is still a picture', async () => {
+    const { answer } = await read('image/png', bytesOf(PNG, LIMIT));
+    expect(answer).toBeInstanceOf(Picture);
+  });
+
+  it.each([
+    ['one byte over the limit', 'image/png', bytesOf(PNG, LIMIT + 1)],
+    ['a recording', 'video/mp4', bytesOf([0, 0, 0, 24], 64)],
+    ['an SVG', 'image/svg+xml', bytesOf([...Buffer.from('<svg/>')], 6)],
+  ])('TP-050 %s is described, with the command that fetches it, and not downloaded',
+    async (_case, contentType, bytes) => {
+      const { answer, stub } = await read(contentType, bytes);
+
+      expect(answer).toMatchObject({
+        picture: false,
+        filename: 'screenshot.png',
+        contentType,
+        sizeBytes: bytes.length,
+        fetchWith: `tcms issue file-get ACME-124 ${FILE_ID}`,
+      });
+      expect(stub.sent.some((request) => request.path.endsWith('/content'))).toBe(false);
+    });
+
+  it('describes a file that only claims to be a picture', async () => {
+    const { answer } = await read('image/png', bytesOf([1, 2, 3, 4], 8));
+    expect(answer).toMatchObject({ picture: false });
+  });
+
+  it('TP-009 an opened issue lists its files and its comments\' files, without their urls', async () => {
+    const stub = api(agentRoutes({
+      'GET /issues/ACME-124': {
+        status: 200, body: issue({ attachments: [attachment({ id: FILE_ID })] }),
+      },
+      'GET /issues/ACME-124/comments': {
+        status: 200,
+        body: [issueComment({ attachments: [attachment({ id: FILE_ID, commentId: FILE_ID })] })],
+      },
+    }));
+
+    const answer = await run(stub, 'tcms_read_issue', { issue: 'ACME-124', comments: true });
+
+    expect(answer['attachments']).toEqual([expect.objectContaining({
+      id: FILE_ID, filename: 'screenshot.png', contentType: 'image/png', sizeBytes: 1024,
+    })]);
+    expect(answer['comments']).toEqual([expect.objectContaining({
+      attachments: [expect.objectContaining({ commentId: FILE_ID })],
+    })]);
+    expect(JSON.stringify(answer)).not.toContain('/content');
+  });
+
+  it('pages the file list in the surface\'s one list shape', async () => {
+    const stub = api(agentRoutes({
+      'GET /issues/ACME-124': {
+        status: 200,
+        body: issue({ attachments: [attachment({ id: 'at-1' }), attachment({ id: 'at-2' })] }),
+      },
+    }));
+
+    const answer = await run(stub, 'tcms_issue_files', { issue: 'ACME-124', size: 1, page: 1 });
+
+    expect(answer).toMatchObject({ total: 2, page: 1, size: 1, hasMore: false });
+    expect(answer['items']).toEqual([expect.objectContaining({ id: 'at-2' })]);
   });
 });

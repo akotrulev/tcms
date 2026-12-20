@@ -973,7 +973,7 @@ export function useCreatePlanCase(projectId: string) {
  * `api.upload`, never `api.post`: the body is `FormData`, and the client's one rule about that is
  * that no `Content-Type` may be hand-set — the browser generates `multipart/form-data; boundary=…`
  * and the boundary is the only thing telling the server where a part ends. `upload` also defaults
- * to the **long** budget, because a 10MB file over hotel wifi outruns the 10s interactive one and
+ * to the **transfer** budget, because a large file over hotel wifi outruns the 10s interactive one and
  * the failure then reads as a broken server rather than a slow link.
  *
  * ## The case is invalidated, not patched

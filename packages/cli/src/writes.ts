@@ -27,10 +27,18 @@ import { createHash } from 'node:crypto';
 
 import {
   CASE_SHAPE,
+  COMMENT_DELETE_RULE,
+  COMMENT_EDIT_RULE,
+  FILE_REMOVE_RULE,
   ISSUE_SHAPE,
   TcmsClientError,
   anchorsFor,
+  attachFiles,
   blocksFromMarkdown,
+  bodyWithFiles,
+  deleteComment,
+  editComment,
+  removeFile,
   caseInputFrom,
   classify,
   docPageInputFrom,
@@ -66,7 +74,7 @@ import {
   type CommandContext,
 } from './context.js';
 import { boardOf, labelIds, memberIdOf, releaseOf } from './reads.js';
-import { fields, show, showAuthor, type Output } from './output.js';
+import { fields, show, showAuthor, table, type Output } from './output.js';
 
 type TestCaseInput = components['schemas']['TestCaseInput'];
 
@@ -1780,28 +1788,117 @@ const issueMove: Command = {
 const issueComment: Command = {
   name: 'issue comment',
   summary: 'Say something about an issue, and start watching it',
-  usage: 'tcms issue comment ACME-124 --body TEXT',
-  options: { body: { type: 'string' } },
+  usage: 'tcms issue comment ACME-124 --body TEXT [--file PATH]...',
+  options: { body: { type: 'string' }, file: { type: 'string', multiple: true } },
   // `state`, not `create`: the endpoint declares no `Idempotency-Key`, so a create kind would send
   // a header nothing reads. `review comment` is declared the same way for the same reason.
   write: { kind: 'state', permission: 'issue:write' },
   run: async (context) => {
-    const { client, out, json, request } = context;
+    const { client, out, json, options, request } = context;
     const key = requireArg(context, 'issue');
 
+    const body = await bodyWithFiles(
+      client, key, requireOption(context, 'body'), all(options['file']), request,
+    );
     const written = await client.POST('/issues/{key}/comments', {
       params: { path: { key } },
-      body: { body: requireOption(context, 'body') },
+      body: { body },
       tcms: request,
     });
 
     reportWrite(out, json, written, [
       ['Commented on', key],
+      ['Comment', written.id],
+      ['Files', written.attachments.map((file) => file.filename).join(', ') || '(none)'],
       ['Author', showAuthor(written)],
       // Story H8: commenting makes you a watcher, so a person who has said something hears about
       // what happens next. Printed because it is a side effect nobody asked for by name.
       ['Watching', 'yes — you are notified of status and assignee changes'],
     ]);
+  },
+};
+
+/* ------------------------------------------------------- files and comments ---- */
+
+/**
+ * `tcms issue attach ACME-1 shot.png` — the files go up as drafts and are claimed by id.
+ *
+ * Every path is opened before anything is sent, so a mistyped second name uploads nothing.
+ */
+const issueAttach: Command = {
+  name: 'issue attach',
+  summary: 'Attach files to an issue',
+  usage: 'tcms issue attach ACME-124 PATH [PATH...]',
+  write: { kind: 'state', permission: 'issue:write' },
+  run: async (context) => {
+    const { client, out, json, args, request } = context;
+    const key = requireArg(context, 'issue');
+    const paths = args.slice(1);
+    if (paths.length === 0) throw new UsageError('Which file? Give one or more paths after the key.');
+
+    const { issue, attached } = await attachFiles(client, key, paths, request);
+
+    if (json) return out.json(issue);
+    table(out, attached, [
+      { header: 'ID', value: (row) => row.id },
+      { header: 'NAME', value: (row) => row.filename },
+      { header: 'BYTES', value: (row) => String(row.sizeBytes) },
+    ]);
+  },
+};
+
+const issueFileRemove: Command = {
+  name: 'issue file-remove',
+  summary: 'Remove a file from an issue or its comments',
+  usage: 'tcms issue file-remove ACME-124 FILE_ID [--yes]',
+  write: { kind: 'delete', permission: 'project:contribute', rule: FILE_REMOVE_RULE },
+  run: async (context) => {
+    const { client, out, json, request } = context;
+    const key = requireArg(context, 'issue');
+    const fileId = requireArg(context, 'file', 1);
+
+    await removeFile(client, key, fileId, request);
+
+    reportWrite(out, json, { deleted: fileId }, [['Removed', fileId]]);
+  },
+};
+
+const commentEdit: Command = {
+  name: 'comment edit',
+  summary: 'Replace the text of a comment you wrote',
+  usage: 'tcms comment edit ACME-124 COMMENT_ID --body TEXT [--file PATH]...',
+  options: { body: { type: 'string' }, file: { type: 'string', multiple: true } },
+  write: { kind: 'edit', permission: 'issue:write', rule: COMMENT_EDIT_RULE },
+  run: async (context) => {
+    const { client, out, json, options, request } = context;
+    const key = requireArg(context, 'issue');
+    const commentId = requireArg(context, 'comment', 1);
+
+    const body = await bodyWithFiles(
+      client, key, requireOption(context, 'body'), all(options['file']), request,
+    );
+    const edited = await editComment(client, key, commentId, body, request);
+
+    reportWrite(out, json, edited, [
+      ['Edited', `${key} — ${edited.id}`],
+      ['Files', edited.attachments.map((file) => file.filename).join(', ') || '(none)'],
+    ]);
+  },
+};
+
+const commentDelete: Command = {
+  name: 'comment delete',
+  summary: 'Delete a comment and its files',
+  usage: 'tcms comment delete ACME-124 COMMENT_ID [--yes]',
+  write: { kind: 'delete', permission: 'project:contribute', rule: COMMENT_DELETE_RULE },
+  run: async (context) => {
+    const { client, out, json, request } = context;
+    const key = requireArg(context, 'issue');
+    const commentId = requireArg(context, 'comment', 1);
+
+    await deleteComment(client, key, commentId, request);
+
+    reportWrite(out, json, { deleted: commentId }, [['Deleted', commentId]]);
   },
 };
 
@@ -3141,6 +3238,10 @@ export const WRITES: readonly Command[] = [
   issueCreate,
   issueMove,
   issueComment,
+  issueAttach,
+  issueFileRemove,
+  commentEdit,
+  commentDelete,
   boardMove,
   rank,
   labelAdd,

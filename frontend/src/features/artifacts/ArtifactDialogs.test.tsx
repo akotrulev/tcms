@@ -457,7 +457,7 @@ describe('RegisterArtifactDialog', () => {
 
       await userEvent.type(screen.getByTestId('Artifacts.Dialog.TitleField'), 'Huge export')
       await choose('Artifacts.Dialog.Kind', /file to upload/i)
-      pick(sized('dump.zip', 25 * 1024 * 1024))
+      pick(sized('dump.zip', 110 * 1024 * 1024))
 
       expect(screen.getByTestId('Artifacts.Dialog.FileHelp')).toHaveTextContent(/dump\.zip/)
       await userEvent.click(screen.getByTestId('Artifacts.Dialog.Submit'))

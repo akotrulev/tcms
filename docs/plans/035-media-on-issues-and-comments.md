@@ -7,18 +7,21 @@ a Manager; the Instance Admin and Company Admins see disk use, and uploads stop 
 The CLI and the MCP server attach and read files, the hosted MCP through one-time upload links. Spec:
 `docs/specs/2026-12-12-media-on-issues-and-comments-design.md` (system plan 024, F2).
 
-**Status:** C1, I1, B1, TD1, TD2, Q1, B2, B3 and B4 built (2026-12-20): the contract and its three generated
-copies, the lab proxy's upload caps and timeout (D20), `V17` and `V18`, the three owner types, the 100 MB
-limits, the test plan (`docs/test-plans/035-media-on-issues-and-comments.md`), 92 test cases
-(`docs/test-cases/035-media-on-issues-and-comments.md`), 138 API acceptance tests; with B2 streaming
-uploads on every existing path, the disk floor (`507 disk-nearly-full`) and the two storage reads; with B3
-draft uploads, claiming, files on issues and comments, safe serving, removal, issue deletion and the draft
-sweeper; with B4 comment edit and delete and one-time upload links. No operation answers `501`, every Q1
-test is green and `Tcms.ContractTests` is 47 of 47. The server side is done. Next: T1 and FE1, then FE2,
-G1, DOC1. Built but unverified: no test case has been run; no upload, upload-link `PUT` or ranged download
-has crossed Kestrel, a real network or a proxy since the disk floor went in; the sweeper has not fired in a
-running host; no telemetry has been smoked; the web app still refuses over 10 MB and shows no file on an
-issue until FE1; the lab has not loaded the new Caddyfile or the two migrations.
+**Status:** C1, I1, B1, TD1, TD2, Q1, B2, B3, B4, T1 and FE1 built (2026-12-20): the contract and its three
+generated copies, the lab proxy's upload caps and timeout (D20), `V17` and `V18`, the three owner types, the
+100 MB limits, the test plan (`docs/test-plans/035-media-on-issues-and-comments.md`), 92 test cases
+(`docs/test-cases/035-media-on-issues-and-comments.md`), 138 API acceptance tests; with B2 streaming uploads
+on every existing path, the disk floor (`507 disk-nearly-full`) and the two storage reads; with B3 draft
+uploads, claiming, files on issues and comments, safe serving, removal, issue deletion and the draft sweeper;
+with B4 comment edit and delete and one-time upload links; with T1 the CLI and MCP file and comment commands;
+with FE1 Markdown descriptions and new issues with pasted, dropped and picked files, and the 100 MB limit in
+the browser. No operation answers `501`, every Q1 test is green and `Tcms.ContractTests` is 47 of 47. Next:
+FE2, G1, DOC1. Built but unverified: no test case has been run; uploads and the upload-link `PUT` have crossed
+Kestrel on one machine only (T1's smoke), and nothing has crossed a real network or a proxy since the disk
+floor went in; the web app's file screens have never run against the real server; comments stay plain text
+in the web app until FE2; the sweeper has not fired in a running host; no telemetry has been smoked; the lab
+has not loaded the new Caddyfile or the two migrations.
+
 Requires plan 034 (F1, two project roles), which has landed (D8). Re-based on the .NET backend on 2026-12-16
 (D13; system plan 024 D25): the plan was written on 2026-12-12 against the Java backend, and every backend
 and API-test task now targets the .NET tree. The contract, the proxy, the web app and the packages tasks
@@ -396,6 +399,36 @@ to a secret; the API-token path works the same way. Cost: none.
 **D38 (2026-12-20, B4) — The anonymous `PUT` has no rate limit.** The `/auth` buckets are shared by
 invitations and sign-in callbacks, and an assistant sending many files would spend them. The token is 256
 bits and an unknown one costs one indexed read. Cost: a flood of unknown tokens is bounded only by the proxy.
+
+**D39 (2026-12-20, T1) — The six tools carry the surface's `tcms_` prefix, and `issue_get` is
+`tcms_read_issue`.** `tcms_issue_attach`, `tcms_issue_files`, `tcms_issue_file_read`,
+`tcms_issue_file_remove`, `tcms_comment_edit`, `tcms_comment_delete`. Every other tool on the server is
+prefixed, and a second convention inside one surface is a defect. The contract is §3.13 of
+`docs/specs/2026-08-08-mcp-tool-and-command-surface.md`, derived from the confirmed spec.
+
+**D40 (2026-12-20, T1) — A session reads local paths only when the stdio entry point says so.**
+`Session.localFiles` is false by default, so a new way of hosting the server cannot read its own disk on
+a caller's behalf by forgetting a flag. A tool with a second shape (`hosted`) lists no `paths` there,
+and refuses them if sent anyway.
+
+**D41 (2026-12-20, T1) — What the adapters decide that the spec did not.** Over `--http`, `filename` and
+`contentType` are optional and only fill the `curl` line. A picture is returned as an image only if its
+first bytes match its declared type. The content type of an uploaded path comes from its extension. A
+download never overwrites under a name the server chose (`--out <file>` does), and such a name never
+starts with `.`. File and comment ids must be UUIDs: `..` as a comment id addresses the issue.
+
+**D42 (2026-12-20, T1) — A file transfer has 600 s, a 413 is the caller's input and a 507 is not worth
+repeating.** `TIMEOUTS.transfer`; in `client/src/core/outcome.ts`, 413 is `invalid_input` (exit 2, was
+`failed`) and 507 is `unavailable` with `retryable: false`. Both apply to every command and tool.
+
+**D43 (2026-12-20, FE1) — An epic's Goal is edited and shown like any description.** The task and the spec's
+screen delta name `TaskPanels` and `StoryPanels`; AC1 and AC7 speak of every description, and the new-issue
+form creates epics too, so a pasted screenshot there would read as raw Markdown. `EpicPanels` uses the same
+panel. A story with no description now shows the panel, so that it can be written. Cost: none.
+
+**D44 (2026-12-20, FE1) — A recording is read when Play is pressed.** The spec has the file become a player.
+It does, but the box holds a Play button until pressed: without it, opening an issue would pull every
+recording whole (OQ5), up to 100 MB each. Cost: one press.
 
 ## Answered questions (2026-12-12)
 
@@ -909,6 +942,24 @@ created 4 files 8k. Read-back 10k. Churn ×1.2.
   line, then accepts `draftIds` to claim.
 - The delete tools keep the existing consent prompt.
 - **Not in T1:** the web app.
+- **As built (2026-12-20):**
+  - **Where:** `packages/client/src/core/files.ts` (upload, claim, download), `packages/cli/src/download.ts`,
+    the commands in `cli/src/{reads,writes}.ts`, the tools in `mcp/src/{reads,writes}.ts`. 100 commands
+    and 51 tools. `frontend/src/features/help/sections.tsx` lists them (both packages' `guideCopies`
+    tests require it), and the "10 MB" sentence in `openapi.yaml` is corrected, three copies regenerated.
+  - **Differs:** D39–D42. A 403 on editing or deleting another's comment or file says whose it is
+    instead of naming a missing key; the consent text of the two delete tools says the removal is for
+    good.
+  - **Gate:** exit 0 (CLI 174, MCP 235 in the named files); all packages 741 of 741; `pack:release` and
+    the frontend help test green. Merged branch coverage: `files.ts` 92.5%, `download.ts` 83.3%.
+  - **Live:** `packages/scripts/smoke-files.mjs`, 39 of 39 against a local compose stack (no proxy): the
+    built CLI, stdio MCP, `--http` MCP and the `curl` line as printed, a non-ASCII name included. A file
+    over the limit is refused with exit 2 and the 100 MB message.
+  - **Unverified:** anything through Caddy or on the lab; a transfer longer than 300 s (Node's `fetch` has
+    its own timeouts, which may cut it before 600 s); the closed-connection message against a real
+    server; how an MCP host renders the image block.
+  - **Left:** `tcms issue show` still lists no files (`issue files` does). The default consent text says
+    "soft delete" for older delete tools too, unchecked.
 
 ### FE1 — Markdown, the editor, files in descriptions and new issues
 
@@ -929,6 +980,33 @@ then the floor over the four components.
   image whose `src` is not `attachment:` renders as a link.
 - Test ids per the spec's `### Screens`.
 - **Not in FE1:** comments and the Storage page (FE2).
+- **As built (2026-12-20):**
+  - **Components:** `MarkdownText`, `MarkdownEditor`, `FileList`, `ImageViewer` and `AttachmentView` (image,
+    player or card, by `fileKind` in `lib/attachments.ts`) in `frontend/src/components/`; `useObjectUrl` and
+    `useNearViewport` in `lib/`; `IssueDescriptionPanel` and `RemoveFileButton` in `features/tracker/`;
+    `api/queries/attachments.ts` (`useUploadDraft`, `useRemoveIssueFile`, `useAttachmentBlob`, which moved
+    from `documentation.ts`). Every key was already in `keys.ts`. Epics use the panel too (D43).
+  - **Transport:** progress is an `XMLHttpRequest` behind `request` in `api/client.ts`, so `tcmsFaults` and
+    the refusal mapping cover it. `api.upload` and `fetchArtifact` default to `TIMEOUTS.transfer`, 600 s
+    (D42's figure), for every upload and download in the app. Cancel exists on the new surfaces only, not on
+    case files or run evidence.
+  - **Also changed:** the browser limit is 100 MiB wherever it was 10 (case files, evidence, artifacts); 507
+    reads "The server's disk is nearly full"; `useUpdateIssue` writes the answer into the cache; a download
+    takes its name from `filename*`, so a non-ASCII name no longer saves as `_`.
+  - **Video (OQ5):** the recording downloads whole before it plays or seeks, and only once **Play** is
+    pressed (D44). One the browser cannot play becomes a download card.
+  - **TD2's open questions, undecided:** a file of exactly 100 MiB reads "105 MB" (Q-1); plain text saved
+    before this feature loses single line breaks (Q-5).
+  - **Bundle (D10), all JS, before → after:** 2,080,262 → 2,265,119 B raw, 583,538 → 639,317 B gzip -9.
+    `react-markdown` 10.1.0 and `remark-gfm` 4.0.1 land in `IssueDetailPage`: 35.6 → 211 kB (gzip 9.1 → 61.6).
+  - **Evidence:** `npm ci`, `npm run build`, `npm run lint` and the gate's Vitest run: 32 files, 1024 tests.
+    Branch coverage over the four components and `AttachmentView` 92.8%. `vitest related` for `client.ts`: 1844.
+  - **Seen in Chromium on a stand-in API** (no backend): the view and edit states, light, dark and 390 px,
+    a synthetic `DataTransfer` paste and drop, the full-size view, the remove dialog.
+  - **Unverified:** the real server or the lab; a real clipboard paste or desktop drop; playing and seeking
+    a real recording.
+  - **Known:** a drop inserts at the cursor, not at the drop point; after a file is removed, keyboard focus
+    falls to the page; a picture still loading at 4 s shows its skeleton and does not say so.
 
 ### FE2 — comments with files, edit and delete; the Storage page
 
@@ -1062,147 +1140,9 @@ push, deploy, or reload a proxy, except G1's walk, which re-seeds the lab and re
 | G1 | `fe` | `fe-react` | FE2, T1, B4, TD2, I1 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~110k |
 
-C1, I1, B1, TD1, TD2, Q1, B2, B3 and B4 have landed (2026-12-20); every block below is live.
+C1, I1, B1, TD1, TD2, Q1, B2, B3, B4, T1 and FE1 have landed (2026-12-20); every block below is live.
 
 ---
-
-### T1 — the CLI and the MCP server attach, read and remove files and edit comments (tooling-engineer, ts)
-
-````
-Depends on: C1, B4
-Agent: tooling-engineer · Stack: ts
-
-You are `tooling-engineer`. Task T1 of docs/plans/035-media-on-issues-and-comments.md.
-
-Deliverable: The spec's CLI commands and MCP tools exist and pass tests citing AC15, AC16 and AC17:
-issue attach (paths), issue files, issue file-get, issue file-remove, issue comment --file, comment
-edit, comment delete; issue_attach (stdio: paths; --http: an upload link and no path), issue_files,
-issue_file_read (image content at 5 MB or less), issue_file_remove, comment_edit, comment_delete;
-issue_get lists files.
-
-Read, in this order:
-1. CLAUDE.md (the packages commands; "Test-harness rules").
-2. The plan: §2 ("Upload links"), task T1, "Close-out — every task".
-3. The spec: `## Components` ("Command line and MCP"), AC15–AC17.
-4. packages/cli/src/writes.ts and commands.ts (how `issue attach-pr` is wired, as the pattern);
-   packages/mcp/src/tools.ts, writes.ts, reads.ts, http.ts (MAX_BODY_BYTES, the --http mode).
-
-Do: what task T1 lists; tests in the existing writes/reads/writeConformance test files of both
-packages.
-
-Traps:
-- Read files with fs.openAsBlob (Node 22), never readFile into memory for the upload.
-- In --http mode the MCP server must not read the caller's paths: it does not run on their machine.
-- Contract conformance compares every exchange to openapi.yaml: use the fixtures, anchor path regexes.
-- Delete tools keep the consent prompt.
-
-From C1 (landed):
-- Encode `X-Filename` with `encodeURIComponent`, in the `curl` line too (D15).
-- `POST /issues/{key}/attachments` returns the Issue; all ids or none, so a repeat after success is a
-  409 `not-your-draft` — say so in the refusal rather than retrying (D18).
-- A draft's `url` is `""` (D16). Problem types are bare slugs (D19).
-- Fixtures: `attachment`, `uploadLink` in packages/client/src/test/fixtures.ts.
-
-From B1: an artifact operation's description in docs/specs/openapi.yaml still says "one 10 MB ceiling";
-it is 100 MB. Correct it and regenerate all three copies (`npm run gen:api` in client and frontend,
-`dotnet run --project backend/tools/Tcms.ContractGen`).
-
-From B4 (landed):
-- The link's `url` is absolute, on the instance's configured public address (D34): print it as it is.
-- The `curl` line must send `-H 'Content-Type: …'`: without it `--data-binary` declares
-  `application/x-www-form-urlencoded` and the file is stored under that type.
-- The `PUT` answers 201 (the draft), 400 (`X-Filename` missing, or an empty body), 403, 404 (no such link),
-  410 `link-expired`, 413, 507. Only a 201 spends the link. A refusal comes before the body is read, so a
-  large send may see a closed connection instead of the status (unverified): say a new link may be needed.
-
-From TD1 (docs/test-plans/035-media-on-issues-and-comments.md): your rows are TP-008, TP-009, TP-047–TP-050
-and TP-063. `issue_file_read` returns image content for PNG, JPEG, GIF and WebP of 5,242,880 bytes or
-less only (D28). `TIMEOUTS.long` in packages/client/src/budgets.ts is 120 s: a file transfer needs its own.
-
-Not in T1: the web app.
-
-Inner loop, while you iterate (plan §4, D14): run only the tests that cover what you changed —
-`npx vitest related --root <client|cli|mcp> --run <changed source files>` from packages/. The build,
-lint and the gate below run once, at close; a scoped run never stands in for the gate.
-
-Gate:
-  (cd packages && npm ci && npm run build && npm run lint --workspaces && npx vitest run --root cli src/writes.test.ts src/writeConformance.test.ts && npx vitest run --root mcp src/writes.test.ts src/writeConformance.test.ts src/reads.test.ts src/http.test.ts)
-
-Commit: `feat(cli,mcp): attach, read and remove files; edit and delete comments (035 T1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### FE1 — Markdown, the editor, files in descriptions and new issues (fe-react, fe)
-
-````
-Depends on: C1, B4
-Agent: fe-react · Stack: fe
-
-You are `fe-react`. Task FE1 of docs/plans/035-media-on-issues-and-comments.md.
-
-Deliverable: MarkdownText, MarkdownEditor, FileList and ImageViewer exist in frontend/src/components/;
-the issue description (TaskPanels, StoryPanels) and the new-issue form use them; RTL tests cite AC1,
-AC2, AC3, AC5, AC7, AC8 and AC9 (issue files) and walk J2.
-
-Read, in this order:
-1. CLAUDE.md ("Frontend", "Test-harness rules", "Measure bundle changes").
-2. The plan: §2 ("Reference form", "Serve"), D10, task FE1, "Close-out — every task".
-3. The spec: `## Experience` (`### Screens` deltas and shared pieces, `### Journeys` J2),
-   `## Components` (Web app).
-4. frontend/src/features/tracker/TaskPanels.tsx, StoryPanels.tsx, IssueNewPage.tsx;
-   frontend/src/components/AttachmentList.tsx; frontend/src/api/queries/issues.ts and keys.ts.
-
-Do: the four components; frontend/src/api/queries/attachments.ts (upload with progress through
-XMLHttpRequest or fetch streams, remove), keys in keys.ts; the three screens; pin react-markdown and
-remark-gfm exactly; record bundle size before and after.
-
-Traps:
-- No rehype-raw; urlTransform allows attachment:, http(s):, mailto: only; outside images render as
-  links.
-- One keys factory only (keys.ts); never your own QueryClient in a test (createTestQueryClient).
-- Save/Create disabled while an upload runs.
-- An image reserves its box (no layout shift).
-
-From C1 (landed):
-- A draft's `url` is `""` (D16): never render it. The editor inserts the reference by `id`.
-- `anAttachment` is in frontend/src/test/fixtures.ts; `Attachment` requires `uploadedBy` and `commentId`.
-
-From B1 (landed): the server takes 100 MiB, but `MAX_UPLOAD_BYTES` in frontend/src/lib/attachments.ts
-still refuses over 10 MiB in the browser. Raise it to 100 MiB with its "10 MB" copy and comments, and add
-src/lib/attachments.test.ts to your run.
-
-From TD1 (docs/test-plans/035-media-on-issues-and-comments.md): your rows are TP-002, TP-035–TP-039,
-TP-041–TP-044 and TP-062. Read the files of §6 and §12 that they name.
-- The session is a bearer token with no cookie (frontend/src/api/client.ts:428): `<img>` and `<video>`
-  cannot load `attachment.url`. Read the bytes with the guarded `fetchArtifact`, show them from an object
-  URL and revoke it. A blob URL has the app's origin: HTML, SVG and XML go only to `saveBlob`, never into
-  a frame or a navigation. A video therefore downloads whole before it plays (OQ5): say so under As built.
-- `api.upload` and `fetchArtifact` abort at 60 s (`TIMEOUTS.long`): a file transfer needs its own budget
-  and a cancel.
-- An XHR upload (for progress) is seen by neither the contract doubles nor `tcmsFaults`: route it through
-  a seam both see, or test its exchange against the contract.
-- A reference whose id is not in the list reads "File removed", after a reload too (D29).
-- Drop: jsdom has no drop position. Insert at the cursor; the position is G1's walk.
-
-From TD2 (docs/test-cases/035-media-on-issues-and-comments-basis.md, open questions): `formatBytes` is
-decimal, so a file of exactly 100 MB reads "105 MB" on its card (Q-1); plain text saved before this feature
-loses single line breaks in Markdown (Q-5). Neither is decided: name both under As built. HTML, SVG and
-XML are never opened or framed whether the type or only the name says so (`x.svg` as `image/png`,
-TC-MEDIA-036).
-
-Not in FE1: comments and the Storage page (FE2).
-
-Inner loop, while you iterate (plan §4, D14): run only the tests that cover what you changed —
-`npx vitest related --run <changed source files>` from frontend/. `npm run build`, lint and the gate
-below run once, at close; a scoped run never stands in for the gate.
-
-Gate:
-  (cd frontend && npm ci && npm run build && npm run lint && npx vitest run src/components src/features/tracker src/api)
-Then the ≥ 80% branch floor over the four components.
-
-Commit: `feat(tracker-ui): Markdown and files in descriptions (035 FE1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### FE2 — comments with files, edit and delete; the Storage page (fe-react, fe)
 
@@ -1247,6 +1187,20 @@ into view.
 From TD1 (docs/test-plans/035-media-on-issues-and-comments.md): your rows are TP-001, TP-003–TP-005, TP-040,
 TP-041 (the Comment button), TP-045 and TP-046.
 
+From FE1 (landed), reuse these:
+- `MarkdownText {text, attachments, actions?}`: pass the comment's own files (`commentId === comment.id`);
+  `actions(attachment)` renders what follows each file.
+- `FileList {attachments, text, actions?, testId: 'Comment.Files'}`: lists what `text` does not name.
+- `MarkdownEditor {value, onChange, onBusyChange, projectId, testId: 'Comment', label}` gives
+  `Comment.Editor`, `.AttachButton`, `.Input`. `onBusyChange` is true while a file uploads **or has failed**:
+  disable Comment and Save on it. Mount it under a `key` per comment; unmounting aborts its uploads.
+- `features/tracker/RemoveFileButton {issueKey, projectId, attachment, testId}` confirms and removes. Its
+  hook, `useRemoveIssueFile` in `api/queries/attachments.ts`, is optimistic on the issue's cache only; a
+  comment's file goes after the refetch unless you patch the comments cache there too.
+- `features/tracker/IssueDescriptionPanel.tsx` is the pattern for view, edit, save and failure.
+- Tests: `src/test/files.ts` (`aFile`, awaited `pasteFiles` and `dropFiles`, `holdUploads`); where a picture
+  renders, mock `fetchArtifact` and `URL.createObjectURL`/`revokeObjectURL`.
+
 From TD2: a comment resolves references against its own `attachments`, so one naming the description's file
 reads "File removed" (basis Q-4, TC-MEDIA-083). Not decided: build it as the spec says and name it under
 As built.
@@ -1260,6 +1214,9 @@ below run once, at close; a scoped run never stands in for the gate.
 Gate:
   (cd frontend && npm run build && npm run lint && npx vitest run src/features/tracker src/features/admin src/app src/components)
 Then the ≥ 80% branch floor over the changed files.
+
+From T1: the help guide's tool and command lists in `features/help/sections.tsx` are done (51 tools, the
+six commands). Both packages' `guideCopies.test.ts` pin them, so run those if you edit that file.
 
 Commit: `feat(tracker-ui,admin): comment files, edit and delete; storage page (035 FE2)`.
 Close out per the plan's "Close-out — every task" before you stop.
@@ -1343,6 +1300,16 @@ the metrics `tcms.tracker.upload_link.issued`, `.redeemed`. In the trace of a `P
 to an upload link with `curl` through the lab proxy (the lab's `TCMS_BASE_URL` must be its public address),
 and once with a spent link and a file of some MB, noting whether the 410 arrives.
 
+From T1: once the walk's lab is up, `cd packages && npm run build`, then
+`TCMS_URL=<lab> TCMS_TOKEN=<an assistant scoped to one project> node scripts/smoke-files.mjs` walks the CLI,
+both MCP shapes and the `curl` line (it leaves one issue behind). Its over-limit step expects the API's own
+refusal; behind Caddy the proxy may cut that send first, which is a finding about the message, so record
+what was said. Also upload one file from the CLI slowly enough to pass 300 s, or list that as unverified.
+
+From FE1: its screens have only run in tests and on a stand-in API. In the walk paste a real screenshot, drop
+a real file, play and seek an MP4 and a WebM, open an issue's picture full size and download a file with a
+non-ASCII name. The web app allows a transfer 600 s; the lab proxy cuts an upload at 300 s.
+
 Not in G1: feature work, product documentation (DOC1).
 
 Commit: `test: plan 035 whole set green (035 G1)`.
@@ -1386,6 +1353,8 @@ Traps:
   credential for 15 minutes: a proxy that writes access logs would record it (the lab's writes none;
   production's is D6's host-native one), so the operator note says to leave them off or to redact
   `/api/v1/upload-links/`. A link issued by an API token outlives the token's revocation for those minutes.
+- From T1: the commands are `issue attach|files|file-get|file-remove`, `issue comment --file` and
+  `comment edit|delete`; the tools are `tcms_`-prefixed (D39). The in-app help already lists them.
 - You delete the last prompt block, so you file the plan (Close-out step 8).
 
 Gate: the documenter's doc lint over the documents you touched and over docs/deliveries/.

@@ -8185,7 +8185,7 @@ namespace Tcms.Http.Contract
         /// <br/>Null on every other type.
         /// <br/>
         /// <br/>A block does not carry the bytes or the URL: it names a file the page already
-        /// <br/>holds, so the image has one owner, one delete path and one 10 MB ceiling. Removing
+        /// <br/>holds, so the image has one owner, one delete path and one 100 MB ceiling. Removing
         /// <br/>that attachment while a block names it is a `409`, not a broken image.
         /// <br/>
         /// <br/>`text` on an `image` is its **alt text** and may not be blank — an image in a

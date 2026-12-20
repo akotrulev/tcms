@@ -76,6 +76,13 @@ export interface ToolArm {
    * least one, and that each name is a property the tool actually declares.
    */
   targets?: readonly string[];
+  /**
+   * What the consent prompt says removal means, where it is not the soft delete it says by default
+   * (plan 035: a file and a comment go for good).
+   */
+  consequence?: string;
+  /** Said on a 403 instead of naming {@link permission} — see `RefusedOperation.rule`. */
+  rule?: string;
 }
 
 /** `all`: every permission is required to list. `any`: one is enough — see `tcms_write_release`. */
@@ -119,7 +126,17 @@ export interface ToolDefinition {
    * credential and not of the build.
    */
   narrow?: (held: ReadonlySet<string>) => string | undefined;
+  /**
+   * What this tool says and takes on a server that is **not** on the caller's machine (`--http`),
+   * where a path would name a file on the server's own disk. See {@link shapedFor}.
+   */
+  hosted?: { description: string; inputSchema: JsonSchema };
   run: (session: Session, input: Record<string, unknown>) => Promise<unknown>;
+}
+
+/** The tool as a session is offered it: its hosted shape unless the server can read local files. */
+export function shapedFor(tool: ToolDefinition, localFiles: boolean): ToolDefinition {
+  return localFiles || !tool.hosted ? tool : { ...tool, ...tool.hosted };
 }
 
 /**

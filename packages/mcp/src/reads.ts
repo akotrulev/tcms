@@ -27,12 +27,16 @@
 import {
   READ_ENUMS,
   clampPageSize,
+  downloadFile,
+  fileOf,
   markdownFromBlocks,
   resolveId,
+  transferFailure,
   type components,
 } from '@tcms/client';
 
 import { PAGING_PROPERTIES, bool, idProperty, num, requireStr, str, strings } from './input.js';
+import { Picture } from './result.js';
 import type { Session } from './session.js';
 import type { ToolDefinition } from './tool.js';
 
@@ -614,6 +618,26 @@ function nameOf(row: { name: string }): string {
 }
 
 /**
+ * A file as this surface hands it back. `url` is dropped: it needs the token this server holds, and
+ * `tcms_issue_file_read` is how the bytes are reached. `id` stays — three tools take it.
+ */
+export function fileRow(file: components['schemas']['Attachment']): Record<string, unknown> {
+  return {
+    id: file.id,
+    filename: file.filename,
+    contentType: file.contentType,
+    sizeBytes: file.sizeBytes,
+    uploadedBy: file.uploadedBy?.displayName ?? null,
+    uploadedAt: file.uploadedAt,
+    commentId: file.commentId,
+  };
+}
+
+export function commentRow(comment: components['schemas']['IssueComment']): Record<string, unknown> {
+  return { ...comment, attachments: comment.attachments.map(fileRow) };
+}
+
+/**
  * One issue as this surface hands it back — ids traded for the names every write arm takes.
  *
  * Extracted in 015 T4 rather than written twice: `agent-context` carries a whole `Issue` inside it,
@@ -631,6 +655,7 @@ function projected(detail: components['schemas']['Issue']): Record<string, unkno
     statusKind: detail.status.kind,
     allowedTransitions: detail.allowedTransitions.map(nameOf),
     watchers: detail.watchers.map((watcher) => watcher.displayName),
+    attachments: detail.attachments.map(fileRow),
     children: detail.children.map((child) => ({
       key: child.key,
       title: child.title,
@@ -650,7 +675,8 @@ const readIssue: ToolDefinition = {
     + 'as the NAMES tcms_write_issue takes. Read those before moving anything: a move the workflow '
     + 'forbids is refused, and an Epic can never be moved because its status is derived from its '
     + 'stories. Ask for `comments` to see what people have said and `docLinks` for the '
-    + 'specification blocks it is bound to. **Start here when you have been asked to do some '
+    + 'specification blocks it is bound to. Its files are in `attachments`; look at one with '
+    + 'tcms_issue_file_read. **Start here when you have been asked to do some '
     + 'work**: `queue` lists what has been flagged for you, and `context` on one of them fetches '
     + 'everything needed to do it in a single read.',
   gate: { mode: 'all', permissions: ['project:read'] },
@@ -780,9 +806,9 @@ const readIssue: ToolDefinition = {
       ...projected(detail),
       ...(bool(input, 'comments')
         ? {
-          comments: await session.client.GET('/issues/{key}/comments', {
+          comments: (await session.client.GET('/issues/{key}/comments', {
             params: { path: { key } }, tcms,
-          }),
+          })).map(commentRow),
         }
         : {}),
       ...(bool(input, 'docLinks')
@@ -793,6 +819,89 @@ const readIssue: ToolDefinition = {
         }
         : {}),
     };
+  },
+};
+
+/* ------------------------------------------------------------------- files ---- */
+
+const issueFiles: ToolDefinition = {
+  name: 'tcms_issue_files',
+  title: 'List the files of an issue',
+  description:
+    'The files of an issue and of its comments, oldest first: id, name, type, size, who attached it '
+    + 'and, for a comment\'s file, `commentId`. Read one with tcms_issue_file_read; its id is also '
+    + 'what tcms_issue_file_remove takes.',
+  gate: { mode: 'all', permissions: ['project:read'] },
+  inputSchema: {
+    type: 'object',
+    additionalProperties: false,
+    required: ['issue'],
+    properties: {
+      issue: idProperty('issue whose files to list', 'ACME-124'),
+      ...PAGING_PROPERTIES,
+    },
+  },
+  run: async (session, input) => {
+    const issue = await session.client.GET('/issues/{key}', {
+      params: { path: { key: requireStr(input, 'issue') } }, tcms: session.request,
+    });
+    return window(issue.attachments.map(fileRow), input);
+  },
+};
+
+/** The image types a model takes (plan 035 D28), each with the bytes it must start with. */
+const PICTURES: Readonly<Record<string, (bytes: Buffer) => boolean>> = {
+  'image/png': (bytes) => bytes.subarray(0, 4).toString('latin1') === '\x89PNG',
+  'image/jpeg': (bytes) => bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff,
+  'image/gif': (bytes) => bytes.subarray(0, 4).toString('latin1') === 'GIF8',
+  'image/webp': (bytes) => bytes.subarray(0, 4).toString('latin1') === 'RIFF'
+    && bytes.subarray(8, 12).toString('latin1') === 'WEBP',
+};
+
+/** "5 MB or less". */
+export const MAX_PICTURE_BYTES = 5_242_880;
+
+const issueFileRead: ToolDefinition = {
+  name: 'tcms_issue_file_read',
+  title: 'Look at a file of an issue',
+  description:
+    'A PNG, JPEG, GIF or WebP of 5 MB or less comes back as a picture you can see. Anything else '
+    + 'comes back as its name, type and size with the command line that downloads it. File ids come '
+    + 'from tcms_read_issue or tcms_issue_files.',
+  gate: { mode: 'all', permissions: ['project:read'] },
+  inputSchema: {
+    type: 'object',
+    additionalProperties: false,
+    required: ['issue', 'file'],
+    properties: {
+      issue: idProperty('issue the file is on', 'ACME-124'),
+      file: { type: 'string', format: 'uuid', description: 'The file id, from the issue\'s attachments.' },
+    },
+  },
+  run: async (session, input) => {
+    const key = requireStr(input, 'issue');
+    const file = await fileOf(session.client, key, requireStr(input, 'file'), session.request);
+    const type = (file.contentType.split(';')[0] ?? '').trim().toLowerCase();
+    const looksLike = PICTURES[type];
+    const described = {
+      ...fileRow(file),
+      fetchWith: `tcms issue file-get ${key} ${file.id}`,
+    };
+
+    if (!looksLike || file.sizeBytes > MAX_PICTURE_BYTES) return { ...described, picture: false };
+
+    let bytes: Buffer;
+    try {
+      const stream = await downloadFile(session.client, key, file.id, session.request);
+      bytes = Buffer.from(await new Response(stream).arrayBuffer());
+    } catch (error) {
+      throw transferFailure(error, key, file.id, session.request);
+    }
+
+    // The type is whatever the uploader declared. An image block that is not an image can be
+    // refused by the model's API, which fails far more than this one call.
+    if (!looksLike(bytes)) return { ...described, picture: false };
+    return new Picture({ ...described, picture: true }, bytes.toString('base64'), type);
   },
 };
 
@@ -2022,6 +2131,8 @@ export const READ_TOOLS: readonly ToolDefinition[] = [
   listPlans,
   openRun,
   readIssue,
+  issueFiles,
+  issueFileRead,
   readBoard,
   readRelease,
   listProposals,

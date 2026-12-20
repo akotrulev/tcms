@@ -35,6 +35,10 @@
  * conformance check that silently ignores what it does not recognise is a check on its own table,
  * which is §108's shape and the reason the CLI's says the same thing.
  */
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -46,6 +50,7 @@ import {
   absence,
   allocation,
   artifact,
+  attachment,
   board,
   boardSummary,
   bulkResult,
@@ -176,6 +181,10 @@ const CREATE_WITHOUT_A_KEY: Record<string, string> = {
     + 'here — the same wall the issue update above meets. What it costs is bounded by the row: a '
     + 'label is a name and a colour token, the arm sends both because `LabelInput` requires both, '
     + 'and two people renaming one label at once lose a rename rather than a body of work.',
+  'tcms_comment_edit.edit':
+    'PATCH /issues/{key}/comments/{commentId} declares no If-Match and `IssueComment` carries no '
+    + 'lockVersion (plan 035). Only the author may edit a comment, so the race is one person with '
+    + 'two editors open, and the loss is the earlier of two texts of one comment.',
   'tcms_write_issue.attach-pr':
     'PATCH /issues/{key} a third time, so it inherits the issue update entry above and is listed '
     + 'separately for the same reason `release` is — a by-decision map that covered an arm by '
@@ -337,7 +346,8 @@ interface Invocation {
 async function drive(stub: Api, invocation: Invocation): Promise<void> {
   const tool = WRITE_TOOLS.find((candidate) => candidate.name === invocation.tool);
   if (!tool) throw new Error(`No write tool ${invocation.tool}`);
-  const session = await sessionWith(stub);
+  // The stdio shape, which is where `tcms_issue_attach` takes paths; no other tool differs.
+  const session = await sessionWith(stub, undefined, true);
   await withApi(stub, () => tool.run({ ...session, callId: 'mcp-7' }, invocation.input));
 }
 
@@ -368,6 +378,11 @@ const REVIEW = review({ id: 'rv-1', state: 'IN_REVIEW' });
 const REVIEWS = { 'GET /reviews': { status: 200, body: [REVIEW] } } as const;
 
 const ISSUE = issue();
+
+const FILE_ID = '0b7c5d9e-4f1a-4c2b-9d3e-8a6f2c1b4e70';
+const COMMENT_ID = '7e2a9c14-3b6d-4f58-a1c0-5d9e8b2f6a43';
+const SHOT = join(mkdtempSync(join(tmpdir(), 'tcms-mcp-')), 'sign-out.png');
+writeFileSync(SHOT, 'bytes');
 /** The create and move arms resolve a NAME against this, which is the point of taking one. */
 const WORKFLOW = { 'GET /workflow': { status: 200, body: projectWorkflow() } } as const;
 
@@ -755,6 +770,35 @@ const INVOCATIONS: Record<string, Invocation> = {
     input: { action: 'resolve', subject: 'TC-42', commentId: 'cm-1' },
     path: '/resolution',
     routes: { ...CASES, ...REVIEWS, 'PUT /resolution': { status: 200, body: REVIEW } },
+  },
+  // AC15 and AC16: the four file and comment arms of plan 035.
+  'tcms_issue_attach.attach': {
+    tool: 'tcms_issue_attach',
+    input: { issue: 'ACME-124', paths: [SHOT] },
+    path: '/issues/ACME-124/attachments',
+    routes: {
+      'GET /issues/ACME-124': { status: 200, body: ISSUE },
+      'POST /uploads': { status: 201, body: attachment({ id: FILE_ID, url: '' }) },
+      'POST /issues/ACME-124/attachments': { status: 200, body: ISSUE },
+    },
+  },
+  'tcms_issue_file_remove.remove': {
+    tool: 'tcms_issue_file_remove',
+    input: { issue: 'ACME-124', file: FILE_ID },
+    path: `/issues/ACME-124/attachments/${FILE_ID}`,
+    routes: { [`DELETE /attachments/${FILE_ID}`]: { status: 204 } },
+  },
+  'tcms_comment_edit.edit': {
+    tool: 'tcms_comment_edit',
+    input: { issue: 'ACME-124', commentId: COMMENT_ID, body: 'Reproduced on production.' },
+    path: `/comments/${COMMENT_ID}`,
+    routes: { [`PATCH /comments/${COMMENT_ID}`]: { status: 200, body: issueComment() } },
+  },
+  'tcms_comment_delete.delete': {
+    tool: 'tcms_comment_delete',
+    input: { issue: 'ACME-124', commentId: COMMENT_ID },
+    path: `/comments/${COMMENT_ID}`,
+    routes: { [`DELETE /comments/${COMMENT_ID}`]: { status: 204 } },
   },
   'tcms_write_issue.create': {
     tool: 'tcms_write_issue',

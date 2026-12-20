@@ -97,6 +97,25 @@ export type {
 
 export { isProcessEntryPoint } from './core/entrypoint.js';
 
+export {
+  COMMENT_DELETE_RULE,
+  COMMENT_EDIT_RULE,
+  FILE_REMOVE_RULE,
+  MAX_DRAFTS_PER_CLAIM,
+  attachFiles,
+  bodyWithFiles,
+  claimDrafts,
+  contentTypeOf,
+  deleteComment,
+  downloadFile,
+  editComment,
+  fileOf,
+  referenceTo,
+  removeFile,
+  requireFileId,
+  transferFailure,
+} from './core/files.js';
+
 export { MANAGER_ONLY_PERMISSIONS, describeReach, describeRefusal } from './core/refusal.js';
 export type { RefusalCopy, RefusedOperation } from './core/refusal.js';
 

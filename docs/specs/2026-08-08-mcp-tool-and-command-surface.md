@@ -159,7 +159,7 @@ The count below is the **outcome** of this rule, not a target.
 
 ---
 
-## 3. The MCP surface — ~~21~~ ~~26~~ ~~28~~ ~~30~~ ~~34~~ ~~37~~ ~~39~~ ~~43~~ ~~44~~ 45 tools
+## 3. The MCP surface — ~~21~~ ~~26~~ ~~28~~ ~~30~~ ~~34~~ ~~37~~ ~~39~~ ~~43~~ ~~44~~ ~~45~~ 51 tools
 
 Namespaced `tcms_*`. `projectId` and `companyId` **do not appear in any schema** (§4.1).
 
@@ -210,6 +210,12 @@ Namespaced `tcms_*`. `projectId` and `companyId` **do not appear in any schema**
 | 43 | `tcms_write_rate_card` | `ratecard:manage` | `POST`/`PUT`/`DELETE /rate-cards…` | 019 T1 — see §3.11 |
 | 44 | `tcms_read_analytics` | `project:contribute` | `GET …/analytics/burn-up`, `…/cycle-time`, `…/flow` | 020 T1 — see §3.12 |
 | 45 | `tcms_process` | **none** | **nothing — it reads no endpoint** | 022 T3b — see §3.0b |
+| 46 | `tcms_issue_files` | `project:read` | `GET /issues/{key}` | 035 T1 — see §3.13 |
+| 47 | `tcms_issue_file_read` | `project:read` | `GET /issues/{key}`, `…/attachments/{id}/content` | 035 T1 — see §3.13 |
+| 48 | `tcms_issue_attach` | `issue:write` | `POST /projects/{id}/uploads`, `POST /issues/{key}/attachments`, `…/upload-links` | 035 T1 — see §3.13 |
+| 49 | `tcms_issue_file_remove` | `project:contribute` | `DELETE /issues/{key}/attachments/{id}` | 035 T1 — see §3.13 |
+| 50 | `tcms_comment_edit` | `issue:write` | `PATCH /issues/{key}/comments/{commentId}` | 035 T1 — see §3.13 |
+| 51 | `tcms_comment_delete` | `project:contribute` | `DELETE /issues/{key}/comments/{commentId}` | 035 T1 — see §3.13 |
 
 Eighteen are buildable against today's contract; two need §4.2's contract addition first; one has a
 blocked arm (§5).
@@ -1258,6 +1264,93 @@ downloadable, stored as an artifact — and nothing in this section touches it. 
 answers synchronously because the screen above it has a release picker (020 D-b), and it is
 registered in no computation registry, so `tcms_report`'s type catalogue does not list it.
 
+### 3.13 The file and comment verbs (035 T1)
+
+Derived from `docs/specs/2026-12-12-media-on-issues-and-comments-design.md` (`## Components`,
+AC15–AC17) and the contract's operations in `docs/specs/openapi.yaml`. Built on
+`@modelcontextprotocol/sdk` 1.32.1 and Node 22.
+
+| Capability | Intent | Kind | MCP tool | Command | Auth | Idempotent | Flow |
+|---|---|---|---|---|---|---|---|
+| `issue.attach` | Put files on an issue | write | `tcms_issue_attach` | `issue attach <key> <path…>` | `issue:write` | no: a second claim is a 409, a second upload a second file | A, B |
+| `issue.files` | Which files an issue and its comments hold | read | `tcms_issue_files` | `issue files <key>` | `project:read` | yes | C |
+| `issue.file-get` | See or fetch one file | read | `tcms_issue_file_read` | `issue file-get <key> <id> [--out <path>]` | `project:read` | yes | C |
+| `issue.file-remove` | Delete a file for good | destructive | `tcms_issue_file_remove` | `issue file-remove <key> <id>` | own: `project:contribute`; another's: `project:settings` | yes | C |
+| `issue.comment` (`--file` added) | Comment with files in the text | write | `tcms_write_issue` (unchanged) | `issue comment <key> --body <text> [--file <path>…]` | `issue:write` | no | leaf |
+| `comment.edit` | Replace the text of your own comment | write | `tcms_comment_edit` | `comment edit <key> <commentId> --body <text> [--file <path>…]` | `issue:write`, author only | yes | D |
+| `comment.delete` | Delete a comment and its files for good | destructive | `tcms_comment_delete` | `comment delete <key> <commentId>` | own: `project:contribute`; another's: `project:settings` | yes | D |
+
+The MCP names are the spec's with the surface's `tcms_` prefix; the spec's `issue_get` is
+`tcms_read_issue` with `issue`, which now lists files in `attachments`.
+
+#### Inputs
+
+| Name | On | Type and constraint | Example | From |
+|---|---|---|---|---|
+| `issue` | all | display key | `ACME-124` | `tcms_read_issue` |
+| `paths` | attach, stdio | 1–20 paths on the caller's machine; each a readable, non-empty file, 100 MB at most | `["/tmp/sign-out.png"]` | the user |
+| `filename` | attach, `--http` | a name, not a path; fills the `curl` line | `sign-out.png` | the caller |
+| `contentType` | attach, `--http` | media type; taken from the name when left out | `image/png` | the caller |
+| `draftIds` | attach, `--http` | 1–20 UUIDs | `["0b7c5d9e-4f1a-4c2b-9d3e-8a6f2c1b4e70"]` | what the `curl` line answers |
+| `file` | file-read, file-remove | UUID | `0b7c5d9e-4f1a-4c2b-9d3e-8a6f2c1b4e70` | `tcms_issue_files` |
+| `page`, `size` | files | §4.6's window, default 25, max 200 | `0`, `25` | — |
+| `commentId` | edit, delete | UUID | `7e2a9c14-3b6d-4f58-a1c0-5d9e8b2f6a43` | `tcms_read_issue` with `comments: true` |
+| `body` | comment edit | non-empty Markdown; the whole new text | `Reproduced on production.` | the user |
+
+File and comment ids are checked to be UUIDs before they become a path segment: `..` there would
+address the issue itself.
+
+#### Outputs
+
+- A file is always `{id, filename, contentType, sizeBytes, uploadedBy, uploadedAt, commentId}`. The
+  wire's `url` is dropped: it needs the token the server holds.
+- `attach`: `{issue, attached: [file]}`; over `--http` without `draftIds`,
+  `{issue, url, expiresAt, curl, next}`. The CLI prints the attached files; `--json` the `Issue`.
+- `files`: the one list shape, `{items, page, size, total, hasMore, truncated}`.
+- `file_read`: a PNG, JPEG, GIF or WebP of 5,242,880 bytes or less whose first bytes match its type is
+  an MCP `image` block followed by the file as text with `picture: true`. Anything else is the file
+  with `picture: false` and `fetchWith`, the CLI line.
+- `file-get`: writes the file. The served name is reduced to one segment, never starts with `.`, and
+  never overwrites; `--out` names a file or a folder, and a file named by `--out` is overwritten.
+
+#### Errors, and what to do next
+
+| What | Code (`FailureCode`, CLI exit) | Next |
+|---|---|---|
+| A path is missing, empty, not a file; more than 20 | `invalid_input`, 2 | Nothing was sent; fix the path |
+| `paths` over `--http` | `invalid_input` | Call with `issue` alone, then `draftIds` |
+| 409 `not-your-draft` | `conflict`, 6 | List the files first: a repeat of a successful claim is also a 409 |
+| 403 on edit, delete, remove | `forbidden`, 4 | The message says whose it is and which key the other case takes |
+| 404 | `not_found`, 5 | Re-read the issue for its ids |
+| 413, a file over 100 MB | `invalid_input`, 2, not retryable | Attach a smaller file |
+| 507 `disk-nearly-full` | `unavailable`, 9, not retryable | An administrator makes room |
+| The connection closes during an upload | `failed`, 1 | Check the size and the disk, then send again |
+| Deadline (600 s for a file, `--timeout` overrides) | `timeout`, 8 | Read the issue before sending again |
+
+#### Flows
+
+- **A — attach from this machine** (CLI, stdio): `attach(issue, paths)`. It uploads one draft per path
+  into the issue's own project and claims them together. A failure between leaves drafts, which are
+  deleted after 24 hours: run it again.
+- **B — attach over the hosted connection**: `attach(issue, filename)` → run `curl` → carry the `id` it
+  answers into `attach(issue, draftIds)`. A refused send does not spend the link; after a closed
+  connection ask for a new one.
+- **C — look**: `tcms_read_issue(issue)` → `attachments[].id` → `file_read(issue, file)` or
+  `file_remove(issue, file)`.
+- **D — correct a comment**: `tcms_read_issue(issue, comments: true)` → `comments[].id` →
+  `comment_edit` or `comment_delete`.
+
+#### Not exposed, and decisions
+
+- No `--yes` on a tool: the two destructive tools put the MCP consent prompt on the delete arm, whose
+  text says the removal is permanent; the two commands ask on a terminal and take `--yes`.
+- `comment delete` and `file-remove` have no tool-side ownership check: the server decides.
+- A session reads local paths only when the stdio entry point says so. Any other construction is the
+  hosted one.
+- Removing and editing are not arms of `tcms_write_issue`: they cost other keys (§2) or need consent.
+- `If-Match`: the comment `PATCH` declares none and `IssueComment` has no `lockVersion`; recorded in
+  both packages' `writeConformance.test.ts`.
+
 ---
 
 ## 4. Cross-cutting rules — all of them in the command core
@@ -1368,7 +1461,7 @@ needing a separate decision. A bulk generation therefore decomposes per item.
 ## 6. The CLI surface
 
 `tcms <noun> <verb>`, one command per operation the `Agent` role can reach — approximately ~~45~~ ~~53~~ 61,
-against the MCP surface's ~~21~~ ~~28~~ ~~30~~ ~~34~~ ~~37~~ 45. **The registry holds ~~43~~ ~~53~~ ~~55~~ ~~58~~ ~~64~~ ~~68~~ 94** (`COMMANDS`, measured
+against the MCP surface's ~~21~~ ~~28~~ ~~30~~ ~~34~~ ~~37~~ 45. **The registry holds ~~43~~ ~~53~~ ~~55~~ ~~58~~ ~~64~~ ~~68~~ ~~94~~ 100** (`COMMANDS`, six of them 035's (§3.13), the rest measured
 022 T3b, eight of them 012's board verbs, ten 013's release verbs, two 014's import reads, three
 015's issue verbs, six 016's time verbs, four 017's staffing verbs and three this slice's — `doc
 adopt`, `process` and `spec import`),

@@ -1,6 +1,9 @@
 # fe-react — orientation cache
 
-**Baseline commit:** `3fead278` + 034 FE2's files · **Last verified:** 2026-12-20 · **Verdict this run (034 FE2):** DELTA
+**Baseline commit:** `219e6d1b` + 035 FE1's files · **Last verified:** 2026-12-20 · **Verdict this run (035 FE1):** DELTA
+(035 moved `openapi.yaml`, `schema.d.ts`; FE1 added `react-markdown` 10.1.0 and `remark-gfm` 4.0.1, pinned exactly.)
+
+~~**Baseline commit:** `3fead278` + 034 FE2's files · **Verdict (034 FE2):** DELTA~~
 (FE1 moved the gates; FE2 added the screens below; no version-lane change.)
 
 ~~**Baseline commit:** `db2f4a42` · **Verdict (034 FE1):** DELTA~~
@@ -20,6 +23,8 @@ fabricates a **population rather than a failure**, and the first to gate a Compa
 non-credential key.)
 
 **Session log**
+- 2026-12-20 — 035 FE1: issue descriptions are Markdown with files. New: `components/{MarkdownText,MarkdownEditor,FileList,AttachmentView,ImageViewer}`, `features/tracker/{IssueDescriptionPanel,RemoveFileButton}` (Task, Story and Epic use the panel), `api/queries/attachments.ts` (`useUploadDraft`, `useRemoveIssueFile`, `useAttachmentBlob`, `useCancelAttachmentBlob`), `lib/useObjectUrl`, `lib/useNearViewport`, `lib/describeError::uploadFailureSentence`, `test/files.ts`. `IssueNew.Description` is now `IssueNew.Description.Editor`. `IssueDetailPage` chunk is 211 kB (Markdown). Gate green: 32 files, 1024 tests. Screens seen only on a stand-in API.
+- **Uploads:** `api.upload(path, form, { signal, onProgress })` uses `XMLHttpRequest` when `onProgress` is given, behind `request`, so `tcmsFaults` covers it and `spyOn(api, 'upload')` still doubles it; `api.upload` and `fetchArtifact` default to `TIMEOUTS.transfer` (600 s). Browser limit `lib/attachments.ts::MAX_UPLOAD_BYTES` (100 MiB). Never point `<img>`/`<video>` at an `/api/v1` URL: bytes → `useAttachmentBlob` → `useObjectUrl`; `fileKind` keeps HTML/SVG/XML out of frames.
 - 2026-12-20 — 034 G1: whole set green (frontend 3273 tests). New seam `lib/dateInput.ts` (`isHalfFilled`): a `datetime-local` or `date` input holding half a value answers `''`, and jsdom has no `validity.badInput`, so a test states it with `Object.defineProperty(input, 'validity', …)`. The `date` inputs elsewhere still do not ask.
 - 2026-12-20 — 034 FE2: `/projects/:projectId/settings/people` (`features/settings/PeopleSettingsPage`, `PeopleTable`, `AddPeopleDialog`, `InvitePersonDialog`) and `/settings/ci-credentials` (`CiCredentialsSettingsPage`, `CreateCiCredentialDialog`); `/access` redirects (`AccessRedirect`), `ProjectAccessPage` is deleted. `GrantRoleDialog` is company-wide only. New: `useProjectPeople` / `useChangeGrant` / `useInviteToProject` / `useProjectCiCredentials` / `useCreateCiCredential` / `useRevokeCiCredential` in `api/queries/admin.ts`; `keys.ciCredentials(p)`, `keys.permissionsRoot`; `ApiError.problemType`; `lib/labels.ts::roleLabels`; `roleAccess.ts::projectPeople` / `hasNoManager` / `isManagerRole`. Full suite 3270+ green.
 - **A state-driven Radix dialog (no `DialogTrigger`) drops focus to `<body>` on close** — pass `onCloseAutoFocus={useReturnFocus()}` (`features/settings/useReturnFocus.ts`). Older dialogs still do not.
@@ -137,6 +142,7 @@ npm run gen:api    # regenerate src/api/schema.d.ts after ANY openapi.yaml chang
 | Provider order | `app/Providers.tsx` — **nesting order is load-bearing and documented in the file**: the query client is constructed *innermost* because its global error handlers consume the notification and session-recovery providers |
 | Errors | `lib/describeError.ts` is the one place an error becomes user-facing copy (owns `isTransient()`); `app/queryClient.ts` is the one place a failure raises a notification; `components/ErrorBoundaries.tsx` has the root/route/region tiers |
 | Data states | `components/DataRegion.tsx` — loading/loaded/failed/empty/stale |
+| Authored text | `components/MarkdownText` (no `rehype-raw`; `attachment:` resolves against the owner's `attachments`) and `components/MarkdownEditor` (paste, drop, pick; tells the owner `onBusyChange` to hold Save) |
 | Display logic | **Shared layer, never the page**: `lib/labels.ts` (each `satisfies Record<Union, string>`, so a new enum member is a compile error until labeled), `lib/format.ts`, `lib/results.ts`, `lib/permissions.ts`, `components/Identifier` for anything monospace |
 | Two `lib/format.ts` traps 013 T5 paid for | **`formatAge` cannot answer a future date** — it reads a negative interval as *"just now"*, so a release target rendered as `target 18 Sep 2026 · just now`. **`formatDueIn`** is the one for a deadline (`in 17 days` / `today` / `3 days ago`), and it counts whole UTC days so "tomorrow" does not become "in 0 days" at eleven at night. And `pluralNoun` gained a consonant-`y` → `ies` rule: the readiness tile read **"4 storys"** until it did |
 | `TypeIcon` takes name + level, and `countsTowardCompletion` is OPTIONAL | `Pick<IssueTypeRef, 'name' \| 'level'> & { countsTowardCompletion?: boolean }`. Widened in T7 off the whole `IssueTypeRef` (`BoardIssueCard` has no type id, and a synthesised one is a value the component never read); widened again in T8 to make the field optional, because **`BacklogRow` does not carry it at all**. The spike test is `=== false`, never `!` — absent means the payload does not answer, so a backlog Spike renders as the level's green `S` rather than the board's amber `?`. `iconCode` is on both payloads and deliberately unused |

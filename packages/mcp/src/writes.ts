@@ -96,12 +96,22 @@
  */
 import {
   CASE_SHAPE,
+  COMMENT_DELETE_RULE,
+  COMMENT_EDIT_RULE,
+  FILE_REMOVE_RULE,
   ISSUE_SHAPE,
+  MAX_DRAFTS_PER_CLAIM,
   SHAPES,
   anchorsFor,
+  attachFiles,
   blocksFromMarkdown,
   caseInputFrom,
+  claimDrafts,
+  contentTypeOf,
   createIntent,
+  deleteComment,
+  editComment,
+  removeFile,
   docPageInputFrom,
   fieldsFor,
   jsonSchemaFor,
@@ -129,7 +139,7 @@ import {
   str,
   strings,
 } from './input.js';
-import { boardIn, labelIdsIn, memberIdIn, releaseIn } from './reads.js';
+import { boardIn, commentRow, fileRow, labelIdsIn, memberIdIn, releaseIn } from './reads.js';
 import type { Session } from './session.js';
 import type { ToolDefinition } from './tool.js';
 
@@ -1841,6 +1851,250 @@ const writeIssue: ToolDefinition = {
 
 /* ------------------------------------------------------------------ reports ---- */
 
+/* ------------------------------------------------------- files and comments ---- */
+
+/** The file id and the comment id are path segments, so the schema and the handler both pin them. */
+const FILE_ID = (description: string) => ({ type: 'string', format: 'uuid', description });
+
+/** One shell word, whatever it holds. */
+function quoted(value: string): string {
+  return `'${value.replace(/'/g, `'\\''`)}'`;
+}
+
+/** `X-Filename`: percent-encoded UTF-8 (plan 035 D15). The quote is encoded too — it is in a shell. */
+function headerName(filename: string): string {
+  return encodeURIComponent(filename).replace(/'/g, '%27');
+}
+
+/**
+ * The `curl` line for an upload link. `Content-Type` is not optional: without it `--data-binary`
+ * declares `application/x-www-form-urlencoded` and the file is stored under that type.
+ */
+function curlLine(url: string, filename: string | undefined, contentType: string | undefined): string {
+  const path = filename === undefined ? '<path to the file>' : quoted(filename);
+  const name = filename === undefined ? '<percent-encoded file name>' : headerName(filename);
+  const type = contentType
+    ?? (filename === undefined ? '<its content type>' : contentTypeOf(filename));
+  return `curl -X PUT --data-binary @${path} -H 'X-Filename: ${name}' `
+    + `-H 'Content-Type: ${type}' ${quoted(url)}`;
+}
+
+async function attachThroughLink(
+  session: Session,
+  input: Record<string, unknown>,
+): Promise<unknown> {
+  if ('paths' in input) {
+    throw new InputError(
+      'This server does not run on your machine and reads no path. Call with `issue` to get an '
+        + 'upload link, send the file with the curl line, then call again with `draftIds`.',
+    );
+  }
+  const key = requireStr(input, 'issue');
+  const draftIds = strings(input, 'draftIds');
+  const filename = str(input, 'filename');
+  const contentType = str(input, 'contentType');
+
+  if (draftIds !== undefined) {
+    if (filename !== undefined || contentType !== undefined) {
+      throw new InputError('Give `draftIds` to attach, or `filename` to get a link — not both.');
+    }
+    const issue = await claimDrafts(session.client, key, draftIds, session.request);
+    const sent = new Set(draftIds.map((id) => id.toLowerCase()));
+    return { issue: key, attached: issue.attachments.filter((file) => sent.has(file.id)).map(fileRow) };
+  }
+
+  // A control character would put a second line into the curl command.
+  // eslint-disable-next-line no-control-regex
+  if (filename !== undefined && (/[/\\\u0000-\u001f]/.test(filename) || filename === '')) {
+    throw new InputError('`filename` is the file\'s name alone, not a path.');
+  }
+  if (contentType !== undefined && !/^[\w.+-]+\/[\w.+-]+$/.test(contentType)) {
+    throw new InputError('`contentType` is a media type, such as image/png.');
+  }
+
+  const link = await session.client.POST('/issues/{key}/upload-links', {
+    params: { path: { key } }, tcms: session.request,
+  });
+
+  return {
+    issue: key,
+    url: link.url,
+    expiresAt: link.expiresAt,
+    curl: curlLine(link.url, filename, contentType),
+    next: 'Run the curl line where the file is, then call tcms_issue_attach with this `issue` and '
+      + '`draftIds: [<the id it answers>]`. The link takes one file, until `expiresAt`, and is a '
+      + 'secret: put it nowhere else. A large file that is refused (over 100 MB, or the disk nearly '
+      + 'full) may show only a closed connection; get a new link before trying again.',
+  };
+}
+
+const issueAttach: ToolDefinition = {
+  name: 'tcms_issue_attach',
+  title: 'Attach files to an issue',
+  description:
+    'Attaches files from this machine to an issue: give `paths`, 1 to 20, 100 MB each. Answers the '
+    + 'files attached, with their ids. Attach only what the user asked you to: a path is read from '
+    + 'this disk, and everyone on the project can download the file.',
+  gate: { mode: 'all', permissions: ['issue:write'] },
+  arms: [{ action: 'attach', kind: 'state', permission: 'issue:write' }],
+  inputSchema: {
+    type: 'object',
+    additionalProperties: false,
+    required: ['issue', 'paths'],
+    properties: {
+      issue: idProperty('issue to attach to', 'ACME-124'),
+      paths: {
+        type: 'array',
+        items: { type: 'string' },
+        minItems: 1,
+        maxItems: MAX_DRAFTS_PER_CLAIM,
+        description: 'Paths of files on this machine, e.g. ["/tmp/sign-out.png"].',
+      },
+    },
+  },
+  hosted: {
+    description:
+      'Attaches a file to an issue in two calls, because this server cannot read your files. '
+      + 'First give `issue` (and `filename`, to have the line filled in): it answers a one-time '
+      + 'upload link and the `curl` line that sends the file. Run it; it answers the draft\'s `id`. '
+      + 'Then call again with `draftIds`. A draft nothing attaches is deleted after 24 hours. You '
+      + 'can also name a draft in a comment as `![name](attachment:<id>)`.',
+    inputSchema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['issue'],
+      properties: {
+        issue: idProperty('issue to attach to', 'ACME-124'),
+        filename: {
+          type: 'string',
+          description: 'The name of the file you are about to send, not its path — `sign-out.png`.',
+        },
+        contentType: {
+          type: 'string',
+          description: 'Its media type, when the name does not say it — `image/png`.',
+        },
+        draftIds: {
+          type: 'array',
+          items: { type: 'string', format: 'uuid' },
+          minItems: 1,
+          maxItems: MAX_DRAFTS_PER_CLAIM,
+          description:
+            'The ids the curl line answered. All are attached or none, so read the issue before '
+            + 'sending a call again.',
+        },
+      },
+    },
+  },
+  run: async (session, input) => {
+    if (!session.localFiles) return attachThroughLink(session, input);
+
+    const key = requireStr(input, 'issue');
+    const paths = strings(input, 'paths');
+    if (paths === undefined) throw new InputError("'paths' is required.");
+    const { attached } = await attachFiles(session.client, key, paths, session.request);
+    return { issue: key, attached: attached.map(fileRow) };
+  },
+};
+
+const issueFileRemove: ToolDefinition = {
+  name: 'tcms_issue_file_remove',
+  title: 'Remove a file from an issue',
+  description:
+    'Deletes a file of an issue or of its comments, for good. Your own file needs '
+    + '`project:contribute`, somebody else\'s `project:settings`. The user is asked to confirm.',
+  gate: { mode: 'all', permissions: ['project:contribute'] },
+  arms: [{
+    action: 'remove',
+    kind: 'delete',
+    permission: 'project:contribute',
+    targets: ['issue', 'file'],
+    consequence: 'The file is removed for good and cannot be brought back. The audit trail records it.',
+    rule: FILE_REMOVE_RULE,
+  }],
+  inputSchema: {
+    type: 'object',
+    additionalProperties: false,
+    required: ['issue', 'file'],
+    properties: {
+      issue: idProperty('issue the file is on', 'ACME-124'),
+      file: FILE_ID('The file id, from tcms_issue_files.'),
+    },
+  },
+  run: async (session, input) => {
+    const key = requireStr(input, 'issue');
+    const file = requireStr(input, 'file');
+    await removeFile(session.client, key, file, session.request);
+    return { issue: key, deleted: file };
+  },
+};
+
+const commentEdit: ToolDefinition = {
+  name: 'tcms_comment_edit',
+  title: 'Edit your comment',
+  description:
+    'Replaces the whole text of a comment you wrote; nobody may edit another\'s. No earlier version '
+    + 'is kept and nobody is notified. A file cut from the text stays on the comment. Comment ids '
+    + 'come from tcms_read_issue with `comments: true`.',
+  gate: { mode: 'all', permissions: ['issue:write'] },
+  arms: [{ action: 'edit', kind: 'edit', permission: 'issue:write', rule: COMMENT_EDIT_RULE }],
+  inputSchema: {
+    type: 'object',
+    additionalProperties: false,
+    required: ['issue', 'commentId', 'body'],
+    properties: {
+      issue: idProperty('issue the comment is on', 'ACME-124'),
+      commentId: FILE_ID('The comment to replace.'),
+      body: {
+        type: 'string',
+        minLength: 1,
+        description: 'The whole new text, in Markdown. Keep the `attachment:` references you want shown.',
+      },
+    },
+  },
+  run: async (session, input) => commentRow(await editComment(
+    session.client,
+    requireStr(input, 'issue'),
+    requireStr(input, 'commentId'),
+    requireStr(input, 'body'),
+    session.request,
+  )),
+};
+
+const commentDelete: ToolDefinition = {
+  name: 'tcms_comment_delete',
+  title: 'Delete a comment',
+  description:
+    'Deletes a comment and its files, for good. Your own needs `project:contribute`, somebody '
+    + 'else\'s `project:settings`. The user is asked to confirm. Comment ids come from '
+    + 'tcms_read_issue with `comments: true`.',
+  gate: { mode: 'all', permissions: ['project:contribute'] },
+  arms: [{
+    action: 'delete',
+    kind: 'delete',
+    permission: 'project:contribute',
+    targets: ['issue', 'commentId'],
+    consequence:
+      'The comment and its files are deleted for good and cannot be brought back. The audit trail '
+      + 'records it.',
+    rule: COMMENT_DELETE_RULE,
+  }],
+  inputSchema: {
+    type: 'object',
+    additionalProperties: false,
+    required: ['issue', 'commentId'],
+    properties: {
+      issue: idProperty('issue the comment is on', 'ACME-124'),
+      commentId: FILE_ID('The comment to delete.'),
+    },
+  },
+  run: async (session, input) => {
+    const key = requireStr(input, 'issue');
+    const commentId = requireStr(input, 'commentId');
+    await deleteComment(session.client, key, commentId, session.request);
+    return { issue: key, deleted: commentId };
+  },
+};
+
 /* ----------------------------------------------------------------- artifacts ---- */
 
 const writeArtifact: ToolDefinition = {
@@ -3259,6 +3513,10 @@ export const WRITE_TOOLS: readonly ToolDefinition[] = [
   reviewComment,
   reviewVerdict,
   writeIssue,
+  issueAttach,
+  issueFileRemove,
+  commentEdit,
+  commentDelete,
   writeBacklog,
   writeRelease,
   writeArtifact,

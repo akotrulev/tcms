@@ -89,6 +89,8 @@ const BY_STATUS: Record<number, FailureCode> = {
   403: 'forbidden',
   404: 'not_found',
   409: 'conflict',
+  // The file is over the limit: the caller's input, like any other 400 (plan 035).
+  413: 'invalid_input',
   422: 'invalid_input',
   429: 'rate_limited',
 };
@@ -143,7 +145,9 @@ export function describeFailure(error: unknown, operation: FailedOperation): Fai
     message: copy.message,
     // Read from the core's own predicate rather than re-derived here, so "which failures a retry
     // could fix" stays one answer for the SPA, the CLI and the MCP alike.
-    retryable: isTransient(error),
+    // A 507 is the one 5xx that repeating cannot fix: the disk is nearly full until somebody
+    // makes room on it (plan 035).
+    retryable: error.status !== 507 && isTransient(error),
     ...(wait === null ? {} : { retryAfterSeconds: Math.max(1, Math.ceil(wait / 1000)) }),
     ...(copy.namesPermission ? { permission: operation.permission } : {}),
     ...(error.fieldErrors ? { fields: error.fieldErrors } : {}),

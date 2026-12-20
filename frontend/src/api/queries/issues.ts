@@ -300,6 +300,9 @@ export function useUpdateIssue(key: string) {
         timeoutMs: TIMEOUTS.interactive,
       }),
     onSuccess: (issue) => {
+      // The answer is the whole issue, with the files the save claimed. Shown before the refetch, or
+      // the saved text names files the cached issue does not list yet.
+      client.setQueryData(keys.issue(key), issue);
       void client.invalidateQueries({ queryKey: keys.issueRoot });
       void client.invalidateQueries({ queryKey: keys.issuesRoot(issue.projectId) });
       void client.invalidateQueries({ queryKey: keys.workItemRoot });

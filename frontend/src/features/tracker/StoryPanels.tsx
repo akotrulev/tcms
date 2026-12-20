@@ -16,6 +16,7 @@ import {
 import { Button } from '../../components/ui';
 import { plural } from '../../lib/format';
 import { AcceptanceCriteria } from './AcceptanceCriteria';
+import { IssueDescriptionPanel } from './IssueDescriptionPanel';
 import { LinkedCasesPanel } from './LinkedCasesPanel';
 import { LinkedSpecPanel } from './LinkedSpecPanel';
 import { StatusBadge } from './StatusBadge';
@@ -56,13 +57,12 @@ export function StoryPanels({ issue }: { issue: Issue }) {
 
   return (
     <>
-      {issue.description && (
-        <Panel title="Description" testId="Story.Description">
-          <p className="m-0 text-[13px] leading-[1.6] whitespace-pre-wrap text-ink-2">
-            {issue.description}
-          </p>
-        </Panel>
-      )}
+      <IssueDescriptionPanel
+        key={issue.key}
+        issue={issue}
+        testId="Story.Description"
+        empty="No description yet."
+      />
 
       {issue.acceptanceCriteria && issue.acceptanceCriteria.length > 0 && (
         <AcceptanceCriteria criteria={issue.acceptanceCriteria} testId="Story.Criteria" />
