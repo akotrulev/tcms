@@ -8,4 +8,7 @@ public sealed record BoardQuery
     public Guid? TeamId { get; init; }
 
     public bool? Mine { get; init; }
+
+    /// <summary>Plan 037: <c>blocked=true|false</c>, sent by the board-cards read (<c>BoardClient.CardsRawAsync</c>); <c>GET /board</c> does not declare it.</summary>
+    public bool? Blocked { get; init; }
 }

@@ -6,15 +6,16 @@ eleven, two seeded boards replace three, Blocked becomes a mark on a card, and m
 of In release moves the issue into or out of its stack's open release. Spec:
 `docs/specs/2026-12-20-three-column-board-design.md` (system plan 024, F4).
 
-**Status:** C1, B1, TD1 and TD2 built (2026-12-20): the contract and both TypeScript copies carry the
+**Status:** C1, B1, TD1, TD2 and Q1 built (2026-12-20): the contract and both TypeScript copies carry the
 three-column board, and `backend/` builds against it with `V21__board_marks.sql` (the new columns, nothing
 dropped); `role` and `kind` come from their columns, `blocked` is null and `openReleases` empty, and block,
 unblock, `stackId` on a move, `statusId` on create and the `blocked` filter answer `501`. `frontend/`, CLI and
 MCP do not compile against it until FE1/FE2 and T1. The test plan `docs/test-plans/037-three-column-board.md`
 has 157 rows and 22 open questions; the suite `docs/test-cases/037-three-column-board.md` has 92 cases and
-12 questions for the author; none run. Next: Q1. Built but unverified: nothing was run against a deployed
-server; three workflow tests are skipped until B2 (D14); a workflow save before B2 clears the blocking flag
-(D15). Every acceptance test is unwritten.
+12 questions for the author. Q1's 171 API acceptance tests in `Acceptance/Board/` run: 166 are red (156 on the old
+seed, 8 on its content, 2 on `501`) and 5 are green guards. Next: B2. Built but unverified: nothing was run against
+a deployed server; the post-seed arms of Q1 have not run (D17); three workflow tests are skipped until B2 (D14); a
+workflow save before B2 clears the blocking flag (D15).
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC15. UI journeys J1–J4 are proven by
 Vitest + RTL journey tests in FE1 and FE2 and walked by hand on the local stack in G1, not by a browser
@@ -184,6 +185,22 @@ depend on that flag surviving on an instance whose workflow was saved in between
 by the name `Blocked` where the flag is gone). Cost: that window, closed by B2. Separately,
 `Tcms.ContractTests` carries `ContractRouteTableTests` (two stubs), `ContractParameterBindingTests`
 (`StubbedUntilPlan037B3`) and three `DivergenceByDecision` rows for block/unblock; B3 deletes all three.
+
+**D16 — Q1 moved TP-149 out of `ColumnConfigTests` (2026-12-20).** TD2's table puts TP-149 in
+`ColumnConfigTests`, and B3's gate runs `ColumnConfig` once; but the row asserts `openReleases` and a card's
+release group, which are B4's. Reading A (the table): keep it in `ColumnConfigTests`, where it would stay red through
+B3. Reading B (built): it lives in `BoardListingTests`, which only B4's gate runs, as the prompt's trap says. Q1 also
+kept B4's card fields (`stack`, `releaseState`, a card's `columnId` under the board's listing) out of `ReleaseMoveTests`
+and read them only in `BoardListingTests`, `BoardMoveTests` and `AssistantBoardTests`; where a release arm needs the result
+it reads the issue row (`BoardProbe.MarksAsync`) or `getIssue`. Cost: none beyond the move.
+
+**D17 — Q1's post-seed arms have never run, and a later task cannot edit them (2026-12-20).** On the old seed 156 of the
+171 tests stop at the status-by-role lookup, before they reach a request body. Reading A: Q1 waits for B2 to prove its own
+wiring, which the plan's order forbids. Reading B (built): Q1 ends with the wiring checked by build, the URLs compared with
+`openapi.yaml` (`/issues/{key}/block`, `/unblock`, `/boards/{boardId}/cards/{key}/move`), and the anonymous `401` arms
+green. If B2, B3 or B4 meets a red caused by the test (a wrong body field, a wrong expectation), the rule that Q1's tests
+are read-only stands: the later task records it as a dated `D<n>` with both readings and leaves the test red, and G1 fixes
+it. Cost: a wiring defect found late.
 
 ## Answered questions (2026-12-20)
 
@@ -380,6 +397,30 @@ a wiring defect to fix here.
 - A cut release has no operation until F8: seed `release.status = 'CUT'` through the harness.
 - **Read-only from here:** every later task but G1 treats these tests as the spec.
 - **Not in Q1:** AC2 (B2), UI and package tests, fixing anything.
+- **As built (2026-12-20):** `backend/tests/Tcms.IntegrationTests/Acceptance/Board/` holds 171 tests in nine classes
+  (`BlockTests` 33, `BoardListingTests` 31, `ReleaseMoveTests` 30, `BoardMoveTests` 23, `ColumnConfigTests` 20,
+  `NewIssueStatusTests` 14, `AssistantBoardTests` 7, `BoardSeedTests` 7, `CloseGuardBoardTests` 6), each carrying its
+  `AC<k>` and `TP-nnn` (and a `TC-BRD-nnn` where TD2 mapped one). Every row of §10 owned by Q1 maps to a test; none deferred.
+  Beside them: `BoardTest`, `BoardSeeder`, `BoardWorld`, `BoardStage`, `BoardMoves`, `BoardEdits`, `BoardWorkflowEdits`, and in
+  `Harness/` `BoardProbe`, `Seed.BoardMarks.cs`, additions to `BoardClient` (`MoveRawAsync` with `toColumnId`/`stackId`,
+  `CardsAsync(…, BoardQuery)`), `IssueClient` (`BlockRawAsync`, `UnblockRawAsync`), `WorkflowClient` (`PutJsonRawAsync`) and
+  `BoardQuery.Blocked`; the existing members are unchanged. Gate: `dotnet build Tcms.slnx` 0 warnings, 0 errors;
+  `dotnet format Tcms.slnx --verify-no-changes` clean; `dotnet test tests/Tcms.IntegrationTests --filter
+  "FullyQualifiedName~.Acceptance.Board."` → 171 run, 166 red, 5 green in ~10 s. Red by reason: 156 `old seed`
+  (`BoardStage.StatusAsync`/`RefinementAsync` fail "it still has the old seed (plan 037 B2)"), 8 `BoardSeedTests` assertions on the
+  old seed's content, 2 `501 not-implemented` (`POST /issues` with `statusId`). The five green are guards that hold on the old
+  seed: `401` on block and on unblock, `404` on an unknown board, and Epic and Story starting in the first status (TP-025).
+  Choices a later task needs: arrangement is by SQL (status, stack, release, `status_entered_at`, `blocked_*`), so the mover,
+  block and listing are never arranged by themselves; `[SetUp]` uses no new-seed lookup, so the anonymous `401` arms stay
+  green. **TP-062 records:** an unknown, another project's or another company's `stackId` is asserted as `400` naming
+  `stackId`, with no Umbra data in the body. **TP-038:** a card is aged to `TargetNow` minus N days and an hour, listed at 13
+  and 14, not at 15 (W-8); this assumes the listing reads the app's `TimeProvider`, and 14 days plus an hour only lists if day 14
+  is inclusive (OQ7). **TP-115 and TP-120** assert both concurrent calls answer `200`, one membership or one mark, and (TP-120)
+  the stored reason is one of the two. **TP-093** asserts the stamp is set again and the membership count is 1, not a later
+  instant (the host clock is frozen). **TP-127** asserts `by` is the owner (OQ11). TP-149 (`openReleases` after a rename) is in
+  `BoardListingTests`, not `ColumnConfigTests`, because it reads `openReleases` and a card's group and B3 runs
+  `ColumnConfig` (D16). Built but unverified: no arm that needs the new seed has run, so a wiring defect in one is possible
+  (D17).
 
 ### B2 — V22: the new seed, existing projects converted, blocking removed
 
@@ -591,7 +632,7 @@ or deploy.
 | B1 | `be` | `be-dotnet` | C1 | — | ~140k (landed) |
 | TD1 | `qa` | `qa-test-planner` | B1 | — | ~80k (landed) |
 | TD2 | `qa` | `qa-test-case-designer` | TD1 | — | ~80k (landed) |
-| Q1 | `qa` | `qa-api-dotnet` | TD2 | — | ~150k |
+| Q1 | `qa` | `qa-api-dotnet` | TD2 | — | ~150k (landed) |
 | B2 | `be` | `be-dotnet` | Q1 | — | ~150k |
 | B3 | `be` | `be-dotnet` | B2 | — | ~150k |
 | B4 | `be` | `be-dotnet` | B3 | — | ~130k |
@@ -601,74 +642,9 @@ or deploy.
 | G1 | `fe` | `fe-react` | FE2 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~100k |
 
-All prompts are live except C1's, B1's, TD1's and TD2's, which have landed (their prompts are deleted).
+All prompts are live except C1's, B1's, TD1's, TD2's and Q1's, which have landed (their prompts are deleted).
 
 ---
-
-### Q1 — API acceptance tests (qa-api-dotnet, qa)
-
-````
-Depends on: TD2
-Agent: qa-api-dotnet · Stack: qa
-
-Plan docs/plans/037-three-column-board.md, task Q1. Write the API acceptance tests; fix nothing.
-
-Deliverable: backend/tests/Tcms.IntegrationTests/Acceptance/Board/ holds tests for AC1 and AC3–AC15 of
-docs/specs/2026-12-20-three-column-board-design.md, each citing its AC<k> and TP- id, each failing for
-its recorded reason (501 not-implemented, the old seed, or the missing behaviour).
-
-Classes: BoardSeedTests (AC1); NewIssueStatusTests (AC3); ReleaseMoveTests (AC6, AC8, AC9's cut
-release, AC10, through transitions, include and exclude); CloseGuardBoardTests (AC11); BlockTests
-(AC12, GET /issues?blocked=true included); BoardListingTests (AC4, AC9's 14-day window, AC12's board
-filter, AC14's card fields, openReleases); BoardMoveTests (AC5, AC7 with stackId); AssistantBoardTests
-(AC13 with an assistant token); ColumnConfigTests (AC15).
-
-Read, in order: docs/test-plans/037-three-column-board.md (§6, §7, §10, §12); spec "## Acceptance criteria", "## API
-surface", "## Error handling"; plan §2; docs/test-cases/037-three-column-board.md (TD2's cases: the
-release-effect decision table `030`–`033`, the Done window `043`, the reasons `091`, the guard `050`; its
-Worked numbers hold the literals to stage); backend/tests/Tcms.IntegrationTests/Harness/;
-Tracker/BoardMoveServiceTests.cs and Acceptance/Stacks/ as patterns.
-
-Gate (own tests): cd backend && dotnet build Tcms.slnx && dotnet test tests/Tcms.IntegrationTests
---filter "FullyQualifiedName~.Acceptance.Board.". Every test runs and fails for its recorded reason; a
-compile error, a wrong URL or a 404 from a wrong path is a wiring defect: fix it here.
-
-Test plan rows (docs/test-plans/037-three-column-board.md §10) — every row whose Executor reads
-`qa-api-dotnet`, in the class it names; tag each test `[Category("AC<k>")]`, `[Category("TP-nnn")]` as
-Acceptance/TwoRoles/CredentialReachTests.cs:30 does:
-- BoardSeedTests: TP-008, 009, 010, 011.
-- NewIssueStatusTests: TP-025, 026, 027, 028, 029, 030.
-- ReleaseMoveTests: TP-072–TP-091, TP-093, TP-115.
-- CloseGuardBoardTests: TP-097–TP-101, TP-105.
-- BlockTests: TP-106–TP-120 (the card's `blocked` is in BoardListingTests).
-- BoardListingTests: TP-032–TP-047, TP-092.
-- BoardMoveTests: TP-052–TP-055, TP-059–TP-065, TP-155.
-- AssistantBoardTests: TP-124–TP-128, TP-130.
-- ColumnConfigTests: TP-145–TP-147, TP-149, TP-150, TP-152.
-`extend` rows reuse an existing test's seam; TP-056–TP-058, TP-096, TP-102, TP-103, TP-129, TP-148, TP-151 are
-`existing` and not yours.
-
-Harness to build (test plan §6): HTTP moveBoardCard on BoardClient (BoardFlow.MoveAsync is an in-process
-call and cannot carry stackId), blockIssue and unblockIssue on IssueClient, a `blocked` filter on
-BoardQuery, a BoardWorld seeder (two stacks, Manager, Member and its assistant, CI credential, no-grant
-person, Outsider), a status-by-role probe, an outbox-delivery step for issue_fact. Open questions OQ1–OQ22
-(§12) carry the assumption each row asserts; where a row's assumption is "Q1 records the status seen"
-(TP-062), record it in your As built.
-
-Traps: no cut operation exists until F8 — seed release.status = 'CUT' through the harness
-(Seed.CutReleaseRowAsync, Seed.ClosedReleaseRowAsync, Seed.PlaceIssueRowAsync). Look
-statuses up by `role`, never by name, except in BoardSeedTests. Put an arm that needs stackId,
-openReleases or a card field in a B4 class (BoardMoveTests, BoardListingTests): B3's gate runs only
-BoardSeed, NewIssueStatus, ReleaseMove, CloseGuardBoard and Block. The Done window is
-issue.status_entered_at set by SQL, not the shared host's clock.
-
-From here these tests are read-only to every later task but G1.
-
-Not in Q1: AC2 (B2), UI and package tests, product code.
-
-Read the plan's "## Close-out — every task" last.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B2 — V22: the new seed, existing projects converted, blocking removed (be-dotnet, be)
 
@@ -791,8 +767,8 @@ filter by blocked. Every test in Acceptance/Board/ is green.
 
 Read, in order: plan §2; spec "## API surface", "## Experience" S1; backend/src/Tcms.Tracker/Boards/
 (BoardCardService.cs, ProjectCards.cs, ProjectCardsReader.cs, ProjectRows.cs, BoardFilters.cs,
-BoardMoveService.cs, CardMoveBody.cs, BoardViews.cs); Q1's BoardListingTests, BoardMoveTests,
-AssistantBoardTests, ColumnConfigTests.
+BoardMoveService.cs, CardMoveBody.cs, BoardViews.cs); Q1's BoardListingTests (it also holds TP-149, the
+`openReleases` arm after a rename: D16), BoardMoveTests, AssistantBoardTests, ColumnConfigTests.
 
 Files: the Boards/ files above, BoardCardEndpoints.cs, BoardCardParameters.cs;
 tests/Tcms.Tracker.UnitTests/Boards/.

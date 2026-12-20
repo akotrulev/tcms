@@ -127,6 +127,36 @@ public sealed class IssueClient(ApiClient api, string token)
         return ApiClient.Deserialize<Issue>(response);
     }
 
+    /// <summary><c>POST /issues/{key}/block</c> (plan 037): the Blocked mark with a reason; <paramref name="body"/> is sent member by member.</summary>
+    public Task<RestResponse> BlockRawAsync(string key, CaseBody body, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        return api.ExecuteAsync(
+            Authorized(new RestRequest($"/api/v1/issues/{key}/block", Method.Post).AddStringBody(body.ToJson(), ContentType.Json)),
+            cancellationToken);
+    }
+
+    public Task<RestResponse> BlockRawAsync(string key, string reason, CancellationToken cancellationToken) =>
+        BlockRawAsync(key, new CaseBody().With("reason", reason), cancellationToken);
+
+    public async Task<Issue> BlockAsync(string key, string reason, CancellationToken cancellationToken)
+    {
+        var response = await BlockRawAsync(key, reason, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), $"POST /api/v1/issues/{key}/block: {response.Content}");
+        return ApiClient.Deserialize<Issue>(response);
+    }
+
+    /// <summary><c>POST /issues/{key}/unblock</c> (plan 037): no body.</summary>
+    public Task<RestResponse> UnblockRawAsync(string key, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(Authorized(new RestRequest($"/api/v1/issues/{key}/unblock", Method.Post)), cancellationToken);
+
+    public async Task<Issue> UnblockAsync(string key, CancellationToken cancellationToken)
+    {
+        var response = await UnblockRawAsync(key, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), $"POST /api/v1/issues/{key}/unblock: {response.Content}");
+        return ApiClient.Deserialize<Issue>(response);
+    }
+
     /// <summary><c>PUT /issues/{key}/test-cases</c>: the cases that prove the story, replacing what it had.</summary>
     public Task<RestResponse> ReplaceTestCasesRawAsync(string key, IReadOnlyList<Guid> caseIds, CancellationToken cancellationToken)
     {
