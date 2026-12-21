@@ -3,10 +3,8 @@ import {
   DragOverlay,
   KeyboardSensor,
   PointerSensor,
-  pointerWithin,
   useSensor,
   useSensors,
-  type CollisionDetection,
   type DragEndEvent,
 } from '@dnd-kit/core';
 import { X } from 'lucide-react';
@@ -41,6 +39,7 @@ import { GroupMenu } from './GroupMenu';
 import { PickStackDialog } from './PickStackDialog';
 import { Swimlane } from './Swimlane';
 import { sumLinkedCases } from './linkedCases';
+import { groupFirst } from './boardCollision';
 import { boardKeyboardCoordinates } from './boardKeyboard';
 import { groomsWork, inProgressRuns, planMove, serverColumnsOf, type DropTarget } from './cardMove';
 import { epicCardsByLane, laneRowsOf, type LaneShape } from './laneRows';
@@ -170,12 +169,6 @@ function dropOf(over: string | number | null | undefined): DropTarget | null {
   const at = String(over).indexOf('@');
   return at === -1 ? { columnId } : { columnId, group: String(over).slice(at + 1) };
 }
-
-/** `pointerWithin`, with a release group ahead of the column cell that holds it. */
-const groupFirst: CollisionDetection = (args) =>
-  pointerWithin(args).sort(
-    (a, b) => Number(String(b.id).includes('@')) - Number(String(a.id).includes('@')),
-  );
 
 export function ProjectBoardView({ projectId }: { projectId: string }) {
   const [params] = useSearchParams();
@@ -567,7 +560,8 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
                       card is small, so closest-centre can land a release near a cell's edge in its
                       neighbour. "The pointer is inside it" is the rule the user believes they are
                       following. A release group sits inside its column's cell and is the more
-                      specific target, so it is ranked first.
+                      specific target, so it is ranked first. A drag lifted from the keyboard has
+                      no pointer: `boardCollision` answers it by overlap instead.
                     */
                     collisionDetection={groupFirst}
                     onDragStart={(event) => setDragging(cardOf(open, event.active.id))}

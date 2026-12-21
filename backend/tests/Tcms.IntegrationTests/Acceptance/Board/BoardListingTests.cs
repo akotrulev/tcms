@@ -307,7 +307,7 @@ public sealed class BoardListingTests : BoardTest
         var epic = await Stage.CardAsync(World.Yard, IssueStatusRole.WORKING, "Checkout", typeName: "Epic");
         var story = await Stage.CreateAsync(
             World.Yard, "Story", "Pay by card", ("parentKey", epic), ("priority", "HIGH"), ("assigneeId", World.Member.Id),
-            ("dueDate", "2026-12-01T00:00:00Z"), ("agentEligible", true));
+            ("dueDate", "2026-12-01"), ("agentEligible", true));
         await Stage.PutInStatusAsync(story, await Stage.StatusAsync(World.Yard, IssueStatusRole.WORKING));
         await Seed.PlaceIssueRowAsync(World.Company, story, World.Yard.Backend.Id, World.Yard.Backend.OpenRelease, null, Cancellation);
         await Seed.IssueLabelRowAsync(World.Company, World.Yard.Id, story, "payments", Cancellation);
@@ -331,7 +331,8 @@ public sealed class BoardListingTests : BoardTest
             Assert.That(card.Labels.Select(label => label.Name), Is.EqualTo(new[] { "payments" }), "labels");
             Assert.That(card.SubtaskTotal, Is.EqualTo(3), "subtaskTotal");
             Assert.That(card.SubtaskDone, Is.EqualTo(1), "subtaskDone");
-            Assert.That(card.DueDate, Is.EqualTo(new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero)), "dueDate");
+            // the contract's dueDate is a date: compare the calendar day, not an instant in the test client's zone (plan 037 D25)
+            Assert.That(card.DueDate?.DateTime, Is.EqualTo(new DateTime(2026, 12, 1)), "dueDate");
             Assert.That(card.Overdue, Is.True, "overdue");
             Assert.That(card.AgentEligible, Is.True, "agentEligible");
             Assert.That(card.Blocked?.Reason, Is.EqualTo("Waiting on the Backend release key"), "blocked");

@@ -116,7 +116,9 @@ public sealed class ColumnConfigTests : BoardTest
         var building = await Stage.BuildingAsync(World.Yard);
         var board = await ManagerBoards.GetAsync(building.Id, Cancellation);
         var input = board.AsInput();
-        var added = input with { Columns = [.. input.Columns, new BoardColumnInput(wontDo, null, "Dropped", [wontDo], null)] };
+        // Saving Won't do already put it on its neighbour's column (plan 037 D21); the new column takes it over, one status one column.
+        var unclaimed = input.Columns.Select(column => column with { StatusIds = [.. column.StatusIds.Where(id => id != wontDo)] });
+        var added = input with { Columns = [.. unclaimed, new BoardColumnInput(wontDo, null, "Dropped", [wontDo], null)] };
 
         await ManagerBoards.UpdateAsync(board.Id, added, Cancellation);
 

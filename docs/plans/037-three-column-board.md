@@ -6,13 +6,13 @@ eleven, two seeded boards replace three, Blocked becomes a mark on a card, and m
 of In release moves the issue into or out of its stack's open release. Spec:
 `docs/specs/2026-12-20-three-column-board-design.md` (system plan 024, F4).
 
-**Status:** C1, B1, TD1, TD2, Q1, B2, B3, B4, T1, FE1 and FE2 built (2026-12-21): the contract and both TypeScript copies carry the three-column board, `backend/` runs all of it, the CLI and the MCP server
-block, unblock and name a stack on a move (D27, D28), the board screen draws the **In progress** heading, one group per open release and **No release**, the new card face, drag, keyboard and **Move to** onto a
-group and the **Pick a release stack** dialog (D29–D33), and FE2 added **Block…** / **Unblock** (the reason dialog, the card menu, the issue page's banner and button), the **Blocked** filter (`?blocked=true`, board
-and table), the **+** on every column that can hold new work (`?statusId=` on the new-issue form), and Settings → Workflow's role badges with the disabled Remove (D34–D36). `frontend/` builds, lints and its whole suite is
-green (3674 tests in 249 files); Q1's `Acceptance/Board` is green except two tests that G1 fixes (D21: TP-150's staging; D25: TP-044's `dueDate` body). Next: G1 (the whole set once, the walk). Built but unverified:
-nothing was run against a deployed server or looked at in a browser; the V22 conversion has run on a scratch database only (D19); the stack path of the mover is reached only through the database; a drag onto a release
-group is proved by calling the board's `onDragEnd` with the registered droppable ids (D4), not by a pointer in a browser; FE2's screens (the dialog, the banner, the `+`, the role badges) are proved by RTL only.
+**Status:** C1, B1, TD1, TD2, Q1, B2, B3, B4, T1, FE1, FE2 and G1 built (2026-12-21); the whole set ran once and is green locally: `dotnet build` 0 warnings and `format` clean, 23 .NET test projects with 9,920 tests (the 171 `.Acceptance.Board.`
+tests among them), packages (865 tests, release pack verified), frontend (3,677 tests in 250 files, build and lint clean); branch coverage over the plan's changed files 89.3% backend, 84.8% frontend, 96% of the added lines in packages; the
+telemetry smoke finds `tracker.board.move`, `tracker.issue.transition` and `tracker.issue.block`. G1 fixed Q1's two tests (D37) and a keyboard drag that never landed on a card (D38, a rule older than this plan). J1–J4 were walked in a browser as a Manager
+and, in part, as a Member (As built). Next: DOC1. **Built but unverified:** nothing was run by a human hand: the drags and key presses in the walk were dispatched pointer and keyboard events; J4, J3's issue-page half and the filter were walked as the Manager only; the
+Boards settings screen was not used (the column rename, WIP limit and swimlane went through the API); a project with exactly one active stack and a narrow viewport were not looked at; the V22 conversion has run on scratch databases only (D19); the disabled **Remove**'s
+reason is a `title` on a `pointer-events: none` button, so a mouse user never sees it (not changed); the in-app guide's paragraph on Ready to deploy is stale (DOC1); `BacklogView` and the composite `BoardPage` still collide by pointer only (D38); seven P1 test-plan rows are
+covered by tests that do not cite their `TP-` id.
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC15. UI journeys J1–J4 are proven by
 Vitest + RTL journey tests in FE1 and FE2 and walked by hand on the local stack in G1, not by a browser
@@ -308,6 +308,12 @@ would have put it. Cost: a board has several `+`; 023's three door tests were re
 hide it while blocked, as the board's menu does (it offers Unblock instead). Reading B (built): the issue page's button is always there for a non-epic, non-`DONE` issue, and the dialog starts from the current reason
 and replaces it (the endpoint's documented behaviour); the banner carries Unblock. The board's menu keeps one entry, whichever applies. `blocked=false` is a valid answer of the endpoints and has no control, so
 `?blocked=false` reads as no filter. Cost: two surfaces say it differently.
+
+**D37 — G1 fixed the two Q1 tests the plan named, and nothing else in Q1 (2026-12-21).** (a) `ColumnConfigTests` TP-150 (`Should_SaveAndReadBackAnAddedColumn_When_AManagerAddsOne`): reading A (D21): the server should leave a status added through the workflow PUT unclaimed; reading B (built): the test takes `Won't do` off the column the PUT put it on, then adds the `Dropped` column that claims it, because `StatusClaimTests` and `BoardCoverageTests` pin the claim. (b) `BoardListingTests` TP-044: reading A (D25): accept a date-time for `dueDate`; reading B (built): the body sends `"2026-12-01"` and the assertion compares the calendar day (`card.DueDate?.DateTime` with `new DateTime(2026, 12, 1)`), so it holds in any zone. Both were green in the 171-test `.Acceptance.Board.` run and again with `OTEL_EXPORTER_OTLP_ENDPOINT` set. Cost: none; D21 and D25 stand as the record of why the server was not changed.
+
+**D38 — G1 changed the board's collision rule so a keyboard drag lands (2026-12-21).** G1 is "no feature work". Reading A: list "AC5's keyboard move does not move a card" in Status and leave it. Reading B (built): on the walk, Space + arrows + Space on a card's drag handle ended `dropped.` over nothing, between plain columns as well, because the board used `pointerWithin` and a drag lifted from a key has no pointer coordinates; a card never moved by keyboard (the rule predates 037: `pointerWithin` is on `af3bb6cc`'s `ProjectBoardView.tsx`, and no jsdom test can see it). The rule is now `features/board/boardCollision.ts::groupFirst`: `pointerWithin` for a pointer, `rectIntersection` without one, a release group still ranked ahead of its cell; `ProjectBoardView.tsx` imports it; `boardCollision.test.ts` has three tests. Re-walked in Chromium: WEB-9 To do → Working with one arrow, WEB-4 To do → the Main 1.0.0 group with three. Cost: one new file in `frontend/`, outside the plan's file list. `BacklogView.tsx` and `BoardPage.tsx` (the composite board) keep `pointerWithin` and are probably the same: listed, not touched.
+
+**D39 — the gate's coverage base commit is wrong, and G1 used `af3bb6cc` (2026-12-21).** The gate finds the base with `git log --diff-filter=A -1 -- docs/plans/037-three-column-board.md`, which is `90a7e84c` (the plan was written on `master` before plan 036 landed), so `git diff` named 3,353 files, plan 036's included. Reading A: run it as written (a floor over 036's code). Reading B (built): the base is `af3bb6cc` (the merge of 036, the commit before C1), which names the 62 non-generated `.cs` files this plan changed under `backend/src` (51 without the scaffolded `Persistence/`; the filter matches by file name, so the report counted 72 and 54 files), the 24 changed non-test frontend `.ts`/`.tsx` files and the changed lines of `packages/{cli,mcp}/src/{reads,writes}.ts` and `packages/client/src/core/boardMove.ts`. Cost: none; DOC1 and later plans that copy this gate should copy the base too.
 
 ## Answered questions (2026-12-20)
 
@@ -881,6 +887,36 @@ dated `D<n>`.
 - The walk: `docker compose up --build`, `docker compose run --rm backend seed-demo-data`, J1–J4 as a
   Manager and as a Member.
 - **Not in G1:** feature work, documentation (DOC1).
+- **As built (2026-12-21):** **Gate, in the plan's order.** `dotnet build Tcms.slnx` 0 warnings, 0 errors; `dotnet format Tcms.slnx --verify-no-changes` clean; the 23 projects of `tests/*/`, one `dotnet test` each, **9,920 tests, 0 failed, 0 skipped**
+  (`Tcms.IntegrationTests` 4,783 in 4 m 26 s, `Tracker.UnitTests` 841, `Repository.UnitTests` 672, `Execution.UnitTests` 539, `Identity.UnitTests` 383, `Reporting.UnitTests` 316, `Server.UnitTests` 293, `Auth.UnitTests` 292,
+  `Documentation.UnitTests` 267, `Integration.UnitTests` 209, `Architecture` 153, `Http` 153, …, `Work` 26). Packages: `npm ci`, build, `lint --workspaces` 0 warnings, `test:run --workspaces` cli 291 + client 229 + mcp 345,
+  `pack:release -- --version 0.0.0 --out /tmp/rel037` "verified" for both tarballs. Frontend: `npm ci`, `npm run build`, `npm run lint` 0 warnings, `npm run test:run` **3,677 tests in 250 files** (the 3,674 in 249 plus D38's three), run
+  twice (before and after D38). **Branch coverage over the plan's changed files** (base `af3bb6cc`, D39): backend **89.3% (927 of 1,037)** over the 62 changed files (89.1%, 903 of 1,013, without the scaffolded `Persistence/`); frontend
+  **84.8% (901 of 1,063)** over the 24 changed files (`WorkflowSettingsPage` 68.7% and `IssueNewPage` 74.7% are the two below 80, mostly code FE2 did not write; `boardCollision.ts` has three tests of its own); packages: the **added lines** of
+  `cli/{reads,writes}.ts` and `mcp/{reads,writes}.ts` 96.0% (48 of 50 branches; whole-file figures are 48–93% because the files are 3,000 lines of earlier plans), `client/core/boardMove.ts` 100% (19 of 19), measured with the frontend's
+  `@vitest/coverage-v8` (same 4.1.12) symlinked into `packages/node_modules` for the run and removed. **Telemetry smoke:** the local telemetry stack was already up; `OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317 dotnet test tests/Tcms.IntegrationTests
+  --filter "FullyQualifiedName~.Acceptance.Board."` 171 passed, then `SMOKE_SPANS="tracker.board.move tracker.issue.transition tracker.issue.block" deploy/local/smoke.sh span:tracker.issue.block tcms.tracker.issues.blocked` →
+  PASS for the three spans (`tracker.issue.block` trace `6b06adf5…`, `tracker.board.move` and `tracker.issue.transition` trace `4ea597d8…`), 5 Loki lines for the block trace, `tcms_tracker_issues_blocked_total = 11`, `smoke: OK` (TP-157).
+  **What failed and was fixed:** only the two Q1 tests (D37) and the keyboard drag (D38). Nothing moved between runs. **Walk** (TP-005–TP-007): the root stack's ports were held by another session's `tcms036` stack, so the walk ran as a second stack on the
+  lane-b ports (project `tcms037`, backend 9080, SPA 6173; docker's address pools were exhausted, so its network took the subnet `10.250.37.0/24` from an override file outside the repo), seeded with `seed-demo-data`, plus two stacks (Main, Mobile)
+  and ten staged issues on `WEB`; all of it torn down afterwards (the 036 and telemetry containers were not touched). In Chromium through Playwright, which has no drag tool: drags and key presses were **dispatched `PointerEvent`s and `KeyboardEvent`s**
+  that `@dnd-kit` accepts (real pointer geometry, real droppable rects), not a hand. **J1** as Manager: pointer drag of a stacked card onto the *other* stack's group → "WEB-7 belongs to Main, so it went to Main 1.0.0." and the card is in that group;
+  **Move to → In release — No release** on a stackless card with two stacks → **Pick a release stack** (nothing preselected, **Put in release** disabled until a choice) → Mobile 2.0.0 → the card is in the Mobile group; keyboard (after D38) To do → Working, and To do → the
+  Main group (an unstacked card takes that stack). **J2** as Member: pointer drop on the empty part of the release column → the dialog → **Done without a release** → the card sits in **No release**. **J3** as Manager: card menu **Block…** → reason → **Block**, the
+  mark with the reason on the card (`ProjectBoard.Card.WEB-10.Blocked`), the menu then offers **Unblock**; the issue page's banner (reason, who, when, **Unblock**) and **Block…** (opens on the current reason); `?blocked=true` on the board (two cards, the **Blocked** chip
+  in the filter popover pressed, the strip chip's × clears the URL) and the table (two rows); My work's Blocked tile once the card was assigned to the Manager; as Member **Unblock** from the card menu cleared the mark. **J4** as Manager: **+** on **New** (Refinement board) →
+  `/work/new?statusId=…`, "Starts in New, the column you pressed + on.", quick add → a Story `WEB-11` in New, then pointer drags New → Refining → Ready (status read back from the API: To do). The `+` is on every column of both boards except In release (and
+  the column renamed **Shipped**: found by the role, not the name). **TP-007** as Manager: Settings → Workflow shows the role badges (New work, Working, Review, In release) and **Remove** disabled on those four rows; renaming `Done` to `Shipped` and **Save workflow** worked
+  and the board's release column stayed a release column with its groups; the column rename, the WIP limit (`Working` 3 / 2, drawn as a breach) and the epic swimlane were set through `PATCH /boards/{id}`, not the Boards settings screen, and the groups still showed inside the lane.
+  **Disabled Remove's reason is not readable:** its `title` is set, but the button has `pointer-events: none` (the kit's `disabled:pointer-events-none`), so no hover tooltip is ever shown; only assistive technology and the role badge beside it say anything (FE2's As built said so;
+  not changed). **TD1's Definition of Done, line by line:** AC1–AC15 and J1–J4 each have a passing row — ticked; every P1 row executed — 90 of 97 are cited by id in a passing test, TP-123, TP-141–TP-144, TP-154 and TP-156 are covered by tests named for their AC and not
+  cited by `TP-` id (FE1's and FE2's As built name them; unticked as a citation gap, not a missing test); no Q1 test red — ticked (D37); `BoardUpgradeTests` on a database with each old status in two companies — ticked (10 tests, in the 4,783); G1's gate green — ticked; branch coverage ≥ 80% in each stack
+  — ticked; TP-157's spans found — ticked; TP-005–TP-007 walked — ticked with the gaps below; no earlier test asserts the old seed — `grep -rnE "Ready to deploy|Ready to develop|In flight|blockedFromStatus|blocking"` over `backend/tests`, `frontend/src` and `packages/*/src` still finds 77 lines: `BoardUpgradeTests`
+  (old status names on purpose), `In flight` as a Manager-built coarse column in fixtures and CLI/MCP tests, `blocking` as English ("a blocking modal") or as the `BlockDialog` open state, struck-through notes, `pg_blocking_pids`, and **`frontend/src/features/help/sections.tsx:525`, in-app guide copy that still describes Ready to deploy and the PM board — stale, for DOC1**
+  — ticked except that line; the three skipped `WorkflowEndpointTests` are deleted (B2) — ticked; every Q1 test cites its `AC<k>` and `TP-` id — ticked (134 methods, scripted check); 0 open blocker or major — ticked; minors: the unreadable Remove reason, the seven uncited rows, the stale guide paragraph; every §12 question answered or accepted by the owner
+  — **not ticked**: DOC1's delivery note carries them. **Unverified, so, in Status:** a human hand on the pointer and the keyboard (events were dispatched, D38 says what that found); **J4 and J3's issue-page half as a Member** (J3's menu and J2's drop were walked as a Member; the issue page, the filter and J4 as the Manager only); the Boards settings screen itself; a single active stack
+  (the server tags an unstacked card with it, or the dialog is skipped) and a project with no stack; a narrow viewport; V22 on a copy of a deployed database (D19). **Seen, not 037's, not touched:** with a direct load the header's project switcher names **Legacy Portal** on `/issues/WEB-10` and on **My work**; a new issue's page logs a 404 from
+  `/time/rollup/issues/WEB-11` and a client error report for it; `BacklogView` and the composite `BoardPage` still use `pointerWithin` (D38). **Files:** `backend/tests/Tcms.IntegrationTests/Acceptance/Board/ColumnConfigTests.cs`, `BoardListingTests.cs`; `frontend/src/features/board/boardCollision.ts`, `boardCollision.test.ts` (new), `ProjectBoardView.tsx`.
 
 ### DOC1 — the documentation and the delivery note
 
@@ -950,68 +986,12 @@ or deploy.
 | T1 | `ts` | `tooling-engineer` | B4 | — | ~140k |
 | FE1 | `fe` | `fe-react` | T1 | — | ~150k (landed) |
 | FE2 | `fe` | `fe-react` | FE1 | — | ~140k (landed) |
-| G1 | `fe` | `fe-react` | FE2 | — | ~150k |
+| G1 | `fe` | `fe-react` | FE2 | — | ~150k (landed) |
 | DOC1 | `docs` | `documenter` | G1 | — | ~100k |
 
-All prompts are live except C1's, B1's, TD1's, TD2's, Q1's, B2's, B3's, B4's, T1's, FE1's and FE2's, which have landed (their prompts are deleted).
+All prompts are live except C1's, B1's, TD1's, TD2's, Q1's, B2's, B3's, B4's, T1's, FE1's, FE2's and G1's, which have landed (their prompts are deleted).
 
 ---
-
-### G1 — the whole set, once, under the lock (fe-react, fe)
-
-````
-Depends on: FE2
-Agent: fe-react · Stack: fe
-
-Plan docs/plans/037-three-column-board.md, task G1. Run the whole set once, fix what fails, walk the
-journeys. No feature work.
-
-Deliverable: locally green — the .NET build with warnings as errors and every test project; the
-frontend build, lint and Vitest; the packages build, lint, tests and release pack. ≥ 80% branch
-coverage over the plan's changed files per stack. The telemetry smoke finds the move and block spans.
-TD1's Definition of Done checked line by line. J1–J4 walked as a Manager and a Member, or listed as
-unverified in Status.
-
-Read, in order: plan §4, D2–D5; docs/test-plans/037-three-column-board.md (Definition of Done); the As
-built notes of every task above.
-
-Gate (run in this order):
-cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-for p in tests/*/; do dotnet test "$p" --collect:"XPlat Code Coverage" --results-directory TestResults || break; done
-dotnet tool run reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:TestResults/coverage -reporttypes:"TextSummary" -filefilters:"$(git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- ../docs/plans/037-three-column-board.md)" HEAD -- src | sed 's#.*/#+*#' | paste -sd';' -)"
-cd ..
-(cd packages && npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out /tmp/rel037)
-(cd frontend && npm ci && npm run build && npm run lint && npm run test:run)
-(cd frontend && npx vitest run --coverage --coverage.reporter=text $(git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- ../docs/plans/037-three-column-board.md)" HEAD -- 'src/**/*.ts' 'src/**/*.tsx' | grep -v test | sed 's#^#--coverage.include=#'))
-Then read "Branch coverage" in backend/TestResults/coverage/Summary.txt; telemetry smoke: the local
-stack up, the acceptance tests once more with OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317, then
-deploy/local/smoke.sh.
-
-Fix loop: reproduce each failure with the narrowest filter, fix it there, rerun only what failed, then
-the whole set once to close. A failure that moves between runs is an isolation defect fixed in code. A
-Q1 test you believe wrong stays red as a dated D<n> with both readings.
-
-Walk: docker compose up --build; docker compose run --rm backend seed-demo-data; J1–J4. The test plan's
-walk rows are TP-005 (J1, J2 as a Member), TP-006 (J3, J4 as a Member) and TP-007 (a Manager's
-settings); the span row is TP-157 (read the block span's name from TrackerTelemetry.cs).
-
-Two Q1 tests are red on purpose and G1 fixes the tests, not the server (D17, D21, D25): `ColumnConfigTests` TP-150 (stage the new column with a status the board
-does not claim) and `BoardListingTests` TP-044 (send `dueDate` as `"2026-12-01"`, and compare it without assuming the client's clock is UTC). Rerun
-`.Acceptance.Board.` once both are fixed.
-
-After FE2 (D34–D36): J3 and J4 are built, so walk them. J3: card menu **Block…** (a reason, **Block**), the mark with the reason on the card, **Unblock** in the same menu; the issue page's banner and its
-**Block…** button; `?blocked=true` on the board and the table (the **Blocked** chip, its removal); My work's Blocked tile. J4: the **+** on **New** opens `/projects/:p/work/new?statusId=…` ("Starts in New"),
-create, then drag New → Refining → Ready. Settings → Workflow: role badges and the disabled Remove. Look for: the `+` on every column but In release, the filter popover's **Blocked** chip, and whether the
-disabled Remove's reason (a `title` on a disabled button) is readable at all — if not, say so in Status rather than change it (FE2's As built). Frontend whole suite is 3674 tests in 249 files.
-
-Backend traps (you are a frontend specialist here): one dotnet test per project; RLS-empty reads mean
-a missing transaction scope, not missing data; entities are scaffolded, never hand-edited.
-
-Not in G1: feature work, documentation (DOC1).
-
-Read the plan's "## Close-out — every task" last.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### DOC1 — the documentation and the delivery note (documenter, docs)
 
@@ -1028,8 +1008,13 @@ Blocked column, no testing statuses, two boards), and which acceptance criteria 
 The glossary rows of the 2026-12-20 F4 section gain their "Called in code".
 
 Read, in order: docs/business-model/INDEX.md and the work guide; docs/features.md's board sections;
-the spec's Goal and Acceptance criteria; G1's As built; the code at HEAD where a guide states
-behaviour.
+the spec's Goal and Acceptance criteria; G1's As built (its Definition of Done walk, its unverified list
+and D37–D39); the code at HEAD where a guide states behaviour. G1 found the in-app user guide still
+describing the old workflow: frontend/src/features/help/sections.tsx:525 ("Ready to deploy is the
+tester's last word … only the PM board has") and the comment at packages/cli/src/reads.ts:1131 (PM and
+Dev boards) — say in the delivery note that they are stale, or correct the guide text if your gate lints
+it. The delivery note also carries the Definition of Done line "every §12 question answered or accepted
+by the owner", which G1 left unticked.
 
 Gate (own tests): the documenter's doc lint over the documents you touched and docs/deliveries/.
 
