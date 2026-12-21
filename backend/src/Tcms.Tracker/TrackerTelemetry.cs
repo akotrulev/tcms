@@ -61,6 +61,9 @@ internal static class TrackerTelemetry
     /// <summary>One stack write (add, rename, reorder, archive, unarchive, delete), from the gate to the commit; tagged with its operation and outcome.</summary>
     public const string StackWriteSpan = "tracker.stack.write";
 
+    /// <summary>One delivered pull request change applied to the issues it names, from the first read to the commit.</summary>
+    public const string PullRequestSpan = "tracker.pull_request";
+
     /// <summary>One draft upload, from the gate to the commit; tagged with its outcome.</summary>
     public const string AttachmentUploadSpan = "tracker.attachment.upload";
 
@@ -121,6 +124,14 @@ internal static class TrackerTelemetry
     /// </summary>
     public static readonly Counter<long> Transitions = Module.Meter.CreateCounter<long>(
         "tcms.tracker.transitions", "{transition}", "Issue status moves.");
+
+    /// <summary>
+    /// What a pull request's change did to one issue it names, by <c>outcome</c>: <c>to_review</c>, <c>to_working</c>, <c>completed</c>,
+    /// <c>included</c>, <c>held</c>, <c>waiting</c>, <c>refused</c> (the workflow forbids the move), <c>stale</c> (an older event) or
+    /// <c>unmoved</c> (a change that asked for nothing). Counted when the change commits.
+    /// </summary>
+    public static readonly Counter<long> PullRequestMoves = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.pull_request_moves", "{move}", "What a pull request's change did to the issues it names.");
 
     /// <summary>Blocked marks set and cleared by hand, by <c>change</c> (<c>block</c>, <c>unblock</c>). An unblock that found no mark counts nothing.</summary>
     public static readonly Counter<long> IssueBlocks = Module.Meter.CreateCounter<long>(

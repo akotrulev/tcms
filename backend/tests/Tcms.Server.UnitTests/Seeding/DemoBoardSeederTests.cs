@@ -3,6 +3,7 @@ using Tcms.Http.Contract;
 using Tcms.Server.Seeding;
 using Tcms.Tracker;
 using Tcms.Tracker.Issues;
+using Tcms.Tracker.PullRequests;
 
 namespace Tcms.Server.UnitTests.Seeding;
 
@@ -13,6 +14,7 @@ public sealed class DemoBoardSeederTests
     private IIssueWriteService issues = null!;
     private ITransitionService transitions = null!;
     private IIssueBlockService blocks = null!;
+    private IPullRequestSeed pullRequests = null!;
     private DemoSeedReport report = null!;
     private DemoBoardSeeder seeder = null!;
 
@@ -23,8 +25,9 @@ public sealed class DemoBoardSeederTests
         issues = Substitute.For<IIssueWriteService>();
         transitions = Substitute.For<ITransitionService>();
         blocks = Substitute.For<IIssueBlockService>();
+        pullRequests = Substitute.For<IPullRequestSeed>();
         report = new DemoSeedReport();
-        seeder = new DemoBoardSeeder(workflows, issues, transitions, blocks, Fixed.MidDecember);
+        seeder = new DemoBoardSeeder(workflows, issues, transitions, blocks, pullRequests, Fixed.MidDecember);
         Workflow("Task");
         issues.CreateAsync(default, default!, default, default).ReturnsForAnyArgs(call =>
             new IssueWrite.Created(Views.Of<Issue>(new { key = call.Arg<IssueBody>()?.Title })));
@@ -83,6 +86,29 @@ public sealed class DemoBoardSeederTests
         await blocks.Received(1).BlockAsync(
             Ids.Of("lead"), "Automate the gift-card checkout case", "The sandbox does not support partial captures yet.",
             Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task Should_LinkAPullRequestToFourCardsAndLeaveOneWaiting_When_TheProjectIsFull()
+    {
+        await SeedAsync(full: true);
+
+        await pullRequests.ReceivedWithAnyArgs(4).LinkAsync(default!, default!, default);
+        await pullRequests.Received(1).LinkAsync(
+            "Review the release test plan",
+            Arg.Is<SeededPullRequest>(pull => pull.Number == 103 && pull.State == PullRequestState.MERGED && pull.Delivers),
+            Arg.Any<CancellationToken>());
+        await pullRequests.Received(1).WaitAsync(
+            "Review the release test plan", MergeWaitingReason.NEEDS_SECOND_PERSON, Arg.Any<CancellationToken>());
+        await pullRequests.ReceivedWithAnyArgs(1).WaitAsync(default!, default, default);
+    }
+
+    [Test]
+    public async Task Should_LinkNoPullRequest_When_TheProjectIsPartial()
+    {
+        await SeedAsync(full: false);
+
+        await pullRequests.DidNotReceiveWithAnyArgs().LinkAsync(default!, default!, default);
     }
 
     [Test]

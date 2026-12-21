@@ -6,11 +6,12 @@ shows its pull requests and a branch name to copy; a merge that cannot reach a r
 marked for a person. Spec: `docs/specs/2026-12-20-cards-follow-pull-requests-design.md` (system plan
 024, F5).
 
-**Status:** C1, B1, TD1, TD2, Q1 and B2 built: the contract, `V23`, the scaffolded entities, the test plan and cases, the 580 acceptance tests
-(`Acceptance/PullRequests/`) and now the connection endpoints and the signed-delivery receiver, which records `integration.pull_request_changed`
-(B2's As built; D17–D19). Nothing applies a delivery yet: no card, link or move follows it, and the dispatcher parks each event `DEAD` until B3
-registers the Tracker's handler. Next: B3. Twelve Q1 tests in B2's filter are red: six are B3's (links and moves), six are D17's (W7 rows for
-`ManagerAssistant` and `Ci`, left as Q1 wrote them). Built but unverified: `send.py` against a live stack; no real GitHub delivery has reached the product (H1).
+**Status:** C1, B1, TD1, TD2, Q1, B2 and B3 built: the contract, `V23`, the scaffolded entities, the test plan and cases, the 580 acceptance tests
+(`Acceptance/PullRequests/`), the connection endpoints and signed-delivery receiver (B2) and now the Tracker's handler: a delivery stores or removes the
+link, and the change of the link moves the card, holds a merge or finishes the issue per §2; issues serve `pullRequests`, `branchName` and `mergeWaiting`,
+cards serve `mergeWaiting`, and demo data shows linked pull requests and one waiting card (B3's As built; D20-D24). Next: T1. Eight Q1 tests in B3's
+filter stay red and are not the code's: six are D17's, two are D20's. Built but unverified: `send.py` against a live stack; no real GitHub delivery has
+reached the product (H1).
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC21. UI journeys J1–J3 are proven by
 Vitest + RTL journey tests in FE1 and walked by hand on the local stack in G1 with a sample-payload
@@ -228,6 +229,43 @@ span's `url.path` to `/api/v1/hooks/github/{hookId}`, so the hook id stays out o
 `DeliveryOutcome`, `GitHubConnectionWrite`, and the two entity behaviour partials; (5) stale pins moved: `Tcms.Server.UnitTests/MigrateVerbTests` (22 → 23 scripts) and
 `Tcms.Tenancy.UnitTests/TcmsMigratorTests` (V1–V22 → V1–V23), which B1's migration left red, and `Tcms.IntegrationTests/Auth/EndpointAccessTests`' `DeliberatelyPublic` gains `/hooks/github/{}`
 with its reason; (6) `Tcms.Auth.UnitTests` rows for the templated route and `IsGithubHook`. Cost: a change to the authentication middleware in a module the plan did not name.
+
+**D20 — B3 (2026-12-21): two Q1 tests expect what the platform or the spec does not do; they stay red.** (1) `IssuePullRequestReadTests`
+`Should_ServeThePullRequest_When_TheReaderCanReadTheIssue("Ci")`: plan reading, the `Ci` credential reads an issue of the Solo project `SLO`; built
+reading: `Ci` is an Automation Service credential pinned to Yard (`BoardWorld`), a pinned token reaches no other project, so the answer is `404` (the same
+cause as D17's second half; reasoned, not run on Yard). (2) `SeveralPullRequestTests` W-S8 `WS8 fork MergedElsewhere · In review × H → →D`: plan reading
+(TD2's table), a ready fork pull request open when the partner merges holds the partner's merge, so the fork's later merge elsewhere completes the issue;
+built reading: spec and plan §2 say an open or draft link from a fork "holds nothing back", so the partner's merge completes at once, the person's move
+back to In review follows, and the fork's merge elsewhere has no held merge to complete (the card stays In review). The same arrangement for a non-fork changer
+(WS7 × H) is green. Fix for G1 or a test task: stage the held merge with a non-fork pull request, or expect `=`. Cost: two reds in B3's filter.
+
+**D21 — B3 (2026-12-21): an equal `updated_at` is a repeat, not only an older one.** Plan reading (§2, spec `## Error handling`): "an event whose `updated_at` is
+older than the link's is ignored". Built reading: `Should_IgnoreOlderTreatEqualAsARepeatAndApplyNewer_When_OpenedFollowsAClosedAtTen` (TC-PRS-052) expects a
+different state at the same second to be ignored, so the handler ignores an event whose `updated_at` is not newer than the stored link's (`>=`). The test names the
+rule, so the spec's wording is the one that is short. Cost: two real changes inside one second apply in arrival order only when their stamps differ.
+
+**D22 — B3 (2026-12-21): a move by automation writes one history row; the stack and release it chose travel in it.** Plan reading (§2, AC18): the audit trail
+records each move; the mover's person path also writes `issue.stack_set`, `issue.release_targeted` and `issue.release_included` rows. Built reading:
+`Should_WriteOneLinkOneMoveAndOneMembership_When_EachDeliveryIsRepeatedThreeTimes` and the opening test count the audit rows about the issue (one per move), so an
+automation move writes `issue.moved` with `stackId`, `releaseId` and `included` in its `changes`, and no separate placement rows; a stack set without a move
+(a wait) and an include of an issue already Done still write `issue.stack_set` / `issue.release_*`. Links write `issue.pull_request_linked`, `_changed` and
+`_unlinked` against the link's own id, the wait writes `issue.merge_waiting` (reason in `changes`), a refused move `issue.move_refused`; every row has a null actor
+user and token. Cost: a person reading history sees the placement of an automated Done inside the move.
+
+**D23 — B3 (2026-12-21): files outside §3's B3 row.** Plan reading (§3): `PullRequestHandler.cs`, `PullRequestRules.cs`, `BranchName.cs`, the mover, audit,
+telemetry, registration and view files, `DemoBoardSeeder.cs`, `Tcms.Tracker.UnitTests/PullRequests/`. Built reading, each for a reason: (1) `PullRequestChanged.cs`
+(the Tracker's own record of the event, plan §2) and `Persistence/IssuePullRequest.Behaviour.cs` (the link's writers); (2) `Persistence/Issue.Behaviour.cs`: `MoveTo` and
+`Place` take a nullable actor and clear `merge_waiting` (on a DONE-kind target; on an include), plus `WaitForMerge` and `ClearMergeWaiting`; (3) `IPullRequestSeed` /
+`PullRequestSeed`, a public seam the host's `seed-demo-data` writes demo links and the mark through (033 D25), because the link factory is internal; so
+`DemoBoardSeeder` takes an `IPullRequestSeed` and three `Tcms.Server.UnitTests` fixtures that build it changed (`DemoBoardSeederTests`, `DemoWorkspaceSeederTests`, `ContentWorld`);
+(4) **`Tcms.Integration/GitHub/PullRequestPayload.cs`, B2's file**: a link that is not an absolute `http(s)` address is refused `400` (TC-PRS-074, Q-9), which B2 left red and
+B3's deliverable names; a unit row pair in `PullRequestPayloadTests`. Cost: a B2 file reopened.
+
+**D24 — B3 (2026-12-21): four calls where the plan is silent.** (1) A closed link taken out (key edited out) has no effect: its closing already had one, and
+re-applying "in `IN_REVIEW` → `WORKING`" would undo a person's move; a link first seen already closed likewise changes nothing. (2) A link that stops delivering
+(a title edit leaving the key as a mention) counts as removed, and one that starts delivering as new (TC-PRS-048). (3) Completing clears every `merge_held` of the issue
+even when a rule then does nothing or waits (grid cell `=h`). (4) Two deliveries of one pull request are serialised by row-locking the issues they name (`FOR UPDATE`, id order)
+before the links are read; a lost write throws, and the outbox retries. Cost: none.
 
 ## Answered questions (2026-12-20)
 
@@ -477,6 +515,15 @@ then the floor over `PullRequestRules.cs`, `PullRequestHandler.cs`, `TransitionS
 
 - `PullRequestRulesTests`: one case per row of §2's two lists.
 - **Not in B3:** any screen (FE1), CLI and MCP (T1).
+- **As built (2026-12-21):** `Tcms.Tracker/PullRequests/`: `PullRequestHandler` (scoped `IOutboxHandler`, registered with `AddOutboxHandler<PullRequestChanged, PullRequestHandler>(OutboxEvents.PullRequestChanged)`; one
+  transaction per event; locks the issues named in id order, stores or removes each link, then asks `PullRequestRules` what the change of the link means), `PullRequestRules` (pure: `StepOf`, `Effect`, `Complete`, `NeedsSecondPerson`),
+  `BranchName`, `PullRequestChanged` (the Tracker's record of the event), `IPullRequestSeed` + `PullRequestSeed` (demo data). `TransitionService.MoveByAutomationAsync` is the automation entry (same workflow check and release effect,
+  no gate, no close guard, null actor; the user path's body is now `ChangeAsync`, shared); `Issue.MoveTo` clears `merge_waiting` on a DONE-kind target and `Issue.Place` on an include. Reads: `IssueViews.PullRequestsOfAsync` (newest `updatedAt` first, id
+  last), `MergeWaitingOf` (issue and card), `branchName` from `BranchName.Of`. Signals: span `tracker.pull_request`, counter `tcms.tracker.pull_request_moves{outcome}` (`to_review`, `to_working`, `completed`, `included`, `held`, `waiting`,
+  `refused`, `stale`, `unmoved`), counted after commit; no title, branch, login or url on a signal. Gate, in order: `dotnet build Tcms.slnx` 0 warnings, `dotnet format --verify-no-changes` clean, `Tcms.Tracker.UnitTests` 946, `Tcms.Integration.UnitTests` 371,
+  `Tcms.ArchitectureTests` 153, `Tcms.Server.UnitTests` Seeding filter 147, `Tcms.ContractTests` 47, the integration filter `.Acceptance.PullRequests.|.Acceptance.Board.|.Tracker.Transition` **754 passed, 8 failed** (the six of D17 and the two of D20);
+  also green: `SeedDemoData|.Tracker.|EndpointAccess|.Schema.|Provisioning` 499. Branch coverage over `PullRequestRules.cs`, `PullRequestHandler.cs`, `TransitionService.cs`: **91.7% (255 of 278)**, unit and integration OpenCover merged
+  (rules 100%, handler 94.8% lines, mover 94.2% lines). Differences from the plan: D20-D24. Built but unverified: the handler against a real GitHub (H1); a handler under two replicas at once (the row lock is proved by the two racing Q1 tests on one host).
 
 ### T1 — the CLI and the MCP server
 
@@ -629,59 +676,9 @@ or deploy, and only H1's person touches GitHub.
 | DOC1 | `docs` | `documenter` | G1 | — | ~100k |
 | H1 | `human` | **Aleksandar** | DOC1 | — | ~15 min |
 
-C1, B1, TD1, TD2, Q1 and B2 have landed and their prompts are deleted; every other prompt is live.
+C1, B1, TD1, TD2, Q1, B2 and B3 have landed and their prompts are deleted; every other prompt is live.
 
 ---
-
-### B3 — the tracker applies it: links, moves, the mark (be-dotnet, be)
-
-````
-Depends on: B2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B3 of docs/plans/038-cards-follow-pull-requests.md.
-Deliverable: plan §2's effects and Complete rules hold; issues serve `pullRequests`, `branchName`,
-`mergeWaiting` and cards `mergeWaiting`; demo data shows linked pull requests and one waiting issue.
-Every test in `Acceptance/PullRequests/` is green.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: §2 (the whole section), §3, §4, D9, task B3 and B2's As built, "Close-out — every task".
-3. `Tcms.Tracker/Workflow/TransitionService.cs`, `ITransitionService.cs`,
-   `Releases/ReleaseMembership.cs`, `TrackerAudit.cs`, `Issues/IssueViews.cs`, `Boards/ProjectCards.cs`,
-   `BoardViews.cs`, `Facts/IssueFactOnIssuesChanged.cs` as the handler pattern.
-4. Q1's classes under `Acceptance/PullRequests/`.
-5. B2's receiver and event: `Tcms.Integration/GitHub/PullRequestChanged.cs`, `PullRequestPayload.cs`, `GitHubDeliveryReceiver.cs` (the Tracker declares its own record of the
-   event; `Tcms.Integration.UnitTests/GitHub/PullRequestChangedTests.cs` pins the wire names).
-
-Files: `Tcms.Tracker/PullRequests/PullRequestHandler.cs`, `PullRequestRules.cs`, `BranchName.cs`; the
-mover, audit, telemetry, registration and view files above; `Tcms.Server/Seeding/DemoBoardSeeder.cs`.
-
-Traps:
-- The mover gets an automation entry: same workflow moves and release effect, no permission gate, null
-  actor. The review-to-close rule is applied by the rules, since there is no mover to compare.
-- Effects fire on a change of the stored link, never on a delivery alone; an older `updatedAt` is
-  ignored even when it arrives after a retry.
-- The handler is at-least-once: applying an event twice changes nothing.
-- A move records the `IssuesChanged` outbox event as a person's move does.
-- Clear `merge_waiting` in the mover, not in each caller.
-- Register the handler with `AddOutboxHandler<…>(OutboxEvents.PullRequestChanged)`: until you do, the dispatcher parks B2's events `DEAD`. The event arrives for every
-  accepted action, **also with empty `references`** (an edit that removed the key), and its `state` is the contract's `PullRequestState` written by name (`DRAFT|OPEN|CLOSED|MERGED`).
-  `intoDefaultBranch`, `fromFork` and the title cut (500) are already decided by B2; the description is not in the event.
-- Six Q1 reds are not yours and stay red (D17: `GitHubConnectionTests` W7 rows for `ManagerAssistant` and `Ci`).
-
-Gate:
-  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test tests/Tcms.Tracker.UnitTests
-  dotnet test tests/Tcms.Integration.UnitTests
-  dotnet test tests/Tcms.ArchitectureTests
-  dotnet test tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~Seeding"
-  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.PullRequests.|FullyQualifiedName~.Acceptance.Board.|FullyQualifiedName~.Tracker.Transition"
-  then the ≥ 80% branch floor over PullRequestRules.cs, PullRequestHandler.cs, TransitionService.cs (plan §4).
-The acceptance tests are read-only; one you believe wrong stays red as a dated D<n>.
-Commit: `feat(dotnet): cards follow pull requests (038 B3)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### T1 — the CLI and the MCP server (tooling-engineer, ts)
 

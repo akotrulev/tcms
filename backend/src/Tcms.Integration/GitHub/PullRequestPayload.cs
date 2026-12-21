@@ -39,6 +39,10 @@ internal sealed record PullRequestPayload(
         : char.IsHighSurrogate(Title[MaxTitle - 1]) ? Title[..(MaxTitle - 1)]
         : Title[..MaxTitle];
 
+    /// <summary>An absolute <c>http</c> or <c>https</c> address: the link is shown to people as a link, so no other scheme is stored.</summary>
+    private static bool IsWebAddress(string url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var address) && address.Scheme is "http" or "https";
+
     public static bool TryRead(JsonElement root, string action, out PullRequestPayload? payload)
     {
         payload = null;
@@ -50,6 +54,7 @@ internal sealed record PullRequestPayload(
             || Member(root, "number") is not { ValueKind: JsonValueKind.Number } number
             || !number.TryGetInt32(out var numberValue)
             || Text(pull, "html_url") is not { Length: > 0 and <= MaxUrl } url
+            || !IsWebAddress(url)
             || Text(pull, "title") is not { } title
             || Text(baseSide, "ref") is not { } baseBranch
             || Text(headSide, "ref") is not { } headBranch

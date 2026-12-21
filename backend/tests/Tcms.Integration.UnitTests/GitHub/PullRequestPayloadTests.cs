@@ -59,6 +59,27 @@ public sealed class PullRequestPayloadTests
         });
     }
 
+    [TestCase("javascript:alert(1)")]
+    [TestCase("data:text/html,x")]
+    [TestCase("github.com/acme/yard/pull/12")]
+    [TestCase("ftp://github.com/acme/yard/pull/12")]
+    public void Should_RefuseTheDelivery_When_TheLinkIsNotAnAbsoluteWebAddress(string address)
+    {
+        var delivery = Delivery();
+        Pull(delivery)["html_url"] = address;
+
+        Assert.That(Read(delivery), Is.Null);
+    }
+
+    [Test]
+    public void Should_ReadTheDelivery_When_TheLinkIsPlainHttp()
+    {
+        var delivery = Delivery();
+        Pull(delivery)["html_url"] = "http://ghe.example/acme/yard/pull/12";
+
+        Assert.That(Read(delivery)!.Url, Is.EqualTo("http://ghe.example/acme/yard/pull/12"));
+    }
+
     [TestCase("action", true)]
     [TestCase("number", false)]
     [TestCase("pull_request", false)]

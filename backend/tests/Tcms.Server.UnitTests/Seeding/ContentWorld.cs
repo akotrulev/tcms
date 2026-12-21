@@ -27,6 +27,7 @@ using Tcms.Staffing;
 using Tcms.Time;
 using Tcms.Tracker;
 using Tcms.Tracker.Issues;
+using Tcms.Tracker.PullRequests;
 using SuiteView = Tcms.Http.Contract.Suite;
 
 namespace Tcms.Server.UnitTests.Seeding;
@@ -197,7 +198,8 @@ internal sealed class ContentWorld : IAsyncDisposable
         services.AddSingleton(profiles).AddSingleton(clients);
         services.AddSingleton(Substitute.For<IReportJobRunner>()).AddSingleton(Substitute.For<IWorkflowService>());
         services.AddSingleton(Substitute.For<IIssueWriteService>()).AddSingleton(Substitute.For<ITransitionService>())
-            .AddSingleton(Substitute.For<IIssueBlockService>());
+            .AddSingleton(Substitute.For<IIssueBlockService>())
+            .AddSingleton(Substitute.For<IPullRequestSeed>());
         services.AddSingleton(Substitute.For<IAbsenceService>()).AddSingleton(Substitute.For<IAllocationService>());
         services.AddSingleton(Substitute.For<IProjectClientService>()).AddSingleton(Substitute.For<IIssueFactProjection>());
         services.AddSingleton(Substitute.For<ITimeEntryService>()).AddSingleton(Substitute.For<ITimesheetService>());

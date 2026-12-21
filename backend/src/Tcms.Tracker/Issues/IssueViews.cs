@@ -1,10 +1,13 @@
 using Microsoft.EntityFrameworkCore;
+using Tcms.Http;
 using Tcms.Http.Contract;
 using Tcms.Project;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 using Tcms.Tracker.Attachments;
+using Tcms.Tracker.PullRequests;
 using IssueRow = Tcms.Tracker.Persistence.Issue;
+using PullRequestRow = Tcms.Tracker.Persistence.IssuePullRequest;
 using IssueStatusRow = Tcms.Tracker.Persistence.IssueStatus;
 using IssueTransitionRow = Tcms.Tracker.Persistence.IssueTransition;
 using IssueView = Tcms.Http.Contract.Issue;
@@ -63,7 +66,7 @@ internal sealed class IssueViews(
             assignee: Person(everyone, issue.AssigneeId),
             attachments: await files.OfIssueAsync(issue.Id, issue.IssueKey, cancellationToken),
             blocked: Blocked(everyone, issue),
-            branchName: issue.IssueKey.ToLowerInvariant(),
+            branchName: BranchName.Of(issue.IssueKey, issue.Title),
             children: children.Select(child => Summary(child, project, catalogue, everyone, releases, stacks, issue, epic, today)).ToList(),
             completion: completion,
             createdAt: Instant.Of(issue.CreatedAt),
@@ -74,7 +77,7 @@ internal sealed class IssueViews(
             epicTitle: epic?.Title,
             estimateHours: (double?)issue.EstimateHours,
             key: issue.IssueKey,
-            mergeWaiting: null,
+            mergeWaiting: MergeWaitingOf(issue),
             overdue: Overdue(issue, status, today),
             parentKey: parent?.IssueKey,
             parentTitle: parent?.Title,
@@ -82,7 +85,7 @@ internal sealed class IssueViews(
             projectId: project.Id,
             projectKey: project.Key,
             prUrl: issue.PrUrl,
-            pullRequests: [],
+            pullRequests: await PullRequestsOfAsync(issue.Id, cancellationToken),
             release: Release(releases, issue.ReleaseId),
             releaseState: ReleaseStateOf(issue),
             reporter: Person(everyone, issue.ReporterId),
@@ -98,6 +101,23 @@ internal sealed class IssueViews(
             updatedAt: Instant.Of(issue.UpdatedAt),
             watchers: await WatchersOfAsync(issue.Id, cancellationToken));
     }
+
+    /// <summary>The pull requests that name one issue, the most recently updated first.</summary>
+    public async Task<IReadOnlyList<IssuePullRequest>> PullRequestsOfAsync(Guid issueId, CancellationToken cancellationToken)
+    {
+        var rows = await db.Set<PullRequestRow>().AsNoTracking()
+            .Where(link => link.IssueId == issueId)
+            .OrderByDescending(link => link.GithubUpdatedAt).ThenBy(link => link.Id)
+            .ToListAsync(cancellationToken);
+        return rows
+            .Select(link => new IssuePullRequest(
+                link.AuthorLogin, link.BaseBranch, link.Delivers, link.FromFork, link.IntoDefault, link.Number, link.RepositoryName,
+                Enum.Parse<PullRequestState>(link.State), link.Title, Instant.Of(link.GithubUpdatedAt), link.Url))
+            .ToList();
+    }
+
+    /// <summary>Why a merged pull request has not finished the issue, or null; the issue's page and its card say the same.</summary>
+    internal static MergeWaitingReason? MergeWaitingOf(IssueRow issue) => ContractEnum.ParseOrNull<MergeWaitingReason>(issue.MergeWaiting);
 
     /// <summary>Rows of one project as the work table renders them, in the order given.</summary>
     public async Task<IReadOnlyList<IssueSummary>> SummariesAsync(
