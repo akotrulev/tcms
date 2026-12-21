@@ -6,9 +6,10 @@ shows its pull requests and a branch name to copy; a merge that cannot reach a r
 marked for a person. Spec: `docs/specs/2026-12-20-cards-follow-pull-requests-design.md` (system plan
 024, F5).
 
-**Status:** C1 and B1 built and gated: the contract, `V23`, the scaffolded entities and the 501 stubs.
+**Status:** C1, B1 and TD1 built: the contract, `V23`, the scaffolded entities and the 501 stubs, and the
+test plan (`docs/test-plans/038-cards-follow-pull-requests.md`, 161 rows, AC1–AC21 traced; D14 fixed T1's gate).
 Nothing serves a connection, a delivery or a pull request yet; issues carry `pullRequests` [] and
-`mergeWaiting` null. Next: TD1. Every acceptance test is unwritten. No real GitHub delivery has reached
+`mergeWaiting` null. Next: TD2. Every acceptance test is unwritten. No real GitHub delivery has reached
 the product (H1). Built but unverified: the contract against a server beyond the stubs (B2 is the first
 to serve it).
 
@@ -182,6 +183,11 @@ Cost: none.
 `GithubConnection` and `GithubHookLookup` (the contract's schemas are `GithubConnection*` too). B2's service, endpoint and
 receiver files keep the `GitHub` prefix §3 gives them. Cost: two spellings in one module.
 
+**D14 — TD1 (2026-12-21): T1's gate names a file that does not exist.** Plan reading: `npx vitest run --root cli
+src/reads.test.ts`. Built reading: `packages/cli/src/` has no `reads.test.ts` (the CLI's `issue show` and `board show`
+tests are in `src/main.test.ts:435`, `:990`, `:1027`; only `packages/mcp/src/reads.test.ts` exists), so Vitest would
+exit red on "no test files found" before T1 ran a test. T1's task block and prompt now name `src/main.test.ts`. Cost: none.
+
 ## Answered questions (2026-12-20)
 
 No direction question was asked; the spec's `## Defaults taken` and `## Engineering calls` record the
@@ -283,6 +289,16 @@ manual walk; H1 for a real delivery. It names the harnesses and the Definition o
 **Gate: none** — a document; the agent's own review is the check.
 
 - **Not in TD1:** the cases (TD2), any test code.
+- **As built (2026-12-21):** `docs/test-plans/038-cards-follow-pull-requests.md` holds 161 rows, `TP-001`–`TP-161`
+  (rule 49, state 32, data 22, interaction 16, journey 15, field 15, temporal 9, concurrency 3; stamps: 102 `new`, 51
+  `extend`, 8 `existing`), a traceability matrix with every one of AC1–AC21 and J1–J3 traced, and OQ1–OQ24. Executors as the
+  plan names them: `qa-api-dotnet` (Q1, 108 rows), `be-dotnet` (B2 and B3 units, 18), `fe-react` (FE1 and G1's walk, 23),
+  `tooling-engineer` (T1, 7), H1 (3, TP-152–TP-154), `qa-security` (TP-161, deferred, no task runs it). AC21 is TP-026 (two
+  companies, a same-key twin), TP-027 and TP-028 (two projects), TP-029. Findings, none edited in the spec: T1's gate
+  named a CLI test file that does not exist (D14); D3's drain `OutboxDispatcherService.RunOnceAsync` has no harness wrapper
+  (Q1 builds it, OQ18); the spec's branch name can deliver a second issue when the title names another key (TP-043, OQ5);
+  `listGithubConnections` is `project:settings` while S1 implies a non-Manager may read it (OQ1). Not run: no gate (a
+  document). The `existing` rows were re-read this session; B1's export and contract suites were found, not run.
 
 ### TD2 — the test cases
 
@@ -373,7 +389,7 @@ the waiting reason in words; `board show` and `tcms_read_board` mark a waiting c
 **Depends on:** B3.
 **Budget:** ~90k. Floor 25k; skill `tooling:tool-capability-contract` 8k; spec `## API surface` 4k;
 `reads.ts` of both, the issue and board sections ~22k; changes and tests 8k; read-back 8k; churn ×1.2.
-**Gate: own tests** — `(cd packages && npm ci && npm run build && npm run lint --workspaces && npx vitest run --root cli src/reads.test.ts && npx vitest run --root mcp src/reads.test.ts)`.
+**Gate: own tests** — `(cd packages && npm ci && npm run build && npm run lint --workspaces && npx vitest run --root cli src/main.test.ts && npx vitest run --root mcp src/reads.test.ts)`.
 
 - Pull request titles and author logins are other people's text: rendered as data, as comments are.
 - The MCP issue read says to start a branch with the branch name, so a pull request links itself.
@@ -516,39 +532,9 @@ or deploy, and only H1's person touches GitHub.
 | DOC1 | `docs` | `documenter` | G1 | — | ~100k |
 | H1 | `human` | **Aleksandar** | DOC1 | — | ~15 min |
 
-C1 and B1 have landed and their prompts are deleted; every other prompt is live.
+C1, B1 and TD1 have landed and their prompts are deleted; every other prompt is live.
 
 ---
-
-### TD1 — the test plan (qa-test-planner, qa)
-
-````
-Depends on: B1
-Agent: qa-test-planner · Stack: qa
-
-You are `qa-test-planner`. Task TD1 of docs/plans/038-cards-follow-pull-requests.md.
-Deliverable: `docs/test-plans/038-cards-follow-pull-requests.md` has a `TP-` scenario for each of
-AC1–AC21 with its executor: `qa-api-dotnet` (Q1) for every API-observable part; `tooling-engineer` (T1)
-for AC20's CLI and MCP; `fe-react` (FE1) for AC1's dialog, AC18's panel, AC20's copy and J1–J3; G1's
-manual walk; H1 for a real delivery. It names the harnesses and the Definition of Ready and Done.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The spec docs/specs/2026-12-20-cards-follow-pull-requests-design.md: `## Acceptance criteria`,
-   `## Testing`, `## Experience`, `## API surface`.
-3. The plan: §2, §4, D2–D5, task TD1, "Close-out — every task".
-4. `backend/tests/Tcms.IntegrationTests/Harness/` (`TcmsAppFactory`, `OutboxFlow`), listing only beyond
-   those.
-
-Traps:
-- No test in the repository can prove GitHub reaches an instance: bind that to H1, never to a fake.
-- AC21 needs two companies and two projects, not one.
-- Plan only; no cases and no code.
-
-Gate: none — a document; your own review (every criterion traced, every executor resolves) is the check.
-Commit: `test: test plan for cards following pull requests (038 TD1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### TD2 — the test cases (qa-test-case-designer, qa)
 
@@ -606,7 +592,13 @@ Classes: `GitHubConnectionTests` (AC1, AC2); `DeliverySignatureTests` (AC3, AC21
 
 Traps:
 - The outbox runs on a timer the test host's fake clock never fires: call
-  `OutboxDispatcherService.RunOnceAsync` after each delivery.
+  `OutboxDispatcherService.RunOnceAsync` after each delivery. No harness file calls it (the harness has
+  per-company passes only, `OutboxBinding.DispatchDueAsync`): build the helper by resolving the hosted service; the
+  isolation rows need the all-companies pass (test plan OQ18).
+- AC21 is two companies **and** two projects: Umbra needs a project with the same key as an Acme one (test plan
+  TP-026–TP-028).
+- A request-then-assert-moved test is wrong: the receiver only queues; assert the card before and after the drain
+  (TP-024).
 - Sign the exact bytes you send; serialize once.
 - The delivery carries no bearer token: use a client with no Authorization header.
 - A cut release has no operation yet: seed `release.status = 'CUT'` through the harness.
@@ -728,13 +720,13 @@ Read, in this order:
 
 Traps:
 - Pull request titles and author logins are other people's text: render them as data, the way comments
-  are.
+  are (separate fields, as `commentRow` returns them, never joined into the tool's own instruction text).
 - The MCP issue read tells an assistant to start its branch with the branch name, so the pull request
   links itself.
 - `npm run build` at the root, never `--workspaces`.
 
 Gate:
-  (cd packages && npm ci && npm run build && npm run lint --workspaces && npx vitest run --root cli src/reads.test.ts && npx vitest run --root mcp src/reads.test.ts)
+  (cd packages && npm ci && npm run build && npm run lint --workspaces && npx vitest run --root cli src/main.test.ts && npx vitest run --root mcp src/reads.test.ts)
 Commit: `feat: pull requests in the CLI and MCP issue reads (038 T1)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
