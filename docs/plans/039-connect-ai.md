@@ -5,14 +5,13 @@ product's own tools as that person; a Manager sets up the project's server agent
 run on waits where people can see it; an outside assistant connects by address. Spec:
 `docs/specs/2026-12-20-connect-ai-design.md` (system plan 024, F6).
 
-**Status:** Built: the token (H1), the first Anvil install (T1), the contract (C1), `V24` and the module (B1), the test
-plan (TD1), the test cases (TD2), the API acceptance tests (Q1), H2 (the owner's live checks), the AI credentials,
-server-agent identity and settings (B2), the AI jobs (B3), the gateway's chat and outside assistants (T2), its job
-runner and run route (T3), the deployment (O1), the key and the panel (F1) and the server agent, AI work and outside
-assistant screens (F2). Next: S1, then G1 and DOC1. Red: 10 cases of `Tcms.Server.UnitTests/AssistSwitchTests` still
-expect the `501` stubs (D19; `ci.yml` runs that project, so master goes red until it is fixed). Built but unverified:
-the gateway and the screens have run only against stubs, no workflow has run and no `linux/amd64` gateway image is
-built (O1), and no manual test case has been run.
+**Status:** Built: H1, T1, H2 (the owner's live checks), C1, B1, TD1, TD2, Q1, B2, B3, T2, T3, O1, F1, F2 and S1
+(the custody review, `docs/security/039-custody-review.md`: two high findings fixed, none open; the owner's sign-off
+pending). Next: G1, then DOC1. Red: 10 cases of `Tcms.Server.UnitTests/AssistSwitchTests` still expect the `501` stubs
+(D19; `ci.yml` runs that project, so master goes red until it is fixed). Built but unverified: the gateway and the
+screens have run only against stubs, no workflow has run and no `linux/amd64` gateway image is built (O1), the fixed
+Caddyfile is installed on no box, and no manual test case has been run. S1 also saw 8 pull-request acceptance tests red that are not this plan's work
+(S1's As built).
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC25. UI journeys J1–J4 are proven by
 Vitest + RTL journey tests in F1 and F2 and walked by hand on the local stack in G1 against a stub model
@@ -312,6 +311,16 @@ result is not shown after a reload; the job stays on AI work.
 
 **D40 (2026-12-22, F2) — the consent page does not list tools.** The gateway's answer may carry `tools`. Reading A:
 show them. Reading B (taken): S6 asks for who, project, write and what it can never do.
+
+**D41 (2026-12-22, S1) — only a session connects an assistant.** `POST /me/assistants` answered any credential, so
+a project-bound assistant token, or a CI credential, could mint an unbound 90-day token that outlived the parent's
+revocation (D16's "still open"). Now `403` for every token; the contract declares it and the three copies were
+regenerated. Reading A: leave it and ask the owner to accept a high finding. Reading B (taken): fix it; nothing
+first-party mints with a token. `DELETE /me/assistants/{id}` still takes a token (review F10).
+
+**D42 (2026-12-22, S1) — S1 changed product files, not only the review.** `AssistantEndpoints.cs`, `openapi.yaml` and
+its copies, `deploy/shanks/Caddyfile` (a log filter for `X-Model-Key`), `deploy/README.md`. §3 lists only the document
+for S1; the deliverable says a high finding is fixed or accepted. Other reading: report and leave the fix to G1.
 
 ## Answered questions
 
@@ -934,6 +943,20 @@ credential sources ~30k; tests and report 12k; read-back 8k; churn ×1.2.
   consent, a session offered as proof, keys and tokens in logs and spans, a tool that reaches another
   company.
 
+**As built (2026-12-22):** `docs/security/039-custody-review.md`: F1–F11, no critical, two high, both fixed, so none
+waits for acceptance; the owner's sign-off (`TP-229`) is pending. F1: Caddy logged `x-model-key` on a `502`
+(`deploy/shanks/Caddyfile` `log default`; under `caddy:2.11.4`, 4 error lines with the marker key before, 0 after).
+F2: D41. Tests: `Acceptance/Assist/CustodyReviewTests.cs` (red before: `201` for two assistant tokens and CI),
+`Schema/GatewayRoleTests.cs` (`TP-212`), `packages/gateway/src/edge.test.ts` (red before on the filter). Medium,
+open: F3–F8 (F8 accepted by D5).
+**Built but unverified:** the Caddyfile is installed on no box; the edge test reads text and runs no Caddy; no live
+OTLP or log sweep; secret rotation not exercised.
+Gate: `CustodyReviewTests` and `GatewayRoleTests` 9/9, `edge.test.ts` 2/2; also green: `dotnet build` and `format`,
+`Tcms.ContractTests`, `ContractGen.Tests`, `Identity.UnitTests`, the packages, gateway and frontend suites.
+**Red, not S1's:** the `.Acceptance.|.Identity.|.Schema.` slice is 1955 of 1963; the 8 fail the same with S1's API line
+reverted: `GitHubConnectionTests` W7 for `ManagerAssistant` (3, gets `403`) and `Ci` (3), `IssuePullRequestReadTests`
+for `Ci` (1) and `WS8 fork MergedElsewhere` (1). Cause not investigated; G1's whole-set run meets them.
+
 ### G1 — the whole set, once, under the lock
 
 **Stack:** `be` · **Agent:** `be-dotnet`
@@ -1042,52 +1065,9 @@ deploy or call a model vendor; only H2's person uses a real key.
 | G1 | `be` | `be-dotnet` | S1 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~100k |
 
-C1, B1, H1, T1, H2, TD1, TD2, Q1, B2, B3, T2, T3, O1, F1 and F2 have landed (2026-12-22) and their prompts are deleted. All other prompts are live.
+C1, B1, H1, T1, H2, TD1, TD2, Q1, B2, B3, T2, T3, O1, F1, F2 and S1 have landed (2026-12-22) and their prompts are deleted. All other prompts are live.
 
 ---
-
-### S1 — the custody and gateway review (qa-security, qa)
-
-````
-Depends on: F2, O1
-Agent: qa-security · Stack: qa
-
-You are `qa-security`. Task S1 of docs/plans/039-connect-ai.md.
-Deliverable: `docs/security/039-custody-review.md` reviews custody, the two new credentials, the gateway
-routes and the key's path, naming what no tool may do; every high or critical finding is fixed or
-accepted by the owner in the document.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: §2, task S1.
-3. The spec: `## Acceptance criteria`, `## API surface`, `## Integrations`.
-4. `packages/gateway/src/`, `backend/src/Tcms.Assist/`, the assistant-credential code in `Tcms.Auth`;
-   in `~/RiderProjects/anvil` (read only) `docs/guides/sign-in.md` (custody).
-5. The plan: "Close-out — every task".
-
-Cover: a stolen assistant credential; the gateway secret at the edge; an open redirect through consent; a
-session offered as proof; keys and tokens in logs and spans; a tool reaching another company.
-
-Traps: local stack and stubs only; no real vendor, no public address.
-
-- The edge as built (O1, D33): `deploy/shanks/Caddyfile` `(gateway_path)`, routed only with `TCMS_ASSIST_ROUTES=on`.
-  Test it off the box with `caddy:2.11.4`, a self-signed pair, stubs on 8080 and 8787 sharing the container's network
-  and `curl --haproxy-protocol`. The role is `tcms_gateway` in `deploy/postgres/initdb/10-tcms-roles.sql`; the
-  Anvil token is a BuildKit secret (`packages/gateway/Dockerfile`, `deploy.yml` `gateway-image`).
-
-- The review's questions are `docs/test-plans/039-connect-ai.md` §10.13, rows `TP-206`–`TP-215`; its OQ17, OQ19 and
-  OQ22 (the edge rules, what tells an AI row apart, read-only being a gateway property) are yours to answer.
-- Look too at what T2 added (D23–D26): `gateway.ts`'s `grants` opens every sealed token of the caller's own grants;
-  `forwardTo` sends no credential once a token is dead; `identity.ts`'s `sessionBearer` only filters by shape, the API
-  being the authority; `TCMS_GATEWAY_HOST`.
-- The page half as built (F2): `frontend/src/features/account/ConsentPage.tsx` mints, approves and revokes with plain
-  calls, nothing in the query cache; `frontend/src/lib/leaveApp.ts` refuses `javascript:`, `data:`, `vbscript:`, `blob:`
-  and `file:` and follows every other scheme (native apps register their own), so the exact redirect match is the
-  gateway's. If the revoke after a failed approval also fails, the page names the live token.
-
-Gate: the tests you add, filtered by their file or class, in the suite they join.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### G1 — the whole set, once, under the lock (be-dotnet, be)
 
@@ -1126,6 +1106,12 @@ Traps:
 - The screens (F1, F2): **Ask** and `/account/ai`; project settings → **Server agent**; More → **AI work**; Account →
   **AI assistants** (address, connected apps); `/assistant/consent?request=<id>`. They have run only against doubles
   and a stub; no 390px, dark, keyboard-only or screen-reader pass of F2's four. Frontend suite at F2: 3866 passed.
+- S1 found 8 integration reds that are not S1's (they fail with its API line reverted): `GitHubConnectionTests`
+  `Should_AnswerTheStatusOfW7…` for `ManagerAssistant` and `Ci`, `Should_ServeThePullRequest…("Ci")` and
+  `WS8 fork MergedElsewhere`. Cause not investigated; they look like plan 038's or 034's, not this plan's.
+- S1 landed `docs/security/039-custody-review.md`. `POST /me/assistants` is now session-only (D41): a `403` for a token
+  is intended. `packages/gateway/src/edge.test.ts` reads `deploy/shanks/Caddyfile`; S1 ran the edge under Caddy, so
+  OQ17's `404`s are answered and only the routing through the stack is left to your walk.
 - Your walk rows are `docs/test-plans/039-connect-ai.md` §10.14: `TP-216`–`TP-223` and `TP-225`–`TP-226`. Its OQ16
   (what plays the outside client in J4) and OQ17 (the edge rules, nobody's test before you) are yours.
 
@@ -1158,6 +1144,8 @@ Traps:
 - What a person sees (F2): without `project:contribute` AI work's buttons are disabled (D37); the check's result is not
   kept across a reload, the job is (D39).
 - Screenshots from the local stack with the stub vendor, else `**Screenshots:** pending`.
+- The custody review is `docs/security/039-custody-review.md`; its open limits (F3–F7) and the pending owner sign-off
+  belong in the delivery note. Only a signed-in person connects an assistant (D41).
 
 Gate: the documenter's doc lint over the documents you touched and over `docs/deliveries`.
 Close out per the plan's "Close-out — every task" before you stop.

@@ -8618,7 +8618,9 @@ paths:
       operationId: connectAssistant
       description: |
         Issues an `Agent`-role token owned by the caller, scoped to one project or all, expiring
-        server-side. Returns the secret **once**.
+        server-side. Returns the secret **once**. **A signed-in session only:** a token, a CI
+        credential or an assistant credential is `403`, or a project-bound token could mint itself a
+        wider one that outlives its own revocation.
       requestBody:
         required: true
         content:
@@ -8632,6 +8634,7 @@ paths:
               schema: { $ref: '#/components/schemas/IssuedAssistant' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /me/assistants/{assistantId}:
     parameters:
       - { name: assistantId, in: path, required: true, schema: { type: string, format: uuid } }

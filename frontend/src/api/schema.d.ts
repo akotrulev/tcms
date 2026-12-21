@@ -10445,7 +10445,9 @@ export interface paths {
         /**
          * Connect an assistant
          * @description Issues an `Agent`-role token owned by the caller, scoped to one project or all, expiring
-         *     server-side. Returns the secret **once**.
+         *     server-side. Returns the secret **once**. **A signed-in session only:** a token, a CI
+         *     credential or an assistant credential is `403`, or a project-bound token could mint itself a
+         *     wider one that outlives its own revocation.
          */
         post: operations["connectAssistant"];
         delete?: never;
@@ -26777,6 +26779,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     revokeAssistant: {
