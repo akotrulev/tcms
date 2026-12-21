@@ -19742,6 +19742,561 @@ namespace Tcms.Http.Contract
 
     }
 
+    /// <summary>
+    /// One model the instance offers.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record AssistModel
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public AssistModel(string @id, string @label, AssistModelProvider @provider)
+        {
+            this.Provider = @provider;
+            this.Id = @id;
+            this.Label = @label;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("provider")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<AssistModelProvider>))]
+        public AssistModelProvider Provider { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("id")]
+        public string Id { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("label")]
+        public string Label { get; init; }
+
+    }
+
+    /// <summary>
+    /// Whether AI is on for the instance. `models` is empty when it is off.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record AssistStatus
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public AssistStatus(bool @enabled, System.Collections.Generic.IReadOnlyList<AssistModel> @models)
+        {
+            this.Enabled = @enabled;
+            this.Models = @models;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("enabled")]
+        public bool Enabled { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("models")]
+        public System.Collections.Generic.IReadOnlyList<AssistModel> Models { get; init; }
+
+    }
+
+    /// <summary>
+    /// A project's server agent. `configured: false` says none is set up, and every nullable field
+    /// <br/>is then null. The key is never served; `keyHint` is its last four characters, and only to
+    /// <br/>a caller with `project:settings`.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record ServerAgent
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public ServerAgent(bool @configured, bool @enabled, string? @keyHint, string? @keyRefusedCode, string? @model, long @monthlyTokenBudget, ServerAgentProvider? @provider, long @tokensThisMonth, System.DateTimeOffset? @updatedAt)
+        {
+            this.Configured = @configured;
+            this.Enabled = @enabled;
+            this.Provider = @provider;
+            this.Model = @model;
+            this.KeyHint = @keyHint;
+            this.MonthlyTokenBudget = @monthlyTokenBudget;
+            this.TokensThisMonth = @tokensThisMonth;
+            this.KeyRefusedCode = @keyRefusedCode;
+            this.UpdatedAt = @updatedAt;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("configured")]
+        public bool Configured { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("enabled")]
+        public bool Enabled { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("provider")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<ServerAgentProvider>))]
+        public ServerAgentProvider? Provider { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("model")]
+        public string? Model { get; init; }
+
+        /// <summary>
+        /// The key's last 4 characters. Null without `project:settings`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("keyHint")]
+        public string? KeyHint { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("monthlyTokenBudget")]
+        public long MonthlyTokenBudget { get; init; }
+
+        /// <summary>
+        /// The server agent's tokens this calendar month (UTC).
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("tokensThisMonth")]
+        public long TokensThisMonth { get; init; }
+
+        /// <summary>
+        /// The vendor's refusal code while the key is refused; cleared by saving a new key.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("keyRefusedCode")]
+        public string? KeyRefusedCode { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("updatedAt")]
+        public System.DateTimeOffset? UpdatedAt { get; init; }
+
+    }
+
+    /// <summary>
+    /// Saving a server agent. `apiKey` is write-only and required the first time and when
+    /// <br/>`provider` changes.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record ServerAgentInput
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public ServerAgentInput(string? @apiKey, bool @enabled, string @model, long @monthlyTokenBudget, ServerAgentInputProvider @provider)
+        {
+            this.Provider = @provider;
+            this.Model = @model;
+            this.ApiKey = @apiKey;
+            this.Enabled = @enabled;
+            this.MonthlyTokenBudget = @monthlyTokenBudget;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("provider")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<ServerAgentInputProvider>))]
+        public ServerAgentInputProvider Provider { get; init; }
+
+        /// <summary>
+        /// One of the instance's models for `provider` (`getAssist`).
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("model")]
+        public string Model { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("apiKey")]
+        public string? ApiKey { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("enabled")]
+        public bool Enabled { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("monthlyTokenBudget")]
+        public long MonthlyTokenBudget { get; init; }
+
+    }
+
+    /// <summary>
+    /// The shown state. Stored: `PENDING`, `RUNNING`, `DONE`, `FAILED`, `CANCELLED`. A `PENDING` job
+    /// <br/>reads `QUEUED` when the server agent will pick it up, else `WAITING` with a reason.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum AiJobState
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"QUEUED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"QUEUED")]
+        QUEUED = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"WAITING")]
+        [System.Runtime.Serialization.EnumMember(Value = @"WAITING")]
+        WAITING = 1,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"RUNNING")]
+        [System.Runtime.Serialization.EnumMember(Value = @"RUNNING")]
+        RUNNING = 2,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"DONE")]
+        [System.Runtime.Serialization.EnumMember(Value = @"DONE")]
+        DONE = 3,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"FAILED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"FAILED")]
+        FAILED = 4,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"CANCELLED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"CANCELLED")]
+        CANCELLED = 5,
+
+
+    }
+
+    /// <summary>
+    /// Why a `WAITING` job is not running, the first that applies, in this order.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum AiJobWaitingReason
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"NEEDS_A_PERSON")]
+        [System.Runtime.Serialization.EnumMember(Value = @"NEEDS_A_PERSON")]
+        NEEDS_A_PERSON = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"NO_SERVER_AGENT")]
+        [System.Runtime.Serialization.EnumMember(Value = @"NO_SERVER_AGENT")]
+        NO_SERVER_AGENT = 1,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"SERVER_AGENT_OFF")]
+        [System.Runtime.Serialization.EnumMember(Value = @"SERVER_AGENT_OFF")]
+        SERVER_AGENT_OFF = 2,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"KEY_REFUSED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"KEY_REFUSED")]
+        KEY_REFUSED = 3,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"BUDGET_SPENT")]
+        [System.Runtime.Serialization.EnumMember(Value = @"BUDGET_SPENT")]
+        BUDGET_SPENT = 4,
+
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record AiJob
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public AiJob(System.DateTimeOffset @createdAt, string? @errorCode, System.DateTimeOffset? @finishedAt, System.Guid @id, long @inputTokens, string @kind, string? @model, long @outputTokens, UserRef? @paidBy, AiJobPayer? @payer, string? @provider, UserRef? @requestedBy, System.DateTimeOffset? @startedAt, AiJobState @state, string? @summary, string @title, AiJobWaitingReason? @waitingReason)
+        {
+            this.Id = @id;
+            this.Kind = @kind;
+            this.Title = @title;
+            this.State = @state;
+            this.WaitingReason = @waitingReason;
+            this.RequestedBy = @requestedBy;
+            this.Payer = @payer;
+            this.PaidBy = @paidBy;
+            this.Provider = @provider;
+            this.Model = @model;
+            this.InputTokens = @inputTokens;
+            this.OutputTokens = @outputTokens;
+            this.ErrorCode = @errorCode;
+            this.Summary = @summary;
+            this.CreatedAt = @createdAt;
+            this.StartedAt = @startedAt;
+            this.FinishedAt = @finishedAt;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("id")]
+        public System.Guid Id { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("kind")]
+        public string Kind { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("title")]
+        public string Title { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("state")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<AiJobState>))]
+        public AiJobState State { get; init; }
+
+        /// <summary>
+        /// Set only while `state` is `WAITING`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("waitingReason")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<AiJobWaitingReason>))]
+        public AiJobWaitingReason? WaitingReason { get; init; }
+
+        /// <summary>
+        /// Who asked. Null is the product itself.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("requestedBy")]
+        public UserRef? RequestedBy { get; init; }
+
+        /// <summary>
+        /// Whose key paid, set at claim.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("payer")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<AiJobPayer>))]
+        public AiJobPayer? Payer { get; init; }
+
+        /// <summary>
+        /// The person whose key paid, when `payer` is `PERSON`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("paidBy")]
+        public UserRef? PaidBy { get; init; }
+
+        /// <summary>
+        /// Of the last run.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("provider")]
+        public string? Provider { get; init; }
+
+        /// <summary>
+        /// Of the last run.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("model")]
+        public string? Model { get; init; }
+
+        /// <summary>
+        /// Summed over attempts.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("inputTokens")]
+        public long InputTokens { get; init; }
+
+        /// <summary>
+        /// Summed over attempts.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("outputTokens")]
+        public long OutputTokens { get; init; }
+
+        /// <summary>
+        /// The last failure, for example `run-limit` or `run-timeout`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("errorCode")]
+        public string? ErrorCode { get; init; }
+
+        /// <summary>
+        /// What the run says it did.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("summary")]
+        public string? Summary { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("createdAt")]
+        public System.DateTimeOffset CreatedAt { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("startedAt")]
+        public System.DateTimeOffset? StartedAt { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("finishedAt")]
+        public System.DateTimeOffset? FinishedAt { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record AiJobPage : PageMeta
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public AiJobPage(System.Collections.Generic.IReadOnlyList<AiJob> @items, int @page, int @size, int @total)
+            : base(page, size, total)
+        {
+            this.Items = @items;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("items")]
+        public System.Collections.Generic.IReadOnlyList<AiJob> Items { get; init; }
+
+    }
+
+    /// <summary>
+    /// A signed bearer of 15 minutes (`typ` `at+assist`), accepted wherever a token is and capped
+    /// <br/>like one. Secret: never logged, never in a span.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record AssistantCredential
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public AssistantCredential(System.DateTimeOffset @expiresAt, string @token)
+        {
+            this.Token = @token;
+            this.ExpiresAt = @expiresAt;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("token")]
+        public string Token { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("expiresAt")]
+        public System.DateTimeOffset ExpiresAt { get; init; }
+
+    }
+
+    /// <summary>
+    /// Every field is optional; an empty body is every project the caller can reach.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record AssistantSessionInput
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public AssistantSessionInput(System.Guid? @projectId)
+        {
+            this.ProjectId = @projectId;
+        }
+
+        /// <summary>
+        /// Bind the credential to this project. Omitted or null is every project the caller can reach.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("projectId")]
+        public System.Guid? ProjectId { get; init; }
+
+    }
+
+    /// <summary>
+    /// What the gateway needs to run one job.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record AiJobRun
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public AiJobRun(AssistantCredential @credential, System.DateTimeOffset @deadline, object @input, string @instructions, System.Guid @jobId, string @kind, System.Guid @leaseId, int @maxSteps, int @maxTokens, System.Collections.Generic.IReadOnlyList<string> @tools)
+        {
+            this.LeaseId = @leaseId;
+            this.JobId = @jobId;
+            this.Kind = @kind;
+            this.Instructions = @instructions;
+            this.Input = @input;
+            this.Tools = @tools;
+            this.Credential = @credential;
+            this.MaxSteps = @maxSteps;
+            this.MaxTokens = @maxTokens;
+            this.Deadline = @deadline;
+        }
+
+        /// <summary>
+        /// Lasts 15 minutes; `reportAiJobResult` names it.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("leaseId")]
+        public System.Guid LeaseId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("jobId")]
+        public System.Guid JobId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("kind")]
+        public string Kind { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("instructions")]
+        public string Instructions { get; init; }
+
+        /// <summary>
+        /// The job's ids and short values, at most 16 kB.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("input")]
+        public object Input { get; init; }
+
+        /// <summary>
+        /// The MCP tool names the run may call.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("tools")]
+        public System.Collections.Generic.IReadOnlyList<string> Tools { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("credential")]
+        public AssistantCredential Credential { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("maxSteps")]
+        public int MaxSteps { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("maxTokens")]
+        public int MaxTokens { get; init; }
+
+        /// <summary>
+        /// 10 minutes from the claim.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("deadline")]
+        public System.DateTimeOffset Deadline { get; init; }
+
+    }
+
+    /// <summary>
+    /// The gateway's claim: `AiJobRun` plus the model and the server agent's key. **The key is
+    /// <br/>secret** — held in memory for the run, never logged.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record AiJobClaimed : AiJobRun
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public AiJobClaimed(string @apiKey, AssistantCredential @credential, System.DateTimeOffset @deadline, object @input, string @instructions, System.Guid @jobId, string @kind, System.Guid @leaseId, int @maxSteps, int @maxTokens, string @model, AiJobClaimedProvider @provider, System.Collections.Generic.IReadOnlyList<string> @tools)
+            : base(credential, deadline, input, instructions, jobId, kind, leaseId, maxSteps, maxTokens, tools)
+        {
+            this.Provider = @provider;
+            this.Model = @model;
+            this.ApiKey = @apiKey;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("provider")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<AiJobClaimedProvider>))]
+        public AiJobClaimedProvider Provider { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("model")]
+        public string Model { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("apiKey")]
+        public string ApiKey { get; init; }
+
+    }
+
+    /// <summary>
+    /// How a leased run ended, and what it cost. Tokens are counted whatever the outcome.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record AiJobResult
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public AiJobResult(string? @errorCode, long @inputTokens, string @model, AiJobResultOutcome @outcome, long @outputTokens, string? @summary)
+        {
+            this.Outcome = @outcome;
+            this.ErrorCode = @errorCode;
+            this.Summary = @summary;
+            this.Model = @model;
+            this.InputTokens = @inputTokens;
+            this.OutputTokens = @outputTokens;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("outcome")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<AiJobResultOutcome>))]
+        public AiJobResultOutcome Outcome { get; init; }
+
+        /// <summary>
+        /// Why it did not end DONE, for example `run-limit`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("errorCode")]
+        public string? ErrorCode { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("summary")]
+        public string? Summary { get; init; }
+
+        /// <summary>
+        /// The model that ran.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("model")]
+        public string Model { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("inputTokens")]
+        public long InputTokens { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("outputTokens")]
+        public long OutputTokens { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record CurrentAssistant
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public CurrentAssistant(string @name, System.Guid? @projectId, System.Guid @tokenId)
+        {
+            this.TokenId = @tokenId;
+            this.Name = @name;
+            this.ProjectId = @projectId;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("tokenId")]
+        public System.Guid TokenId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string Name { get; init; }
+
+        /// <summary>
+        /// The one project it is scoped to, or null for every project the owner can reach.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("projectId")]
+        public System.Guid? ProjectId { get; init; }
+
+    }
+
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
     public enum ProblemScope
     {
@@ -21839,6 +22394,152 @@ namespace Tcms.Http.Contract
         [System.Text.Json.Serialization.JsonStringEnumMemberName(@"NO_RATE")]
         [System.Runtime.Serialization.EnumMember(Value = @"NO_RATE")]
         NO_RATE = 1,
+
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum AssistModelProvider
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"anthropic")]
+        [System.Runtime.Serialization.EnumMember(Value = @"anthropic")]
+        Anthropic = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"openai")]
+        [System.Runtime.Serialization.EnumMember(Value = @"openai")]
+        Openai = 1,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"google")]
+        [System.Runtime.Serialization.EnumMember(Value = @"google")]
+        Google = 2,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"openrouter")]
+        [System.Runtime.Serialization.EnumMember(Value = @"openrouter")]
+        Openrouter = 3,
+
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum ServerAgentProvider
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"anthropic")]
+        [System.Runtime.Serialization.EnumMember(Value = @"anthropic")]
+        Anthropic = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"openai")]
+        [System.Runtime.Serialization.EnumMember(Value = @"openai")]
+        Openai = 1,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"google")]
+        [System.Runtime.Serialization.EnumMember(Value = @"google")]
+        Google = 2,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"openrouter")]
+        [System.Runtime.Serialization.EnumMember(Value = @"openrouter")]
+        Openrouter = 3,
+
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum ServerAgentInputProvider
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"anthropic")]
+        [System.Runtime.Serialization.EnumMember(Value = @"anthropic")]
+        Anthropic = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"openai")]
+        [System.Runtime.Serialization.EnumMember(Value = @"openai")]
+        Openai = 1,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"google")]
+        [System.Runtime.Serialization.EnumMember(Value = @"google")]
+        Google = 2,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"openrouter")]
+        [System.Runtime.Serialization.EnumMember(Value = @"openrouter")]
+        Openrouter = 3,
+
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum AiJobPayer
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"SERVER_AGENT")]
+        [System.Runtime.Serialization.EnumMember(Value = @"SERVER_AGENT")]
+        SERVER_AGENT = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"PERSON")]
+        [System.Runtime.Serialization.EnumMember(Value = @"PERSON")]
+        PERSON = 1,
+
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum AiJobClaimedProvider
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"anthropic")]
+        [System.Runtime.Serialization.EnumMember(Value = @"anthropic")]
+        Anthropic = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"openai")]
+        [System.Runtime.Serialization.EnumMember(Value = @"openai")]
+        Openai = 1,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"google")]
+        [System.Runtime.Serialization.EnumMember(Value = @"google")]
+        Google = 2,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"openrouter")]
+        [System.Runtime.Serialization.EnumMember(Value = @"openrouter")]
+        Openrouter = 3,
+
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum AiJobResultOutcome
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"DONE")]
+        [System.Runtime.Serialization.EnumMember(Value = @"DONE")]
+        DONE = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"FAILED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"FAILED")]
+        FAILED = 1,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"RETRY")]
+        [System.Runtime.Serialization.EnumMember(Value = @"RETRY")]
+        RETRY = 2,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"KEY_REFUSED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"KEY_REFUSED")]
+        KEY_REFUSED = 3,
 
 
     }

@@ -105,8 +105,8 @@ public sealed class SchemaConventionTests : InProcessTest
         {
             Assert.That(divergent, Is.Empty,
                 "policies that are not company_isolation with the exact predicate and no explicit WITH CHECK");
-            Assert.That(policies, Has.Count.EqualTo(113),
-                "109 of the port's schema, V17's upload_link, V19's stack and V23's github_connection and issue_pull_request: a new company-owned table moves it deliberately");
+            Assert.That(policies, Has.Count.EqualTo(115),
+                "109 of the port's schema, V17's upload_link, V19's stack, V23's github_connection and issue_pull_request and V24's server_agent and ai_job: a new company-owned table moves it deliberately");
         });
     }
 
@@ -129,7 +129,7 @@ public sealed class SchemaConventionTests : InProcessTest
 
         Assert.Multiple(() =>
         {
-            Assert.That(instanceLevel, Has.Count.EqualTo(16), "ERD §0.1 lists sixteen instance-level tables");
+            Assert.That(instanceLevel, Has.Count.EqualTo(17), "ERD §0.1 lists seventeen instance-level tables");
             Assert.That(stale, Is.Empty, "ERD §0.1 exceptions that name no table: a silent hole once a table is renamed");
         });
     }

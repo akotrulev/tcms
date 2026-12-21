@@ -128,6 +128,25 @@ contract is what introduced them, so C1 recorded them in `packages/client/src/te
 (`BY_DECISION`, each with its reason) and also touched `frontend/src/api/types.ts`. Reading A: C1 leaves
 the suite red for a later task. Reading B (taken): the task that adds the field owns the decision.
 
+**D9 (2026-12-21, B1) — `AssistantSessionInput` gained `required: []`.** C1 left the all-optional input
+without a `required` key. `ContractConventionTests.Should_DeclareRequired_When_AnObjectSchemaHasProperties`
+fails on any object with properties and no `required`, and the repository's way to say "everything is
+optional" is `required: []` (e.g. `openapi.yaml` line 20817). Reading A: leave the contract and list the
+schema in `NoAlwaysPresentProperty`. Reading B (taken): one line in `openapi.yaml`, which changes no generated
+type (`ContractModels.g.cs` and both TypeScript copies come out the same).
+
+**D10 (2026-12-21, B1) — files outside the plan's list.** §3 lists B1's writes. The gate needed more, each
+the minimum: `Tcms.Identity/Persistence/ApiToken*.cs` and `AppUser*.cs` (re-scaffolded for `purpose` and
+`kind`: `SchemaModelTests` compares the model with the database, and a comment drift in four other Identity
+scaffolds was reverted); `Tcms.Server/appsettings.json` (new, the plan's "seeded in `appsettings.json`" has no
+file to seed in) and `ContractStubEndpoints.cs` and `TcmsApp.cs` (the `decorate` hook and
+`AddTcmsAssist()`); `Tcms.Provisioning/ExportTables.cs`; tests whose counts or lists name the schema
+(`SchemaConventionTests`, `TcmsModelTests`, `TcmsMigratorTests`, `MigrateVerbTests`, `ExportCoverage`
+`KeptOnPurpose` for the four token-count columns) and the contract tests' recorded stubs
+(`StubbedUntilPlan039` in `ContractConventionTests.Pairing.cs` and `ContractParameterBindingTests.cs`, and the
+count 16 in `ContractRouteTableTests`). Reading A: stop at §3's list and hand a red gate to B2. Reading B
+(taken): B1's own gate is the contract and schema suites, so B1 owns what they need.
+
 ## Answered questions
 
 None: the interview asked no direction question.
@@ -263,6 +282,33 @@ read-back 10k; churn ×1.2.
   only when that role exists.
 - Entities through `tools/scaffold.sh`, never by hand.
 - **Not in B1:** behaviour (B2, B3).
+
+- **As built (2026-12-21):** `backend/db/migrations/V24__assist.sql` (applied by the scaffold run and the
+  integration suite: 218 schema, tenancy and export tests green) holds, in order: `api_token.purpose`
+  (check over `API`, `IN_APP_ASSISTANT`, `SERVER_AGENT`, default `API`) with `api_token_in_app_assistant_idx`
+  (`NULLS NOT DISTINCT`) and `api_token_server_agent_idx`; `app_user.kind` and the seeded row
+  `10000000-0000-4000-8000-0000000000a1`; `server_agent`, `ai_job` (the four indexes of the spec) and
+  `ai_job_lease` (no RLS), all with the spec's checks; schema `gateway` and the conditional grant.
+  `Tcms.Assist` (`src/Tcms.Assist/`, `tests/Tcms.Assist.UnitTests/`, both in `Tcms.slnx`, referenced by
+  `Tcms.Server`, row in `ModuleRules.Declarations`): `AddTcmsAssist()` binds `Tcms:Assist`
+  (`AssistOptions`: `Enabled` false, `GatewaySecret`, `SecretKey`, `Models`) and `AssistOptionsValidator`
+  refuses, only when enabled, a missing or short (< 32) or `?`/`-`-led secret, a key that is not the base64 of
+  32 bytes, an empty or malformed model list. The three models are seeded in a new
+  `src/Tcms.Server/appsettings.json` (the tree had none). Entities `ServerAgent`, `AiJob`, `AiJobLease` came
+  from `tools/scaffold.sh` and carry no behaviour partial yet (B3's). The 404-when-off is
+  `AssistSurface.GateWhenAiIsOff(method, path)`, an endpoint filter that answers a bodiless `Results.NotFound()`
+  (`ErrorBodyPolicyTests` bans a 404 body) for every assist operation but `GET /assist`; it reaches the stubs
+  through a new optional `decorate` argument of `MapContractStubs`. `AssistSurface.IsSwitchedByAi` is the one
+  list of which operations it covers: the `/assist/**` operations but `GET /assist`, `/me/assistants/current`,
+  `/projects/{projectId}/server-agent*` and `/ai-jobs*`. `GET /assist` stays a plain 501 stub until B2 (it is
+  behaviour). ERD §0.1 gained the `ai_job_lease` row (instance-level tables: 17); `ExportTables.Excluded`
+  holds it as `CREDENTIAL_ONLY` and `ExportRedactions` drops `server_agent.key_ciphertext`. Contract models
+  regenerated (`ContractModels.g.cs` +701 lines). Proof: gate green — `dotnet format --verify-no-changes`
+  clean, 0 warnings; `Tcms.ContractGen.Tests` 23, `ContractStub|ContractDocument` 4, `Tcms.ArchitectureTests`
+  153, `Tcms.ContractTests` 47, integration subset 218, `Tcms.Assist.UnitTests` 42 (branch rate 1.0 on every
+  non-scaffolded type but the validator, 0.97), `Tcms.Server.UnitTests` 309 (12 new in `AssistSwitchTests`:
+  the real host answers 404 off and 501 on, per operation). Built but unverified: no operation does anything
+  yet; nothing exercises the gateway grant, which only exists when `tcms_gateway` does.
 
 ### TD1 — the test plan
 
@@ -605,7 +651,7 @@ deploy or call a model vendor; only H2's person uses a real key.
 | G1 | `be` | `be-dotnet` | S1 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~100k |
 
-C1 has landed (2026-12-21) and its prompt is deleted. All other prompts are live.
+C1 and B1 have landed (2026-12-21) and their prompts are deleted. All other prompts are live.
 
 ---
 
@@ -676,50 +722,6 @@ Deliverable: the result of both checks is written under task H2 with the date, v
 2. Here: `cd packages/gateway && LIVE_PROVIDER=anthropic LIVE_MODEL=claude-sonnet-5-5 LIVE_KEY=… npm run live-check`
 3. A failure is fixed and released in Anvil first; T2 stays blocked.
 
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### B1 — V24, the module, 501 stubs (be-dotnet, be)
-
-````
-Depends on: C1
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B1 of docs/plans/039-connect-ai.md.
-Deliverable: `backend/db/migrations/V24__assist.sql` creates what the spec's `## Data model` says;
-`Tcms.Assist` is in the solution with `Tcms:Assist` options bound and validated; the regenerated models
-build and the new operations answer `501` with AI on and `404` with it off.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: §2, task B1.
-3. The spec docs/specs/2026-12-20-connect-ai-design.md: `## Data model`, the endpoint map.
-4. `V1`'s `api_token`, `api_token_lookup` and RLS blocks; `Tcms.ArchitectureTests/ModuleRules.cs`; one
-   module's project file and service registration; `Tcms.Provisioning/ExportTables.cs`.
-5. The plan: "Close-out — every task".
-
-Traps:
-- No `backend/src/` means the wrong base branch (D7): stop.
-- `V19`–`V23` may be absent; `V24` is still this file's number.
-- `ai_job_lease` has no RLS and joins the ERD §0.1 list; `server_agent.key_ciphertext` is redacted from
-  the company export.
-- Schema `gateway` is granted only when role `tcms_gateway` exists.
-- A required setting has no default. `GatewaySecret` and `SecretKey` are required only when enabled.
-- Entities through `tools/scaffold.sh`.
-- C1's contract (already in `openapi.yaml`; the C# models are yours): tag `assist` (the two
-  `/me/assistants/current` operations stay `identity`); the three `/assist/gateway/**` operations carry
-  an operation-level `security: [gatewaySecret: []]` and an `/assist/gateway/**` 401 is bodiless like
-  every 401; `claimAiJob` answers `AiJobRun` (the person's key stays in the gateway), `claimNextAiJob`
-  `AiJobClaimed`; `checkServerAgent` answers `202` with the queued `AiJob`; `AiJobClaimed` is an `allOf`
-  of `AiJobRun` and an inline object. `ServerAgent` and `AiJob` list every nullable field in `required`.
-
-Gate:
-  cd backend && dotnet run --project tools/Tcms.ContractGen && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test tests/Tcms.ContractGen.Tests
-  dotnet test tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~ContractStub|FullyQualifiedName~ContractDocument"
-  dotnet test tests/Tcms.ArchitectureTests
-  dotnet test tests/Tcms.ContractTests
-  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Schema.|FullyQualifiedName~.Tenancy.|FullyQualifiedName~.Provisioning.Export"
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
@@ -798,6 +800,10 @@ AC20); `AiJobClaimTests` (AC10, AC13, AC14); `AiJobResultTests` (AC15, AC16, AC1
 
 Traps:
 - One helper plays the gateway (secret, claim, report); the host registers a job kind `test.work`.
+- B1's facts: AI is off by default and the operations are 501 stubs behind `AssistSurface` (404 when off,
+  501 when on), so a test host sets `Tcms:Assist:Enabled=true`, `Tcms:Assist:GatewaySecret` (≥ 32
+  characters) and `Tcms:Assist:SecretKey` (base64 of 32 bytes). The server-agent user is
+  `10000000-0000-4000-8000-0000000000a1`; `GET /assist` is a plain stub until B2.
 - Time moves through the harness's `TimeProvider`, never a sleep.
 - No model, gateway or UI here. A compile error or a wrong URL is a wiring defect to fix.
 - These tests are read-only to every later task but G1.
@@ -838,6 +844,12 @@ Traps:
   owner and Agent role only, so add `purpose = 'API'` there and on revoke (plan §2 names the rows).
 - `SecretCipher` moves to `Tcms.Tenancy`; `Tcms.Integration`'s stored values must still open.
 - Acceptance tests are read-only; one you believe wrong stays red as a dated `D<n>`.
+- B1 left `ApiToken.Purpose` and `AppUser.Kind` as scaffolded properties with no factory setting them
+  (the database defaults apply); `Tcms.Assist` has options, the three scaffolded entities and
+  `AssistSurface.GateWhenAiIsOff` (every real endpoint you map for an assist operation takes it) and no
+  services. Mapping an operation removes its stub: take it out of `StubbedUntilPlan039` in
+  `ContractParameterBindingTests.cs` and `ContractConventionTests.Pairing.cs` and lower the count 16 in
+  `ContractRouteTableTests.cs`. `GET /assist` is yours (`{enabled, models}` from `AssistOptions`).
 
 Gate:
   cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
@@ -878,6 +890,11 @@ Traps:
 - Claim with `FOR UPDATE SKIP LOCKED`, one company at a time, rotating where it starts.
 - `IAiJobKind` and `IAiJobs.EnqueueAsync` are what later features build on; register `agent.check` only.
 - No key, token or text of a run in a log, span or metric.
+- `tests/Tcms.Assist.UnitTests` exists (B1 created it, with the options, registration and switch tests);
+  `ServerAgent`, `AiJob` and `AiJobLease` have no behaviour partial yet. The three gateway routes are
+  still not in `PublicRoutes`, so the session middleware 401s them: open `/api/v1/assist/gateway`
+  there, with a test in `AuthSurfaceTests`. Take each operation you map out of the stub exemptions as
+  B2's block says.
 
 Gate:
   cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes

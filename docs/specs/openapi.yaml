@@ -24927,6 +24927,7 @@ components:
     AssistantSessionInput:
       type: object
       description: Every field is optional; an empty body is every project the caller can reach.
+      required: []
       properties:
         projectId:
           type: string

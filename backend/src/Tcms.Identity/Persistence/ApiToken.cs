@@ -24,7 +24,7 @@ public sealed partial class ApiToken : ICompanyOwned
     public Guid OwnerId { get; private set; }
 
     /// <summary>
-    /// A token carries a ROLE, never the full rights of the issuing user (plan §6b). A CI token holds Automation Service and nothing more: case:read, run:create, result:submit, evidence:attach, and case:create restricted to the quarantine folder. Deliberately the smallest role in the product — a leaked token can post results and add quarantine stubs, and cannot edit or delete a real case, close a run, read reports, or reach another company.
+    /// A token carries a ROLE, never the full rights of the issuing user (plan §6b). A CI token holds Automation Service and nothing more: project:read, case:create restricted to the quarantine folder, result:submit and issue:write. A leaked one can post results, add quarantine stubs and write issues, and cannot edit or delete a real case, close a run or cut a release, or reach another company.
     /// </summary>
     public Guid RoleId { get; private set; }
 
@@ -42,4 +42,9 @@ public sealed partial class ApiToken : ICompanyOwned
     /// The leading characters of the secret, for recognition in a list. NOT a credential: it is a deliberate partial disclosure of a 256-bit secret, and the digest lives in api_token_lookup.
     /// </summary>
     public string TokenPrefix { get; private set; }
+
+    /// <summary>
+    /// API is what a person mints and sees. IN_APP_ASSISTANT and SERVER_AGENT rows have NO api_token_lookup row, so no secret opens them: the API signs a short credential for the first and the gateway holds the server agent&apos;s. Both are left out of every token list and cannot be revoked from one.
+    /// </summary>
+    public string Purpose { get; private set; }
 }

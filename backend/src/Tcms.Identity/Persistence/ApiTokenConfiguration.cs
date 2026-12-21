@@ -15,9 +15,18 @@ internal sealed class ApiTokenConfiguration : IEntityTypeConfiguration<ApiToken>
 
         builder.HasIndex(e => new { e.CompanyId, e.CreatedAt }, "api_token_company_idx").IsDescending(false, true);
 
+        builder.HasIndex(e => new { e.CompanyId, e.OwnerId, e.ProjectId }, "api_token_in_app_assistant_idx")
+            .IsUnique()
+            .HasFilter("((purpose = 'IN_APP_ASSISTANT'::text) AND (revoked_at IS NULL))")
+            .AreNullsDistinct(false);
+
         builder.HasIndex(e => new { e.CompanyId, e.Name }, "api_token_name_idx")
             .IsUnique()
             .HasFilter("(revoked_at IS NULL)");
+
+        builder.HasIndex(e => new { e.CompanyId, e.ProjectId }, "api_token_server_agent_idx")
+            .IsUnique()
+            .HasFilter("((purpose = 'SERVER_AGENT'::text) AND (revoked_at IS NULL))");
 
         builder.Property(e => e.Id)
             .HasColumnName("id")
@@ -53,6 +62,10 @@ internal sealed class ApiTokenConfiguration : IEntityTypeConfiguration<ApiToken>
 
         builder.Property(e => e.TokenPrefix)
             .HasColumnName("token_prefix");
+
+        builder.Property(e => e.Purpose)
+            .HasColumnName("purpose")
+            .HasDefaultValueSql("'API'::text");
 
         builder.HasOne<AppUser>().WithMany()
             .HasForeignKey(d => d.OwnerId)

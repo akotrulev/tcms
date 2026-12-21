@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Tcms.Assist/Tcms.Assist.csproj" />
     <Project Path="src/Tcms.Auth/Tcms.Auth.csproj" />
     <Project Path="src/Tcms.Billing/Tcms.Billing.csproj" />
     <Project Path="src/Tcms.Crm/Tcms.Crm.csproj" />
@@ -22,6 +23,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Tcms.ArchitectureTests/Tcms.ArchitectureTests.csproj" />
+    <Project Path="tests/Tcms.Assist.UnitTests/Tcms.Assist.UnitTests.csproj" />
     <Project Path="tests/Tcms.Auth.UnitTests/Tcms.Auth.UnitTests.csproj" />
     <Project Path="tests/Tcms.Billing.UnitTests/Tcms.Billing.UnitTests.csproj" />
     <Project Path="tests/Tcms.ContractGen.Tests/Tcms.ContractGen.Tests.csproj" />

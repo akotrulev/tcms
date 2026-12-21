@@ -3,6 +3,7 @@
     <RootNamespace>Tcms.Server</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../Tcms.Assist/Tcms.Assist.csproj" />
     <ProjectReference Include="../Tcms.Auth/Tcms.Auth.csproj" />
     <ProjectReference Include="../Tcms.Billing/Tcms.Billing.csproj" />
     <ProjectReference Include="../Tcms.Crm/Tcms.Crm.csproj" />

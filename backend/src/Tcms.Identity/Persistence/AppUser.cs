@@ -49,4 +49,9 @@ public sealed partial class AppUser
     /// The `pv` revocation epoch (plan §6b). Bumped on any change to this user&apos;s effective authorization — role assignment, team membership, company membership, account status. A session token carries the value it was issued with; a mismatch on any request means the token predates a revocation and re-authentication is required. Mandatory, not an optimization: without it a revoked grant survives until the token expires.
     /// </summary>
     public int PermissionVersion { get; private set; }
+
+    /// <summary>
+    /// SERVER_AGENT marks the one seeded row AI work is attributed to when no person ran it. It cannot sign in (no password), be invited or be granted anything.
+    /// </summary>
+    public string Kind { get; private set; }
 }

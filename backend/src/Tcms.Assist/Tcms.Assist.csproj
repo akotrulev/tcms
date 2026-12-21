@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Connect AI (plan 039 B1): a project's server agent, the AI jobs and their leases, and the settings behind them. References foundation projects only. -->
+  <PropertyGroup>
+    <RootNamespace>Tcms.Assist</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Tcms.Http/Tcms.Http.csproj" />
+    <ProjectReference Include="../Tcms.Tenancy/Tcms.Tenancy.csproj" />
+    <ProjectReference Include="../Tcms.Storage/Tcms.Storage.csproj" />
+    <ProjectReference Include="../Tcms.Identity/Tcms.Identity.csproj" />
+    <ProjectReference Include="../Tcms.Project/Tcms.Project.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Tcms.Assist.UnitTests" />
+    <InternalsVisibleTo Include="Tcms.IntegrationTests" />
+  </ItemGroup>
+</Project>
