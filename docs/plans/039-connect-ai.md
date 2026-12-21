@@ -7,10 +7,10 @@ run on waits where people can see it; an outside assistant connects by address. 
 
 **Status:** Built: the token (H1), the first Anvil install (T1), the contract (C1), `V24` and the module (B1), the test
 plan (TD1), the test cases (TD2), the API acceptance tests (Q1), H2 (the owner's live checks), the AI credentials,
-server-agent identity and settings (B2), the AI jobs (B3) and the gateway's chat and outside assistants (T2). Next: T3.
-Red: 10 cases of `Tcms.Server.UnitTests/AssistSwitchTests` still expect the `501` stubs (D19; `ci.yml` runs that
-project, so master goes red until it is fixed). Built but unverified: the gateway has run only against a stub API and
-a stub vendor, it claims and reports no job yet (T3), and no manual test case has been run.
+server-agent identity and settings (B2), the AI jobs (B3), the gateway's chat and outside assistants (T2) and its job
+runner and run route (T3). Next: F1 and O1. Red: 10 cases of `Tcms.Server.UnitTests/AssistSwitchTests` still expect the
+`501` stubs (D19; `ci.yml` runs that project, so master goes red until it is fixed). Built but unverified: the gateway,
+jobs included, has run only against a stub API and a stub vendor, and no manual test case has been run.
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC25. UI journeys J1–J4 are proven by
 Vitest + RTL journey tests in F1 and F2 and walked by hand on the local stack in G1 against a stub model
@@ -246,6 +246,24 @@ own expiry.
 **D26 (2026-12-21, T2) — only five of Anvil's migrations.** `0030`, `0040`, `0100`, `0110`, `0120`; not conversations
 or memories, so no table in `gateway` can hold text. Reading A: all packaged migrations. Reading B (taken). The usage
 record holds a `threadId`, which the client chooses, beside who, model and tokens.
+
+**D27 (2026-12-21, T3) — what the step and token limits count.** A step is one model call: 30 pass, and a run that
+needs a 31st is `FAILED` `run-limit`. A run whose final answer takes it past `maxTokens` is `run-limit` too, though
+the answer arrived; exactly `maxTokens` passes. Reading A (TP-155's words): the 31st *tool call* stops the run.
+Reading B (taken): Anvil's step and the governor's are the model call.
+
+**D28 (2026-12-21, T3) — `TCMS_GATEWAY_CONCURRENCY` bounds the server agent only.** Reading A: every run takes a
+slot. Reading B (taken): a person's run is not queued, because its lease and 10-minute deadline began at the claim.
+Nothing caps a person's simultaneous runs beyond the number of jobs they can claim.
+
+**D29 (2026-12-21, T3) — endings the spec's table does not name.** An MCP server that stops answering mid-run (network,
+timeout, `5xx`, or `401` on the credential) ends the run at once as `RETRY` `tools-unavailable`, rather than letting
+the model finish without tools and read as `DONE`. A model that keeps calling a tool wrongly is `FAILED`
+`invalid_input`. A claim naming a model the gateway did not load is `FAILED` `byo_model_not_allowed` (the list is read
+at start only); one whose key is another vendor's is `KEY_REFUSED`, and the key is sent nowhere.
+
+**D30 (2026-12-21, T3) — `@opentelemetry/api` 1.10.0 → 1.9.1.** Every released trace SDK declares `api < 1.10.0`;
+Anvil's telemetry asks `^1.9.0`. Reading A: keep 1.10.0 and override the peer. Reading B (taken).
 
 ## Answered questions
 
@@ -717,6 +735,19 @@ count; Vitest proves every outcome of the spec's `## Error handling` table for a
   and `byo_provider_error` report `RETRY`; a limit reports `FAILED`.
 - The key lives only in the run's memory. Span `gateway.job.run`, exported by OTLP when
   `OTEL_EXPORTER_OTLP_ENDPOINT` is set.
+- **As built (2026-12-21):** `packages/gateway/src/jobs/` — `run.ts` (`runJob`, the one run path), `runner.ts`
+  (poll every 5 s, `concurrency` slots, a failed report tried at 0 s, +1 s and +5 s, then dropped), `route.ts`
+  (`POST /api/assist/jobs/{jobId}/run`), `timers.ts`; also `src/tracing.ts`, `src/problem.ts`, three calls in `api.ts`.
+  `createTcmsGateway` now returns `TcmsGateway` (`fetch` and `jobs.start()/stop()`); `start.ts` starts the loop and
+  stops it first on close, so a run cut short reports nothing. The run route answers `202` (empty), `400 invalid_body`,
+  `401`, `403 forbidden_origin|forbidden|byo_model_not_allowed`, `404`, `409 job-not-claimable`,
+  `422 byo_key_rejected`, `503 unavailable`; the key is weighed before the claim. Error codes reported:
+  `byo_key_rejected`, `byo_quota_exhausted`, `byo_rate_limited`, `byo_provider_error`, `byo_model_not_allowed`,
+  `run-limit`, `run-timeout`, `tools-unavailable`, `invalid_input`, `run-error`. `inputTokens` includes the vendor's
+  cache reads and writes. New dependencies: `@opentelemetry/sdk-trace`, `exporter-trace-otlp-http`, `resources`.
+  Gate green: build, lint 0, 162 passed and 2 skipped (the Postgres cases) on three repeat runs, branches 87 %
+  overall and 84 % in `src/jobs`; `src/jobs.test.ts` holds `TP-149`–`TP-163`. Unverified: no run against the real
+  API, a real vendor or a real collector; the `node dist/main.js` process was not started with a claimed job.
 
 ### F1 — the key and the panel
 
@@ -908,53 +939,9 @@ deploy or call a model vendor; only H2's person uses a real key.
 | G1 | `be` | `be-dotnet` | S1 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~100k |
 
-C1, B1, H1, T1, H2, TD1, TD2, Q1, B2, B3 and T2 have landed (2026-12-21) and their prompts are deleted. All other prompts are live.
+C1, B1, H1, T1, H2, TD1, TD2, Q1, B2, B3, T2 and T3 have landed (2026-12-21) and their prompts are deleted. All other prompts are live.
 
 ---
-
-### T3 — the gateway runs jobs (tooling-engineer, ts)
-
-````
-Depends on: T2
-Agent: tooling-engineer · Stack: ts
-
-You are `tooling-engineer`. Task T3 of docs/plans/039-connect-ai.md.
-Deliverable: the gateway claims and runs the server agent's jobs and, on
-`POST /api/assist/jobs/{jobId}/run`, a waiting job on the caller's key, reporting each outcome and token
-count; Vitest proves every job outcome of the spec's `## Error handling` table.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: §2, task T3.
-3. The spec docs/specs/2026-12-20-connect-ai-design.md: `## Data flow`, `## Error handling`, the claim and
-   result endpoints.
-4. `packages/gateway/src/` as T2 left it; in `~/RiderProjects/anvil` (read only):
-   `docs/guides/writing-a-tool.md`, `mcp.md` (mounting a remote server).
-5. The plan: "Close-out — every task".
-
-Traps:
-- One run path for both payers. Narrow the mounted tools to the claim's `tools[]`.
-- `byo_key_rejected`, `byo_quota_exhausted` → `KEY_REFUSED`; `byo_rate_limited`, `byo_provider_error` →
-  `RETRY`; a limit → `FAILED`.
-- Answer `202` before the run; the key lives only in that run's memory.
-- A result refused with `409` (cancelled) is logged by code and dropped.
-- The API as built (B3): `jobs/claim` answers `200` (`AiJobClaimed`) or `204`; a person's claim answers `AiJobRun`
-  (no provider, model or key). A report needs `outcome`, `model`, `inputTokens`, `outputTokens` (≥ 0); `errorCode` ≤
-  100 and `summary` ≤ 2000 characters or it is `400`; `204` recorded, `404` unknown or expired lease (drop it too),
-  `401` wrong secret. A `KEY_REFUSED` with no `errorCode` is recorded as `byo_key_rejected`.
-- The test plan binds your tests: `docs/test-plans/039-connect-ai.md` §10.10, rows `TP-149`–`TP-163` (cite the
-  `AC<k>` and `TP-nnn` in each test title); its OQ13 (a failed report) is planned as "retried a few times, then
-  dropped".
-
-- T2 left: add the run route in `gateway.ts`'s returned `fetch` (check `Origin` and the session yourself, as Anvil's
-  routes do; `identity.ts`'s `PROJECT_ROUTES` says which paths take the project), claim and report in `api.ts`, the
-  poll loop from `start.ts` (`config.concurrency` is read already; `config.vendorUrl` goes through `loopbackFetch`).
-  Tests extend `src/test/rig.ts`, `src/test/stubTcms.ts` (no job endpoints yet) and `src/stub.ts` (`call`, `answer`,
-  `failWith`). Build `packages/` first: the rig runs `mcp/dist`.
-
-Gate: `cd packages/gateway && npm run build && npm run lint && npx vitest run --coverage`
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### F1 — the key and the panel (fe-react, fe)
 
@@ -1031,6 +1018,11 @@ Traps:
   and answers `{redirectTo}`, `POST …/deny` likewise; all need the session bearer and this origin. `GET /api/grants`
   rows are `{id, clientName, grantScopes, createdAt, lastUsedAt, status, excludedTools, projectId}`; `status`
   `reauth_required` is what a token revoked or expired reads as; `DELETE /api/grants/{id}` answers `204`.
+- The run route as built (T3): `POST /api/assist/jobs/{jobId}/run` `{projectId}` with `authorization`, `x-model-key`,
+  `x-model-id`; `202` with no body, then nothing more (the list's refetch shows the end). Refusals are `{code}`:
+  `invalid_body` 400, `401`, `forbidden_origin` / `forbidden` / `byo_model_not_allowed` 403, `404`,
+  `job-not-claimable` 409, `byo_key_rejected` 422, `unavailable` 503. A vendor's refusal comes only after the `202`:
+  the job returns to `PENDING` (rate limit, provider error or refused key) with its code.
 
 Gate: `cd frontend && npm run build && npm run lint && npx vitest run src/features/assistant src/features/account src/features/settings src/app`
 Close out per the plan's "Close-out — every task" before you stop.
@@ -1069,6 +1061,10 @@ Traps:
   `USAGE, CREATE` on schema `gateway`, which `V24` grants only if the role existed when it ran: put that grant in the
   README's one-time SQL. Gateway paths include `/mcp`, `/register`, `/authorize`, `/token`, `/.well-known/*`,
   `/api/chat*`, `/api/authorizations*`, `/api/grants*`.
+- The gateway as built (T3): `/api/assist/jobs/*` is a gateway path too (it goes before `/api/*`). The gateway starts
+  polling `/api/v1/assist/gateway/jobs/claim` on the API's internal address as soon as it listens. It exports spans
+  only with `OTEL_EXPORTER_OTLP_ENDPOINT` (OTLP over HTTP, `/v1/traces` appended, so port 4318);
+  `OTEL_SERVICE_NAME` defaults to `tcms-gateway`. Stopping it drops its runs unreported; the lease recovers them.
 
 Gate:
   docker compose config -q && docker compose --profile assist config -q

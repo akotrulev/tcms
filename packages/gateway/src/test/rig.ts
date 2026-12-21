@@ -9,13 +9,15 @@ import { fileURLToPath } from 'node:url';
 
 import type { Clock, LogFields, Logger } from '@akotrulev/core';
 import type { Gateway } from '@akotrulev/gateway';
+import { InMemorySpanExporter, SimpleSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace';
 import { createInMemoryCounterStore } from '@akotrulev/governance';
 import { createInMemoryUsageLedger } from '@akotrulev/ledger';
 import { createMemoryOAuthStores } from '@akotrulev/oauth';
 import { createTelemetry, type MemoryTelemetry } from '@akotrulev/telemetry';
 
 import type { TcmsGatewayConfig } from '../config.js';
-import { createTcmsGateway } from '../gateway.js';
+import { createTcmsGateway, type TcmsGateway } from '../gateway.js';
+import type { Timers } from '../jobs/timers.js';
 import type { GatewayBackend } from '../stores.js';
 import { startStub, type Stub, type StubOptions } from '../stub.js';
 import { SECRET, startStubTcms, type StubTcms } from './stubTcms.js';
@@ -30,19 +32,32 @@ export const MODELS = [
   { provider: 'openai', id: 'gpt-6.2-sol', label: 'GPT' },
 ] as const;
 
-export interface FakeClock extends Clock {
+export interface FakeClock extends Clock, Timers {
+  /** Moves the clock and fires every wait that has come due. */
   advance(ms: number): void;
+  /** The waits still open, as the time left on each. */
+  pending(): number[];
 }
 
 export function fakeClock(): FakeClock {
   // On a minute boundary, so a rate window starts where the test does.
   let at = Math.floor(Date.now() / 60_000) * 60_000;
+  const waits = new Set<{ due: number; fn: () => void }>();
   return {
     now: () => at,
     nowIso: () => new Date(at).toISOString(),
+    after: (ms, fn) => {
+      const wait = { due: at + ms, fn };
+      waits.add(wait);
+      return () => waits.delete(wait);
+    },
     advance: (ms) => {
       at += ms;
+      for (const wait of [...waits].filter((w) => w.due <= at).sort((a, b) => a.due - b.due)) {
+        if (waits.delete(wait)) wait.fn();
+      }
     },
+    pending: () => [...waits].map((w) => w.due - at),
   };
 }
 
@@ -92,7 +107,9 @@ export interface Schema {
 }
 
 export interface Rig {
-  gateway: Gateway;
+  gateway: TcmsGateway;
+  /** The gateway's own spans. */
+  spans: InMemorySpanExporter;
   config: TcmsGatewayConfig;
   clock: FakeClock;
   api: StubTcms;
@@ -102,7 +119,7 @@ export interface Rig {
   logs: string[];
   telemetry: MemoryTelemetry;
   /** A second gateway over the same stores, as after a restart. */
-  again(overrides?: Partial<TcmsGatewayConfig>): Gateway;
+  again(overrides?: Partial<TcmsGatewayConfig>): TcmsGateway;
   close(): Promise<void>;
 }
 
@@ -119,6 +136,8 @@ export async function startRig(makeBackend: (clock: Clock) => GatewayBackend = m
   const logger: Logger = { debug: record, info: record, warn: record, error: record };
   const telemetry = createTelemetry({ exporter: 'memory' });
   const backend = makeBackend(clock);
+  const spans = new InMemorySpanExporter();
+  const tracer = new TracerProvider({ spanProcessors: [new SimpleSpanProcessor({ exporter: spans })] }).getTracer('test');
   const config: TcmsGatewayConfig = {
     publicUrl: PUBLIC,
     apiUrl: api.origin,
@@ -133,9 +152,10 @@ export async function startRig(makeBackend: (clock: Clock) => GatewayBackend = m
     vendorUrl: vendor.origin,
   };
   const again = (overrides: Partial<TcmsGatewayConfig> = {}) =>
-    createTcmsGateway({ config: { ...config, ...overrides }, backend, models: MODELS, clock, logger, telemetry });
+    createTcmsGateway({ config: { ...config, ...overrides }, backend, models: MODELS, clock, timers: clock, logger, telemetry, tracer });
   return {
     gateway: again(),
+    spans,
     config,
     clock,
     api,

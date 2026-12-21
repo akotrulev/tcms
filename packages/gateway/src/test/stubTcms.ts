@@ -9,6 +9,7 @@ export const ANA = '0198c000-0000-7000-8000-00000000000a';
 export const BO = '0198c000-0000-7000-8000-00000000000b';
 export const PROJECT_A = '0198c000-0000-7000-8000-0000000000a1';
 export const PROJECT_B = '0198c000-0000-7000-8000-0000000000b2';
+export const SERVER_AGENT = '10000000-0000-4000-8000-0000000000a1';
 export const SECRET = 'stub-gateway-secret-000000000000000000';
 
 const PEOPLE: Record<string, { name: string; projects: string[] }> = {
@@ -34,7 +35,33 @@ export interface SeenRequest {
   bearer: string;
 }
 
+export interface Report {
+  leaseId: string;
+  body: Record<string, unknown>;
+}
+
+/** The jobs side of the stub: what may be claimed, and what was reported. */
+export interface StubJobs {
+  /** The server agent's claims answer these in turn, then `204`. */
+  queue: ClaimedJob[];
+  /** Overrides the next claim's status, either claim. */
+  claimStatus: number[];
+  claims: number;
+  /** Every report received, whatever it was answered. */
+  reports: Report[];
+  /** Overrides the next report's status. */
+  reportStatus: number[];
+}
+
+export interface ClaimedJob {
+  leaseId: string;
+  jobId: string;
+  projectId: string;
+  [field: string]: unknown;
+}
+
 export interface StubTcms {
+  jobs: StubJobs;
   origin: string;
   seen: SeenRequest[];
   bearers: Map<string, Held>;
@@ -51,6 +78,13 @@ export async function startStubTcms(now: () => number, permissions: () => string
   const seen: SeenRequest[] = [];
   const modelsStatus: number[] = [];
   let issued = 0;
+  const jobs: StubJobs = { queue: [], claimStatus: [], claims: 0, reports: [], reportStatus: [] };
+  const credential = (userId: string, projectId: string | undefined) => {
+    const token = `assist-credential-${++issued}`;
+    const expiresAt = now() + 15 * 60_000;
+    bearers.set(token, { kind: 'credential', userId, projectId, expiresAt });
+    return { token, expiresAt: new Date(expiresAt).toISOString() };
+  };
 
   const live = (bearer: string): Held | undefined => {
     const held = bearers.get(bearer);
@@ -82,6 +116,22 @@ export async function startStubTcms(now: () => number, permissions: () => string
           { provider: 'openai', id: 'gpt-6.2-sol', label: 'GPT' },
         ]);
       }
+      if (path === '/assist/gateway/jobs/claim') {
+        if (bearer !== SECRET) return send(401);
+        jobs.claims += 1;
+        const forced = jobs.claimStatus.shift();
+        if (forced) return send(forced);
+        const job = jobs.queue.shift();
+        if (!job) return send(204);
+        const { projectId, ...claimed } = job;
+        return send(200, { ...claimed, credential: credential(SERVER_AGENT, projectId) });
+      }
+      const lease = /^\/assist\/gateway\/leases\/([^/]+)\/result$/.exec(path)?.[1];
+      if (lease) {
+        if (bearer !== SECRET) return send(401);
+        jobs.reports.push({ leaseId: lease, body });
+        return send(jobs.reportStatus.shift() ?? 204);
+      }
       const held = live(bearer);
       if (!held) return send(401, { title: 'Unauthorized', status: 401 });
 
@@ -95,10 +145,7 @@ export async function startStubTcms(now: () => number, permissions: () => string
         if (held.kind !== 'session') return send(403);
         const projectId = body['projectId'] as string | undefined;
         if (projectId && !visible(held).includes(projectId)) return send(404);
-        const token = `assist-credential-${++issued}`;
-        const expiresAt = now() + 15 * 60_000;
-        bearers.set(token, { kind: 'credential', userId: held.userId, projectId, expiresAt });
-        return send(200, { token, expiresAt: new Date(expiresAt).toISOString() });
+        return send(200, credential(held.userId, projectId));
       }
       if (path === '/me/assistants/current') {
         if (held.kind !== 'token') return send(403);
@@ -107,6 +154,20 @@ export async function startStubTcms(now: () => number, permissions: () => string
           return send(204);
         }
         return send(200, { tokenId: bearer, name: 'Claude · Ana · x1y2', projectId: held.projectId ?? null });
+      }
+      const claim = /^\/projects\/([^/]+)\/ai-jobs\/([^/]+)\/claim$/.exec(path);
+      if (claim) {
+        const [, projectId = '', jobId = ''] = claim;
+        if (held.kind !== 'session') return send(403);
+        const forced = jobs.claimStatus.shift();
+        if (forced) return send(forced);
+        if (!visible(held).includes(projectId)) return send(404);
+        const waiting = jobs.queue.findIndex((job) => job.jobId === jobId);
+        if (waiting < 0) return send(409);
+        const [job] = jobs.queue.splice(waiting, 1);
+        // A person's claim carries no model and no key.
+        const { projectId: _project, provider: _provider, model: _model, apiKey: _key, ...run } = job!;
+        return send(200, { ...run, credential: credential(held.userId, projectId) });
       }
       const project = /^\/projects\/([^/]+)/.exec(path)?.[1];
       if (project && !visible(held).includes(project)) return send(404, { title: 'Not found', status: 404 });
@@ -118,6 +179,7 @@ export async function startStubTcms(now: () => number, permissions: () => string
   return {
     origin: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
     seen,
+    jobs,
     bearers,
     modelsStatus,
     close: () => new Promise((resolve) => server.close(() => resolve())),

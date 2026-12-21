@@ -2,7 +2,7 @@
   "name": "@tcms/gateway",
   "version": "0.0.0",
   "private": true,
-  "description": "The TCMS assistant gateway: a standalone npm project (not a member of the packages/ workspace) that builds on Anvil 0.1.0 from GitHub Packages. It serves chat on a person's own key and outside assistants in front of @tcms/mcp; jobs are plan 039 T3.",
+  "description": "The TCMS assistant gateway: a standalone npm project (not a member of the packages/ workspace) that builds on Anvil 0.1.0 from GitHub Packages. It serves chat on a person's own key and outside assistants in front of @tcms/mcp, and runs AI jobs.",
   "type": "module",
   "license": "PolyForm-Noncommercial-1.0.0",
   "engines": {
@@ -29,7 +29,10 @@
     "@akotrulev/site": "0.1.0",
     "@akotrulev/store-postgres": "0.1.0",
     "@akotrulev/telemetry": "0.1.0",
-    "@opentelemetry/api": "1.10.0",
+    "@opentelemetry/api": "1.9.1",
+    "@opentelemetry/exporter-trace-otlp-http": "0.222.0",
+    "@opentelemetry/resources": "2.11.0",
+    "@opentelemetry/sdk-trace": "2.11.0",
     "pg": "8.23.1",
     "zod": "4.6.7"
   },

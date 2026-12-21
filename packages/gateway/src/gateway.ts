@@ -4,7 +4,7 @@
  * Anvil owns the OAuth server, the chat loop, the own-key handling and the tool connections. What is
  * added here is configuration, and four things it does not do: refuse a chat with no key or a key of
  * another vendor before anything is called, limit chat turns, ignore a page it does not know, and
- * name each connection's project.
+ * name each connection's project. AI jobs (`jobs/`) are ours too: Anvil has no notion of one.
  *
  * No log line, span or response here carries a key, a token, a question or an answer.
  */
@@ -14,11 +14,16 @@ import { createGateway, type Gateway, type GatewayConfig, type RemoteCaller } fr
 import { createGovernor } from '@akotrulev/governance';
 import { createAesGcmSealer, createInMemoryConversationStore } from '@akotrulev/memory';
 import { defineSiteMap } from '@akotrulev/site';
+import type { Tracer } from '@opentelemetry/api';
 
 import { ApiError, createTcmsApi, type AssistModel, type TcmsApi } from './api.js';
 import { createCredentials } from './credentials.js';
 import type { TcmsGatewayConfig } from './config.js';
 import { createIdentity, PROJECT_HEADER, projectOf, sessionBearer } from './identity.js';
+import { RUN_ROUTE, runRoute } from './jobs/route.js';
+import { createJobRunner, type JobRunner } from './jobs/runner.js';
+import { systemTimers, type Timers } from './jobs/timers.js';
+import { problem, UUID } from './problem.js';
 import type { GatewayBackend } from './stores.js';
 import { loopbackFetch } from './stub.js';
 import TOOLS from './tools.generated.json' with { type: 'json' };
@@ -27,7 +32,6 @@ export const CHAT_TURNS_PER_MINUTE = 20;
 /** The screens the assistant is told about (AC2). Any other `page.kind` is dropped. */
 export const PAGE_KINDS: readonly string[] = ['issue', 'case', 'run', 'document'];
 const GRANT_LIFETIME_SECONDS = 90 * 24 * 3600;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const INSTRUCTIONS =
   'You are the assistant inside TCMS, a test case management system. Answer only from what your tools '
@@ -44,6 +48,14 @@ export interface GatewayDeps {
   telemetry?: unknown;
   /** The fetch the API is called with. */
   apiFetch?: typeof fetch;
+  /** The job runner's waits. */
+  timers?: Timers;
+  tracer?: Tracer;
+}
+
+/** Anvil's gateway plus the job runner, which `start` sets going. */
+export interface TcmsGateway extends Gateway {
+  jobs: JobRunner;
 }
 
 /** There is no instance key: a turn without the person's own has nothing to run on. */
@@ -55,14 +67,7 @@ const noOperatorKey: ModelPlug = {
   },
 };
 
-function problem(status: number, code: string, detail: string, headers: Record<string, string> = {}): Response {
-  return new Response(JSON.stringify({ type: 'about:blank', title: code, status, code, detail }), {
-    status,
-    headers: { 'content-type': 'application/problem+json', 'cache-control': 'no-store', ...headers },
-  });
-}
-
-export function createTcmsGateway(deps: GatewayDeps): Gateway {
+export function createTcmsGateway(deps: GatewayDeps): TcmsGateway {
   const { config, backend } = deps;
   const clock = deps.clock ?? systemClock;
   const api = createTcmsApi(config.apiUrl, deps.apiFetch);
@@ -117,6 +122,21 @@ export function createTcmsGateway(deps: GatewayDeps): Gateway {
     ...(deps.logger ? { logger: deps.logger } : {}),
     ...(deps.telemetry ? { telemetry: deps.telemetry } : {}),
   } satisfies GatewayConfig);
+
+  const jobs = createJobRunner({
+    api,
+    secret: config.secret,
+    mcpUrl: config.mcpUrl,
+    concurrency: config.concurrency,
+    allowlist,
+    vendorFetch,
+    clock,
+    timers: deps.timers ?? systemTimers,
+    logger: deps.logger,
+    telemetry: deps.telemetry,
+    tracer: deps.tracer,
+  });
+  const runDeps = { publicUrl: config.publicUrl, api, jobs, allowlist, vendorFetch };
 
   async function chat(request: Request): Promise<Response> {
     const origin = request.headers.get('origin');
@@ -209,10 +229,13 @@ export function createTcmsGateway(deps: GatewayDeps): Gateway {
   }
 
   return {
+    jobs,
     fetch: (request) => {
       const path = new URL(request.url).pathname;
       if (request.method === 'POST' && (path === '/api/chat' || path === '/api/chat/key-test')) return chat(request);
       if (request.method === 'GET' && path === '/api/grants') return grants(request);
+      const run = request.method === 'POST' ? RUN_ROUTE.exec(path) : null;
+      if (run) return runRoute(runDeps, request, run[1] ?? '');
       return anvil.fetch(request);
     },
   };

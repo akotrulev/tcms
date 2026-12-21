@@ -9,6 +9,7 @@ import { ApiError, createTcmsApi, type AssistModel, type TcmsApi } from './api.j
 import { readConfig } from './config.js';
 import { createTcmsGateway } from './gateway.js';
 import { postgresBackend, type GatewayBackend } from './stores.js';
+import { startTracing } from './tracing.js';
 
 const RETRY_MS = 2_000;
 
@@ -45,16 +46,20 @@ export async function start(
 ): Promise<ServedGateway> {
   const config = readConfig(env);
   const logger = deps.logger ?? jsonLogger();
+  const stopTracing = startTracing(env);
   const backend = await (deps.backend ?? ((url) => postgresBackend(url, systemClock)))(config.databaseUrl);
   const models = await fetchModels(createTcmsApi(config.apiUrl), config.secret, logger, deps.retryMs);
   const gateway = createTcmsGateway({ config, backend, models, logger, telemetry: createTelemetry() });
   const served = await serve(gateway, { port: config.port, host: config.host });
   logger.info({ event: 'gateway.listening', port: config.port });
+  gateway.jobs.start();
   return {
     url: served.url,
     close: async () => {
+      await gateway.jobs.stop();
       await served.close();
       await backend.close();
+      await stopTracing();
     },
   };
 }

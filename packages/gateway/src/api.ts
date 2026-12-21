@@ -1,6 +1,6 @@
 /**
  * The few calls the gateway makes to the TCMS API itself. The tools reach the API through the MCP
- * server; this is only who somebody is, the credential exchange and the model list.
+ * server; this is only who somebody is, the credential exchange, the model list and the AI jobs.
  *
  * An error carries a status and nothing else: no URL, header or body, so no credential can travel in one.
  */
@@ -21,6 +21,37 @@ export interface CurrentAssistant {
   projectId: string | null;
 }
 
+export type Payer = 'PERSON' | 'SERVER_AGENT';
+
+export interface AiJobRun {
+  leaseId: string;
+  jobId: string;
+  kind: string;
+  instructions: string;
+  input: Record<string, unknown>;
+  tools: string[];
+  credential: AssistantCredential;
+  maxSteps: number;
+  maxTokens: number;
+  deadline: string;
+}
+
+/** The server agent's claim carries its model and key; the key is held for the run and never logged. */
+export interface AiJobClaimed extends AiJobRun {
+  provider: AssistModel['provider'];
+  model: string;
+  apiKey: string;
+}
+
+export interface AiJobResult {
+  outcome: 'DONE' | 'FAILED' | 'RETRY' | 'KEY_REFUSED';
+  errorCode?: string;
+  summary?: string;
+  model: string;
+  inputTokens: number;
+  outputTokens: number;
+}
+
 export class ApiError extends Error {
   readonly status: number;
   constructor(status: number) {
@@ -37,6 +68,10 @@ export interface TcmsApi {
   currentAssistant(bearer: string): Promise<CurrentAssistant | null>;
   revokeCurrentAssistant(bearer: string): Promise<void>;
   models(gatewaySecret: string): Promise<AssistModel[]>;
+  /** `null` when nothing may run now. */
+  claimNextJob(gatewaySecret: string): Promise<AiJobClaimed | null>;
+  claimJob(session: string, projectId: string, jobId: string): Promise<AiJobRun>;
+  reportResult(gatewaySecret: string, leaseId: string, result: AiJobResult): Promise<void>;
 }
 
 const TIMEOUT_MS = 10_000;
@@ -75,5 +110,14 @@ export function createTcmsApi(apiUrl: string, fetcher: typeof fetch = fetch): Tc
       await call('DELETE', '/me/assistants/current', bearer);
     },
     models: async (secret) => (await (await call('GET', '/assist/gateway/models', secret)).json()) as AssistModel[],
+    claimNextJob: async (secret) => {
+      const response = await call('POST', '/assist/gateway/jobs/claim', secret);
+      return response.status === 204 ? null : ((await response.json()) as AiJobClaimed);
+    },
+    claimJob: async (session, projectId, jobId) =>
+      (await (await call('POST', `/projects/${projectId}/ai-jobs/${jobId}/claim`, session)).json()) as AiJobRun,
+    reportResult: async (secret, leaseId, result) => {
+      await call('POST', `/assist/gateway/leases/${encodeURIComponent(leaseId)}/result`, secret, result);
+    },
   };
 }
