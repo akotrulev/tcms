@@ -22,6 +22,23 @@ public sealed class OperationClient(ApiClient api, string token)
         return api.ExecuteAsync(request, cancellationToken);
     }
 
+    /// <summary><see cref="SendRawAsync"/> with <paramref name="json"/> as the body of a <c>PUT</c> or a <c>POST</c>.</summary>
+    public Task<RestResponse> SendJsonRawAsync(Method method, string path, string json, CancellationToken cancellationToken)
+    {
+        var request = new RestRequest(path, method).AddHeader("Accept", "application/json");
+        if (method is Method.Put or Method.Post)
+        {
+            request.AddStringBody(json, ContentType.Json);
+        }
+
+        if (token.Length > 0)
+        {
+            request.AddHeader("Authorization", $"Bearer {token}");
+        }
+
+        return api.ExecuteAsync(request, cancellationToken);
+    }
+
     /// <summary>
     /// Asks every one of <paramref name="operations"/> under <c>/api/v1</c>, each path variable replaced by
     /// <c>x</c> — the value never reaches a handler when the refusal comes first — and returns every answer.

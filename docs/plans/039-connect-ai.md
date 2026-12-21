@@ -5,9 +5,10 @@ product's own tools as that person; a Manager sets up the project's server agent
 run on waits where people can see it; an outside assistant connects by address. Spec:
 `docs/specs/2026-12-20-connect-ai-design.md` (system plan 024, F6).
 
-**Status:** Nothing built. Next: H1 (a read token, the owner's) and C1, which need not wait for each
-other. No gateway task starts before H2 (Anvil's live checks against a real model provider). Anvil has
-never been installed from a registry or run against a real vendor (system plan 024 D20).
+**Status:** Built: the token (H1), the first Anvil install (T1), the contract (C1), `V24` and the module with `501`
+stubs (B1), the test plan (TD1), the test cases (TD2) and the API acceptance tests (Q1, red). Next: B2; H2 (the
+owner's) before any gateway task. Built but unverified: no operation does anything yet, Anvil has never run against a
+real vendor, no manual test case has been run, and the later steps of most acceptance tests have never been reached.
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC25. UI journeys J1–J4 are proven by
 Vitest + RTL journey tests in F1 and F2 and walked by hand on the local stack in G1 against a stub model
@@ -162,6 +163,20 @@ counter names (`TP-224`, in `AiJobResultTests`) and the `V24` migration and inde
 `AssistMigrationTests`). Reading A: keep the plan's list, and leave those three unautomated or unowned. Reading B
 (taken): Q1's prompt names them; the deliverable's AC list stays as written (test plan OQ5, OQ26).
 
+**D14 (2026-12-21) — one vendor's live pass unblocks T2.** H2 lists `anthropic` and then "the same for" `openai`,
+`google` and `openrouter`; only `anthropic` was reported. Reading taken: T2 is unblocked, and the other three
+stay unverified live until the owner runs them. Other reading: all four had to pass before T2.
+
+**D15 (2026-12-21, Q1) — what Q1 built differently.**
+(a) No `test.work` kind: `IAiJobKind` and `IAiJobs` are B3's, so naming them would not compile. Jobs are rows seeded as
+`agent.check`, or the check endpoint's; TP-065's dedupe is proven through the check. Other reading: B1 should have
+declared the two interfaces.
+(b) TP-005's "absent budget takes 2 000 000" has no test: the contract lists `monthlyTokenBudget` as required and
+outranks the test plan. Other reading: the field should be optional in the contract.
+(c) Harness files sit in `Harness/`, not in `Acceptance/Assist/`.
+(d) B2's gate filter runs tests that need B3's claim, check or job read, so they stay red after B2: TP-006, 010, 012,
+014, 016, 017 (and the check calls of 007, 009), TP-036–039, 042–044, and TP-047's server-agent case.
+
 ## Answered questions
 
 None: the interview asked no direction question.
@@ -302,6 +317,14 @@ written anywhere). The `packages/gateway/` found by that run was this run's own 
 - Here: `cd packages/gateway && npm ci && npm run build && LIVE_PROVIDER=anthropic LIVE_MODEL=claude-sonnet-5-5 LIVE_KEY=… npm run live-check` (the same for `openai` `gpt-6.2-sol`, `google` `gemini-4-neon`, `openrouter` `openrouter/auto`).
 - A failure is an Anvil defect to fix and release there first; T2 stays blocked.
 
+**As built (2026-12-21):** both results are the owner's own report, given in this session; no output was seen here.
+- `npm run live-check`: **pass**, vendor `anthropic`, model `claude-sonnet-5-5`, 2026-12-21.
+- Anvil's H6 (browser example, real vendor): **pass**, 2026-12-21; vendor and model not reported.
+- Not reported, so unverified against a real vendor: `openai` `gpt-6.2-sol`, `google` `gemini-4-neon`, `openrouter` `openrouter/auto` (D14).
+- Seen here before the run: `npm run build` in `packages/gateway` and `npm run live-check -- --dry-run` exit 0.
+- Anvil's examples point the own-key option at a fake vendor (`examples/adviser/web/src/model.ts`), so an H6 run
+  needs a real allowlist and vendor address wired in first.
+
 ### C1 — the contract
 
 **Stack:** `ts` · **Agent:** `tooling-engineer`
@@ -427,6 +450,15 @@ criterion, each citing `docs/specs/2026-12-20-connect-ai-design.md AC<k>` and it
 
 - Include: the reach rows (Member, Manager, another project, another company), each waiting reason, the
   budget boundary (one token under, at, over), the session offered as a custody proof.
+- **As built (2026-12-21):** `docs/test-cases/039-connect-ai.md`, 100 cases `TC-AI-001`–`TC-AI-100` (journeys 12,
+  rules and calculations 33, states and permissions 27, connections 24, field 4; P1 57, P2 36, P3 7), with its basis
+  `docs/test-cases/039-connect-ai-basis.md`. Every case cites `…connect-ai-design.md AC<k>` and its `TP-` ids; J1–J4 and
+  AC1–AC25 each have cases (matrices in the suite, generated from the Source column); 196 of the 238 `TP-` rows have a
+  manual case, the rest are listed there. Found while designing, for the author (suite `Q-1`–`Q-9`): no product path
+  creates a job that needs a person, so J3 is walked by writing the row in SQL (Q-1, G1's `TP-218`); no person's role
+  holds `project:read` without `project:contribute`, so the "reader" of `TP-025`, `TP-058` and `TP-191` has no persona
+  (Q-2); the run route answers `202` at once yet lists `422 byo_key_rejected` (Q-8). Built but unverified: nothing was
+  run; the stub-vendor modes and the outside-client script the cases need do not exist yet (T2, T3, G1).
 
 ### Q1 — API acceptance tests
 
@@ -447,6 +479,14 @@ every test runs and fails for its recorded reason.
 - A helper plays the gateway (secret, claim, report) and another registers a test job kind `test.work`
   in the host; time moves through the harness's `TimeProvider`.
 - **Not in Q1:** gateway, UI, any model call.
+- **As built (2026-12-21):** `Acceptance/Assist/` holds `AssistTest` (base, world, gateway actor), the seven named
+  classes and `AssistMigrationTests`, 222 tests, each with `Category("AC<k>")` and `Category("TP-nnn")`. New in
+  `Harness/`: `Clients/AssistClient.cs` (four clients), `Seed.Assist.cs`, `AssistProbe.cs`, `AssistCapture.cs`; four
+  accessors on `ApiClient`, `OperationClient.SendJsonRawAsync`. Gate: build and `dotnet format --verify-no-changes`
+  clean; `~.Acceptance.Assist.` 194 red, 28 green of 222; of the reds 192 are
+  `501` and 2 are the gateway secret answered `401`. The 28 green are guards of what already holds (`404` with AI off
+  and the rest of the product, the `401`s, the sign-in refusal, the seeded agent user, `V24` and its indexes).
+  Unverified: most tests stop at their first `501`, so their later steps have never run.
 
 ### B2 — AI credentials, the server agent's identity and its settings
 
@@ -744,108 +784,9 @@ deploy or call a model vendor; only H2's person uses a real key.
 | G1 | `be` | `be-dotnet` | S1 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~100k |
 
-C1, B1, H1, T1 and TD1 have landed (2026-12-21) and their prompts are deleted. All other prompts are live.
+C1, B1, H1, T1, H2, TD1, TD2 and Q1 have landed (2026-12-21) and their prompts are deleted. All other prompts are live.
 
 ---
-
-### H2 — Anvil's live checks against a real vendor (human, human)
-
-````
-Depends on: T1
-Agent: human · Stack: human
-
-Task H2 of docs/plans/039-connect-ai.md, for the repository owner, on their own model key.
-Deliverable: the result of both checks is written under task H2 with the date, vendor and model.
-
-1. In `~/RiderProjects/anvil`: the browser example with your own key against a real vendor
-   (`docs/guides/own-key.md`; Anvil's H6).
-2. Here: `cd packages/gateway && npm ci && npm run build && LIVE_PROVIDER=anthropic LIVE_MODEL=claude-sonnet-5-5 LIVE_KEY=… npm run live-check`
-   (also `openai` `gpt-6.2-sol`, `google` `gemini-4-neon`, `openrouter` `openrouter/auto`; exit 0 is a pass)
-3. A failure is fixed and released in Anvil first; T2 stays blocked.
-
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### TD2 — the test cases (qa-test-case-designer, qa)
-
-````
-Depends on: TD1
-Agent: qa-test-case-designer · Stack: qa
-
-You are `qa-test-case-designer`. Task TD2 of docs/plans/039-connect-ai.md.
-Deliverable: `docs/test-cases/039-connect-ai.md`: a journey case for J1–J4 and cases for every criterion,
-each citing `docs/specs/2026-12-20-connect-ai-design.md AC<k>` and its `TP-` id.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The spec: `## Acceptance criteria`, `## Experience`, `## API surface`, `## Error handling`.
-3. `docs/test-plans/039-connect-ai.md`.
-4. The plan: task TD2.
-5. The plan: "Close-out — every task".
-
-Traps:
-- Cover the reach rows (Member, Manager, another project, another company), each waiting reason, the
-  budget at one token under, at and over, and a session offered as a custody proof.
-
-Gate: none — documents.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q1 — API acceptance tests (qa-api-dotnet, qa)
-
-````
-Depends on: TD2, B1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q1 of docs/plans/039-connect-ai.md.
-Deliverable: `backend/tests/Tcms.IntegrationTests/Acceptance/Assist/` holds acceptance tests for the
-API-observable parts of AC4, AC5, AC7–AC20, AC23 and AC24, each citing its `AC<k>` and `TP-` id, each red
-on `501` or the missing behaviour.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The spec docs/specs/2026-12-20-connect-ai-design.md: `## Acceptance criteria`, `## API surface`,
-   `## Data model`, `## Error handling`.
-3. The plan: §2, task Q1.
-4. `backend/tests/Tcms.IntegrationTests/Harness/` and one folder under `Acceptance/`.
-5. The plan: "Close-out — every task".
-
-Classes: `ServerAgentSettingsTests` (AC8, AC9, AC17, AC24); `AssistantSessionTests` (AC4, AC5, AC7);
-`ServerAgentReachTests` (AC5, AC11, AC7); `CurrentAssistantTests` (AC23); `AiJobListTests` (AC12, AC19,
-AC20); `AiJobClaimTests` (AC10, AC13, AC14); `AiJobResultTests` (AC15, AC16, AC17, AC18).
-
-The rows you automate (`docs/test-plans/039-connect-ai.md` §10; each test carries `Category("AC<k>")` and
-`Category("TP-nnn")` for its row, one test per row or per listed case):
-- `ServerAgentSettingsTests`: `TP-001`–`TP-019` (AC8, AC9, AC17), and AC24's `TP-106`–`TP-108` (the real host,
-  all operations `404` off, the rest of the product working, `GET /assist` on).
-- `AssistantSessionTests`: `TP-020`–`TP-035` (AC4, AC5, AC7).
-- `ServerAgentReachTests`: `TP-036`–`TP-045` (AC5, AC7, AC11).
-- `CurrentAssistantTests`: `TP-046`–`TP-050` (AC23, and the revoke half of AC22: `TP-048`, `TP-032`).
-- `AiJobListTests`: `TP-051`–`TP-065` (AC12, AC19, AC20).
-- `AiJobClaimTests`: `TP-066`–`TP-083` (AC10, AC13, AC14).
-- `AiJobResultTests`: `TP-084`–`TP-105` (AC15, AC16, AC17, AC18) and the spans row `TP-224`.
-- `AssistMigrationTests` (new class, same folder): `TP-236`–`TP-237` (`V24` over `V23` data; the two partial unique
-  indexes).
-- Not yours although they sit in the same section: `TP-109`–`TP-111`, `TP-120` (existing), `TP-112`–`TP-119` (B2 and
-  B3's units), `TP-230`–`TP-235`, `TP-238` (existing or B3's).
-- The plan's AC list above omits AC22 and AC1's `GET /assist`; the test plan's OQ5 and OQ26 record why you
-  automate them. Rows with an open question (OQ1–OQ12, OQ20) are planned on the stated assumption: write it in a
-  comment beside the test and keep the test.
-
-Traps:
-- One helper plays the gateway (secret, claim, report); the host registers a job kind `test.work`.
-- B1's facts: AI is off by default and the operations are 501 stubs behind `AssistSurface` (404 when off,
-  501 when on), so a test host sets `Tcms:Assist:Enabled=true`, `Tcms:Assist:GatewaySecret` (≥ 32
-  characters) and `Tcms:Assist:SecretKey` (base64 of 32 bytes). The server-agent user is
-  `10000000-0000-4000-8000-0000000000a1`; `GET /assist` is a plain stub until B2.
-- Time moves through the harness's `TimeProvider`, never a sleep.
-- No model, gateway or UI here. A compile error or a wrong URL is a wiring defect to fix.
-- These tests are read-only to every later task but G1.
-
-Gate: `cd backend && dotnet build Tcms.slnx && dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.Assist."`
-— every test runs and fails for its recorded reason.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B2 — AI credentials, the server agent's identity and its settings (be-dotnet, be)
 
@@ -877,6 +818,9 @@ Traps:
 - AI token rows have no lookup row and appear in no token list; `AssistantService.ListAsync` filters by
   owner and Agent role only, so add `purpose = 'API'` there and on revoke (plan §2 names the rows).
 - `SecretCipher` moves to `Tcms.Tenancy`; `Tcms.Integration`'s stored values must still open.
+- Q1's tests run on their own host with `Tcms:Assist:*` set. Red after you, because they need B3's claim, check or job
+  read (D15 d): TP-006, 010, 012, 014, 016, 017, TP-036–039, 042–044 and TP-047's server-agent case; TP-007 and 009
+  need the check route to answer `403`. Every other test of your four classes is yours to turn green.
 - Acceptance tests are read-only; one you believe wrong stays red as a dated `D<n>`.
 - B1 left `ApiToken.Purpose` and `AppUser.Kind` as scaffolded properties with no factory setting them
   (the database defaults apply); `Tcms.Assist` has options, the three scaffolded entities and

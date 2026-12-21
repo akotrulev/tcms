@@ -104,6 +104,14 @@ public sealed class ApiClient : IDisposable
 
     public AssistantClient Assistants(string token) => new(this, token);
 
+    public AssistClient Assist(string token) => new(this, token);
+
+    public ServerAgentClient ServerAgents(string token) => new(this, token);
+
+    public AiJobClient AiJobs(string token) => new(this, token);
+
+    public GatewayClient Gateway(string secret) => new(this, secret);
+
     public GranteeClient Grantees(string token) => new(this, token);
 
     public AuditEventClient AuditEvents(string token) => new(this, token);
