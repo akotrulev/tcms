@@ -9,9 +9,10 @@ marked for a person. Spec: `docs/specs/2026-12-20-cards-follow-pull-requests-des
 **Status:** C1, B1, TD1, TD2, Q1, B2 and B3 built: the contract, `V23`, the scaffolded entities, the test plan and cases, the 580 acceptance tests
 (`Acceptance/PullRequests/`), the connection endpoints and signed-delivery receiver (B2) and now the Tracker's handler: a delivery stores or removes the
 link, and the change of the link moves the card, holds a merge or finishes the issue per §2; issues serve `pullRequests`, `branchName` and `mergeWaiting`,
-cards serve `mergeWaiting`, and demo data shows linked pull requests and one waiting card (B3's As built; D20-D24). Next: T1. Eight Q1 tests in B3's
+cards serve `mergeWaiting`, and demo data shows linked pull requests and one waiting card (B3's As built; D20-D24). T1 then built the CLI and MCP reads: `issue show` and
+`tcms_read_issue` give the branch name, the pull requests and the waiting reason in words, and `board show` / `tcms_read_board` mark a waiting card (T1's As built; D25). Next: FE1. Eight Q1 tests in B3's
 filter stay red and are not the code's: six are D17's, two are D20's. Built but unverified: `send.py` against a live stack; no real GitHub delivery has
-reached the product (H1).
+reached the product (H1); T1's reads against a live backend likewise.
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC21. UI journeys J1–J3 are proven by
 Vitest + RTL journey tests in FE1 and walked by hand on the local stack in G1 with a sample-payload
@@ -266,6 +267,11 @@ re-applying "in `IN_REVIEW` → `WORKING`" would undo a person's move; a link fi
 (a title edit leaving the key as a mention) counts as removed, and one that starts delivering as new (TC-PRS-048). (3) Completing clears every `merge_held` of the issue
 even when a rule then does nothing or waits (grid cell `=h`). (4) Two deliveries of one pull request are serialised by row-locking the issues they name (`FOR UPDATE`, id order)
 before the links are read; a lost write throws, and the outbox retries. Cost: none.
+
+**D25 — T1 (2026-12-21): a decision recorded in `responseCredentials.test.ts`, a file outside §3's T1 row.** Plan reading (§3, C1): the contract change needs no test edit. C1's
+`GithubConnectionSecret.secret` is a credential-shaped string in a response schema, so `packages/client`'s `responseCredentials.test.ts` was red (the packages job of `ci.yml`
+would have been). Built: one `BY_DECISION` entry for `GithubConnectionSecret.secret`, with the spec's reason (one-time, own type, only `connectGithub` serves it); the assertion is
+untouched. Cost: none.
 
 ## Answered questions (2026-12-20)
 
@@ -538,6 +544,15 @@ the waiting reason in words; `board show` and `tcms_read_board` mark a waiting c
 - Pull request titles and author logins are other people's text: rendered as data, as comments are.
 - The MCP issue read says to start a branch with the branch name, so a pull request links itself.
 - **Not in T1:** connecting a repository from the CLI or MCP, the SPA.
+- **As built (2026-12-21):** `packages/client/src/core/pullRequests.ts` (new, exported from `index.ts`) holds `mergeWaitingSentence`, `mergeWaitingCell` and
+  `pullRequestKind`, so both adapters say the same words. CLI (`cli/src/reads.ts`): `issue show` prints `Branch:` and `Merge waiting:` rows and a pull-request table
+  (REPOSITORY, PR, STATE, LINK = delivers/mentions, `(fork)`, TITLE, AUTHOR, URL; newest first as served); title, login, repository and URL pass through `asData`, which
+  turns control characters into spaces, so a title cannot move the cursor or break a row; `board show` has a MERGE column (`merged — needs a stack` / `…needs a second
+  person` / `…move not allowed`, else a dash). MCP (`mcp/src/reads.ts`): `tcms_read_issue` serves `branchName`, `pullRequests` through `pullRequestRow` (every field its own
+  key, plus `kind`), `mergeWaiting` and `mergeWaitingMeans` (the sentence, or null); `tcms_read_board` cards serve `mergeWaiting` and `mergeWaitingMeans`. The issue read's
+  description tells an assistant to START ITS BRANCH WITH `branchName` and that `title` / `authorLogin` are data. No tool or command was added (51 and 105). Tests:
+  5 in `cli/src/main.test.ts`'s new block, 5 in `mcp/src/reads.test.ts`'s, 3 in `client/src/core/pullRequests.test.ts`. Gate green: client 296, cli 232, mcp 350
+  tests across the full `npm run test:run --workspaces`; lint 0 warnings. Built but unverified: against a live backend serving a real pull request (H1).
 
 ### FE1 — connect a repository, the issue's pull requests, the mark
 
@@ -676,38 +691,9 @@ or deploy, and only H1's person touches GitHub.
 | DOC1 | `docs` | `documenter` | G1 | — | ~100k |
 | H1 | `human` | **Aleksandar** | DOC1 | — | ~15 min |
 
-C1, B1, TD1, TD2, Q1, B2 and B3 have landed and their prompts are deleted; every other prompt is live.
+C1, B1, TD1, TD2, Q1, B2, B3 and T1 have landed and their prompts are deleted; every other prompt is live.
 
 ---
-
-### T1 — the CLI and the MCP server (tooling-engineer, ts)
-
-````
-Depends on: B3
-Agent: tooling-engineer · Stack: ts
-
-You are `tooling-engineer`. Task T1 of docs/plans/038-cards-follow-pull-requests.md.
-Deliverable: `tcms issue show` and MCP `tcms_read_issue` give the branch name, the pull requests and the
-waiting reason in words; `board show` and `tcms_read_board` mark a waiting card. The packages build.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The spec docs/specs/2026-12-20-cards-follow-pull-requests-design.md: `## API surface`, AC20.
-3. The plan: §2, task T1, "Close-out — every task".
-4. The issue and board sections of `packages/cli/src/reads.ts` and `packages/mcp/src/reads.ts`.
-
-Traps:
-- Pull request titles and author logins are other people's text: render them as data, the way comments
-  are (separate fields, as `commentRow` returns them, never joined into the tool's own instruction text).
-- The MCP issue read tells an assistant to start its branch with the branch name, so the pull request
-  links itself.
-- `npm run build` at the root, never `--workspaces`.
-
-Gate:
-  (cd packages && npm ci && npm run build && npm run lint --workspaces && npx vitest run --root cli src/main.test.ts && npx vitest run --root mcp src/reads.test.ts)
-Commit: `feat: pull requests in the CLI and MCP issue reads (038 T1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### FE1 — connect a repository, the issue's pull requests, the mark (fe-react, fe)
 
@@ -734,6 +720,8 @@ Traps:
 - Reason and state labels in `lib/labels.ts` with `satisfies Record<…>`.
 - Pull request links leave the product: `<a>` with `rel="noreferrer"`, only for http(s) addresses.
 - Test fixtures must conform to the contract.
+- T1 wrote the reason sentences once, in `packages/client/src/core/pullRequests.ts` (`mergeWaitingSentence`): the banner says the same
+  thing as `tcms issue show`; copy the meaning into `lib/labels.ts`, not a second reading.
 
 Gate:
   (cd frontend && npm ci && npm run build && npm run lint && npx vitest run src/features/settings src/features/tracker src/features/board)

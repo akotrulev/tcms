@@ -1,6 +1,6 @@
 # tooling-engineer — orientation cache
 
-Baseline: `f0bf2e63` + 038 C1, 2026-12-21 (adds GitHub connections and pull requests on an issue to `openapi.yaml`; no CLI/MCP call site yet — that is 038 T1). Earlier: `036975c9` + 037 T1 (CLI, MCP and the core are on stacks, open releases, Blocked and the three-column board; `frontend/` is not). Keys, gates and refusal date from
+Baseline: `07798581` + 038 T1, 2026-12-21 (CLI and MCP issue reads serve `branchName`, `pullRequests`, `mergeWaiting`; board cards serve `mergeWaiting`; connections are not on the surface). Earlier: `f0bf2e63` + 038 C1 (GitHub connections and pull requests on an issue in `openapi.yaml`). Earlier: `036975c9` + 037 T1 (CLI, MCP and the core are on stacks, open releases, Blocked and the three-column board; `frontend/` is not). Keys, gates and refusal date from
 034 T1; other sections from `e784e811`, 2026-09-07.
 Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
 `docs/specs/2026-08-08-mcp-tool-and-command-surface.md` outrank it.
@@ -415,3 +415,12 @@ Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
   new `tcms_read_issue`, `WORK_ITEM_SHAPE` → `ISSUE_SHAPE`, `GET /work-items` → `GET /board`, five
   new CLI `issue` commands. Arrived **red** — 011 T1 had removed `WorkItem` from the contract and
   left `packages/` uncompiled against it.
+
+## 038 T1 — pull requests on the reads (2026-12-21)
+- Words live once in `client/src/core/pullRequests.ts` (`mergeWaitingSentence`, `mergeWaitingCell`, `pullRequestKind`); both adapters import them.
+- CLI `issue show`: `Branch:`, `Merge waiting:` rows + a pull-request table; `asData` in `cli/src/reads.ts` strips control characters from other
+  people's text. `board show`: `MERGE` column. MCP: `pullRequestRow` (one key per field + `kind`), `mergeWaitingMeans` on an issue and on a board card.
+- Counts unchanged: 51 tools, 105 commands. Fixture: `issuePullRequest` in `client/src/test/fixtures.ts`.
+- A new credential-shaped response string needs a `BY_DECISION` entry in `client/src/test/responseCredentials.test.ts`
+  (`GithubConnectionSecret.secret` was one; C1 missed it and the client suite was red until T1).
+- Surface doc paragraph: "Pull requests on an issue (plan 038 T1)" after the 037 paragraph in `docs/specs/2026-08-08-mcp-tool-and-command-surface.md` §3.

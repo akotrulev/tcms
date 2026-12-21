@@ -540,6 +540,16 @@ and `tcms_read_board` show `blocked` (reason, since, by, or null), `stack`, `rel
 `blocked` as a filter (the board's only for a board, never the backlog). No tool was added: the surface
 is still 51.
 
+**Pull requests on an issue (plan 038 T1).** `tcms issue show` prints `Branch:` (the name to start a
+branch with, so a pull request links itself), `Merge waiting:` (the reason as a sentence, or
+*(not waiting)*) and a table of the pull requests, newest first: repository, number, state, `delivers`
+or `mentions` (`(fork)` beside it), title, author, address. `tcms board show` has a `MERGE` column.
+`tcms_read_issue` serves `branchName`, `pullRequests` (each field a key of its own, plus `kind`),
+`mergeWaiting` and `mergeWaitingMeans`; `tcms_read_board` serves both on a card. A pull request's
+`title` and `authorLogin` are other people's text: a field, never part of a sentence this surface
+writes, and the CLI turns control characters in them into spaces. Connecting a repository is not on
+this surface. No tool or command was added: 51 and 105.
+
 **`comment` is a `state` arm, not a `create`.** `POST …/comments` declares no `Idempotency-Key`, and
 `review comment` is declared the same way for the same reason: a `create` kind would send a header the
 endpoint never reads, which is *the absence of the guarantee wearing the guarantee's name*.
