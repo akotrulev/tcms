@@ -8716,6 +8716,141 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  /projects/{projectId}/github-connections:
+    parameters:
+      - { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [integration]
+      summary: A project's GitHub connections
+      operationId: listGithubConnections
+      description: |
+        `project:settings` (plan 038). One row per repository of the project that is connected to
+        GitHub, by the repository's position; a project with none returns `[]`. Unpaged, as
+        `listProjectRepositories` is. **The secret is never here** — it is returned once, by
+        `connectGithub`, and not stored in a form that can be read back.
+      responses:
+        '200':
+          description: The connections.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/GithubConnection' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /projects/{projectId}/repositories/{repositoryId}/github-connection:
+    parameters:
+      - { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: repositoryId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [integration]
+      summary: Connect a repository to GitHub, or rotate the secret
+      operationId: connectGithub
+      description: |
+        `project:settings` (plan 038). **No body.** `201` the first time: the repository gets a hook
+        address and a new 32-byte random secret. `200` after: a new secret replaces the old one and
+        the address stays, so the one that was pasted into GitHub stops working. **Either way the
+        secret is in this response and nowhere else** — it cannot be read again. Audit
+        `repository.github_connected` or `repository.github_secret_rotated`, never the secret.
+
+        A repository of another project is `404`, as every unreachable target is.
+      responses:
+        '200':
+          description: Already connected — the secret was rotated, the address is unchanged.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GithubConnectionSecret' }
+        '201':
+          description: Connected.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GithubConnectionSecret' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [integration]
+      summary: Disconnect a repository from GitHub
+      operationId: disconnectGithub
+      description: |
+        `project:settings` (plan 038). The hook address stops resolving (`404`) and the secret is
+        dropped. Pull requests already recorded on issues stay. Audit `repository.github_disconnected`.
+      responses:
+        '204': { description: Disconnected (idempotent — a repository that was never connected answers the same). }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /hooks/github/{hookId}:
+    parameters:
+      - name: hookId
+        in: path
+        required: true
+        description: The unguessable address segment `GithubConnection.hookUrl` ends in.
+        schema: { type: string }
+    post:
+      tags: [integration]
+      summary: Receive a GitHub webhook delivery
+      operationId: receiveGithubDelivery
+      description: |
+        Plan 038. **No session and no token: the signature is the credential**, so this operation
+        declares `security: []` and is the one exception to the 401 rule. GitHub sends the
+        `X-GitHub-Event` and `X-Hub-Signature-256: sha256=<hex HMAC-SHA256 of the raw body, keyed
+        with the connection's secret>` headers; the signature is compared in constant time.
+
+        The body is **GitHub's own payload, deliberately not modelled here** — the server reads only
+        the fields it needs from a `pull_request` event and ignores the rest.
+
+        | Answer | When |
+        |---|---|
+        | `200` | A `ping` event. |
+        | `202` | A `pull_request` action the server acts on (`opened`, `reopened`, `edited`, `ready_for_review`, `converted_to_draft`, `closed`), and every other event or action, which is ignored — as is an archived project, and an event older than the one already applied (`updated_at`). |
+        | `400` | Signed, but not JSON, or a `pull_request` event without the fields read. |
+        | `401` | `X-Hub-Signature-256` missing or wrong. The connection records the refusal time. |
+        | `404` | The address is unknown or disconnected. Nothing is read from the body. |
+        | `413` | The body is over 5 MB. |
+        | `415` | The content type is not `application/json`: the setup panel tells the person to choose JSON. |
+
+        A failure while applying a signed delivery is retried by the outbox and a repeat applies once,
+        so GitHub sees `202` and never needs to redeliver.
+      security: []
+      parameters:
+        - name: X-GitHub-Event
+          in: header
+          required: true
+          description: The event name GitHub sends (`ping`, `pull_request`, …).
+          schema: { type: string, example: pull_request }
+        - name: X-Hub-Signature-256
+          in: header
+          required: true
+          description: '`sha256=` and the lower-case hex HMAC-SHA256 of the raw request body.'
+          schema: { type: string, example: 'sha256=3f1c0a…' }
+      requestBody:
+        required: true
+        description: GitHub's webhook payload, as sent. Not modelled.
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: A `ping`, acknowledged.
+        '202':
+          description: Accepted, or ignored. Nothing in the answer says which.
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401':
+          description: The signature is missing or does not match. No body, as every 401 here has none.
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413':
+          description: The body is over 5 MB. Nothing was read.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '415':
+          description: The content type is not `application/json`. Choose JSON in GitHub's webhook settings.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
   /issues/{key}/agent-context:
     parameters:
       - { name: key, in: path, required: true, schema: { type: string } }
@@ -20520,7 +20655,7 @@ components:
       required:
         [key, title, type, status, projectId, projectKey, watchers, children,
          allowedTransitions, createdAt, seq, agentEligible, blocked, attachments,
-         stackId, stack, releaseState]
+         stackId, stack, releaseState, pullRequests, branchName, mergeWaiting]
       properties:
         key: { type: string, example: ACME-118 }
         seq:
@@ -20650,6 +20785,29 @@ components:
             The pull request an assistant (or a person) opened for this task, reported back through
             `PATCH`. This product never opens the PR — the local agent does, with the developer's
             own git, and reports the URL (D25).
+        pullRequests:
+          type: array
+          description: |
+            Plan 038. The pull requests that name this issue in the connected repositories, newest
+            `updatedAt` first, **a mention among them** (`delivers` says which kind). Empty when none
+            does. Written only by GitHub deliveries; `prUrl` above stays, and is the one a person or
+            assistant reports by hand.
+          items: { $ref: '#/components/schemas/IssuePullRequest' }
+        branchName:
+          type: string
+          example: acme-124-sign-out-clears-the-session
+          description: |
+            Plan 038. The name a branch of this issue should carry for a pull request to deliver it:
+            the key in lower case, `-`, and the title in lower case with every run of characters outside
+            `a–z0–9` as one `-`, trimmed, the whole cut to 60 characters. The key alone when the title
+            leaves nothing. Computed on every read, never stored.
+        mergeWaiting:
+          allOf: [{ $ref: '#/components/schemas/MergeWaitingReason' }]
+          nullable: true
+          description: |
+            Plan 038. Why a delivered pull request has not completed this issue yet, or null. The mark
+            is cleared when the issue enters a `DONE`-kind status, by `release/include`, and by a
+            delivering pull request opening.
 
     IssueSearchHit:
       type: object
@@ -21204,7 +21362,7 @@ components:
       required:
         [key, title, typeName, typeLevel, iconCode, countsTowardCompletion, columnId, status,
          rank, labels, allowedTransitions, subtaskTotal, subtaskDone, agentEligible,
-         parentKey, blocked, stack, releaseState, releaseVersion, epicTitle, elsewhere,
+         parentKey, blocked, mergeWaiting, stack, releaseState, releaseVersion, epicTitle, elsewhere,
          linkedCases, allStoriesDone, hasAcceptanceCriteria]
       description: |
         **Not `BoardCard`.** That schema is `work`'s composite card and carries four `kind`s, a
@@ -21262,6 +21420,12 @@ components:
             Plan 037. The Blocked mark, or null; the card shows it as a flag with the reason.
             ~~`blockedFromStatus` — `Blocked · from In test`~~ → removed 2026-12-20 (plan 037 D8):
             a blocked card stays in its own column, so the column already says where it is.
+        mergeWaiting:
+          allOf: [{ $ref: '#/components/schemas/MergeWaitingReason' }]
+          nullable: true
+          description: |
+            Plan 038. Why a merged pull request has not completed this card yet, or null. The card
+            face shows it as a mark with the reason; `Issue.mergeWaiting` is the same value.
         stack:
           allOf: [{ $ref: '#/components/schemas/StackRef' }]
           nullable: true
@@ -22885,6 +23049,88 @@ components:
             The stack this repository's code ships in, or null. **A hint only** — the issue's own
             stack is what counts; the assistant and merge features read this to guess one. Cleared to
             null when the stack is deleted.
+
+    GithubConnection:
+      type: object
+      required: [repositoryId, hookUrl, fullName, createdAt, lastDeliveryAt, lastRefusedAt]
+      description: |
+        Plan 038. A repository's link to GitHub: the address GitHub posts to and what has come of it.
+        **No secret** — see `GithubConnectionSecret`. The three timestamps are what the setup panel
+        reads to say "connected, last delivery 2 minutes ago" or "GitHub is sending, but the
+        signature is wrong".
+      properties:
+        repositoryId: { type: string, format: uuid }
+        hookUrl:
+          type: string
+          example: 'https://tcms.example.com/api/v1/hooks/github/Zk3q0b1v8Xw2n5Yd'
+          description: The absolute address to paste into GitHub's webhook settings. Stable across a secret rotation.
+        fullName:
+          type: string
+          nullable: true
+          example: northwind/acme-storefront
+          description: '`owner/name` as the last delivery said; null until one has arrived.'
+        createdAt: { type: string, format: date-time }
+        lastDeliveryAt: { type: string, format: date-time, nullable: true, description: When a signed delivery last arrived, or null if none has. }
+        lastRefusedAt: { type: string, format: date-time, nullable: true, description: When a delivery was last refused for a missing or wrong signature, or null. }
+
+    GithubConnectionSecret:
+      type: object
+      required: [connection, secret]
+      description: |
+        Plan 038. What `connectGithub` returns, and the only place the secret is ever shown. The caller
+        pastes it into GitHub's webhook settings; a lost one is replaced by connecting again.
+      properties:
+        connection: { $ref: '#/components/schemas/GithubConnection' }
+        secret:
+          type: string
+          example: 'k3J8mQ…'
+          description: 32 random bytes, encoded. A credential — never logged, audited, exported or returned by a read.
+
+    PullRequestState:
+      type: string
+      description: |
+        Plan 038. A pull request as GitHub last reported it: `DRAFT` and `OPEN` are not merged yet,
+        `CLOSED` was closed unmerged, `MERGED` was merged.
+      enum: [DRAFT, OPEN, CLOSED, MERGED]
+
+    MergeWaitingReason:
+      type: string
+      description: |
+        Plan 038. Why a merged, delivering pull request has not moved its issue to Done:
+        `NEEDS_STACK` — the issue has no stack and the project has an active one, or its stack is
+        archived (the person picks one); `NEEDS_SECOND_PERSON` — the project requires review to close
+        and the author may not approve their own work; `MOVE_NOT_ALLOWED` — the workflow lists no
+        move to Done from where the issue stands.
+      enum: [NEEDS_STACK, NEEDS_SECOND_PERSON, MOVE_NOT_ALLOWED]
+
+    IssuePullRequest:
+      type: object
+      required:
+        [repository, number, title, url, state, baseBranch, intoDefaultBranch, delivers, fromFork,
+         authorLogin, updatedAt]
+      description: |
+        Plan 038. One pull request that names an issue, as the last delivery described it. Anyone who
+        can read the issue reads these.
+      properties:
+        repository: { type: string, example: northwind/acme-storefront, description: '`owner/name`.' }
+        number: { type: integer, format: int32, example: 412 }
+        title: { type: string }
+        url: { type: string, example: 'https://github.com/northwind/acme-storefront/pull/412' }
+        state: { $ref: '#/components/schemas/PullRequestState' }
+        baseBranch: { type: string, example: main }
+        intoDefaultBranch:
+          type: boolean
+          description: True when `baseBranch` is the repository's default branch — only a merge there completes work.
+        delivers:
+          type: boolean
+          description: |
+            True when this pull request delivers the issue (the key is in its title or head branch, or
+            in its description right after a closing word); false when it only mentions it.
+        fromFork:
+          type: boolean
+          description: True for a pull request from a fork. An open one moves nothing and holds nothing back; a merged one counts.
+        authorLogin: { type: string, example: octocat }
+        updatedAt: { type: string, format: date-time, description: GitHub's `updated_at`; an older event than this is ignored. }
 
     ProjectRepositoryInput:
       type: object

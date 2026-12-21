@@ -283,6 +283,7 @@ function issueCard(partial: Partial<BoardIssueCard> = {}): BoardIssueCard {
     subtaskDone: 0,
     parentKey: null,
     blocked: null,
+    mergeWaiting: null,
     stack: null,
     releaseState: null,
     releaseVersion: null,

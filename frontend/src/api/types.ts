@@ -123,6 +123,14 @@ export type CaseStatus = S['CaseStatus'];
 export type ProjectRepository = S['ProjectRepository'];
 export type ProjectRepositoryInput = S['ProjectRepositoryInput'];
 
+/** Plan 038: a repository's link to GitHub; the secret is in `GithubConnectionSecret`, once. */
+export type GithubConnection = S['GithubConnection'];
+export type GithubConnectionSecret = S['GithubConnectionSecret'];
+/** Plan 038: one pull request that names an issue, as GitHub last described it. */
+export type IssuePullRequest = S['IssuePullRequest'];
+export type PullRequestState = S['PullRequestState'];
+export type MergeWaitingReason = S['MergeWaitingReason'];
+
 // repository
 export type Suite = S['Suite'];
 /**

@@ -6,8 +6,11 @@ shows its pull requests and a branch name to copy; a merge that cannot reach a r
 marked for a person. Spec: `docs/specs/2026-12-20-cards-follow-pull-requests-design.md` (system plan
 024, F5).
 
-**Status:** Nothing built. Next: C1, once plan 037 (F4) has landed (D6). Every acceptance test is
-unwritten. No real GitHub delivery has reached the product (H1).
+**Status:** C1 built and gated: `openapi.yaml`, both generated TypeScript copies and both fixture
+files carry the GitHub connections, the delivery route and the pull-request fields; nothing serves
+them yet. Next: B1 (once plan 037 (F4) has landed, D6). Every acceptance test is unwritten. No real
+GitHub delivery has reached the product (H1). Built but unverified: the contract against a server
+(B1's 501 stubs are the first).
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC21. UI journeys J1–J3 are proven by
 Vitest + RTL journey tests in FE1 and walked by hand on the local stack in G1 with a sample-payload
@@ -167,6 +170,13 @@ move a card. Cost: the plan is filed by H1, not DOC1.
 
 **D11 — The tasks form one chain.** `CLAUDE.md`: work is sequential. Cost: wall-clock.
 
+**D12 — C1 (2026-12-21) touched two files outside §3's contract row:** `frontend/src/api/types.ts` (aliases
+`GithubConnection`, `GithubConnectionSecret`, `IssuePullRequest`, `PullRequestState`, `MergeWaitingReason`, which the
+frontend fixtures import from) and `frontend/src/features/board/cardMove.test.ts` (its own card factory needed
+`mergeWaiting: null` to typecheck). Plan reading: only `schema.d.ts`, `fixtures.ts` and `contractBodies.ts` on that side.
+Built reading: `tsc -b` is the frontend gate and fails without both. FE1 imports the aliases rather than re-adding them.
+Cost: none.
+
 ## Answered questions (2026-12-20)
 
 No direction question was asked; the spec's `## Defaults taken` and `## Engineering calls` record the
@@ -196,6 +206,22 @@ Do not run the unfiltered suites.
 - Every new schema and inline object has its `required` array. The delivery route's body is a free-form
   object; it lists `200`, `202`, `400`, `401`, `404`, `413`, `415` and no bearer security.
 - **Not in C1:** server code (B1–B3), call sites (T1, FE1).
+- **As built (2026-12-21):** the four operations are in `docs/specs/openapi.yaml` after
+  `deleteProjectRepository` (`/projects/{projectId}/github-connections`, `…/repositories/{repositoryId}/github-connection`,
+  `/hooks/github/{hookId}`); the five schemas sit beside `ProjectRepository`; `Issue` and `BoardIssueCard`
+  carry the new fields, all in `required` (`mergeWaiting` nullable). Calls the plan left open: `GithubConnection.lastDeliveryAt`
+  is nullable (a fresh connection has none, as the spec's data model says); `disconnectGithub` answers an idempotent
+  `204`; `connectGithub` answers `201` then `200`, both with `GithubConnectionSecret`; the delivery's `X-GitHub-Event` and
+  `X-Hub-Signature-256` are required header parameters; its `401` is bodiless, `413`/`415` carry `Problem`, `400`/`404` reuse
+  `BadRequest`/`NotFound`. `branchName` is a plain required string (never null). No new schema keyword, so
+  `contractBodies.ts` is untouched in both copies. Regenerated with `npm run gen:api` (both); both fixtures gained the new fields
+  on `issue`/`anIssue` and the card, plus factories `issuePullRequest`/`githubConnection`/`githubConnectionSecret` (packages) and
+  `anIssuePullRequest`/`aGithubConnection`/`aGithubConnectionSecret` (frontend). Outside the file list (D12): `frontend/src/api/types.ts`
+  (five aliases) and `frontend/src/features/board/cardMove.test.ts` (`mergeWaiting: null` on its local card factory, which
+  `tsc -b` refused). Gate: `npm ci`, `npm run build -w @tcms/client`, then `contractPairing`, `shapesContract`, `citedFiles` →
+  3 files, 13 tests passed; also `npm run build` in `packages/` and `npx tsc -b` in `frontend/` clean, `contractExchange` +
+  `retiredKeys` (packages) and `contractDoubles` (frontend) passed. Coverage: no logic written, so no floor applies.
+  Built but unverified: no server answers any of it yet.
 
 ### B1 — V23, scaffold, contract models, 501 stubs
 
@@ -466,43 +492,9 @@ or deploy, and only H1's person touches GitHub.
 | DOC1 | `docs` | `documenter` | G1 | — | ~100k |
 | H1 | `human` | **Aleksandar** | DOC1 | — | ~15 min |
 
-All prompts are live.
+C1 has landed and its prompt is deleted; every other prompt is live.
 
 ---
-
-### C1 — the contract: connections, the delivery route, pull requests on an issue (tooling-engineer, ts)
-
-````
-Depends on: none
-Agent: tooling-engineer · Stack: ts
-
-You are `tooling-engineer`. Task C1 of docs/plans/038-cards-follow-pull-requests.md.
-Deliverable: `docs/specs/openapi.yaml` carries the spec's `## API surface`: `listGithubConnections`,
-`connectGithub`, `disconnectGithub`, `receiveGithubDelivery` (`security: []`); `GithubConnection`,
-`GithubConnectionSecret`, `IssuePullRequest`, `PullRequestState`, `MergeWaitingReason`; `pullRequests`,
-`branchName`, `mergeWaiting` on `Issue`; `mergeWaiting` on the board card. Both TypeScript copies
-regenerated (`npm run gen:api` in `frontend/` and `packages/client/`); both fixture factories build the
-new shapes.
-
-Read, in this order:
-1. CLAUDE.md ("Working agreement").
-2. The spec docs/specs/2026-12-20-cards-follow-pull-requests-design.md: `## API surface`, `## Error
-   handling`.
-3. The plan: §2, §3, task C1, "Close-out — every task".
-4. In `openapi.yaml`, only: the `/projects/{projectId}/repositories` paths, `getIssue` and the `Issue`
-   schema, the board card schema, one existing `security: []` path.
-
-Traps:
-- Every new schema and inline object needs its `required` array; nullable fields are still required.
-- `contractBodies.ts` has a marked region byte-identical across both copies; edit one, edit both.
-- The delivery body is a free-form object: do not model GitHub's payload.
-
-Gate:
-  (cd packages && npm ci && npm run build -w @tcms/client && npx vitest run --root client src/test/contractPairing.test.ts src/test/shapesContract.test.ts src/test/citedFiles.test.ts)
-Do not run the unfiltered suites.
-Commit: `contract: GitHub connections and pull requests on an issue (038 C1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B1 — V23, scaffold, contract models, 501 stubs (be-dotnet, be)
 
@@ -536,6 +528,10 @@ Traps:
 - `/api/v1/hooks/github` becomes public here, exactly that prefix, so the stub answers `501`, not `401`.
 - Entities through `tools/scaffold.sh`, never by hand. Serve the new issue fields empty (`pullRequests`
   [], `mergeWaiting` null, `branchName` the key in lower case) and say in As built that B3 fills them.
+- C1's contract calls (plan C1 As built): `disconnectGithub` is an idempotent `204`; `connectGithub` is `201` then
+  `200`, both bodies `GithubConnectionSecret`; the delivery's `401` is bodiless, `413`/`415` carry `Problem`;
+  `GithubConnection.fullName`, `lastDeliveryAt` and `lastRefusedAt` are nullable and required;
+  `BoardIssueCard.mergeWaiting` and `Issue.mergeWaiting` are required and nullable, `branchName` never null.
 
 Gate:
   cd backend && dotnet run --project tools/Tcms.ContractGen && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes

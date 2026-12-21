@@ -1,6 +1,6 @@
 # tooling-engineer — orientation cache
 
-Baseline: `036975c9` + 037 T1, 2026-12-21 (CLI, MCP and the core are on stacks, open releases, Blocked and the three-column board; `frontend/` is not). Keys, gates and refusal date from
+Baseline: `f0bf2e63` + 038 C1, 2026-12-21 (adds GitHub connections and pull requests on an issue to `openapi.yaml`; no CLI/MCP call site yet — that is 038 T1). Earlier: `036975c9` + 037 T1 (CLI, MCP and the core are on stacks, open releases, Blocked and the three-column board; `frontend/` is not). Keys, gates and refusal date from
 034 T1; other sections from `e784e811`, 2026-09-07.
 Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
 `docs/specs/2026-08-08-mcp-tool-and-command-surface.md` outrank it.
@@ -126,6 +126,16 @@ Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
 - **A read tool may be `any`-gated too.** `tcms_read_timesheet` (016 T1) is the first: `time:log`
   reads your own period, `time:approve` reads the approvals queue, and one noun with two audiences
   is one tool with a `narrow(held)` sentence rather than two tools differing by a boolean.
+
+- **038 C1 (GitHub, contract only):** operations `listGithubConnections`, `connectGithub` (201 first, 200 on
+  rotation; the secret is only ever in that response), `disconnectGithub` (204, idempotent),
+  `receiveGithubDelivery` (`/hooks/github/{hookId}`, `security: []`, free-form body, bodiless 401).
+  Schemas `GithubConnection`, `GithubConnectionSecret`, `IssuePullRequest`, `PullRequestState`,
+  `MergeWaitingReason`; `Issue` gained `pullRequests`, `branchName`, `mergeWaiting`, `BoardIssueCard`
+  gained `mergeWaiting`. Fixtures: `issuePullRequest` / `githubConnection` / `githubConnectionSecret`
+  (packages), `anIssuePullRequest` / `aGithubConnection` / `aGithubConnectionSecret` (frontend, whose
+  `api/types.ts` gained the five aliases). `shapesContract.test.ts` stayed green: nothing offers these
+  fields until T1. `contractBodies.ts` needed no edit (no new schema keyword).
 
 ## Conventions observed
 - `projectId` / `companyId` appear in **no** tool schema (§4.1); they come from the session.
