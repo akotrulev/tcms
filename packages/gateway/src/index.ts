@@ -2,3 +2,10 @@ export { checkCodeTool, formatReport, main, readConfig, runLiveCheck, TOOL_NAME 
 export type { ConfigResult, LiveConfig, LiveReport, RunOptions, TurnReport } from './live-check.js';
 export { loopbackFetch, startStub } from './stub.js';
 export type { Stub, StubOptions } from './stub.js';
+export { readConfig as readGatewayConfig, ConfigError } from './config.js';
+export type { TcmsGatewayConfig } from './config.js';
+export { createTcmsGateway, CHAT_TURNS_PER_MINUTE, PAGE_KINDS } from './gateway.js';
+export type { GatewayDeps } from './gateway.js';
+export { postgresBackend } from './stores.js';
+export type { GatewayBackend } from './stores.js';
+export { start } from './start.js';

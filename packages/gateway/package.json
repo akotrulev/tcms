@@ -2,7 +2,7 @@
   "name": "@tcms/gateway",
   "version": "0.0.0",
   "private": true,
-  "description": "The TCMS assistant gateway: a standalone npm project (not a member of the packages/ workspace) that builds on Anvil 0.1.0 from GitHub Packages. T1 holds the install and the live check; the gateway itself lands in later tasks of plan 039.",
+  "description": "The TCMS assistant gateway: a standalone npm project (not a member of the packages/ workspace) that builds on Anvil 0.1.0 from GitHub Packages. It serves chat on a person's own key and outside assistants in front of @tcms/mcp; jobs are plan 039 T3.",
   "type": "module",
   "license": "PolyForm-Noncommercial-1.0.0",
   "engines": {
@@ -10,6 +10,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json && tsc -p tsconfig.lib.json",
+    "start": "node dist/main.js",
     "test": "vitest run",
     "lint": "oxlint src scripts",
     "live-check": "node scripts/live-check.mjs",
@@ -29,12 +30,14 @@
     "@akotrulev/store-postgres": "0.1.0",
     "@akotrulev/telemetry": "0.1.0",
     "@opentelemetry/api": "1.10.0",
+    "pg": "8.23.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@akotrulev/cli": "0.1.0",
     "@akotrulev/testkit": "0.1.0",
     "@types/node": "24.13.3",
+    "@types/pg": "8.23.1",
     "@vitest/coverage-v8": "4.1.12",
     "typescript": "6.0.3",
     "vitest": "4.1.12"

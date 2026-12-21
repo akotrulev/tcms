@@ -12,6 +12,8 @@ export interface Stub {
   readonly origin: string;
   /** One entry per request received, newest last; never the key. */
   readonly requests: readonly { path: string; hadCredential: boolean }[];
+  /** The parsed body of each request, same order: what a test reads the model's context from. */
+  readonly bodies: readonly Record<string, unknown>[];
   close(): Promise<void>;
 }
 
@@ -20,6 +22,10 @@ export interface StubOptions {
   failWith?: number;
   /** Never call the offered tool: answer in text at once (a model that ignores its tools). */
   ignoreTools?: boolean;
+  /** Call this tool with these arguments instead of the first one offered. Read per request. */
+  call?: { name: string; args: Record<string, unknown> } | undefined;
+  /** The final answer's text, in place of the tool's code. */
+  answer?: string;
 }
 
 const CODE = /LC-[0-9A-Z]+/;
@@ -42,7 +48,7 @@ const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const rec = (v: unknown): Record<string, unknown> =>
   typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {};
 
-function anthropic(body: Record<string, unknown>, ignoreTools: boolean): string {
+function anthropic(body: Record<string, unknown>, ignoreTools: boolean, call?: StubOptions['call'], answer?: string): string {
   const tools = list(body['tools']);
   const messages = list(body['messages']).map(rec);
   const results = messages.flatMap((m) => list(m['content']).map(rec)).filter((b) => b['type'] === 'tool_result');
@@ -56,19 +62,19 @@ function anthropic(body: Record<string, unknown>, ignoreTools: boolean): string 
     frame('content_block_delta', { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: t } }) +
     frame('content_block_stop', { type: 'content_block_stop', index: 0 }) +
     stop('end_turn', 4);
-  if (results.length > 0) return text(`The code is ${JSON.stringify(results[0]?.['content']).match(CODE)?.[0] ?? 'unknown'}.`);
-  const name = rec(tools[0])['name'];
+  if (results.length > 0) return text(answer ?? `The code is ${JSON.stringify(results[0]?.['content']).match(CODE)?.[0] ?? 'unknown'}.`);
+  const name = call?.name ?? rec(tools[0])['name'];
   if (tools.length === 0 || ignoreTools || typeof name !== 'string') return text('ok');
   return (
     start +
     frame('content_block_start', { type: 'content_block_start', index: 0, content_block: { type: 'tool_use', id: 'toolu_stub', name } }) +
-    frame('content_block_delta', { type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json: '{}' } }) +
+    frame('content_block_delta', { type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json: JSON.stringify(call?.args ?? {}) } }) +
     frame('content_block_stop', { type: 'content_block_stop', index: 0 }) +
     stop('tool_use', 6)
   );
 }
 
-function openai(body: Record<string, unknown>, ignoreTools: boolean): string {
+function openai(body: Record<string, unknown>, ignoreTools: boolean, call?: StubOptions['call'], answer?: string): string {
   const tools = list(body['tools']);
   const messages = list(body['messages']).map(rec);
   const result = messages.find((m) => m['role'] === 'tool');
@@ -78,11 +84,11 @@ function openai(body: Record<string, unknown>, ignoreTools: boolean): string {
     frame(undefined, { choices: [{ delta: {}, finish_reason: 'stop' }] }) +
     usage(12, 4) +
     frame(undefined, '[DONE]');
-  if (result) return text(`The code is ${JSON.stringify(result['content']).match(CODE)?.[0] ?? 'unknown'}.`);
-  const name = rec(rec(tools[0])['function'])['name'];
+  if (result) return text(answer ?? `The code is ${JSON.stringify(result['content']).match(CODE)?.[0] ?? 'unknown'}.`);
+  const name = call?.name ?? rec(rec(tools[0])['function'])['name'];
   if (tools.length === 0 || ignoreTools || typeof name !== 'string') return text('ok');
   return (
-    frame(undefined, { choices: [{ delta: { tool_calls: [{ index: 0, id: 'call_stub', function: { name, arguments: '{}' } }] } }] }) +
+    frame(undefined, { choices: [{ delta: { tool_calls: [{ index: 0, id: 'call_stub', function: { name, arguments: JSON.stringify(call?.args ?? {}) } }] } }] }) +
     frame(undefined, { choices: [{ delta: {}, finish_reason: 'tool_calls' }] }) +
     usage(14, 6) +
     frame(undefined, '[DONE]')
@@ -91,19 +97,21 @@ function openai(body: Record<string, unknown>, ignoreTools: boolean): string {
 
 export async function startStub(options: StubOptions = {}): Promise<Stub> {
   const requests: { path: string; hadCredential: boolean }[] = [];
+  const bodies: Record<string, unknown>[] = [];
   const server: Server = createServer((req, res) => {
     void (async () => {
       const path = new URL(req.url ?? '/', 'http://stub').pathname;
       requests.push({ path, hadCredential: Boolean(req.headers['x-api-key'] ?? req.headers['authorization']) });
       const body = await readBody(req);
+      bodies.push(body);
       if (options.failWith !== undefined) {
         res.writeHead(options.failWith).end();
         return;
       }
       const ignoreTools = options.ignoreTools ?? false;
       let payload: string;
-      if (path.endsWith('/messages')) payload = anthropic(body, ignoreTools);
-      else if (path.endsWith('/chat/completions')) payload = openai(body, ignoreTools);
+      if (path.endsWith('/messages')) payload = anthropic(body, ignoreTools, options.call, options.answer);
+      else if (path.endsWith('/chat/completions')) payload = openai(body, ignoreTools, options.call, options.answer);
       else {
         res.writeHead(404).end();
         return;
@@ -116,6 +124,7 @@ export async function startStub(options: StubOptions = {}): Promise<Stub> {
   return {
     origin: `http://127.0.0.1:${port}`,
     requests,
+    bodies,
     close: () => new Promise<void>((resolve) => server.close(() => resolve())),
   };
 }

@@ -7,10 +7,10 @@ run on waits where people can see it; an outside assistant connects by address. 
 
 **Status:** Built: the token (H1), the first Anvil install (T1), the contract (C1), `V24` and the module (B1), the test
 plan (TD1), the test cases (TD2), the API acceptance tests (Q1), H2 (the owner's live checks), the AI credentials,
-server-agent identity and settings (B2) and the AI jobs (B3): every test in `Acceptance/Assist/` is green. Next: T2.
+server-agent identity and settings (B2), the AI jobs (B3) and the gateway's chat and outside assistants (T2). Next: T3.
 Red: 10 cases of `Tcms.Server.UnitTests/AssistSwitchTests` still expect the `501` stubs (D19; `ci.yml` runs that
-project, so master goes red until it is fixed). Built but unverified: no gateway has claimed or reported a job, and no
-manual test case has been run.
+project, so master goes red until it is fixed). Built but unverified: the gateway has run only against a stub API and
+a stub vendor, it claims and reports no job yet (T3), and no manual test case has been run.
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC25. UI journeys J1–J4 are proven by
 Vitest + RTL journey tests in F1 and F2 and walked by hand on the local stack in G1 against a stub model
@@ -224,6 +224,28 @@ the replaced one). A key the instance can no longer open is held as refused with
 reads as `QUEUED`/`WAITING`, or `FAILED` `lease-expired` after the third, before anything writes it; the next gateway
 claim or a person's action writes it. Cancel, retry and claim write a log line and no audit row (other reading: audit
 them). `IAiJobKind` is registered scoped; its `EndedAsync` runs inside the transaction that ends the job.
+
+**D23 (2026-12-21, T2) — what Anvil does not do, added around it.** `rate.chat` limits in-app tool calls and key tests,
+not turns, so the 20 turns a minute per principal is the gateway's own counter (`429 rate_limited`). Anvil also answers
+a keyless turn only when it reaches the operator plug and weighs a key's shape only between entries sharing a model id,
+so the wrapper refuses both first (`422 byo_key_rejected`, before any API or vendor call), exchanges the session up front
+so the API's `404`/`403` on a project reach the person, and drops a `page.kind` outside `issue`, `case`, `run`,
+`document`. Reading A: Anvil's configuration only, as the task lists. Reading B (taken).
+
+**D24 (2026-12-21, T2) — where `x-tcms-project` names the principal.** Only on `/api/chat`, `/api/chat/key-test` and
+`/api/tools*`. Reading A (plan §2): every signed-in request that sends it. Reading B (taken): on consent and grants a
+project suffix would stop `prove`'s principal matching the person, and split one person's grants list by project.
+
+**D25 (2026-12-21, T2) — revocation and the grants list.** The MCP host checks a token only when a session opens, so
+`forward` asks `GET /me/assistants/current` before every outside call. A connection revoked in the app reads
+`reauth_required` (Anvil has no `revoked` status). Anvil's `GET /api/grants` row carries no project, so the gateway
+opens each sealed token and adds `projectId` (`null` when it cannot). Reading A: rows as Anvil sends them. Reading B
+(taken), which S5 needs. A rotated refresh token also outlives day 90; what ends a connection is the assistant token's
+own expiry.
+
+**D26 (2026-12-21, T2) — only five of Anvil's migrations.** `0030`, `0040`, `0100`, `0110`, `0120`; not conversations
+or memories, so no table in `gateway` can hold text. Reading A: all packaged migrations. Reading B (taken). The usage
+record holds a `threadId`, which the client chooses, beside who, model and tokens.
 
 ## Answered questions
 
@@ -660,6 +682,22 @@ key or question is logged or stored.
 - `tools.generated.json` is written by `npm run gen:tool-scopes -w @tcms/mcp` and checked by
   `toolScopes.test.ts`, which fails when a tool is added without regenerating.
 
+- **As built (2026-12-21):** `packages/gateway/src/`: `gateway.ts` (`createTcmsGateway`: Anvil's `createGateway`, a
+  wrapper for `POST /api/chat`, `/api/chat/key-test` and `GET /api/grants`, `forwardTo`), `identity.ts` (principal,
+  custody: `prove` line 59, `refresh` line 66), `credentials.ts` (the exchanged credential, cached per session and
+  project), `api.ts`, `config.ts`, `stores.ts`, `start.ts`, `main.ts` (`npm start`); `tools.generated.json` is
+  `[{name, write, deletes}]` for 51 tools (24 write, 13 with a delete arm), from `packages/mcp/src/toolScopes.ts` +
+  `scripts/gen-tool-scopes.mjs`. New dependency `pg` 8.23.1. New optional variable `TCMS_GATEWAY_HOST` (default
+  `127.0.0.1`). Tests run the real `packages/mcp` HTTP host as a child (`src/test/rig.ts`) against a stub API
+  (`src/test/stubTcms.ts`) and `src/stub.ts`, which now takes `call`, `answer` and records `bodies`. The fixture is
+  regenerated with `UPDATE_FIXTURES=1 npx vitest run src/chat.test.ts -t TP-121`. A refused delete's `tool-result`
+  frame carries `{error: {code: 'upstream_error'}}` and no message; the reason reaches the model only. Evidence:
+  `toolScopes.test.ts` 3 of 3; gateway build and lint clean, 117 tests pass and 2 (Postgres) skip, branches 88.13%
+  (379/430); with `TCMS_GATEWAY_TEST_ADMIN_URL` on a throwaway `postgres:17` 119 of 119, as a role holding only
+  `USAGE, CREATE` on schema `gateway`; `npm run lint` and `test:run --workspaces` in `packages/` pass. Unverified: a run
+  against the real API, database (`V24`'s own grant) or a model vendor; `anvil doctor`; a real outside client;
+  exported telemetry (no OpenTelemetry SDK is registered, so spans are no-ops outside tests).
+
 ### T3 — the gateway runs jobs
 
 **Stack:** `ts` · **Agent:** `tooling-engineer`
@@ -870,62 +908,9 @@ deploy or call a model vendor; only H2's person uses a real key.
 | G1 | `be` | `be-dotnet` | S1 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~100k |
 
-C1, B1, H1, T1, H2, TD1, TD2, Q1, B2 and B3 have landed (2026-12-21) and their prompts are deleted. All other prompts are live.
+C1, B1, H1, T1, H2, TD1, TD2, Q1, B2, B3 and T2 have landed (2026-12-21) and their prompts are deleted. All other prompts are live.
 
 ---
-
-### T2 — the gateway: chat and outside assistants (tooling-engineer, ts)
-
-````
-Depends on: B3, H2
-Agent: tooling-engineer · Stack: ts
-
-You are `tooling-engineer`. Task T2 of docs/plans/039-connect-ai.md.
-Deliverable: `packages/gateway` serves Anvil in front of the MCP server: chat on the person's own key with
-their reach, and an outside assistant's register, consent, token and tool call. Vitest proves that a
-delete is refused on both, a `read` grant cannot write, a session is refused as a custody proof and no key
-or question is logged or stored.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: §2, §4, D3, task T2.
-3. The spec docs/specs/2026-12-20-connect-ai-design.md: `## Architecture`, `## Data flow`,
-   `## API surface`, `## Integrations`.
-4. In `~/RiderProjects/anvil` (read only): `docs/guides/gateway.md`, `chat.md`, `own-key.md`,
-   `sign-in.md`, `storage.md`, `governance.md`, `telemetry.md`.
-5. `packages/mcp/src/http.ts`, `server.ts` (`withheldConsent`), `tool.ts` (`annotationsFor`).
-6. The plan: "Close-out — every task".
-
-Build:
-- `remote` (the MCP URL); `permissions` returns every name in `src/tools.generated.json`;
-  `remote.tools[name] = {grantScope:'write', requiresUser:true}` per write tool; `grantScopes` `read`,
-  `write`; custody; `consentPath` `/assistant/consent`; `connectPath` `/account/assistants`;
-  `rate.chat` 20; an operator plug that refuses; in-memory conversations; Postgres OAuth, usage and
-  counter stores in schema `gateway`; models from `GET /api/v1/assist/gateway/models`.
-- `identify` → `<userId>` or `<userId>:<projectId>`; `forward` for chat and consent exchanges the session
-  at `POST /api/v1/assist/sessions`, for mcp sends the grant's token.
-- `prove` accepts only a `200` from `GET /api/v1/me/assistants/current`; `refresh` is `'rejected'`.
-- `npm run gen:tool-scopes -w @tcms/mcp` plus `packages/mcp/src/toolScopes.test.ts`.
-- `test/fixtures/chat-frames.json`: the stream's frames, which F1 codes against.
-- A stub TCMS API and stub vendor for tests; `TCMS_GATEWAY_VENDOR_URL` refused in production.
-- The API as built (B3): `GET /api/v1/assist/gateway/models` answers `[{provider, id, label}]` to the gateway secret
-  as a bearer; a wrong secret is a bodiless `401`, AI off a bodiless `404`.
-
-Traps:
-- Most write tools carry a delete arm, so they are consequential: without the `permissions` hook chat
-  cannot write at all.
-- Anvil is a client that cannot confirm; do not declare elicitation, or deletes would go through.
-- `resolveOwnModel` never falls back to the operator plug; keep it that way.
-- The test plan binds your tests: `docs/test-plans/039-connect-ai.md` §10.9, rows `TP-121`–`TP-148` (cite the
-  `AC<k>` and `TP-nnn` in each test title). T1's `vitest.config.ts` includes only `src/**/*.test.ts` and
-  `lint` covers `src scripts`: put the tests under `src/`, or widen both and keep `test/fixtures/chat-frames.json`
-  (test plan OQ27). T1's `src/stub.ts` (`startStub`, both wire shapes) is the loopback vendor to extend.
-
-Gate:
-  (cd packages && npm ci && npm run build && npx vitest run --root mcp src/toolScopes.test.ts)
-  cd packages/gateway && npm ci && npm run build && npm run lint && npx vitest run --coverage
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### T3 — the gateway runs jobs (tooling-engineer, ts)
 
@@ -961,6 +946,12 @@ Traps:
   `AC<k>` and `TP-nnn` in each test title); its OQ13 (a failed report) is planned as "retried a few times, then
   dropped".
 
+- T2 left: add the run route in `gateway.ts`'s returned `fetch` (check `Origin` and the session yourself, as Anvil's
+  routes do; `identity.ts`'s `PROJECT_ROUTES` says which paths take the project), claim and report in `api.ts`, the
+  poll loop from `start.ts` (`config.concurrency` is read already; `config.vendorUrl` goes through `loopbackFetch`).
+  Tests extend `src/test/rig.ts`, `src/test/stubTcms.ts` (no job endpoints yet) and `src/stub.ts` (`call`, `answer`,
+  `failWith`). Build `packages/` first: the rig runs `mcp/dist`.
+
 Gate: `cd packages/gateway && npm run build && npm run lint && npx vitest run --coverage`
 Close out per the plan's "Close-out — every task" before you stop.
 ````
@@ -994,6 +985,14 @@ Traps:
 
 - The test plan binds your tests: `docs/test-plans/039-connect-ai.md` §10.11, rows `TP-164`–`TP-181` (cite `AC<k>` and
   `TP-nnn` in each test title; the key-never-in-an-API-request row `TP-177` inspects every `fetch` of the double).
+- The gateway as built (T2): `POST /api/chat` takes `{text, threadId?, page?: {kind, params}}` (the client makes
+  `threadId`; `kind` is `issue`, `case`, `run` or `document`) with `authorization`, `x-model-key`, `x-model-id` and,
+  in a project, `x-tcms-project`; frames are `data: <JSON>` lines as in the fixture's `frames` and `refusedDelete`.
+  Problem codes (`{code}`): `401`, `forbidden_origin`, `invalid_project` 400, `not_found` 404 (project), `byo_key_rejected`
+  422, `byo_quota_exhausted` 402, `byo_rate_limited` 429, `rate_limited` 429 with `retry-after`,
+  `byo_model_not_allowed` 403, `byo_provider_error` 502, `tools_unavailable` / `unavailable` 503. Key test is
+  `POST /api/chat/key-test` with the same key and model headers (Anvil's `own-key.md` has its answer).
+  The gateway is same-origin only: CORS does not allow `x-tcms-project`, so use the Vite proxy.
 
 Gate: `cd frontend && npm ci && npm run build && npm run lint && npx vitest run src/features/assistant src/features/account`
 Close out per the plan's "Close-out — every task" before you stop.
@@ -1027,6 +1026,11 @@ Traps:
 
 - The test plan binds your tests: `docs/test-plans/039-connect-ai.md` §10.12, rows `TP-182`–`TP-205` (cite `AC<k>`
   and `TP-nnn` in each test title).
+- The gateway as built (T2): an outside client lands on `/assistant/consent?request=<id>`;
+  `GET /api/authorizations/{id}` shows it, `POST …/approve` takes `{scopes, identityProof}` (scopes `read`, `write`)
+  and answers `{redirectTo}`, `POST …/deny` likewise; all need the session bearer and this origin. `GET /api/grants`
+  rows are `{id, clientName, grantScopes, createdAt, lastUsedAt, status, excludedTools, projectId}`; `status`
+  `reauth_required` is what a token revoked or expired reads as; `DELETE /api/grants/{id}` answers `204`.
 
 Gate: `cd frontend && npm run build && npm run lint && npx vitest run src/features/assistant src/features/account src/features/settings src/app`
 Close out per the plan's "Close-out — every task" before you stop.
@@ -1058,6 +1062,13 @@ Traps:
 - The public copy runs `ci.yml` without the token: the gateway job runs on the private repository only.
 - The initdb script is also the integration tests' role script.
 - Deploy nothing.
+- The gateway as built (T2): the image needs only `packages/gateway` (`tools.generated.json` is committed), runs
+  `node dist/main.js` and needs `TCMS_GATEWAY_HOST=0.0.0.0` in a container; `TCMS_GATEWAY_PUBLIC_URL` is the web app's
+  origin (in development the Vite one), `TCMS_GATEWAY_MCP_URL` ends in `/mcp`. It does not listen until the API
+  answers the model list, so `/healthz` needs `Tcms__Assist__Enabled=true`. Its database role needs
+  `USAGE, CREATE` on schema `gateway`, which `V24` grants only if the role existed when it ran: put that grant in the
+  README's one-time SQL. Gateway paths include `/mcp`, `/register`, `/authorize`, `/token`, `/.well-known/*`,
+  `/api/chat*`, `/api/authorizations*`, `/api/grants*`.
 
 Gate:
   docker compose config -q && docker compose --profile assist config -q
@@ -1094,6 +1105,9 @@ Traps: local stack and stubs only; no real vendor, no public address.
 
 - The review's questions are `docs/test-plans/039-connect-ai.md` §10.13, rows `TP-206`–`TP-215`; its OQ17, OQ19 and
   OQ22 (the edge rules, what tells an AI row apart, read-only being a gateway property) are yours to answer.
+- Look too at what T2 added (D23–D26): `gateway.ts`'s `grants` opens every sealed token of the caller's own grants;
+  `forwardTo` sends no credential once a token is dead; `identity.ts`'s `sessionBearer` only filters by shape, the API
+  being the authority; `TCMS_GATEWAY_HOST`.
 
 Gate: the tests you add, filtered by their file or class, in the suite they join.
 Close out per the plan's "Close-out — every task" before you stop.
@@ -1125,6 +1139,8 @@ Traps:
 - `Tcms.Server.UnitTests/AssistSwitchTests` is red on 10 cases that still expect the `501` stubs (D19). It is no
   acceptance test: fix it here (assert the `404` with AI off and drop the stub rows).
 - No feature work and no product documentation here.
+- The gateway gate skips its 2 Postgres tests unless `TCMS_GATEWAY_TEST_ADMIN_URL` names a superuser. Run them once,
+  only against a throwaway `postgres:17`: they drop schema `gateway` and role `tcms_gateway`.
 - Your walk rows are `docs/test-plans/039-connect-ai.md` §10.14: `TP-216`–`TP-223` and `TP-225`–`TP-226`. Its OQ16
   (what plays the outside client in J4) and OQ17 (the edge rules, nobody's test before you) are yours.
 

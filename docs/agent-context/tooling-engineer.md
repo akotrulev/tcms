@@ -1,6 +1,6 @@
 # tooling-engineer — orientation cache
 
-Baseline: `e09de225` + 039 C1, 2026-12-21 (`openapi.yaml` carries the AI surface: tag `assist`, 16 operations, 14 schemas, scheme `gatewaySecret` (operation-level `security`) for `/assist/gateway/**`; no CLI or MCP command, so the surface document and the counts below are unchanged; `packages/gateway` is T1's, built 2026-12-21). Earlier: `07798581` + 038 T1 (CLI and MCP issue reads serve `branchName`, `pullRequests`, `mergeWaiting`; board cards serve `mergeWaiting`; connections are not on the surface). Earlier: `f0bf2e63` + 038 C1 (GitHub connections and pull requests on an issue in `openapi.yaml`). Earlier: `036975c9` + 037 T1 (CLI, MCP and the core are on stacks, open releases, Blocked and the three-column board; `frontend/` is not). Keys, gates and refusal date from
+Baseline: `5560277d` + 039 T2, 2026-12-21 (the gateway, see "Assistant gateway"; `packages/mcp` gained `toolScopes.ts`, 51 tools / 24 write). Earlier: `e09de225` + 039 C1 (`openapi.yaml` carries the AI surface: tag `assist`, 16 operations, 14 schemas, scheme `gatewaySecret` (operation-level `security`) for `/assist/gateway/**`; no CLI or MCP command, so the surface document and the counts below are unchanged; `packages/gateway` is T1's, built 2026-12-21). Earlier: `07798581` + 038 T1 (CLI and MCP issue reads serve `branchName`, `pullRequests`, `mergeWaiting`; board cards serve `mergeWaiting`; connections are not on the surface). Earlier: `f0bf2e63` + 038 C1 (GitHub connections and pull requests on an issue in `openapi.yaml`). Earlier: `036975c9` + 037 T1 (CLI, MCP and the core are on stacks, open releases, Blocked and the three-column board; `frontend/` is not). Keys, gates and refusal date from
 034 T1; other sections from `e784e811`, 2026-09-07.
 Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
 `docs/specs/2026-08-08-mcp-tool-and-command-surface.md` outrank it.
@@ -442,3 +442,15 @@ Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
 - `npm run live-check` = `scripts/live-check.mjs` -> `dist/index.js` (build first); `-- --dry-run` uses a loopback stub
   (`src/stub.ts`). Exit 0 pass / 1 failed / 2 config. Env `LIVE_PROVIDER`, `LIVE_MODEL`, `LIVE_KEY`.
 - Built on byo `buildOwnPlug` + `runKeyTest` and `createAgent`; no `ai` SDK needed. Gate: build, `vitest run`, 89 % branches.
+
+## Assistant gateway (039 T2)
+- `packages/gateway` is its own npm project (not in the `packages` workspace): Anvil `@akotrulev/*` 0.1.0, `pg` 8.23.1.
+  `npm ci` works on npm 10; write its lockfile with `npx -y npm@11 install --save-exact` (npm 10 crashes on add).
+- Entry `src/main.ts`; `src/gateway.ts` `createTcmsGateway`; env `TCMS_GATEWAY_*` in `src/config.ts` (plan 039 §2 plus
+  `TCMS_GATEWAY_HOST`). Errors are `application/problem+json` with `code`.
+- A new or removed MCP tool: `npm run gen:tool-scopes -w @tcms/mcp` (writes `src/tools.generated.json`), else
+  `packages/mcp/src/toolScopes.test.ts` fails.
+- Smoke/test: `cd packages && npm ci && npm run build`, then `cd gateway && npm run build && npx vitest run --coverage`
+  (`src/test/rig.ts` spawns `mcp/dist`). Postgres cases need `TCMS_GATEWAY_TEST_ADMIN_URL` (throwaway only: it drops
+  schema `gateway` and role `tcms_gateway`). Fixture: `test/fixtures/chat-frames.json`.
+- Anvil reopens the MCP session when `forward`'s headers change, so the exchanged credential is cached.
