@@ -215,3 +215,36 @@ describe('The drag', () => {
     expect(screen.getByTestId('Card.Title')).toBeInTheDocument()
   })
 })
+
+describe('The merge-waiting mark (plan 038 S3, AC13)', () => {
+  it.each([
+    ['NEEDS_STACK', 'Merged · needs a stack'],
+    ['NEEDS_SECOND_PERSON', 'Merged · needs a second person'],
+    ['MOVE_NOT_ALLOWED', 'Merged · needs a move'],
+  ] as const)('says %s in words, beside an icon', (mergeWaiting, text) => {
+    renderFace(aBoardIssueCard({ key: 'PRJ-7', mergeWaiting }))
+
+    const mark = screen.getByTestId('ProjectBoard.Card.PRJ-7.MergeWaiting')
+    expect(mark).toHaveTextContent(text)
+    expect(mark.querySelector('svg')).not.toBeNull()
+  })
+
+  it('is absent from a card nothing is waiting on', () => {
+    renderFace(aBoardIssueCard({ key: 'PRJ-7', mergeWaiting: null }))
+
+    expect(screen.queryByTestId('ProjectBoard.Card.PRJ-7.MergeWaiting')).toBeNull()
+  })
+
+  it('sits beside the Blocked mark when a card has both', () => {
+    renderFace(
+      aBoardIssueCard({
+        key: 'PRJ-7',
+        mergeWaiting: 'NEEDS_STACK',
+        blocked: { reason: 'Waiting on credentials', since: '2026-12-20T09:00:00Z', by: null },
+      }),
+    )
+
+    expect(screen.getByTestId('ProjectBoard.Card.PRJ-7.Blocked')).toBeInTheDocument()
+    expect(screen.getByTestId('ProjectBoard.Card.PRJ-7.MergeWaiting')).toBeInTheDocument()
+  })
+})

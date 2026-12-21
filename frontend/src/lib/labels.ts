@@ -68,6 +68,8 @@ import type {
   ReleaseVerdict,
   ImportProvider,
   ImportRunStatus,
+  MergeWaitingReason,
+  PullRequestState,
   TimeSubjectType,
   TimesheetState,
   Role,
@@ -305,6 +307,41 @@ export const issueReleaseStateLabels = {
   TARGETING: 'Targeting',
   IN: 'In the release',
 } as const satisfies Record<IssueReleaseState, string>;
+
+/** `PullRequestState` (plan 038) as GitHub says it. */
+export const pullRequestStateLabels = {
+  DRAFT: 'Draft',
+  OPEN: 'Open',
+  MERGED: 'Merged',
+  CLOSED: 'Closed',
+} as const satisfies Record<PullRequestState, string>;
+
+/** A state's badge tone — beside its word, never instead of it. */
+export const pullRequestStateTones = {
+  DRAFT: 'plain',
+  OPEN: 'steel',
+  MERGED: 'passed',
+  CLOSED: 'failed',
+} as const satisfies Record<PullRequestState, BadgeTone>;
+
+/**
+ * Why a merge has not moved its issue to Done (plan 038), as the issue page's banner says it. The
+ * meaning is `mergeWaitingSentence` in `packages/client/src/core/pullRequests.ts`, which `tcms issue
+ * show` prints: the same three reasons, the same remedy, in this screen's words.
+ */
+export const mergeWaitingBannerLabels = {
+  NEEDS_STACK: 'Merged, but not in a release: choose a stack, then add it to the release.',
+  NEEDS_SECOND_PERSON:
+    'Merged, but not in a release: the project requires review to close, so somebody other than the assignee has to add it.',
+  MOVE_NOT_ALLOWED: 'Merged, but the workflow does not allow this status to move to Done.',
+} as const satisfies Record<MergeWaitingReason, string>;
+
+/** The same three reasons as the card's mark: short, and the card is the place a person finds one. */
+export const mergeWaitingMarkLabels = {
+  NEEDS_STACK: 'needs a stack',
+  NEEDS_SECOND_PERSON: 'needs a second person',
+  MOVE_NOT_ALLOWED: 'needs a move',
+} as const satisfies Record<MergeWaitingReason, string>;
 
 /**
  * How a status kind reads as colour — the one place a per-project status name becomes a tone.

@@ -1,5 +1,5 @@
 import { useDraggable } from '@dnd-kit/core';
-import { ChevronsUp, Flag, GripVertical, ListChecks } from 'lucide-react';
+import { ChevronsUp, Flag, GitMerge, GripVertical, ListChecks } from 'lucide-react';
 import {
   useEffect,
   useRef,
@@ -12,7 +12,7 @@ import type { BoardIssueCard, BoardOpenRelease } from '../../api/types';
 import { Identifier } from '../../components/Identifier';
 import { Badge } from '../../components/kit';
 import { cn } from '../../lib/cn';
-import { priorityLabels } from '../../lib/labels';
+import { mergeWaitingMarkLabels, priorityLabels } from '../../lib/labels';
 import { labelFill } from '../../lib/statusColors';
 import { AiEligibleMarker } from '../tracker/AiEligibleMarker';
 import { TypeIcon } from '../tracker/TypeIcon';
@@ -47,6 +47,9 @@ const BOARD_CARD_ID = 'ProjectBoard.Card';
  * signal. Its test id is `ProjectBoard.Card.<key>.Blocked`, whatever cell the card is drawn in:
  * a key is on a board once, so the id is unique without the lane's name in it (the drag overlay's
  * copy keeps its own prefix).
+ *
+ * **A waiting merge is a mark too** (plan 038 S3): `Merged · needs a stack | a second person | a move`,
+ * the icon and the words, under the Blocked mark, as `ProjectBoard.Card.<key>.MergeWaiting`.
  *
  * **The stack chip is the parent's decision** (`stackChip`): two or more active stacks, and not
  * inside the card's own group, where the heading already says it.
@@ -229,6 +232,19 @@ export function BoardCardFace({
           <Flag aria-hidden size={12} className="flex-none" />
           <span className="flex-none font-semibold">Blocked</span>
           <span className="min-w-0 truncate text-ink-3">{card.blocked.reason}</span>
+        </p>
+      )}
+
+      {card.mergeWaiting && (
+        <p
+          data-testid={overlay ? `${testId}.MergeWaiting` : `${BOARD_CARD_ID}.${card.key}.MergeWaiting`}
+          className="m-0 mb-2 flex min-w-0 items-center gap-1 text-[11.5px] leading-[1.4] text-ink-2"
+        >
+          <GitMerge aria-hidden size={12} className="flex-none text-steel" />
+          <span className="min-w-0 truncate">
+            <span className="font-semibold">Merged</span>
+            {` · ${mergeWaitingMarkLabels[card.mergeWaiting]}`}
+          </span>
         </p>
       )}
 

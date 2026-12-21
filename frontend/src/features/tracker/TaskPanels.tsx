@@ -4,7 +4,7 @@ import { DataRegion } from '../../components/DataRegion';
 import { Identifier } from '../../components/Identifier';
 import { Panel } from '../../components/PageHeader';
 import { PermissionGate } from '../../components/PermissionGate';
-import { Badge, Banner } from '../../components/kit';
+import { Banner } from '../../components/kit';
 import { Button, Switch } from '../../components/ui';
 import { Link as RouterLink } from 'react-router-dom';
 import { IssueDescriptionPanel } from './IssueDescriptionPanel';
@@ -58,7 +58,6 @@ export function TaskPanels({ issue }: { issue: Issue }) {
       />
 
       {issue.agentEligible && <AssistantContextPanel issue={issue} />}
-      {issue.prUrl && <PullRequestPanel issue={issue} />}
 
       <LinkedSpecPanel issue={issue} />
     </>
@@ -257,35 +256,6 @@ function AgentContextList({ issue, context }: { issue: Issue; context: AgentTask
         .
       </p>
     </div>
-  );
-}
-
-/** The pull request an assistant reported back, from `issue.prUrl`. */
-function PullRequestPanel({ issue }: { issue: Issue }) {
-  return (
-    <Panel title="Pull request" testId="Task.PullRequest">
-      <div className="flex flex-wrap items-center gap-2.5">
-        {/*
-          `prUrl` leaves this product entirely, so it is an `<a>` and never a `RouterLink`, and it
-          carries `rel="noreferrer"`: the value is typed by whoever ran the assistant and this
-          product neither validates it nor visits it.
-        */}
-        <a
-          href={issue.prUrl ?? undefined}
-          target="_blank"
-          rel="noreferrer"
-          data-testid="Task.PullRequest.Link"
-          className="min-w-0 text-[13px] break-all text-steel no-underline hover:underline"
-        >
-          {issue.prUrl}
-        </a>
-        <Badge tone="plain">reported by the assistant</Badge>
-      </div>
-      <p className="m-0 mt-2 text-[11.5px] leading-[1.55] text-ink-4">
-        A link, not an integration. Nothing here reads the branch, the diff or the review state —
-        the pull request lives with whoever opened it.
-      </p>
-    </Panel>
   );
 }
 

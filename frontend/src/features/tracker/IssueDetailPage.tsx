@@ -23,6 +23,7 @@ import { EpicTimePanel, StoryTimePanel } from './TimePanels';
 import { AssistantRailPanel, TaskPanels } from './TaskPanels';
 import { TransitionMenu } from './TransitionMenu';
 import { AiEligibleMarker } from './AiEligibleMarker';
+import { MergeWaitingBanner, PullRequestsPanel } from './PullRequestsPanel';
 import { ReleaseField } from './ReleaseField';
 import { StackField } from './StackField';
 import { TypeIcon } from './TypeIcon';
@@ -155,6 +156,7 @@ function IssueBody({ issue }: { issue: ReturnType<typeof useIssue>['data'] & {} 
       />
 
       <BlockedBanner issue={issue} testId={`${TEST_ID}.Blocked`} />
+      <MergeWaitingBanner issue={issue} />
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="flex flex-col gap-4">
@@ -168,6 +170,7 @@ function IssueBody({ issue }: { issue: ReturnType<typeof useIssue>['data'] & {} 
           )}
           {issue.type.level === 'STORY' && <StoryPanels issue={issue} />}
           {issue.type.level === 'TASK' && <TaskPanels issue={issue} />}
+          {issue.type.level !== 'EPIC' && <PullRequestsPanel issue={issue} />}
 
           <CommentFeed key={issue.key} issueKey={issue.key} projectId={issue.projectId} testId={`${TEST_ID}.Comments`} />
         </div>

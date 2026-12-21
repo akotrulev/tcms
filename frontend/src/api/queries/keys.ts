@@ -46,6 +46,11 @@ export const keys = {
    * of thing: reference data the project owns, which outlives every issue that is worked in it.
    */
   projectRepositories: (p: string) => ['projects', p, 'repositories'] as const,
+  /**
+   * The project's GitHub connections (plan 038): the address and the three timestamps, never the
+   * secret — that is only ever the result of `connectGithub`, held by the component that asked.
+   */
+  githubConnections: (p: string) => ['projects', p, 'github-connections'] as const,
   projectMembers: (p: string) => ['projects', p, 'members'] as const,
   /**
    * The project's CI credentials (034). Not under {@link apiTokens}: the same rows on the wire,

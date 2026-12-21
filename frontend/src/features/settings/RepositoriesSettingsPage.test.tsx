@@ -1,13 +1,20 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { api } from '../../api/client'
-import type { PermissionKey, Stack } from '../../api/types'
-import { aProject, aProjectRepository, aStack } from '../../test/fixtures'
+import { ApiError, api } from '../../api/client'
+import type { GithubConnection, PermissionKey, Stack } from '../../api/types'
+import {
+  aGithubConnection,
+  aGithubConnectionSecret,
+  aProject,
+  aProjectRepository,
+  aStack,
+} from '../../test/fixtures'
 import { heldPermissions } from '../../test/permissions'
 import { TestProviders } from '../../test/TestProviders'
 import { createTestQueryClient } from '../../test/queryClient'
+import { drivingAFailedRead, drivingAFailedWrite } from '../../test/renderFailures'
 import { RepositoriesSettingsPage } from './RepositoriesSettingsPage'
 
 /**
@@ -27,6 +34,7 @@ function mockReads(
   rows: unknown[],
   permissions: PermissionKey[] = ['project:read', 'project:settings'],
   stacks: Stack[] = [aStack({ id: 'st1', name: 'Backend' }), aStack({ id: 'st2', name: 'Frontend' })],
+  connections: GithubConnection[] | Error = [],
 ) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) return heldPermissions(permissions)
@@ -35,6 +43,10 @@ function mockReads(
       return aProject({ id: PROJECT_ID, key: 'ACME', name: 'Acme Storefront' })
     }
     if (/^\/projects\/[^/]+\/stacks(\?.*)?$/.test(path)) return stacks
+    if (/^\/projects\/[^/]+\/github-connections$/.test(path)) {
+      if (connections instanceof Error) throw connections
+      return connections
+    }
     throw new Error(`unmocked read: ${path}`)
   }) as never)
 }
@@ -189,5 +201,187 @@ describe('A project’s repositories', () => {
 
     await waitFor(() => expect(patch).toHaveBeenCalled())
     expect(patch.mock.calls[0][1]).not.toHaveProperty('stackId')
+  })
+})
+
+describe('Connecting a repository to GitHub (J1, AC1)', () => {
+  const REPO = aProjectRepository({ id: 'repo1', name: 'acme-storefront' })
+
+  beforeEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('offers Connect on a repository with no connection, and shows the secret once, in the dialog', async () => {
+    mockReads([REPO])
+    const post = vi.spyOn(api, 'post').mockResolvedValue(aGithubConnectionSecret() as never)
+    const client = createTestQueryClient()
+    render(
+      <TestProviders client={client} userId="user-1" route={`/projects/${PROJECT_ID}/settings/repositories`}>
+        <Routes>
+          <Route path="/projects/:projectId/settings/repositories" element={<RepositoriesSettingsPage />} />
+        </Routes>
+      </TestProviders>,
+    )
+
+    const cell = await screen.findByTestId('Repositories.GitHub.repo1')
+    await waitFor(() => expect(within(cell).getByTestId('Repositories.GitHub.State')).toHaveTextContent('Not connected'))
+    await userEvent.click(within(cell).getByTestId('Repositories.GitHub.Connect'))
+
+    expect(post).toHaveBeenCalledWith(
+      `/projects/${PROJECT_ID}/repositories/repo1/github-connection`,
+      undefined,
+      expect.anything(),
+    )
+    const dialog = await screen.findByTestId('GitHubSetup.Dialog')
+    expect(within(dialog).getByTestId('GitHubSetup.Address.Value')).toHaveTextContent(
+      'https://tcms.example.com/api/v1/hooks/github/Zk3q0b1v8Xw2n5Yd',
+    )
+    expect(within(dialog).getByTestId('GitHubSetup.Secret.Value')).toHaveTextContent('k3J8mQ0fT9xYb2LwA7dNcE5uPzR1sHvG')
+    expect(dialog).toHaveTextContent('application/json')
+    expect(dialog).toHaveTextContent('Pull requests')
+    expect(dialog).toHaveTextContent('only time the secret is shown')
+
+    for (const query of client.getQueryCache().getAll()) {
+      expect(JSON.stringify(query.queryKey)).not.toContain('k3J8mQ')
+      expect(JSON.stringify(query.state.data ?? null)).not.toContain('k3J8mQ')
+    }
+
+    await userEvent.keyboard('{Escape}')
+    fireEvent.pointerDown(document.body)
+    expect(screen.getByTestId('GitHubSetup.Dialog')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByTestId('GitHubSetup.Done'))
+    await waitFor(() => expect(screen.queryByTestId('GitHubSetup.Dialog')).toBeNull())
+    expect(document.body).not.toHaveTextContent('k3J8mQ')
+    expect(client.getMutationCache().getAll().some((mutation) => JSON.stringify(mutation.state.data ?? null).includes('k3J8mQ'))).toBe(false)
+  })
+
+  it('says it is waiting for the first delivery, then how long ago the last one came', async () => {
+    mockReads([REPO], undefined, undefined, [aGithubConnection()])
+    const { unmount } = renderPage()
+    expect(await screen.findByText('Waiting for the first delivery')).toBeInTheDocument()
+    unmount()
+
+    vi.restoreAllMocks()
+    const delivered = new Date(Date.now() - 2 * 60_000).toISOString()
+    mockReads([REPO], undefined, undefined, [aGithubConnection({ lastDeliveryAt: delivered })])
+    renderPage()
+    expect(await screen.findByText('Connected — 2m ago')).toBeInTheDocument()
+    expect(screen.queryByTestId('Repositories.GitHub.Refused')).toBeNull()
+  })
+
+  it('says a delivery was refused when the refusal is the newer thing, and not when a delivery is', async () => {
+    const earlier = new Date(Date.now() - 60 * 60_000).toISOString()
+    const later = new Date(Date.now() - 5 * 60_000).toISOString()
+    mockReads([REPO], undefined, undefined, [aGithubConnection({ lastDeliveryAt: earlier, lastRefusedAt: later })])
+    const { unmount } = renderPage()
+    expect(await screen.findByTestId('Repositories.GitHub.Refused')).toHaveTextContent(
+      'A delivery was refused 5m ago: check the secret',
+    )
+    unmount()
+
+    vi.restoreAllMocks()
+    mockReads([REPO], undefined, undefined, [aGithubConnection({ lastDeliveryAt: later, lastRefusedAt: earlier })])
+    renderPage()
+    await screen.findByText('Connected — 5m ago')
+    expect(screen.queryByTestId('Repositories.GitHub.Refused')).toBeNull()
+
+    vi.restoreAllMocks()
+    mockReads([REPO], undefined, undefined, [aGithubConnection({ lastRefusedAt: later })])
+    renderPage()
+    expect(await screen.findAllByTestId('Repositories.GitHub.Refused')).not.toHaveLength(0)
+  })
+
+  it('shows Setup details with the address and no secret', async () => {
+    mockReads([REPO], undefined, undefined, [aGithubConnection()])
+    renderPage()
+
+    await userEvent.click(await screen.findByTestId('Repositories.GitHub.Menu'))
+    await userEvent.click(await screen.findByTestId('Repositories.GitHub.Setup'))
+
+    const dialog = await screen.findByTestId('GitHubSetup.Dialog')
+    expect(within(dialog).getByTestId('GitHubSetup.Address.Value')).toHaveTextContent('/hooks/github/Zk3q0b1v8Xw2n5Yd')
+    expect(within(dialog).queryByTestId('GitHubSetup.Secret.Value')).toBeNull()
+    expect(within(dialog).getByTestId('GitHubSetup.NoSecret')).toBeInTheDocument()
+
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByTestId('GitHubSetup.Dialog')).toBeNull())
+  })
+
+  it('asks before replacing the secret, then shows the new one once', async () => {
+    mockReads([REPO], undefined, undefined, [aGithubConnection()])
+    const post = vi
+      .spyOn(api, 'post')
+      .mockResolvedValue(aGithubConnectionSecret({ secret: 'NEW-SECRET-VALUE' }) as never)
+    renderPage()
+
+    await userEvent.click(await screen.findByTestId('Repositories.GitHub.Menu'))
+    await userEvent.click(await screen.findByTestId('Repositories.GitHub.Rotate'))
+    const confirm = await screen.findByTestId('Repositories.GitHub.Confirm')
+    expect(confirm).toHaveTextContent('old secret stops working')
+    expect(post).not.toHaveBeenCalled()
+
+    await userEvent.click(within(confirm).getByTestId('Repositories.GitHub.Confirm.Submit'))
+
+    expect(await screen.findByTestId('GitHubSetup.Secret.Value')).toHaveTextContent('NEW-SECRET-VALUE')
+    expect(screen.queryByTestId('Repositories.GitHub.Confirm')).toBeNull()
+  })
+
+  it('disconnects after a confirmation that names the repository', async () => {
+    mockReads([REPO], undefined, undefined, [aGithubConnection()])
+    const del = vi.spyOn(api, 'del').mockResolvedValue(undefined as never)
+    renderPage()
+
+    await userEvent.click(await screen.findByTestId('Repositories.GitHub.Menu'))
+    await userEvent.click(await screen.findByTestId('Repositories.GitHub.Disconnect'))
+    const confirm = await screen.findByTestId('Repositories.GitHub.Confirm')
+    expect(confirm).toHaveTextContent('Disconnect acme-storefront from GitHub?')
+
+    await userEvent.click(within(confirm).getByTestId('Repositories.GitHub.Confirm.Cancel'))
+    expect(del).not.toHaveBeenCalled()
+
+    await userEvent.click(await screen.findByTestId('Repositories.GitHub.Menu'))
+    await userEvent.click(await screen.findByTestId('Repositories.GitHub.Disconnect'))
+    await userEvent.click(within(await screen.findByTestId('Repositories.GitHub.Confirm')).getByTestId('Repositories.GitHub.Confirm.Submit'))
+
+    await waitFor(() =>
+      expect(del).toHaveBeenCalledWith(
+        `/projects/${PROJECT_ID}/repositories/repo1/github-connection`,
+        expect.anything(),
+      ),
+    )
+    await waitFor(() => expect(screen.queryByTestId('Repositories.GitHub.Confirm')).toBeNull())
+  })
+
+  it('keeps a refused connect on the row, in words', async () => {
+    mockReads([REPO])
+    vi.spyOn(api, 'post').mockRejectedValue(new ApiError(403, 'You may not change this project.'))
+    drivingAFailedWrite()
+    renderPage()
+
+    await userEvent.click(await screen.findByTestId('Repositories.GitHub.Connect'))
+
+    expect(await screen.findByTestId('Repositories.GitHub.Error')).toBeInTheDocument()
+    expect(screen.queryByTestId('GitHubSetup.Dialog')).toBeNull()
+  })
+
+  it('shows a failed read in the cell, with a retry, and the rest of the row stays', async () => {
+    mockReads([REPO], undefined, undefined, new Error('boom'))
+    drivingAFailedRead()
+    renderPage()
+
+    expect(await screen.findByTestId('Repositories.GitHub.Failed')).toBeInTheDocument()
+    expect(screen.getByTestId('Repositories.Row.Name')).toHaveTextContent('acme-storefront')
+    await userEvent.click(screen.getByTestId('Repositories.GitHub.Retry'))
+  })
+
+  it('shows no GitHub cell, and reads no connections, to someone who cannot change the project', async () => {
+    mockReads([REPO], ['project:read'])
+    const get = api.get as unknown as { mock: { calls: unknown[][] } }
+    renderPage()
+
+    await screen.findByTestId('Repositories.Row')
+    expect(screen.queryByTestId('Repositories.GitHub.repo1')).toBeNull()
+    expect(get.mock.calls.some(([path]) => String(path).includes('github-connections'))).toBe(false)
   })
 })

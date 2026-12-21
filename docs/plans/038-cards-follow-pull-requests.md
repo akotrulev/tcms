@@ -10,9 +10,9 @@ marked for a person. Spec: `docs/specs/2026-12-20-cards-follow-pull-requests-des
 (`Acceptance/PullRequests/`), the connection endpoints and signed-delivery receiver (B2) and now the Tracker's handler: a delivery stores or removes the
 link, and the change of the link moves the card, holds a merge or finishes the issue per §2; issues serve `pullRequests`, `branchName` and `mergeWaiting`,
 cards serve `mergeWaiting`, and demo data shows linked pull requests and one waiting card (B3's As built; D20-D24). T1 then built the CLI and MCP reads: `issue show` and
-`tcms_read_issue` give the branch name, the pull requests and the waiting reason in words, and `board show` / `tcms_read_board` mark a waiting card (T1's As built; D25). Next: FE1. Eight Q1 tests in B3's
+`tcms_read_issue` give the branch name, the pull requests and the waiting reason in words, and `board show` / `tcms_read_board` mark a waiting card (T1's As built; D25). Eight Q1 tests in B3's
 filter stay red and are not the code's: six are D17's, two are D20's. Built but unverified: `send.py` against a live stack; no real GitHub delivery has
-reached the product (H1); T1's reads against a live backend likewise.
+reached the product (H1); T1's reads against a live backend likewise. FE1 then built the screens: the GitHub cell and setup dialog, the pull requests panel, branch name and waiting banner, and the mark on a card (FE1's As built; D26), frontend suite green; built but unverified in a browser. Next: G1.
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC21. UI journeys J1–J3 are proven by
 Vitest + RTL journey tests in FE1 and walked by hand on the local stack in G1 with a sample-payload
@@ -272,6 +272,13 @@ before the links are read; a lost write throws, and the outbox retries. Cost: no
 `GithubConnectionSecret.secret` is a credential-shaped string in a response schema, so `packages/client`'s `responseCredentials.test.ts` was red (the packages job of `ci.yml`
 would have been). Built: one `BY_DECISION` entry for `GithubConnectionSecret.secret`, with the spec's reason (one-time, own type, only `connectGithub` serves it); the assertion is
 untouched. Cost: none.
+
+**D26 — FE1 (2026-12-21): the banner informs and the right-hand panel acts; the old pull request panel moved; the second-person sentence carries T1's meaning.** Plan reading (spec S2/J3): the banner
+"says why" and J3 step 2 reads "**Add to release** (after picking a stack for `NEEDS_STACK`)"; §3 names `TaskPanels.tsx` for FE1. Built: (1) the banner is text only — **Stack** and the release
+control (**Target** / **Move in**) already sit in the issue's "Stack and release" panel and a second pair of buttons would be a second write path for one act; (2) `TaskPanels`' `PullRequestPanel`
+(`Task.PullRequest`, task-only, `prUrl`-gated) is deleted and its job is the new panel's hand-reported row (`IssueDetail.PullRequests.Reported`), which also serves a story; (3) the spec's
+`NEEDS_SECOND_PERSON` text says "somebody other than the assignee has to add it" and T1's `mergeWaitingSentence` says the project requires review to close: the banner reads "…the project requires review
+to close, so somebody other than the assignee has to add it." so it keeps the spec's words and T1's reason. Cost: none; a reviewer who wants a button in the banner adds one over `useUpdateIssue`.
 
 ## Answered questions (2026-12-20)
 
@@ -572,6 +579,22 @@ then `--coverage` over the changed files.
 - RTL journey tests for J1–J3.
 - **Not in FE1:** a home or My work entry (F14).
 
+- **As built (2026-12-21):** `api/queries/github.ts` (new, barrel-exported): `useGithubConnections(projectId, enabled)`, `useConnectGithub` (`gcTime: 0`, `meta.handled`) and
+  `useDisconnectGithub`; one key, `keys.githubConnections(p)`. Settings → Repositories: a **GitHub** row in each repository (only for a caller holding `project:settings`; the list is
+  read only then) via `GitHubCell` in `RepositoriesSettingsPage.tsx`: *Not connected* + **Connect** · *Waiting for the first delivery* · *Connected — <age>*, the refusal line when it is newer
+  than the last delivery (or there is no delivery), a failed read in the cell with **Try again**, and a menu (**Setup details**, **New secret**, **Disconnect**; the last two confirm, naming the
+  repository). `GitHubSetupDialog.tsx`: address, secret and "shown once", `application/json`, the one event; with a secret Escape and an outside click are refused and **Done** is the only
+  way out. The secret is held in the cell's state until Done: not in a key or the cache (test asserts over the query and mutation caches), URL or toast. The issue page:
+  `PullRequestsPanel.tsx` (branch name + **Copy branch name**, one row per link, the hand-reported `prUrl` as a row of its own when no link has that address, links only for http(s)) and
+  `MergeWaitingBanner`, mounted by `IssueDetailPage` (panel for task and story, not epic; banner above the grid beside Blocked). The card: a `Merged · needs a stack | a second person | a move`
+  mark under Blocked (`ProjectBoard.Card.<key>.MergeWaiting`). `lib/labels.ts`: `pullRequestStateLabels`, `pullRequestStateTones`, `mergeWaitingBannerLabels`, `mergeWaitingMarkLabels`, all
+  `satisfies Record<…>`. Test ids as the spec: `Repositories.GitHub.<repositoryId>`, `GitHubSetup.Dialog`, `GitHubSetup.Secret` (the section; the field is `GitHubSetup.Secret.Value`),
+  `IssueDetail.BranchName`, `IssueDetail.PullRequests`, `IssueDetail.MergeWaiting`. Tests: 8 in `RepositoriesSettingsPage.test.tsx` (J1), 13 in the new `PullRequestsPanel.test.tsx` (J2, AC18, AC20),
+  2 in `IssueDetailPage.test.tsx` (J3: card mark → click → banner → pick a stack → banner gone), 3 in `BoardCardFace.test.tsx`; the old `TaskPanels` pull request test became an
+  absence check. Gate green: `npm ci`, `npm run build`, `npm run lint` (0), the three folders 645 tests, then the whole frontend suite 3712 in 251 files; branch coverage over the eight
+  changed files 85.4% (the per-file low is `labels.ts`, whose uncovered branches are older code). Built but unverified: nothing was looked at in a browser or run against a server (G1's walk);
+  the banner has no button of its own: the Stack picker and the release control in the right-hand panel are where it is acted on (D26).
+
 ### G1 — the whole set, once, under the lock
 
 **Stack:** `fe` · **Agent:** `fe-react`
@@ -691,45 +714,9 @@ or deploy, and only H1's person touches GitHub.
 | DOC1 | `docs` | `documenter` | G1 | — | ~100k |
 | H1 | `human` | **Aleksandar** | DOC1 | — | ~15 min |
 
-C1, B1, TD1, TD2, Q1, B2, B3 and T1 have landed and their prompts are deleted; every other prompt is live.
+C1, B1, TD1, TD2, Q1, B2, B3, T1 and FE1 have landed and their prompts are deleted; every other prompt is live.
 
 ---
-
-### FE1 — connect a repository, the issue's pull requests, the mark (fe-react, fe)
-
-````
-Depends on: T1
-Agent: fe-react · Stack: fe
-
-You are `fe-react`. Task FE1 of docs/plans/038-cards-follow-pull-requests.md.
-Deliverable: spec S1–S3 and J1–J3: the GitHub cell and setup dialog on Settings → Repositories; the
-branch name, pull requests panel and waiting banner on the issue; the mark on a card. The frontend
-builds.
-
-Read, in this order:
-1. CLAUDE.md ("Frontend").
-2. The spec docs/specs/2026-12-20-cards-follow-pull-requests-design.md: `## Experience`.
-3. The plan: §3, §4, task FE1, "Close-out — every task".
-4. `src/features/settings/RepositoriesSettingsPage.tsx` and its test,
-   `src/features/tracker/TaskPanels.tsx` (the pull request panel), `IssueDetailPage.tsx`,
-   `src/features/board/BoardCardFace.tsx`, `src/api/queries/keys.ts`.
-
-Traps:
-- The secret lives in the mutation's result only: never in a query key or cache, the URL or a toast.
-- One `keys` factory; new hooks in `src/api/queries/github.ts`, exported from the barrel.
-- Reason and state labels in `lib/labels.ts` with `satisfies Record<…>`.
-- Pull request links leave the product: `<a>` with `rel="noreferrer"`, only for http(s) addresses.
-- Test fixtures must conform to the contract.
-- T1 wrote the reason sentences once, in `packages/client/src/core/pullRequests.ts` (`mergeWaitingSentence`): the banner says the same
-  thing as `tcms issue show`; copy the meaning into `lib/labels.ts`, not a second reading.
-
-Gate:
-  (cd frontend && npm ci && npm run build && npm run lint && npx vitest run src/features/settings src/features/tracker src/features/board)
-  then npx vitest run --coverage with one --coverage.include per changed file (≥ 80% branches).
-RTL journey tests for J1–J3.
-Commit: `feat(web): connect GitHub, pull requests on an issue (038 FE1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### G1 — the whole set, once, under the lock (fe-react, fe)
 
@@ -763,6 +750,8 @@ stack up, the acceptance tests once more with OTEL_EXPORTER_OTLP_ENDPOINT=http:/
 deploy/local/smoke.sh.
 The walk: docker compose up --build, docker compose run --rm backend seed-demo-data, connect a
 repository as a Manager, drive J1–J3 with scripts/github-hook/send.py.
+FE1 built S1–S3 and no one has looked at them in a browser: check the GitHub row on Settings → Repositories (Connect, the dialog's one-time secret, Setup details,
+New secret, Disconnect), the Pull requests panel and the waiting banner on a task and a story (none on an epic), and the mark on a card, at desktop and mobile widths.
 
 Traps:
 - A card moves on the outbox's timer (one minute): wait for it before calling the walk broken.
