@@ -198,6 +198,14 @@ The grids are run as parameterised cases (027–034), not one case per cell. Cos
 walked; Q1 is expected to automate each cell as a `TestCase` row, and the P1 core is the `N` column and the
 `H` column.
 
+**D16 — Q1 (2026-12-21): the helper drains one company, and a few cells are staged differently from the case table.** Plan reading (D3 and Q1's prompt): call
+`OutboxDispatcherService.RunOnceAsync` after each delivery; W-C names Core 1.0.0 for S4 and an Arc project for S2. Built reading: `OutboxDrain.CompanyAsync` runs the
+same dispatcher's per-company pass until a pass delivers nothing, because `RunOnceAsync` visits every company of the shared database, is slow, and moves other fixtures'
+`tracker.issues_changed` rows that the Board tests count while they run; `OutboxDrain.EveryCompanyAsync` (the plan's reading) is used only where two companies must be
+drained together (the AC21 twin). S4 is staged as Yard with Frontend archived and the repository's own stack the archived Main, so the one active stack is Backend and the
+literal `Core 1.0.0` is `Backend 1.1.0`; S2 is a Solo project with extra stacks Alpha (archived under the issue) and Beta, so that Main and Beta stay active and no stack is
+named. Cost: B3 must serve the per-company pass (it is the same dispatcher) and the two staged cells read the same rule as the table.
+
 ## Answered questions (2026-12-20)
 
 No direction question was asked; the spec's `## Defaults taken` and `## Engineering calls` record the
@@ -363,6 +371,22 @@ delivery route is a wiring defect to fix here.
 - A cut release has no operation until F8: seed `release.status = 'CUT'` through the harness.
 - **Read-only from here:** every later task but G1 treats these tests as the spec.
 - **Not in Q1:** UI and package tests, fixing anything.
+
+**As built (2026-12-21):** `backend/tests/Tcms.IntegrationTests/Acceptance/PullRequests/` holds 580 acceptance tests in the seven named classes
+(`GitHubConnectionTests` 47, `DeliverySignatureTests` 62, `OpenedPullRequestTests` 136, `MergedPullRequestTests` 63, `SeveralPullRequestTests` 232,
+`MergeWaitingTests` 13, `IssuePullRequestReadTests` 27), each carrying `AC<k>`, `TP-` and `TC-PRS-0nn` as categories, and a `Q-n` / `OQ<n>` category beside every test that
+rests on an open assumption (Q-1, Q-3, Q-4, Q-5, Q-6, Q-7, Q-8, Q-9, Q-10, Q-11, Q-12, Q-14; OQ2, OQ7–OQ10, OQ12, OQ15, OQ17, OQ20, OQ22). Gate run
+(`dotnet build Tcms.slnx` 0 warnings; `dotnet format Tcms.slnx --verify-no-changes` clean;
+`dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.PullRequests."`): **Failed 580, Passed 0, 43 s**, and every one of the 580 fails
+on the same line, the `501` of `POST /projects/{projectId}/repositories/{repositoryId}/github-connection` (read from the TRX), because every arrangement connects a
+repository first: no test has yet reached the delivery route, the outbox handler or the read side, so the code behind the first connect is untested until B2 and B3.
+Helpers: `PullRequestPayload` (TD2's SEND recipe), `DeliverySignature`, `Hook`, `PullRequestFlow` (connect, sign, post, drain), `OutboxDrain`, `PullRequestProbe`,
+`StateGridFlow`/`GridCell`/`StateGridTables` (W-S1–W-S8, the literal cells, 210 + fork rows), `CompleteGridFlow` (W-C 45 rows, W-C2 4), `ParseProjectStage`,
+`ScenarioFlow`; `Harness/Seed.PullRequests.cs`. **Built but unverified / not built:** TC-PRS-079 (a handler that fails once; the handler type does not exist before B3,
+so there is nothing to make fail); TC-PRS-080 and 081 race over HTTP and two per-company dispatcher passes, not two host replicas; connecting a repository of an archived
+project (TC-PRS-087, OQ20) is asserted as `201`, the planned answer, with the case's question still open; the UI, CLI and MCP cases (066–072, 075, 091, 092, and the
+prompt's "069", which is the setup dialog) belong to T1, FE1 and the manual run. Tests that need B3 to move a card or serve a link and so stay red after B2: in
+`DeliverySignatureTests` the deleted-repository, fork-from-a-deleted-head and the four AC21 isolation tests; in `GitHubConnectionTests` the renamed-repository test. See D16.
 
 ### B2 — connections and the delivery receiver
 
@@ -557,62 +581,9 @@ or deploy, and only H1's person touches GitHub.
 | DOC1 | `docs` | `documenter` | G1 | — | ~100k |
 | H1 | `human` | **Aleksandar** | DOC1 | — | ~15 min |
 
-C1, B1, TD1 and TD2 have landed and their prompts are deleted; every other prompt is live.
+C1, B1, TD1, TD2 and Q1 have landed and their prompts are deleted; every other prompt is live.
 
 ---
-
-### Q1 — API acceptance tests (qa-api-dotnet, qa)
-
-````
-Depends on: TD2
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q1 of docs/plans/038-cards-follow-pull-requests.md.
-Deliverable: `backend/tests/Tcms.IntegrationTests/Acceptance/PullRequests/` holds acceptance tests for
-AC1–AC21's API-observable parts, each citing its `AC<k>` and `TP-` id, each red on `501` or the missing
-behaviour, over one helper that builds, signs and posts a delivery and drains the outbox.
-
-Read, in this order:
-1. CLAUDE.md.
-2. docs/test-plans/038-cards-follow-pull-requests.md (your rows) and docs/test-cases/038-cards-follow-pull-requests.md
-   (cases `TC-PRS-001`–`100`; read its Setup, **Worked numbers** and **Questions for the author**).
-3. The spec docs/specs/2026-12-20-cards-follow-pull-requests-design.md: `## Acceptance criteria`,
-   `## API surface`.
-4. The plan: §2, D3, task Q1, "Close-out — every task".
-5. Patterns: `backend/tests/Tcms.IntegrationTests/Harness/` and one class in `Acceptance/Board/`.
-
-Classes: `GitHubConnectionTests` (AC1, AC2); `DeliverySignatureTests` (AC3, AC21);
-`OpenedPullRequestTests` (AC4, AC5, AC7, AC8); `MergedPullRequestTests` (AC6, AC12, AC13, AC17);
-`SeveralPullRequestTests` (AC9, AC10, AC11, AC19); `MergeWaitingTests` (AC14, AC15, AC16);
-`IssuePullRequestReadTests` (AC18, AC20's API part).
-
-Traps:
-- The outbox runs on a timer the test host's fake clock never fires: call
-  `OutboxDispatcherService.RunOnceAsync` after each delivery. No harness file calls it (the harness has
-  per-company passes only, `OutboxBinding.DispatchDueAsync`): build the helper by resolving the hosted service; the
-  isolation rows need the all-companies pass (test plan OQ18).
-- AC21 is two companies **and** two projects: Umbra needs a project with the same key as an Acme one (test plan
-  TP-026–TP-028).
-- A request-then-assert-moved test is wrong: the receiver only queues; assert the card before and after the drain
-  (TP-024).
-- Sign the exact bytes you send; serialize once.
-- The delivery carries no bearer token: use a client with no Authorization header.
-- A cut release has no operation yet: seed `release.status = 'CUT'` through the harness.
-- A payload's `updated_at` must advance between events of one pull request, or later ones are stale.
-- The suite's state grids (W-S1–W-S8, 210 cells + a fork grid) and the Complete grid (W-C, 40 cells; W-C2) are
-  parameterised cases: write each as `TestCase` rows, one per cell, citing `AC<k>`, the `TP-` id and `TC-PRS-0nn`
-  as `Category`; the cell's expected value is the grid's literal, never a rule engine in the test.
-- Cases 069 and 079–081 need a handler that fails once and two dispatchers at once (test plan OQ13, OQ18); if the
-  seam cannot be built, list the case unverified in As built rather than skipping the test silently.
-- Q-1–Q-14 of the suite are open: plan on the stated assumption, name the `Q-` beside the test.
-
-Gate:
-  cd backend && dotnet build Tcms.slnx && dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.PullRequests."
-Every test runs and fails for its recorded reason. A compile error, a wrong URL or a `401` on the
-delivery route is yours to fix.
-Commit: `test(dotnet): acceptance tests for cards following pull requests (038 Q1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B2 — connections and the delivery receiver (be-dotnet, be)
 
@@ -655,6 +626,8 @@ Gate:
   dotnet test tests/Tcms.ArchitectureTests
   dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.PullRequests.GitHubConnection|FullyQualifiedName~.Acceptance.PullRequests.DeliverySignature"
   then the ≥ 80% branch floor over GitHubDeliveryReceiver.cs, GitHubSignature.cs, PullRequestReferences.cs (plan §4).
+Q1's tests that need B3 (a link served, a card moved) stay red after B2 and are not yours: `DeliverySignatureTests` deleted-repository, fork-from-a-deleted-head and the
+four AC21 isolation tests, and `GitHubConnectionTests`' renamed-repository test. Q1's drain is the per-company pass (D16).
 The acceptance tests are read-only; one you believe wrong stays red as a dated D<n>.
 Commit: `feat(dotnet): connect GitHub repositories and receive deliveries (038 B2)`.
 Close out per the plan's "Close-out — every task" before you stop.
