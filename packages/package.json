@@ -8,7 +8,8 @@
     "node": ">=22.12.0"
   },
   "workspaces": [
-    "*"
+    "*",
+    "!gateway"
   ],
   "scripts": {
     "build": "npm run build -w @tcms/client && npm run build -w @tcms/cli && npm run build -w @tcms/mcp",

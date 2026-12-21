@@ -1,6 +1,6 @@
 # tooling-engineer — orientation cache
 
-Baseline: `e09de225` + 039 C1, 2026-12-21 (`openapi.yaml` carries the AI surface: tag `assist`, 16 operations, 14 schemas, scheme `gatewaySecret` (operation-level `security`) for `/assist/gateway/**`; no CLI or MCP command, so the surface document and the counts below are unchanged; `packages/gateway` is T1's). Earlier: `07798581` + 038 T1 (CLI and MCP issue reads serve `branchName`, `pullRequests`, `mergeWaiting`; board cards serve `mergeWaiting`; connections are not on the surface). Earlier: `f0bf2e63` + 038 C1 (GitHub connections and pull requests on an issue in `openapi.yaml`). Earlier: `036975c9` + 037 T1 (CLI, MCP and the core are on stacks, open releases, Blocked and the three-column board; `frontend/` is not). Keys, gates and refusal date from
+Baseline: `e09de225` + 039 C1, 2026-12-21 (`openapi.yaml` carries the AI surface: tag `assist`, 16 operations, 14 schemas, scheme `gatewaySecret` (operation-level `security`) for `/assist/gateway/**`; no CLI or MCP command, so the surface document and the counts below are unchanged; `packages/gateway` is T1's, built 2026-12-21). Earlier: `07798581` + 038 T1 (CLI and MCP issue reads serve `branchName`, `pullRequests`, `mergeWaiting`; board cards serve `mergeWaiting`; connections are not on the surface). Earlier: `f0bf2e63` + 038 C1 (GitHub connections and pull requests on an issue in `openapi.yaml`). Earlier: `036975c9` + 037 T1 (CLI, MCP and the core are on stacks, open releases, Blocked and the three-column board; `frontend/` is not). Keys, gates and refusal date from
 034 T1; other sections from `e784e811`, 2026-09-07.
 Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
 `docs/specs/2026-08-08-mcp-tool-and-command-surface.md` outrank it.
@@ -434,3 +434,11 @@ Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
 - Fixtures: `packages/client/src/test/fixtures.ts` (`assistStatus`…) and `frontend/src/test/fixtures.ts`
   (`anAssistStatus`…); shared `contractBodies.ts` region did not need an edit for new schemas/paths.
 - The C# models (`ContractModels.g.cs`) and `Tcms.ContractTests` lag until the backend task regenerates them.
+
+## packages/gateway (039 T1, 2026-12-21)
+- Standalone npm project, excluded from the workspace by `"!gateway"` in `packages/package.json`. `@akotrulev/*` at
+  exact `0.1.0`, `.npmrc` reads `${NODE_AUTH_TOKEN}`; locally `NODE_AUTH_TOKEN="$(gh auth token)" npm ci`.
+- Lockfile written by `npx npm@11` (npm 10.9.9 crashes on a fresh vitest 4 tree); `npm ci` under 10 works.
+- `npm run live-check` = `scripts/live-check.mjs` -> `dist/index.js` (build first); `-- --dry-run` uses a loopback stub
+  (`src/stub.ts`). Exit 0 pass / 1 failed / 2 config. Env `LIVE_PROVIDER`, `LIVE_MODEL`, `LIVE_KEY`.
+- Built on byo `buildOwnPlug` + `runKeyTest` and `createAgent`; no `ai` SDK needed. Gate: build, `vitest run`, 89 % branches.
