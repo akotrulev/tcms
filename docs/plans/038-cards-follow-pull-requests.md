@@ -6,13 +6,13 @@ shows its pull requests and a branch name to copy; a merge that cannot reach a r
 marked for a person. Spec: `docs/specs/2026-12-20-cards-follow-pull-requests-design.md` (system plan
 024, F5).
 
-**Status:** C1, B1, TD1, TD2, Q1, B2 and B3 built: the contract, `V23`, the scaffolded entities, the test plan and cases, the 580 acceptance tests
-(`Acceptance/PullRequests/`), the connection endpoints and signed-delivery receiver (B2) and now the Tracker's handler: a delivery stores or removes the
-link, and the change of the link moves the card, holds a merge or finishes the issue per §2; issues serve `pullRequests`, `branchName` and `mergeWaiting`,
-cards serve `mergeWaiting`, and demo data shows linked pull requests and one waiting card (B3's As built; D20-D24). T1 then built the CLI and MCP reads: `issue show` and
-`tcms_read_issue` give the branch name, the pull requests and the waiting reason in words, and `board show` / `tcms_read_board` mark a waiting card (T1's As built; D25). Eight Q1 tests in B3's
-filter stay red and are not the code's: six are D17's, two are D20's. Built but unverified: `send.py` against a live stack; no real GitHub delivery has
-reached the product (H1); T1's reads against a live backend likewise. FE1 then built the screens: the GitHub cell and setup dialog, the pull requests panel, branch name and waiting banner, and the mark on a card (FE1's As built; D26), frontend suite green; built but unverified in a browser. Next: G1.
+**Status:** C1, B1, TD1, TD2, Q1, B2, B3, T1, FE1 and G1 built: the contract, `V23`, the entities, the test plan and cases, the 580 acceptance tests, the connection
+endpoints and signed-delivery receiver, the Tracker's handler (links, moves, the waiting mark; D20-D24), the CLI and MCP reads (D25) and the screens (D26). G1 ran the whole set and walked the
+screens (G1's As built; D27): the .NET build 0 warnings and `format` clean; every test project green except **eight Q1 tests in `Tcms.IntegrationTests` (5355 passed, 8 failed), which stay red as
+D17's six and D20's two, not the code's**; packages and frontend build, lint, tests (3712) and the release pack green; branch coverage 92.3% backend, 88.1% frontend; the telemetry smoke finds both
+spans and both counters. J1–J3 walked in Chrome on the local stack at 1440 and 390 wide with `send.py`: connect, the one-time secret, Setup details, New secret, Disconnect; a pull request moved WEB-4
+to In review and, merged, into Main 1.0.0; the waiting banner and the card mark show for a real `NEEDS_SECOND_PERSON` and clear on Done. **Built but unverified:** no real GitHub delivery has reached the
+product (H1); an epic's page and a story's page in a browser (RTL only); the `NEEDS_STACK` and `MOVE_NOT_ALLOWED` banners in a browser; dark theme; the Copy buttons on a real clipboard. Next: DOC1, then H1.
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC21. UI journeys J1–J3 are proven by
 Vitest + RTL journey tests in FE1 and walked by hand on the local stack in G1 with a sample-payload
@@ -279,6 +279,16 @@ control (**Target** / **Move in**) already sit in the issue's "Stack and release
 (`Task.PullRequest`, task-only, `prUrl`-gated) is deleted and its job is the new panel's hand-reported row (`IssueDetail.PullRequests.Reported`), which also serves a story; (3) the spec's
 `NEEDS_SECOND_PERSON` text says "somebody other than the assignee has to add it" and T1's `mergeWaitingSentence` says the project requires review to close: the banner reads "…the project requires review
 to close, so somebody other than the assignee has to add it." so it keeps the spec's words and T1's reason. Cost: none; a reviewer who wants a button in the banner adds one over `useUpdateIssue`.
+
+**D27 — G1 (2026-12-21): the eight Q1 reds stay red; the coverage base in G1's gate is the wrong commit.** (1) Plan reading (G1's deliverable "locally green", the Definition of Done's "all green"): every
+test of `Acceptance/PullRequests/` passes. Built reading: 572 of 580 pass; the eight that do not are D17's six (`ManagerAssistant` holds no `project:settings` because its token carries the Agent role, which the
+roles spec §A3 and the feature spec's AC2 both withhold it from; the `Ci` credential is pinned to Yard and the test connects a repository of `SLO`) and D20's two (`Ci` reading an issue of `SLO`; W-S8's fork
+merged elsewhere, which the spec's "a fork holds nothing back" resolves to `=`, not `→D`). G1 re-read each against the spec and the roles matrix and still believes the tests wrong, not the code; a Q1 test
+believed wrong stays red and is not edited, so the integration suite closes at 5355 passed, 8 failed, not "all green". Fix for a test task: `ManagerAssistant` → `403` on all three, the `Ci` rows staged on Yard (or `404`), W-S8's cell
+`=`. Cost: eight reds in the nightly `tests.yml` until a test task rewrites them. (2) Plan reading (G1's gate): the coverage and frontend include lists come from `git diff $(git log --diff-filter=A --format=%h -1 -- docs/plans/038-…md) HEAD`. Built reading: that commit
+is `21611404`, the plan's file being added **before** plans 036 and 037 merged, so the diff holds every file those two changed (several hundred) and the floor would be measured over code this plan did not write. The base used
+is `f0bf2e63`, the merge of 037, which is also `master`'s tip and the first commit after which only 038's tasks landed. The frontend list is the same diff, minus tests and the generated `schema.d.ts`. Cost: none; a later plan
+that copies G1's gate line should use its own merge base.
 
 ## Answered questions (2026-12-20)
 
@@ -628,6 +638,42 @@ dated `D<n>`.
 - The walk: `docker compose up --build`, `docker compose run --rm backend seed-demo-data`, connect a
   repository as a Manager, drive J1–J3 with `scripts/github-hook/send.py`.
 - **Not in G1:** feature work, documentation (DOC1).
+- **As built (2026-12-21):** no code changed; G1 is a run and a walk. **Backend:** `dotnet build Tcms.slnx` 0 warnings, `dotnet format Tcms.slnx --verify-no-changes` clean, then every
+  project under `tests/` (23), each with coverage: all green except `Tcms.IntegrationTests` **5355 passed, 8 failed, 0 skipped** (5 m 35 s) — the eight are D17's six and D20's two, the same
+  tests, left red and unedited (D27). Unit and contract projects: Architecture 153, Auth 303, Billing 137, ContractGen 23, Contract 47, Crm 29, Documentation 267, Execution 539, Http 153, Identity 383,
+  Integration 371, Project 179, Provisioning 98, Reporting 316, Repository 672, Server 295, Staffing 81, Storage 174, Tenancy 131, Time 94, Tracker 946, Work 26. The
+  acceptance filter alone, with `OTEL_EXPORTER_OTLP_ENDPOINT` set: 580 tests, 572 passed, the same 8 failed, 0 skipped or ignored (`grep` finds no `Ignore`/`Explicit` in `Acceptance/PullRequests/`).
+  **Branch coverage** (OpenCover-style merge of all 23 Cobertura files): **92.3% (761 of 824)** over the plan's logic files, from the diff against `f0bf2e63` (see D27 for why that base), per class
+  `PullRequestRules` 129/129, `PullRequestHandler` 68/83 (81.9%), `GitHubDeliveryReceiver` 57/69 (82.6%), `GitHubSignature` 4/4, `PullRequestReferences` 8/8, `TransitionService` 56/64 (87.5%),
+  `GitHubConnectionService` 20/24, `GitHubConnectionEndpoints` 13/14, `GitHubHookEndpoints` 13/13, `PullRequestPayload` 96/96, `BranchName` 20/20, `ProjectCards` 87/94, `IssueViews` 59/66, `Issue` 29/30,
+  `IssuePullRequest*` and `GithubConnection` entity classes, `TrackerAudit` 3/4, `PullRequestSeed` 6/10 (60%: a demo-data seam, whose uncovered arms are the host's), `DemoBoardSeeder` 24/24, `PublicRoute` 20/22,
+  `PublicRouteLimitMiddleware` 34/34, `TcmsAuthenticationMiddleware` 13/14. **Left out of the floor, named:** `ContractModels.g.cs` (generated); the `*Configuration.cs` entity mappings and the scaffolded entity data
+  classes (`GithubConnection.cs`, `GithubHookLookup.cs`, `IssuePullRequest.cs`, `Issue.cs` fields); `IntegrationServiceCollectionExtensions.cs`, `TrackerServiceCollectionExtensions.cs`, `TcmsApp.cs` (registration);
+  `DeliveryOutcome`, `DeliveryRequest`, `GitHubConnectionWrite`, `PullRequestChanged` (both copies), `IPullRequestSeed` (records and an interface); `OutboxEvents.cs`, `PublicRoutes.cs` (constants);
+  `IntegrationTelemetry.cs`, `TrackerTelemetry.cs` (instrument declarations); `ExportTables.cs`, `ExportRedactions.cs` (tables); `V23__pull_requests.sql` (migration). **Packages:** `npm ci`, `npm run build`,
+  `npm run lint --workspaces` (exit 0), `npm run test:run --workspaces` client 296 / cli 232 / mcp 350 passed, `npm run pack:release -- --version 0.0.0 --out /tmp/rel038` packed and verified both tarballs.
+  **Frontend:** `npm ci`, `npm run build`, `npm run lint` (exit 0), `npm run test:run` **3712 tests in 251 files**, and branch coverage over the eleven non-test files changed since `f0bf2e63`
+  **88.07%** (the per-file lows: `TaskPanels.tsx` 83.3%, `IssueDetailPage.tsx` 83.3%, `RepositoriesSettingsPage.tsx` 85.2%, `keys.ts` 87.5%; the other six at or above 90%). **Telemetry smoke:** the lab
+  `tcms-telemetry-lgtm` was already up; the 580 acceptance tests ran against it, then `SMOKE_SPANS="integration.github_delivery tracker.pull_request" deploy/local/smoke.sh span:integration.github_delivery
+  tcms.integration.github_deliveries tcms.tracker.pull_request_moves` → both spans found in Tempo (the delivery trace holds `POST /api/v1/hooks/github/{hookId}` with the hook id templated out), the trace's
+  Loki lines found (the line names the project, no title, branch, login or secret), both counters found with `outcome` series: `smoke: OK`. No-leak, on the walk's stack: the backend's logs hold none of the two secrets or
+  the hook id (count 0), and no `audit_event` row mentions either secret (count 0). **The walk** (own compose project `tcms038` with ports 18080/15432/18081 and a pre-created network, because the 036 stack
+  from an earlier session holds 8080/5432/8081 and Docker had no address pool left; `seed-demo-data`; vite on 15173 proxying to 18080; Chrome through Playwright at 1440 and 390 wide; the stack, volumes,
+  `.env` and screenshots removed after): **J1** Settings → Repositories on WEB, *Add repository*, the GitHub row *Not connected* + **Connect** → the dialog shows the address, the secret once and the one-event
+  note, *Waiting for the first delivery* behind it; **Done**; `send.py --event ping` → `HTTP 200`; the row reads *Connected — 1m ago*; **Setup details** shows the address and says the secret is not shown again;
+  **New secret** (confirm names the repository) → a new secret, the same address; the old secret → `HTTP 401`, the new → `HTTP 200`; **Disconnect** (confirm) → *Not connected*, and the address answers `404`.
+  **J2** a pull request naming `WEB-4` opened with `send.py` → the card moved To do → In review within the minute, the Pull requests panel shows the branch name, **Copy branch name**, `acme/test-suites #12`
+  and a state badge; merged with `--merged` → WEB-4 Done, *In the release · Main 1.0.0*, stack Main set. **J3** WEB-3 (seeded waiting, `NEEDS_SECOND_PERSON`): the card on the board carries `Merged · needs a second
+  person`, the issue the banner above the grid "Merged, but not in a release: the project requires review to close, so somebody other than the assignee has to add it."; moving WEB-3 to Done in the issue
+  cleared the banner and put it in Main 1.0.0. A real wait: review-to-close switched on for WEB in the demo database (`project_settings.review_enabled_issue`; the screen has no switch), `send.py` opened and
+  merged WEB-5 (assignee another person) → In review with `merge_waiting = NEEDS_SECOND_PERSON`, the mark on its card and the banner on its page, at 1440 and at 390 wide, no horizontal scroll
+  (`scrollWidth` 390). **Unverified, not walked:** an epic's issue page has no panel, and a story's has one (the demo has neither; RTL covers both); a `NEEDS_STACK` and a `MOVE_NOT_ALLOWED` banner and the
+  card marks that go with them (RTL and Q1); dark theme; Escape and an outside click refused while a secret is showing (RTL); the Copy buttons writing to a real clipboard; the cell's refusal line (a
+  refusal newer than the last delivery). **What the walk found, none a defect of this plan's code:** (1) `send.py` stamps `updated_at` to the second, so an *opened* and a *merged* delivery sent in
+  the same second are treated as one (D21) and the merge is ignored; GitHub's own events are seconds apart; the walk sent them a minute apart. (2) On the Repositories page at 390 wide the **Address**
+  row's text runs past the card (older code). (3) `/issues/:key` shows the first project in the top bar, not the issue's (036 G1's note, still true). (4) Add repository refuses an empty **Build**
+  with a 400 and a field message; it is the older form's rule. **Merge of the default branch (close-out step 6):** `master` is at `f0bf2e63`, the plan's merge base, so there is nothing to merge. **Not
+  committed:** the queue commits (the task's own `Commit:` line yields to it).
 
 ### DOC1 — the documentation and the delivery note
 
@@ -714,54 +760,9 @@ or deploy, and only H1's person touches GitHub.
 | DOC1 | `docs` | `documenter` | G1 | — | ~100k |
 | H1 | `human` | **Aleksandar** | DOC1 | — | ~15 min |
 
-C1, B1, TD1, TD2, Q1, B2, B3, T1 and FE1 have landed and their prompts are deleted; every other prompt is live.
+C1, B1, TD1, TD2, Q1, B2, B3, T1, FE1 and G1 have landed and their prompts are deleted; every other prompt is live.
 
 ---
-
-### G1 — the whole set, once, under the lock (fe-react, fe)
-
-````
-Depends on: FE1
-Agent: fe-react · Stack: fe
-
-You are `fe-react`. Task G1 of docs/plans/038-cards-follow-pull-requests.md.
-Deliverable: Locally green: the .NET build with warnings as errors and every test project; frontend
-build, lint and Vitest; packages build, lint, tests and release pack. ≥ 80% branch coverage over the
-plan's changed files per stack. The telemetry smoke finds the delivery and pull request spans. TD1's
-Definition of Done checked line by line. J1–J3 walked on the local stack with the sender script, or
-listed as unverified in `Status:`.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: §4, D2–D5, task G1 and every As built, "Close-out — every task".
-3. docs/test-plans/038-cards-follow-pull-requests.md: Definition of Done.
-
-Gate (in run order, Docker running):
-  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  for p in tests/*/; do dotnet test "$p" --collect:"XPlat Code Coverage" --results-directory TestResults || break; done
-  dotnet tool run reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:TestResults/coverage -reporttypes:"TextSummary" \
-    -filefilters:"$(git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- ../docs/plans/038-cards-follow-pull-requests.md)" HEAD -- src | sed 's#.*/#+*#' | paste -sd';' -)"
-  cd ..
-  (cd packages && npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out /tmp/rel038)
-  (cd frontend && npm ci && npm run build && npm run lint && npm run test:run)
-  (cd frontend && npx vitest run --coverage --coverage.reporter=text $(git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- ../docs/plans/038-cards-follow-pull-requests.md)" HEAD -- 'src/**/*.ts' 'src/**/*.tsx' | grep -v test | sed 's#^#--coverage.include=#'))
-Then read "Branch coverage" in backend/TestResults/coverage/Summary.txt. Telemetry smoke: the local
-stack up, the acceptance tests once more with OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317, then
-deploy/local/smoke.sh.
-The walk: docker compose up --build, docker compose run --rm backend seed-demo-data, connect a
-repository as a Manager, drive J1–J3 with scripts/github-hook/send.py.
-FE1 built S1–S3 and no one has looked at them in a browser: check the GitHub row on Settings → Repositories (Connect, the dialog's one-time secret, Setup details,
-New secret, Disconnect), the Pull requests panel and the waiting banner on a task and a story (none on an epic), and the mark on a card, at desktop and mobile widths.
-
-Traps:
-- A card moves on the outbox's timer (one minute): wait for it before calling the walk broken.
-- Exclude DTOs, configuration, registration, migrations and generated code from the floor, naming them.
-- Fix loop: reproduce each failure with the narrowest filter, fix there, rerun only that, then the whole
-  set once. A Q1 test you believe wrong stays red as a dated D<n>.
-
-Commit: `chore: the whole set green for cards following pull requests (038 G1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### DOC1 — the documentation and the delivery note (documenter, docs)
 
@@ -785,6 +786,10 @@ Read, in this order:
 Traps:
 - Document what the code does, not what the plan meant; unbuilt items go in Not delivered.
 - A real GitHub delivery is H1's and unverified until it lands: say so.
+- Eight Q1 tests stay red by D17, D20 and D27 (a Manager's assistant holds no `project:settings`; a credential pinned to one project reaches no other; a fork's merge elsewhere after a partner's merge): the product does what the
+  spec says, so document that, and list the eight in the delivery note as tests awaiting a rewrite, not as a missing criterion.
+- Say in the connect steps that GitHub must be able to reach the address over HTTPS, and that two events of one pull request stamped the same second count as one (D21): the sender script's `--updated-at` is the way
+  to space a hand-sent open and merge.
 - Do not file the plan: H1's block stays below yours.
 
 Gate: the documenter's doc lint over the documents you touched and over docs/deliveries/.
