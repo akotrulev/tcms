@@ -11846,7 +11846,7 @@ namespace Tcms.Http.Contract
     public partial record Issue
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public Issue(System.Collections.Generic.IReadOnlyList<AcceptanceCriteria>? @acceptanceCriteria, bool @agentEligible, System.Collections.Generic.IReadOnlyList<IssueStatusRef> @allowedTransitions, UserRef? @assignee, System.Collections.Generic.IReadOnlyList<Attachment> @attachments, IssueBlock? @blocked, System.Collections.Generic.IReadOnlyList<IssueSummary> @children, IssueCompletion? @completion, System.DateTimeOffset @createdAt, string? @description, System.DateTimeOffset? @doneAt, System.DateTimeOffset? @dueDate, string? @epicKey, string? @epicTitle, double? @estimateHours, string @key, bool? @overdue, string? @parentKey, string? @parentTitle, Priority? @priority, System.Guid @projectId, string @projectKey, string? @prUrl, ReleaseRef? @release, IssueReleaseState? @releaseState, UserRef? @reporter, long @seq, StackRef? @stack, System.Guid? @stackId, System.DateTimeOffset? @startDate, IssueStatusRef @status, System.DateTimeOffset? @statusEnteredAt, System.DateTimeOffset? @targetDate, string @title, IssueTypeRef @type, System.DateTimeOffset? @updatedAt, System.Collections.Generic.IReadOnlyList<UserRef> @watchers)
+        public Issue(System.Collections.Generic.IReadOnlyList<AcceptanceCriteria>? @acceptanceCriteria, bool @agentEligible, System.Collections.Generic.IReadOnlyList<IssueStatusRef> @allowedTransitions, UserRef? @assignee, System.Collections.Generic.IReadOnlyList<Attachment> @attachments, IssueBlock? @blocked, string @branchName, System.Collections.Generic.IReadOnlyList<IssueSummary> @children, IssueCompletion? @completion, System.DateTimeOffset @createdAt, string? @description, System.DateTimeOffset? @doneAt, System.DateTimeOffset? @dueDate, string? @epicKey, string? @epicTitle, double? @estimateHours, string @key, MergeWaitingReason? @mergeWaiting, bool? @overdue, string? @parentKey, string? @parentTitle, Priority? @priority, System.Guid @projectId, string @projectKey, string? @prUrl, System.Collections.Generic.IReadOnlyList<IssuePullRequest> @pullRequests, ReleaseRef? @release, IssueReleaseState? @releaseState, UserRef? @reporter, long @seq, StackRef? @stack, System.Guid? @stackId, System.DateTimeOffset? @startDate, IssueStatusRef @status, System.DateTimeOffset? @statusEnteredAt, System.DateTimeOffset? @targetDate, string @title, IssueTypeRef @type, System.DateTimeOffset? @updatedAt, System.Collections.Generic.IReadOnlyList<UserRef> @watchers)
         {
             this.Key = @key;
             this.Seq = @seq;
@@ -11885,6 +11885,9 @@ namespace Tcms.Http.Contract
             this.DoneAt = @doneAt;
             this.AgentEligible = @agentEligible;
             this.PrUrl = @prUrl;
+            this.PullRequests = @pullRequests;
+            this.BranchName = @branchName;
+            this.MergeWaiting = @mergeWaiting;
         }
 
         [System.Text.Json.Serialization.JsonPropertyName("key")]
@@ -12089,6 +12092,36 @@ namespace Tcms.Http.Contract
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("prUrl")]
         public string? PrUrl { get; init; }
+
+        /// <summary>
+        /// Plan 038. The pull requests that name this issue in the connected repositories, newest
+        /// <br/>`updatedAt` first, **a mention among them** (`delivers` says which kind). Empty when none
+        /// <br/>does. Written only by GitHub deliveries; `prUrl` above stays, and is the one a person or
+        /// <br/>assistant reports by hand.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("pullRequests")]
+        public System.Collections.Generic.IReadOnlyList<IssuePullRequest> PullRequests { get; init; }
+
+        /// <summary>
+        /// Plan 038. The name a branch of this issue should carry for a pull request to deliver it:
+        /// <br/>the key in lower case, `-`, and the title in lower case with every run of characters outside
+        /// <br/>`a–z0–9` as one `-`, trimmed, the whole cut to 60 characters. The key alone when the title
+        /// <br/>leaves nothing. Computed on every read, never stored.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("branchName")]
+        public string BranchName { get; init; }
+
+        /// <summary>
+        /// Plan 038. Why a delivered pull request has not completed this issue yet, or null. The mark
+        /// <br/>is cleared when the issue enters a `DONE`-kind status, by `release/include`, and by a
+        /// <br/>delivering pull request opening.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("mergeWaiting")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<MergeWaitingReason>))]
+        public MergeWaitingReason? MergeWaiting { get; init; }
 
     }
 
@@ -13232,7 +13265,7 @@ namespace Tcms.Http.Contract
     public partial record BoardIssueCard
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public BoardIssueCard(bool @agentEligible, System.Collections.Generic.IReadOnlyList<IssueStatusRef> @allowedTransitions, bool @allStoriesDone, UserRef? @assignee, IssueBlock? @blocked, System.Guid @columnId, bool @countsTowardCompletion, System.DateTimeOffset? @dueDate, System.Collections.Generic.IReadOnlyList<CardElsewhere> @elsewhere, string? @epicKey, string? @epicTitle, double? @estimateHours, bool @hasAcceptanceCriteria, string @iconCode, string @key, System.Collections.Generic.IReadOnlyList<Label> @labels, LinkedCasesSummary? @linkedCases, bool? @overdue, string? @parentKey, Priority? @priority, string @rank, IssueReleaseState? @releaseState, string? @releaseVersion, StackRef? @stack, IssueStatusRef @status, int @subtaskDone, int @subtaskTotal, string @title, IssueLevel @typeLevel, string @typeName)
+        public BoardIssueCard(bool @agentEligible, System.Collections.Generic.IReadOnlyList<IssueStatusRef> @allowedTransitions, bool @allStoriesDone, UserRef? @assignee, IssueBlock? @blocked, System.Guid @columnId, bool @countsTowardCompletion, System.DateTimeOffset? @dueDate, System.Collections.Generic.IReadOnlyList<CardElsewhere> @elsewhere, string? @epicKey, string? @epicTitle, double? @estimateHours, bool @hasAcceptanceCriteria, string @iconCode, string @key, System.Collections.Generic.IReadOnlyList<Label> @labels, LinkedCasesSummary? @linkedCases, MergeWaitingReason? @mergeWaiting, bool? @overdue, string? @parentKey, Priority? @priority, string @rank, IssueReleaseState? @releaseState, string? @releaseVersion, StackRef? @stack, IssueStatusRef @status, int @subtaskDone, int @subtaskTotal, string @title, IssueLevel @typeLevel, string @typeName)
         {
             this.Key = @key;
             this.Title = @title;
@@ -13256,6 +13289,7 @@ namespace Tcms.Http.Contract
             this.AgentEligible = @agentEligible;
             this.ParentKey = @parentKey;
             this.Blocked = @blocked;
+            this.MergeWaiting = @mergeWaiting;
             this.Stack = @stack;
             this.ReleaseState = @releaseState;
             this.ReleaseVersion = @releaseVersion;
@@ -13369,6 +13403,15 @@ namespace Tcms.Http.Contract
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("blocked")]
         public IssueBlock? Blocked { get; init; }
+
+        /// <summary>
+        /// Plan 038. Why a merged pull request has not completed this card yet, or null. The card
+        /// <br/>face shows it as a mark with the reason; `Issue.mergeWaiting` is the same value.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("mergeWaiting")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<MergeWaitingReason>))]
+        public MergeWaitingReason? MergeWaiting { get; init; }
 
         /// <summary>
         /// Plan 037. The issue's stack, or null. The building board groups the In release column
@@ -16779,6 +16822,222 @@ namespace Tcms.Http.Contract
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("stackId")]
         public System.Guid? StackId { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 038. A repository's link to GitHub: the address GitHub posts to and what has come of it.
+    /// <br/>**No secret** — see `GithubConnectionSecret`. The three timestamps are what the setup panel
+    /// <br/>reads to say "connected, last delivery 2 minutes ago" or "GitHub is sending, but the
+    /// <br/>signature is wrong".
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record GithubConnection
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public GithubConnection(System.DateTimeOffset @createdAt, string? @fullName, string @hookUrl, System.DateTimeOffset? @lastDeliveryAt, System.DateTimeOffset? @lastRefusedAt, System.Guid @repositoryId)
+        {
+            this.RepositoryId = @repositoryId;
+            this.HookUrl = @hookUrl;
+            this.FullName = @fullName;
+            this.CreatedAt = @createdAt;
+            this.LastDeliveryAt = @lastDeliveryAt;
+            this.LastRefusedAt = @lastRefusedAt;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("repositoryId")]
+        public System.Guid RepositoryId { get; init; }
+
+        /// <summary>
+        /// The absolute address to paste into GitHub's webhook settings. Stable across a secret rotation.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("hookUrl")]
+        public string HookUrl { get; init; }
+
+        /// <summary>
+        /// `owner/name` as the last delivery said; null until one has arrived.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("fullName")]
+        public string? FullName { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("createdAt")]
+        public System.DateTimeOffset CreatedAt { get; init; }
+
+        /// <summary>
+        /// When a signed delivery last arrived
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("lastDeliveryAt")]
+        public System.DateTimeOffset? LastDeliveryAt { get; init; }
+
+        /// <summary>
+        /// When a delivery was last refused for a missing or wrong signature
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("lastRefusedAt")]
+        public System.DateTimeOffset? LastRefusedAt { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 038. What `connectGithub` returns, and the only place the secret is ever shown. The caller
+    /// <br/>pastes it into GitHub's webhook settings; a lost one is replaced by connecting again.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record GithubConnectionSecret
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public GithubConnectionSecret(GithubConnection @connection, string @secret)
+        {
+            this.Connection = @connection;
+            this.Secret = @secret;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("connection")]
+        public GithubConnection Connection { get; init; }
+
+        /// <summary>
+        /// 32 random bytes, encoded. A credential — never logged, audited, exported or returned by a read.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("secret")]
+        public string Secret { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 038. A pull request as GitHub last reported it: `DRAFT` and `OPEN` are not merged yet,
+    /// <br/>`CLOSED` was closed unmerged, `MERGED` was merged.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum PullRequestState
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"DRAFT")]
+        [System.Runtime.Serialization.EnumMember(Value = @"DRAFT")]
+        DRAFT = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"OPEN")]
+        [System.Runtime.Serialization.EnumMember(Value = @"OPEN")]
+        OPEN = 1,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"CLOSED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"CLOSED")]
+        CLOSED = 2,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"MERGED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"MERGED")]
+        MERGED = 3,
+
+
+    }
+
+    /// <summary>
+    /// Plan 038. Why a merged, delivering pull request has not moved its issue to Done:
+    /// <br/>`NEEDS_STACK` — the issue has no stack and the project has an active one, or its stack is
+    /// <br/>archived (the person picks one); `NEEDS_SECOND_PERSON` — the project requires review to close
+    /// <br/>and the author may not approve their own work; `MOVE_NOT_ALLOWED` — the workflow lists no
+    /// <br/>move to Done from where the issue stands.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum MergeWaitingReason
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"NEEDS_STACK")]
+        [System.Runtime.Serialization.EnumMember(Value = @"NEEDS_STACK")]
+        NEEDS_STACK = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"NEEDS_SECOND_PERSON")]
+        [System.Runtime.Serialization.EnumMember(Value = @"NEEDS_SECOND_PERSON")]
+        NEEDS_SECOND_PERSON = 1,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"MOVE_NOT_ALLOWED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"MOVE_NOT_ALLOWED")]
+        MOVE_NOT_ALLOWED = 2,
+
+
+    }
+
+    /// <summary>
+    /// Plan 038. One pull request that names an issue, as the last delivery described it. Anyone who
+    /// <br/>can read the issue reads these.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record IssuePullRequest
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public IssuePullRequest(string @authorLogin, string @baseBranch, bool @delivers, bool @fromFork, bool @intoDefaultBranch, int @number, string @repository, PullRequestState @state, string @title, System.DateTimeOffset @updatedAt, string @url)
+        {
+            this.Repository = @repository;
+            this.Number = @number;
+            this.Title = @title;
+            this.Url = @url;
+            this.State = @state;
+            this.BaseBranch = @baseBranch;
+            this.IntoDefaultBranch = @intoDefaultBranch;
+            this.Delivers = @delivers;
+            this.FromFork = @fromFork;
+            this.AuthorLogin = @authorLogin;
+            this.UpdatedAt = @updatedAt;
+        }
+
+        /// <summary>
+        /// `owner/name`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("repository")]
+        public string Repository { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("number")]
+        public int Number { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("title")]
+        public string Title { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("url")]
+        public string Url { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("state")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<PullRequestState>))]
+        public PullRequestState State { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("baseBranch")]
+        public string BaseBranch { get; init; }
+
+        /// <summary>
+        /// True when `baseBranch` is the repository's default branch — only a merge there completes work.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("intoDefaultBranch")]
+        public bool IntoDefaultBranch { get; init; }
+
+        /// <summary>
+        /// True when this pull request delivers the issue (the key is in its title or head branch, or
+        /// <br/>in its description right after a closing word); false when it only mentions it.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("delivers")]
+        public bool Delivers { get; init; }
+
+        /// <summary>
+        /// True for a pull request from a fork. An open one moves nothing and holds nothing back; a merged one counts.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("fromFork")]
+        public bool FromFork { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("authorLogin")]
+        public string AuthorLogin { get; init; }
+
+        /// <summary>
+        /// GitHub's `updated_at`; an older event than this is ignored.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("updatedAt")]
+        public System.DateTimeOffset UpdatedAt { get; init; }
 
     }
 

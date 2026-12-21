@@ -1,16 +1,25 @@
 import { useState } from 'react';
-import { FolderGit2 } from 'lucide-react';
+import type { UseQueryResult } from '@tanstack/react-query';
+import { FolderGit2, MoreVertical } from 'lucide-react';
 import { useParams } from 'react-router-dom';
 import { ApiError } from '../../api/client';
 import {
   useAddRepository,
+  useConnectGithub,
   useDeleteRepository,
+  useDisconnectGithub,
+  useGithubConnections,
   useProject,
   useProjectRepositories,
   useStacks,
   useUpdateRepository,
 } from '../../api/queries';
-import type { ProjectRepository, ProjectRepositoryInput, Stack } from '../../api/types';
+import type {
+  GithubConnection,
+  ProjectRepository,
+  ProjectRepositoryInput,
+  Stack,
+} from '../../api/types';
 import { DataRegion } from '../../components/DataRegion';
 import { Identifier } from '../../components/Identifier';
 import { PageHeader, Panel } from '../../components/PageHeader';
@@ -24,11 +33,18 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
   Input,
 } from '../../components/ui';
 import { useCan } from '../../auth/useCan';
 import { describeError } from '../../lib/describeError';
+import { formatAge, formatDateTime } from '../../lib/format';
 import { StackSelect } from '../tracker/StackField';
+import { GitHubSetupDialog } from './GitHubSetupDialog';
+import { useReturnFocus } from './useReturnFocus';
 
 /**
  * `settings-repositories.html` — **reference data, and the screen says so first** (015 D16).
@@ -67,6 +83,7 @@ export function RepositoriesSettingsPage() {
   const repositories = useProjectRepositories(projectId);
   const canEdit = useCan(projectId).can('project:settings');
   const stacks = useStacks(projectId, { includeArchived: true });
+  const connections = useGithubConnections(projectId, canEdit);
 
   /** The row being edited, `'new'` while adding, `null` when the dialog is closed. */
   const [editing, setEditing] = useState<ProjectRepository | 'new' | null>(null);
@@ -135,6 +152,7 @@ export function RepositoriesSettingsPage() {
                     repository={repository}
                     canEdit={canEdit}
                     stacks={stacks.data ?? []}
+                    connections={connections}
                     onEdit={() => setEditing(repository)}
                   />
                 ))}
@@ -165,12 +183,14 @@ function RepositoryRow({
   repository,
   canEdit,
   stacks,
+  connections,
   onEdit,
 }: {
   projectId: string;
   repository: ProjectRepository;
   canEdit: boolean;
   stacks: readonly Stack[];
+  connections: UseQueryResult<GithubConnection[]>;
   onEdit: () => void;
 }) {
   const remove = useDeleteRepository(projectId);
@@ -258,6 +278,11 @@ function RepositoryRow({
             </span>
           }
         </Term>
+        {canEdit && (
+          <Term label="GitHub">
+            <GitHubCell projectId={projectId} repository={repository} connections={connections} />
+          </Term>
+        )}
       </dl>
 
       {restack.isError && (
@@ -272,6 +297,219 @@ function RepositoryRow({
         </Banner>
       )}
     </div>
+  );
+}
+
+/** When a refusal is the newer thing to say: after the last delivery, or with none at all. */
+function refusalIsNewer(connection: GithubConnection): boolean {
+  if (!connection.lastRefusedAt) return false;
+  if (!connection.lastDeliveryAt) return true;
+  return Date.parse(connection.lastRefusedAt) > Date.parse(connection.lastDeliveryAt);
+}
+
+type GitHubDialog = { hookUrl: string; secret: string | null };
+
+/**
+ * The repository's GitHub state and what can be done about it (plan 038 S1).
+ *
+ * Rendered only for a caller who can read the connections — the list costs `project:settings`, so
+ * anyone else sees no cell rather than a refusal. The secret a connect or a rotation returns is held
+ * here, in `dialog`, until the dialog's **Done**; it never reaches a query cache (`gcTime: 0` on the
+ * mutation) or a toast, and unmounting the row drops it.
+ */
+function GitHubCell({
+  projectId,
+  repository,
+  connections,
+}: {
+  projectId: string;
+  repository: ProjectRepository;
+  connections: UseQueryResult<GithubConnection[]>;
+}) {
+  const connect = useConnectGithub(projectId);
+  const disconnect = useDisconnectGithub(projectId);
+  const [dialog, setDialog] = useState<GitHubDialog | null>(null);
+  const [confirming, setConfirming] = useState<'rotate' | 'disconnect' | null>(null);
+  const connection = connections.data?.find((candidate) => candidate.repositoryId === repository.id);
+  const failure = connect.error ?? disconnect.error;
+
+  const connectNow = () =>
+    connect.mutate(repository.id, {
+      onSuccess: (issued) => {
+        setConfirming(null);
+        setDialog({ hookUrl: issued.connection.hookUrl, secret: issued.secret });
+      },
+    });
+  const disconnectNow = () =>
+    disconnect.mutate(repository.id, { onSuccess: () => setConfirming(null) });
+
+  const done = () => {
+    setDialog(null);
+    connect.reset();
+  };
+
+  return (
+    <div
+      data-testid={`${TEST_ID}.GitHub.${repository.id}`}
+      className="flex min-w-0 flex-col gap-1.5"
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        {connections.isPending ?
+          <span className="text-ink-4" data-testid={`${TEST_ID}.GitHub.Loading`}>
+            Checking…
+          </span>
+        : connections.isError ?
+          <>
+            <span className="text-ink-3" data-testid={`${TEST_ID}.GitHub.Failed`}>
+              The GitHub connection could not be read.
+            </span>
+            <Button size="sm" onClick={() => void connections.refetch()} data-testid={`${TEST_ID}.GitHub.Retry`}>
+              Try again
+            </Button>
+          </>
+        : !connection ?
+          <>
+            <span className="text-ink-3" data-testid={`${TEST_ID}.GitHub.State`}>
+              Not connected
+            </span>
+            <Button
+              size="sm"
+              disabled={connect.isPending}
+              onClick={connectNow}
+              data-testid={`${TEST_ID}.GitHub.Connect`}
+            >
+              {connect.isPending ? 'Connecting…' : 'Connect'}
+            </Button>
+          </>
+        : <>
+            <span data-testid={`${TEST_ID}.GitHub.State`} title={connection.lastDeliveryAt ? formatDateTime(connection.lastDeliveryAt) : undefined}>
+              {connection.lastDeliveryAt ?
+                `Connected — ${formatAge(connection.lastDeliveryAt)}`
+              : 'Waiting for the first delivery'}
+            </span>
+            <span className="flex-1" />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="quiet"
+                  size="sm"
+                  aria-label={`GitHub options for ${repository.name}`}
+                  data-testid={`${TEST_ID}.GitHub.Menu`}
+                  className="size-6 min-h-6 flex-none p-0"
+                >
+                  <MoreVertical aria-hidden className="size-3.5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  onSelect={() => setDialog({ hookUrl: connection.hookUrl, secret: null })}
+                  data-testid={`${TEST_ID}.GitHub.Setup`}
+                >
+                  Setup details
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setConfirming('rotate')} data-testid={`${TEST_ID}.GitHub.Rotate`}>
+                  New secret
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={() => setConfirming('disconnect')}
+                  data-testid={`${TEST_ID}.GitHub.Disconnect`}
+                >
+                  Disconnect
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </>
+        }
+      </div>
+
+      {connection && refusalIsNewer(connection) && (
+        <span className="text-[12px] text-[color:var(--color-warning)]" data-testid={`${TEST_ID}.GitHub.Refused`}>
+          A delivery was refused {formatAge(connection.lastRefusedAt)}: check the secret
+        </span>
+      )}
+
+      {failure && !confirming && (
+        <Banner tone="bad" data-testid={`${TEST_ID}.GitHub.Error`}>
+          <span role="alert">{describeError(failure).body}</span>
+        </Banner>
+      )}
+
+      {dialog && (
+        <GitHubSetupDialog
+          repositoryName={repository.name}
+          hookUrl={dialog.hookUrl}
+          secret={dialog.secret}
+          onClose={done}
+        />
+      )}
+
+      {confirming && (
+        <GitHubConfirmDialog
+          kind={confirming}
+          repositoryName={repository.name}
+          pending={confirming === 'rotate' ? connect.isPending : disconnect.isPending}
+          error={confirming === 'rotate' ? connect.error : disconnect.error}
+          onConfirm={confirming === 'rotate' ? connectNow : disconnectNow}
+          onClose={() => setConfirming(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+/** The two confirmations: a new secret ends the old one, and a disconnect ends the link. */
+function GitHubConfirmDialog({
+  kind,
+  repositoryName,
+  pending,
+  error,
+  onConfirm,
+  onClose,
+}: {
+  kind: 'rotate' | 'disconnect';
+  repositoryName: string;
+  pending: boolean;
+  error: Error | null;
+  onConfirm: () => void;
+  onClose: () => void;
+}) {
+  const returnFocus = useReturnFocus();
+  const rotate = kind === 'rotate';
+  return (
+    <Dialog open onOpenChange={(next: boolean) => !next && onClose()}>
+      <DialogContent className="max-w-lg" onCloseAutoFocus={returnFocus} data-testid={`${TEST_ID}.GitHub.Confirm`}>
+        <DialogHeader>
+          <DialogTitle>
+            {rotate ? `New secret for ${repositoryName}?` : `Disconnect ${repositoryName} from GitHub?`}
+          </DialogTitle>
+        </DialogHeader>
+        <div className="mt-4 flex flex-col gap-3 text-[13px] leading-[1.55] text-ink-2">
+          {error && (
+            <Banner tone="bad" data-testid={`${TEST_ID}.GitHub.Confirm.Error`}>
+              <span role="alert">{describeError(error).body}</span>
+            </Banner>
+          )}
+          <p className="m-0">
+            {rotate ?
+              'The old secret stops working at once: GitHub has to be given the new one, and deliveries signed with the old one are refused until it is. The address does not change.'
+            : 'GitHub’s deliveries for this repository are refused from now on. Pull requests already recorded on issues stay.'}
+          </p>
+        </div>
+        <DialogFooter>
+          <Button variant="quiet" onClick={onClose} data-testid={`${TEST_ID}.GitHub.Confirm.Cancel`}>
+            Cancel
+          </Button>
+          <Button
+            variant="danger"
+            disabled={pending}
+            onClick={onConfirm}
+            data-testid={`${TEST_ID}.GitHub.Confirm.Submit`}
+          >
+            {rotate ? (pending ? 'Replacing…' : 'Replace the secret') : pending ? 'Disconnecting…' : 'Disconnect'}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

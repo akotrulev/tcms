@@ -143,4 +143,9 @@ public sealed partial class Issue : ICompanyOwned
     /// Who marked it blocked; NULL when not blocked.
     /// </summary>
     public Guid? BlockedBy { get; private set; }
+
+    /// <summary>
+    /// Set when a merged pull request could not complete the issue; cleared on entering any DONE-kind status, on include, and when a delivering pull request opens.
+    /// </summary>
+    public string? MergeWaiting { get; private set; }
 }

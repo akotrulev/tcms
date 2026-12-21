@@ -12,6 +12,7 @@ using Tcms.Tracker.DocLinks;
 using Tcms.Tracker.Facts;
 using Tcms.Tracker.Imports;
 using Tcms.Tracker.Issues;
+using Tcms.Tracker.PullRequests;
 using Tcms.Tracker.Releases;
 using Tcms.Tracker.Workflow;
 
@@ -65,6 +66,8 @@ public static class TrackerServiceCollectionExtensions
         services.AddScoped<StackService>();
         services.AddScoped<IProjectStacks>(provider => provider.GetRequiredService<StackService>());
         services.AddOutboxHandler<StackChanged, StackChangedNotice>(StackChanged.EventType);
+        services.AddOutboxHandler<PullRequestChanged, PullRequestHandler>(OutboxEvents.PullRequestChanged);
+        services.AddScoped<IPullRequestSeed, PullRequestSeed>();
         services.AddScoped<ReleaseService>();
         services.AddScoped<IReleaseService>(provider => provider.GetRequiredService<ReleaseService>());
         services.AddScoped<IVerificationService, VerificationService>();

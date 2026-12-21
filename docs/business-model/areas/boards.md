@@ -180,7 +180,7 @@ tcms issue move ACME-124 --status "In review"
 
 - A block without a reason is refused before anything is sent.
 - A move over a limit prints “Over the limit” and still succeeds.
-- A card with no stack, moved with no stack named, is done in no release when the project has none or several active stacks. The command says so.
+- A card with no stack, moved with no stack named, is done in no release when the project has none or several active stacks; the command says so.
 - Naming a stack on any other column is refused before a request.
 
 ### Have your assistant move cards
@@ -272,6 +272,7 @@ No. The PM, Dev and QA boards and the statuses Ready to develop, Ready for test,
 
 - [Releases](releases.md) — each stack's open release and how an issue is planned into it.
 - [Stacks: set up and retire](stacks-setup.md) — the stacks whose releases are the groups.
+- [Pull requests](pull-requests.md) — how a pull request moves a card.
 
 ## Open questions
 
@@ -290,6 +291,7 @@ These are questions for the product owner that the code cannot answer. Write the
 ## About this document
 
 **Created:** 2026-12-21
+**Last updated:** 2026-12-21
 **Describes:** the product as it was on 2026-12-21
 **Screenshots:** pending — the lab runs the main line, which does not yet hold these screens
 

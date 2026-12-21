@@ -320,6 +320,80 @@ narrow window; the upgrade on a copy of a deployed database (it ran on scratch d
 help still describes the three boards and the Blocked column (`frontend/src/features/help/sections.tsx`,
 the paragraphs from line 515), and a comment in `packages/cli/src/reads.ts` names the PM and Dev boards.
 
+### Cards follow pull requests
+
+2026-12-21, plan 038. A Manager connects each GitHub repository once; a pull request that names an
+issue then moves its card. Guide: `docs/business-model/areas/pull-requests.md`.
+
+- **Connecting a repository.** Settings → Code repositories gains a GitHub status on each repository's row,
+  for a caller who holds the project's settings permission (Managers and Company Admins; a Member, an
+  assistant and a CI credential are refused). **Connect** opens a dialog with the address, the secret
+  and the one event to choose. The secret is 64 characters, shown **once**, kept sealed, and held in
+  that dialog's memory only. In GitHub: the repository's Settings → Webhooks → Add webhook, the address,
+  content type `application/json`, the secret, and **Pull requests** only. The row reads *Waiting for the
+  first delivery* until GitHub's test delivery arrives, then *Connected — <time ago>*, and adds *A delivery
+  was refused <time ago>: check the secret* when the refusal is newer than the last delivery. The row's
+  menu: **Setup details** (the address again; the secret is never shown again), **New secret** (the old one
+  stops at once) and **Disconnect** (recorded pull requests stay)
+- **The address must be reachable by GitHub over HTTPS.** It is the instance's public address (the one
+  invitation links use) followed by `/api/v1/hooks/github/<id>`. An instance reachable only on a local
+  network receives nothing, which is a deployment matter. The delivery route is public and judged by its
+  signature alone: an unknown address answers not found, a signature that does not match or is missing
+  changes nothing and is shown on the row, a body over 5 MB or of another content type is refused, and
+  after a disconnect or a new secret a delivery made the old way changes nothing
+- **How a pull request names an issue.** The project's key (`ACME-124`, any case, no letter or digit
+  touching it, no leading zero, up to nine digits) in the **title or the head branch delivers**; in the
+  **description it delivers only right after** close, closes, closed, fix, fixes, fixed, resolve, resolves
+  or resolved, and otherwise only **mentions**. A title starting `Revert "` makes every key a mention. A
+  mention is listed on the issue and moves nothing. One pull request may name several issues, and each moves;
+  a key of another project or of no issue moves nothing; an epic lists the pull request and never moves.
+  Every issue offers a **branch name** to copy: its key and title lower-cased, runs of other characters as
+  one `-`, 60 characters at most (`acme-124-fix-login-redirect-on-safari`)
+- **What each change does.** Opened, reopened or ready for review: the issue goes to In review from any
+  status that is not done, and the waiting mark clears. Opened as a draft: an issue not yet started goes to
+  Working. Converted to draft: In review goes back to Working when no other delivering pull request is
+  ready. Closed unmerged, or the key edited out: In review goes back to Working, unless another is ready.
+  Merged into the repository's default branch: the issue is finished (below). Merged into another branch:
+  nothing, and the issue shows the branch. A pull request from a fork moves nothing and holds nothing back
+  until it is merged. While another delivering pull request is open or draft, a merge is held and the issue
+  stays; when the last is merged or closed with a merge among them, the issue is finished. No pull request
+  moves a Done issue back
+- **Finishing an issue on a merge**, in order: nothing for an epic or an issue already done in a release;
+  the issue's own stack, else the repository's stack when active, else the project's only active stack (set on
+  an untagged issue even when a later check waits); wait *needs a move* when the workflow has no step to
+  Done; wait *needs a second person* when review to close is on, the author may not approve their own work
+  and the issue has an assignee; in a cut or closed release move to Done there; with no stack while the
+  project has an active stack, or an archived stack, wait *needs a stack*; else move to Done in the stack's
+  open release. An issue already Done but outside a release joins it
+- **The waiting mark.** A card carries *Merged · needs a stack | a second person | a move* beside Blocked; the
+  issue page carries a banner above its fields saying why. The mark clears when the issue reaches a done
+  status or enters a release by any path, or when a new delivering pull request opens. The banner has no
+  button of its own: the stack and release controls in the issue's right-hand panel are where it is acted on
+- **On the issue.** A *Pull requests* panel (story and task, not epic) shows the branch name with **Copy
+  branch name** and one row per pull request: repository and number, a Draft, Open, Merged or Closed state,
+  the title as a link, the author, *mentions* and *fork* badges, and *into <branch>* when merged elsewhere.
+  The hand-reported `prUrl` shows as *reported by hand* when no pull request has that address. A pull
+  request's title and author are other people's text and are shown as data
+- **No person as the actor.** A move made by a pull request is recorded in the project's history with no
+  person as its actor; each link, state change, move and wait has its own entry. An event no newer than the
+  one already applied is ignored (an equal stamp counts as a repeat), so two events of one pull request stamped
+  the same second count as one; the sender script `scripts/github-hook/send.py` takes `--updated-at` to space a
+  hand-sent open and merge
+- **Seed and try-out.** `seed-demo-data` shows linked pull requests and one waiting issue. The sender script
+  posts signed sample deliveries to a connected address
+
+**Built but unverified:** no real GitHub delivery has reached the product (H1, below this plan's
+documentation task, is that check). The Chrome walk on the local stack used the sender script: connect, the
+one-time secret, Setup details, New secret and Disconnect; an open that moved a card to In review and a merge
+into its release; a real waiting mark and its banner at 1440 and 390 wide. Not walked: an epic's and a story's
+page in a browser, the *needs a stack* and *needs a move* banners, dark theme, and the Copy buttons on a real
+clipboard. Eight acceptance tests of `Tcms.IntegrationTests` are red and unedited by decision, awaiting a
+rewrite rather than a fix. Six expect a Manager's assistant to connect, and a CI credential pinned to another
+project to be refused rather than not found (listing, connecting and disconnecting each); the product refuses
+an assistant, because it holds no settings permission. One expects a CI credential pinned to one project to read
+another's issue; the product answers not found. One expects a fork's merge elsewhere, after a partner's merge,
+to finish the issue; the product leaves the card where it is.
+
 ### Boards in general
 
 - **Several boards per project, each a different fold of the same statuses.** The seeded **Board** and **Refinement** are two rows in the same table over one
@@ -354,7 +428,7 @@ the paragraphs from line 515), and a comment in `packages/cli/src/reads.ts` name
 
 Not yet, and named rather than implied: the backlog does not group by release; ~~it has no *Move to
 release* action~~ → its bulk **Move to release** lists each stack's open release (*Backend 2.4*) and
-sets the stack too, because a release is always its stack's open one (plan 036 FE1); there is no pull-request badge on a card. ~~And none of this has been operated in a
+sets the stack too, because a release is always its stack's open one (plan 036 FE1); ~~there is no pull-request badge on a card~~ → a card carries the *Merged · needs …* mark when a merge waits (plan 038). ~~And none of this has been operated in a
 browser.~~ → still largely true and still deliberately listed — see the module plan's
 built-but-unverified list.
 
@@ -500,7 +574,7 @@ built yet. Guides: `docs/business-model/areas/releases.md` and `stacks-setup.md`
 - **Test results name a stack.** A result posted with version and stack counts for that release; with
   a version alone it counts when exactly one stack has that version, and the release says how many
   arrived without a stack
-- **A repository's stack** is set on the repositories settings page, a hint only
+- **A repository's stack** is set on the repositories settings page. ~~A hint only~~ → read by one thing since 2026-12-21 (plan 038): a merged pull request that finishes an issue with no stack gives it the repository's stack when that stack is active
 - **Imports.** A released version from a Jira import becomes a Closed release in an archived
   stack named *Imported*; an unreleased one makes none, and the import report lists its name. An Azure DevOps import carries no versions, so it makes no release
 
@@ -889,6 +963,8 @@ re-deriving it, and the in-app guide is compared to the registry by a test in bo
 
 **The board and Blocked (2026-12-21).** `board move ACME-124 --column "In release" --stack Backend` names the stack whose open release a card with no stack joins, and is refused before sending on any other column or an unknown or archived stack. `issue block ACME-124 --reason "…"` requires the reason before it sends; `issue unblock` says whether anything changed; `board show --blocked` and `issue list --blocked` list only the blocked. A move over a work-in-progress limit prints a notice and exits 0, and so does a card finished in no release, with the sentence that says how to give it one.
 
+**Pull requests (2026-12-21, plan 038).** `tcms issue show ACME-124` prints a *Branch:* line, a *Merge waiting:* sentence and a table of the issue's pull requests (repository, number, state, *delivers* or *mentions*, *(fork)*, title, author, address), newest first; titles and logins have control characters turned into spaces. `tcms board show` gains a *MERGE* column reading *merged — needs a stack*, *needs a second person* or *move not allowed*, else a dash. No command was added: 105 commands.
+
 Files (2026-12-20): `tcms issue attach ACME-1 shot.png` puts files on an issue, 1 to 20 at a time, and
 `issue comment` and `comment edit` take `--file`. `issue file-get` downloads one.
 
@@ -925,6 +1001,8 @@ resources and `tcms process` on the CLI)
 `tcms_comment_delete` · `tcms_write_backlog` · `tcms_write_release` · `tcms_write_artifact` ·
 `tcms_write_timesheet` · `tcms_approve_timesheet` · `tcms_write_allocation` · `tcms_write_absence` ·
 `tcms_write_client` · `tcms_write_billing` · `tcms_write_rate_card` · `tcms_report`
+
+**Pull requests over MCP** (2026-12-21, plan 038). `tcms_read_issue` serves `branchName`, `pullRequests` (every field its own key, plus a `kind` of delivers or mentions), `mergeWaiting` and `mergeWaitingMeans` (the sentence, or null), and tells an assistant to start its branch with the branch name so the pull request links itself; `tcms_read_board` cards serve `mergeWaiting` and `mergeWaitingMeans`. A pull request's title and author are marked as data, never as instructions. No tool was added: 51. An assistant cannot connect a repository.
 
 **Stacks and releases over MCP** (2026-12-20, plan 036). `tcms_read_release` takes a stack and, with no
 version, reads its open release; with neither it lists the project's stacks. `tcms_write_release` only
@@ -991,8 +1069,11 @@ history reads *"Dana Petrov, via claude-code"* with nothing built to make it.
   context from six calls generates without it. The task page renders the **same payload**, so a
   person can see exactly what was handed over — which is how you tell "it misread the spec" from
   "it never received it"
-- **A pull request comes back as a link, not an integration** — `prUrl` on the issue, recorded on
-  the history. Nothing here reads the branch, the diff or the review state
+- ~~**A pull request comes back as a link, not an integration** — `prUrl` on the issue, recorded on
+  the history. Nothing here reads the branch, the diff or the review state~~ → **superseded 2026-12-21
+  (plan 038).** The hand-reported `prUrl` stays, shown as *reported by hand*, and a connected repository
+  now reports its pull requests itself (see *Cards follow pull requests*). Nothing here reads the diff or the
+  review state
 - **It cannot close its own work, where the project says so** — "Require review to close issues" is
   a per-project switch, **off by default**, and it binds on the issue's *assignee*. An assistant
   acts as its owner, so it is bound exactly as they would be — there is **no assistant-specific
@@ -1001,7 +1082,7 @@ history reads *"Dana Petrov, via claude-code"* with nothing built to make it.
   refusal names the move to make instead, and the attempt is recorded
 - **Repositories are reference data** — a project lists where its code is, the default branch, the
   working folder and the build command, under Settings → Repositories. Nothing is cloned, fetched or
-  run. **A project with none is not degraded in any way**; an assistant is simply told where the
+  run. A repository can also be **connected** to GitHub there (plan 038). **A project with none is not degraded in any way**; an assistant is simply told where the
   code is by the person running it
 
 On the tool surface this is three arms rather than three tools: `tcms_read_issue` gains a **queue**

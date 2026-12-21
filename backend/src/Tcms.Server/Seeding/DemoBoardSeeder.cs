@@ -1,6 +1,7 @@
 using Tcms.Http.Contract;
 using Tcms.Tracker;
 using Tcms.Tracker.Issues;
+using Tcms.Tracker.PullRequests;
 
 namespace Tcms.Server.Seeding;
 
@@ -10,9 +11,11 @@ public sealed class DemoBoardSeeder(
     IIssueWriteService issues,
     ITransitionService transitions,
     IIssueBlockService blocks,
+    IPullRequestSeed pullRequests,
     TimeProvider time)
 {
     private const string TaskType = "Task";
+    private const string Repository = "acme/test-suites";
 
     /// <returns>The keys of the issues created, in order: billing logs its hours against the first.</returns>
     public async Task<IReadOnlyList<string>> IssuesAsync(
@@ -72,6 +75,19 @@ public sealed class DemoBoardSeeder(
             {
                 await blocks.BlockAsync(cast.Lead, created.View.Key, reason, cancellationToken);
             }
+
+            if (card.Pull is { } pull)
+            {
+                await pullRequests.LinkAsync(
+                    created.View.Key,
+                    new SeededPullRequest(Repository, pull.Number, $"{created.View.Key} {card.Title}", pull.State, pull.Author, true),
+                    cancellationToken);
+            }
+
+            if (card.Waiting is { } waiting)
+            {
+                await pullRequests.WaitAsync(created.View.Key, waiting, cancellationToken);
+            }
         }
 
         report.Line(label, $"{keys.Count} issues across the workflow");
@@ -81,15 +97,17 @@ public sealed class DemoBoardSeeder(
     private static Card[] FullBoard(DemoCast cast) =>
     [
         new("Automate the gift-card checkout case", "Needs the sandbox to support partial captures.",
-            Priority.HIGH, "Working", cast.Engineer, 9, "The sandbox does not support partial captures yet."),
+            Priority.HIGH, "Working", cast.Engineer, 9, "The sandbox does not support partial captures yet.",
+            new DemoPull(101, PullRequestState.DRAFT, "gift-card-author")),
         new("Rewrite the search filter cases after the facet change",
-            "The facet names all changed; the cases still name the old ones.", Priority.MEDIUM, "Working", cast.Tester, 4),
+            "The facet names all changed; the cases still name the old ones.", Priority.MEDIUM, "Working", cast.Tester, 4, null, new DemoPull(102, PullRequestState.OPEN, "search-author")),
         new("Review the release test plan", "Needs a second pair of eyes before the release meeting.",
-            Priority.HIGH, "In review", cast.Lead, 2),
+            Priority.HIGH, "In review", cast.Lead, 2, null, new DemoPull(103, PullRequestState.MERGED, "plan-author"),
+            MergeWaitingReason.NEEDS_SECOND_PERSON),
         new("Retire the duplicated smoke cases", "Three of them test the same thing twice.", Priority.LOW, null, cast.Engineer, 21),
         new("Write the accessibility sweep charter", null, Priority.MEDIUM, null, cast.Tester, 14),
         new("Move the nightly run to the new agent pool", "Done — the schedule now points at pool B.",
-            Priority.MEDIUM, "Done", cast.Engineer, -3),
+            Priority.MEDIUM, "Done", cast.Engineer, -3, null, new DemoPull(98, PullRequestState.MERGED, "pool-author")),
     ];
 
     private static Card[] ThinBoard(DemoCast cast) =>
@@ -123,5 +141,15 @@ public sealed class DemoBoardSeeder(
             is TrackerGate<TransitionOutcome>.Allowed { Value: TransitionOutcome.Moved };
 
     private sealed record Card(
-        string Title, string? Description, Priority Priority, string? Status, Guid Assignee, int DueInDays, string? BlockedReason = null);
+        string Title,
+        string? Description,
+        Priority Priority,
+        string? Status,
+        Guid Assignee,
+        int DueInDays,
+        string? BlockedReason = null,
+        DemoPull? Pull = null,
+        MergeWaitingReason? Waiting = null);
+
+    private sealed record DemoPull(int Number, PullRequestState State, string Author);
 }

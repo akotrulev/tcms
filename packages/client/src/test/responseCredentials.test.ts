@@ -42,6 +42,10 @@ const BY_DECISION: Record<string, string> = {
   'IssuedCiCredential.secret':
     "`IssuedApiToken.secret`'s rule for a project CI credential (plan 034): the plaintext, shown once " +
     'and recoverable never, on its own type so that `CiCredential` can never serve it.',
+  'GithubConnectionSecret.secret':
+    "`IssuedApiToken.secret`'s rule for a repository's GitHub delivery secret (plan 038, spec " +
+    '`## API surface`): 32 random bytes, returned once by `connectGithub` on its own type, so that ' +
+    '`GithubConnection` — what the list serves — can never carry it. Never logged, audited or exported.',
   'CiCredential.tokenPrefix':
     "`ApiToken.tokenPrefix`'s rule: the first characters only, to tell two credentials apart. It " +
     'authenticates nothing.',

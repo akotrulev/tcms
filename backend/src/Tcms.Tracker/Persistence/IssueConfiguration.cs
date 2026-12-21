@@ -150,6 +150,9 @@ internal sealed class IssueConfiguration : IEntityTypeConfiguration<Issue>
         builder.Property(e => e.BlockedBy)
             .HasColumnName("blocked_by");
 
+        builder.Property(e => e.MergeWaiting)
+            .HasColumnName("merge_waiting");
+
         builder.HasOne<Issue>().WithMany()
             .HasForeignKey(d => d.ParentId)
             .OnDelete(DeleteBehavior.Restrict)

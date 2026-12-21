@@ -20,7 +20,11 @@ import {
   aTimeRollup,
   projectSettings,
   aStack,
+  anIssuePullRequest,
 } from '../../test/fixtures'
+import { BoardCardFace } from '../board/BoardCardFace'
+import { DndContext } from '@dnd-kit/core'
+import { aBoardIssueCard } from '../../test/fixtures'
 import { IssueDetailPage } from './IssueDetailPage'
 
 /**
@@ -738,5 +742,84 @@ describe('Time on the story and the epic (016 M6)', () => {
     expect(await screen.findByTestId('Story.SubTasks')).toBeInTheDocument()
     expect(await screen.findByTestId('Issue.Time.Region.Error')).toBeInTheDocument()
     expect(screen.queryByTestId('Issue.Details.Logged')).toBeNull()
+  })
+})
+
+describe('A merge that is waiting (plan 038 J3, AC13, AC14)', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('goes from the card’s mark to the issue’s banner, and picking a stack clears it', async () => {
+    const waiting = anIssue({
+      key: 'ACME-124',
+      title: 'Sign out',
+      type: TASK_TYPE,
+      status: PROGRESS,
+      stackId: null,
+      stack: null,
+      mergeWaiting: 'NEEDS_STACK',
+      pullRequests: [anIssuePullRequest({ state: 'MERGED' })],
+    })
+    const arms: Arms = { issue: waiting }
+    mockReads(arms)
+    const patch = vi.spyOn(api, 'patch').mockImplementation((async () => {
+      // The server clears the mark when the issue gets a stack and joins its release; the refetch
+      // the write triggers must read the same thing.
+      arms.issue = { ...waiting, stackId: 'st1', stack: { id: 'st1', name: 'Backend' }, mergeWaiting: null }
+      return arms.issue
+    }) as never)
+
+    render(
+      <TestProviders client={createTestQueryClient()} route="/board">
+        <Routes>
+          <Route
+            path="/board"
+            element={
+              <DndContext>
+                <BoardCardFace
+                  card={aBoardIssueCard({ key: 'ACME-124', title: 'Sign out', mergeWaiting: 'NEEDS_STACK' })}
+                  columns={[]}
+                  onMove={() => {}}
+                  canMove
+                  stackChip={false}
+                  moveRefusal={undefined}
+                  testId="Card"
+                />
+              </DndContext>
+            }
+          />
+          <Route path="/issues/:key" element={<IssueDetailPage />} />
+        </Routes>
+      </TestProviders>,
+    )
+
+    expect(screen.getByTestId('ProjectBoard.Card.ACME-124.MergeWaiting')).toHaveTextContent('needs a stack')
+    await userEvent.click(screen.getByTestId('Card.Title'))
+
+    expect(await screen.findByTestId('IssueDetail.MergeWaiting')).toHaveTextContent(
+      'Merged, but not in a release: choose a stack, then add it to the release.',
+    )
+    expect(screen.getByTestId('IssueDetail.PullRequests.Row')).toBeInTheDocument()
+
+    const select = await screen.findByTestId('Issue.Stack.Select')
+    await waitFor(() => expect(select).toBeEnabled())
+    await userEvent.selectOptions(select, 'st1')
+
+    await waitFor(() => expect(patch).toHaveBeenCalledWith('/issues/ACME-124', { stackId: 'st1' }, expect.anything()))
+    await waitFor(() => expect(screen.queryByTestId('IssueDetail.MergeWaiting')).toBeNull())
+  })
+
+  it('shows the branch name on a story and a task, and none on an epic', async () => {
+    mockReads({ issue: anIssue({ key: 'ACME-118', type: STORY_TYPE, status: PROGRESS, branchName: 'acme-118-story' }) })
+    const { unmount } = renderPage('ACME-118')
+    expect(await screen.findByTestId('IssueDetail.BranchName')).toHaveTextContent('acme-118-story')
+    unmount()
+
+    vi.restoreAllMocks()
+    mockReads({ issue: anIssue({ key: 'ACME-100', type: EPIC_TYPE, status: PROGRESS }) })
+    renderPage('ACME-100')
+    await screen.findByTestId('Issue.Header')
+    expect(screen.queryByTestId('IssueDetail.PullRequests')).toBeNull()
   })
 })

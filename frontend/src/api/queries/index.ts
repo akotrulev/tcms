@@ -327,6 +327,11 @@ export {
   useUpdateRelease,
 } from './releases';
 /*
+  GitHub connections (plan 038). One read and two writes; the secret is the result of `connect` and
+  of nothing else.
+*/
+export { useConnectGithub, useDisconnectGithub, useGithubConnections } from './github';
+/*
   Stacks (plan 036). Seven operations; every write sweeps the readers through
   `invalidateStackReaders`, and reorder is the one optimistic write.
 */

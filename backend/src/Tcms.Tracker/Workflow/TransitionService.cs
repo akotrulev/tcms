@@ -127,6 +127,58 @@ internal sealed class TransitionService(
             return await RefuseCloseAsync(userId, project, issue, target, transaction, cancellationToken);
         }
 
+        if (await ChangeAsync(userId, project, issue, catalogue, current, target, stackId, cancellationToken) is { } refusal)
+        {
+            return refusal;
+        }
+
+        var view = await views.ViewOfAsync(userId, issue, project, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return new TransitionOutcome.Moved(view);
+    }
+
+    /// <summary>
+    /// The move of a pull request's delivery: the same workflow moves and release effect as a person's, with no permission gate and
+    /// no actor. The close guard is not asked, since there is no mover to compare with the assignee; the caller applies it.
+    /// Joins the caller's transaction; nothing is written when the answer is not <see cref="AutomatedMove.Moved"/>.
+    /// </summary>
+    internal async Task<AutomatedMove> MoveByAutomationAsync(
+        ProjectEntity project, IssueRow issue, Guid targetStatusId, CancellationToken cancellationToken)
+    {
+        await using var transaction = await WriteTransaction.BeginAsync(db, cancellationToken);
+        var catalogue = await IssueCatalogue.LoadAsync(db, [project.Id], cancellationToken);
+        if (!catalogue.Statuses.TryGetValue(targetStatusId, out var target))
+        {
+            return AutomatedMove.UnknownStatus;
+        }
+
+        var current = catalogue.Statuses[issue.StatusId];
+        if (target.Id == current.Id)
+        {
+            return AutomatedMove.Unchanged;
+        }
+
+        var refusal = await ChangeAsync(null, project, issue, catalogue, current, target, null, cancellationToken);
+        if (refusal is not null)
+        {
+            return refusal is TransitionOutcome.Stale ? AutomatedMove.Stale : AutomatedMove.NotAllowed;
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return AutomatedMove.Moved;
+    }
+
+    /// <summary>The workflow check, the release effect, the write and its history; the refusal, or null when the issue moved and saved.</summary>
+    private async Task<TransitionOutcome?> ChangeAsync(
+        Guid? actorId,
+        ProjectEntity project,
+        IssueRow issue,
+        IssueCatalogue catalogue,
+        IssueStatusRow current,
+        IssueStatusRow target,
+        Guid? stackId,
+        CancellationToken cancellationToken)
+    {
         var allowed = await db.Set<IssueTransitionRow>()
             .Where(move => move.FromStatusId == current.Id)
             .Select(move => move.ToStatusId)
@@ -146,21 +198,28 @@ internal sealed class TransitionService(
             return dropRefusal;
         }
 
+        var done = IssueCatalogue.KindOf(target) == IssueStatusKind.DONE;
         var wasBlocked = issue.BlockedAt is not null;
         await outbox.RecordCoalescedAsync(OutboxEvents.IssuesChanged, cancellationToken);
-        issue.MoveTo(target.Id, done, placement, userId, now);
-        audit.Record(
-            project.Id, userId, "issue.moved", "issue", issue.Id,
-            new JsonObject { ["key"] = issue.IssueKey, ["from"] = current.Name, ["to"] = target.Name }, now);
-        foreach (var (action, changes) in PlacementHistory.Entries(issue.IssueKey, before, placement, stack))
+        issue.MoveTo(target.Id, done, placement, actorId, now);
+        var moved = new JsonObject { ["key"] = issue.IssueKey, ["from"] = current.Name, ["to"] = target.Name };
+        if (actorId is null)
         {
-            audit.Record(project.Id, userId, action, "issue", issue.Id, changes, now);
+            moved["stackId"] = placement.StackId;
+            moved["releaseId"] = placement.ReleaseId;
+            moved["included"] = placement.Included;
+        }
+
+        audit.Record(project.Id, actorId, "issue.moved", "issue", issue.Id, moved, now);
+        foreach (var (action, changes) in actorId is null ? [] : PlacementHistory.Entries(issue.IssueKey, before, placement, stack))
+        {
+            audit.Record(project.Id, actorId, action, "issue", issue.Id, changes, now);
         }
 
         if (done && wasBlocked)
         {
             audit.Record(
-                project.Id, userId, "issue.unblocked", "issue", issue.Id,
+                project.Id, actorId, "issue.unblocked", "issue", issue.Id,
                 new JsonObject { ["key"] = issue.IssueKey, ["cause"] = "done" }, now);
         }
 
@@ -173,7 +232,6 @@ internal sealed class TransitionService(
             return new TransitionOutcome.Stale();
         }
 
-        var view = await views.ViewOfAsync(userId, issue, project, cancellationToken);
         await afterCommit.RunAsync(
             db,
             _ =>
@@ -183,8 +241,7 @@ internal sealed class TransitionService(
                 return Task.CompletedTask;
             },
             cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return new TransitionOutcome.Moved(view);
+        return null;
     }
 
     /// <summary>
@@ -256,4 +313,14 @@ internal sealed class TransitionService(
 
     private static void Count(string outcome) =>
         TrackerTelemetry.Transitions.Add(1, new KeyValuePair<string, object?>(TelemetryAttributes.Outcome, outcome));
+}
+
+/// <summary>What <see cref="TransitionService.MoveByAutomationAsync"/> did: the status changed, was already the target, or was refused by the workflow or a lost write.</summary>
+internal enum AutomatedMove
+{
+    Moved,
+    Unchanged,
+    NotAllowed,
+    UnknownStatus,
+    Stale,
 }

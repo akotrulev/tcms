@@ -1,6 +1,6 @@
 # System Overview — TCMS
 
-**Created:** 2026-08-03 · **Last updated:** 2026-12-21 (area 11) · **Owned by:** `be-shared-business-documentation`
+**Created:** 2026-08-03 · **Last updated:** 2026-12-21 (area 12) · **Owned by:** `be-shared-business-documentation`
 **Derived from:** code by `be-documenter` @ `93444b2` on 2026-08-03
 
 ## What this system is, for whom
@@ -21,7 +21,7 @@ the `company_id`/RLS pattern referenced throughout every controller read this se
 `docs/specs/2026-07-30-tcms-erd.md` §0.1 (authoritative, referenced not re-verified line by
 line this session).
 
-## The ~~six~~ → ten functional areas
+## The ~~six~~ → twelve functional areas
 
 | Area | File | Covers |
 |---|---|---|
@@ -36,8 +36,9 @@ line this session).
 | AREA-009 | [Releases: planning work into each stack's open release](areas/releases.md) | Tagging an issue with a stack, targeting and moving into the open release, the release list, timeline, calendar and burn-up, from the web, command line and assistants |
 | AREA-010 | [Stacks: set up and retire](areas/stacks-setup.md) | A Manager's stacks: add, rename, reorder, archive, delete, each with its one open release; imported releases |
 | AREA-011 | [Boards: follow the work from To do to In release](areas/boards.md) | The Board and Refinement boards, the six statuses, moving a card into and out of a stack's open release, Blocked, a Manager's workflow and columns, from the web, command line and assistants |
+| AREA-012 | [Pull requests: cards follow the code](areas/pull-requests.md) | A Manager connects a GitHub repository; a pull request that names an issue moves its card to In review and into the open release, and a merge that cannot finish the issue marks the card with the reason |
 
-**Parked, not documented:** ~~the `work` module (kanban board / work items)~~ → its backlog and time (descriptions, comments and files are AREA-007, 2026-12-20; boards, statuses and Blocked are AREA-011, 2026-12-21) — flagged by
+**Parked, not documented:** ~~the `work` module (kanban board / work items)~~ → its backlog and time (descriptions, comments and files are AREA-007, 2026-12-20; boards, statuses and Blocked are AREA-011, 2026-12-21; pull requests are AREA-012, 2026-12-21) — flagged by
 the requester as in-flight/uncommitted on 2026-08-03; and `/reports` — designed but not implemented
 (confirmed as dead contract by the orientation cache, not independently re-verified this
 session).

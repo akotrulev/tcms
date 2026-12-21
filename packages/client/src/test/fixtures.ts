@@ -579,8 +579,55 @@ export function issue(overrides: Partial<Schemas['Issue']> = {}): Schemas['Issue
     stackId: null,
     stack: null,
     releaseState: null,
+    // Plan 038: no pull request names the issue, so no merge is waiting on anything. `branchName` is
+    // what the server derives from the key and title above (key, `-`, the title cut to the rules).
+    pullRequests: [],
+    branchName: 'acme-124-sign-out-clears-the-session',
+    mergeWaiting: null,
     ...overrides,
   };
+}
+
+/** One pull request that names an issue (plan 038): an open one that delivers, into the default branch. */
+export function issuePullRequest(
+  overrides: Partial<Schemas['IssuePullRequest']> = {},
+): Schemas['IssuePullRequest'] {
+  return {
+    repository: 'northwind/acme-storefront',
+    number: 412,
+    title: 'ACME-124 Sign-out clears the session',
+    url: 'https://github.com/northwind/acme-storefront/pull/412',
+    state: 'OPEN',
+    baseBranch: 'main',
+    intoDefaultBranch: true,
+    delivers: true,
+    fromFork: false,
+    authorLogin: 'octocat',
+    updatedAt: NOW,
+    ...overrides,
+  };
+}
+
+/** A repository's GitHub connection (plan 038), as listed: connected, nothing delivered yet, nothing refused. */
+export function githubConnection(
+  overrides: Partial<Schemas['GithubConnection']> = {},
+): Schemas['GithubConnection'] {
+  return {
+    repositoryId: 'pr-1',
+    hookUrl: 'https://tcms.example.com/api/v1/hooks/github/Zk3q0b1v8Xw2n5Yd',
+    fullName: null,
+    createdAt: NOW,
+    lastDeliveryAt: null,
+    lastRefusedAt: null,
+    ...overrides,
+  };
+}
+
+/** What `connectGithub` answers — the connection and the one-time secret (plan 038). */
+export function githubConnectionSecret(
+  overrides: Partial<Schemas['GithubConnectionSecret']> = {},
+): Schemas['GithubConnectionSecret'] {
+  return { connection: githubConnection(), secret: 'k3J8mQ0fT9xYb2LwA7dNcE5uPzR1sHvG', ...overrides };
 }
 
 /* --------------------------------------------------------------- agent (015) ---- */
@@ -772,6 +819,8 @@ export function boardIssueCard(
     // Plan 037: the five fields a card gained. All null is a card with no mark, no stack and no
     // release — the state of work nobody has tagged. `releaseState` and `releaseVersion` are null together.
     blocked: null,
+    // Plan 038: null unless a merged pull request is waiting on something.
+    mergeWaiting: null,
     stack: null,
     releaseState: null,
     releaseVersion: null,

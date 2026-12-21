@@ -102,16 +102,12 @@ describe('What the assistant received', () => {
     )
   })
 
-  it('links the pull request out, and only when one came back', async () => {
+  it('no longer draws the hand-reported pull request: the issue page’s pull requests panel owns it (plan 038)', async () => {
     mockReads(anAgentTaskContext({ issue: TASK }))
-    const { unmount } = renderPanels()
-    await waitFor(() => expect(screen.queryByTestId('Task.PullRequest')).toBeNull())
-    unmount()
-
     renderPanels({ ...TASK, prUrl: 'https://github.test/northwind/acme/pull/482' })
-    const link = await screen.findByTestId('Task.PullRequest.Link')
-    expect(link).toHaveAttribute('href', 'https://github.test/northwind/acme/pull/482')
-    expect(link).toHaveAttribute('rel', 'noreferrer')
+
+    await screen.findByTestId('Task.AgentContext.Moves')
+    expect(screen.queryByTestId('Task.PullRequest')).toBeNull()
   })
 })
 

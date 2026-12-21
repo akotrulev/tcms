@@ -13,6 +13,7 @@ using Tcms.Staffing;
 using Tcms.Time;
 using Tcms.Tracker;
 using Tcms.Tracker.Issues;
+using Tcms.Tracker.PullRequests;
 
 namespace Tcms.Server.UnitTests.Seeding;
 
@@ -49,7 +50,8 @@ public sealed class DemoWorkspaceSeederTests
         services.AddSingleton(profiles).AddSingleton(clients);
         services.AddSingleton(Substitute.For<IReportJobRunner>()).AddSingleton(Substitute.For<IWorkflowService>());
         services.AddSingleton(Substitute.For<IIssueWriteService>()).AddSingleton(Substitute.For<ITransitionService>())
-            .AddSingleton(Substitute.For<IIssueBlockService>());
+            .AddSingleton(Substitute.For<IIssueBlockService>())
+            .AddSingleton(Substitute.For<IPullRequestSeed>());
         services.AddSingleton(Substitute.For<IDemoStore>());
         services.AddSingleton(Substitute.For<IAbsenceService>()).AddSingleton(Substitute.For<IAllocationService>());
         services.AddSingleton(Substitute.For<IProjectClientService>()).AddSingleton(Substitute.For<IIssueFactProjection>());

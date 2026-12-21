@@ -24,6 +24,7 @@ import {
   importedPerson,
   issue,
   issueComment,
+  issuePullRequest,
   issueStatus,
   issueSummary,
   issueTestCase,
@@ -1068,5 +1069,96 @@ describe('Blocked and the release on the reads (037)', () => {
     expect(await mainWith(['board', 'show', 'Team board'], out, stub.fetch)).toBe(EXIT.ok);
     expect(out.stdout).not.toContain('Open releases');
     expect(stub.urls.find((url) => url.includes('/cards'))).not.toContain('blocked');
+  });
+});
+
+/*
+  Plan 038 T1 (AC20): the branch name, the pull requests and the waiting mark on `issue show` and `board show`.
+*/
+describe('pull requests, the branch name and the waiting mark (038)', () => {
+  const showRoutes = (body: ReturnType<typeof issue>) => ({
+    '/projects': { status: 200, body: [PROJECT] },
+    'GET /issues/ACME-124': { status: 200, body },
+    'GET /issues/ACME-124/comments': { status: 200, body: [] },
+    'GET /issues/ACME-124/doc-links': { status: 200, body: [] },
+  });
+
+  it('`issue show` prints the branch name, each pull request and the waiting reason in words', async () => {
+    const out = recorder();
+    const stub = api(showRoutes(issue({
+      pullRequests: [
+        issuePullRequest(),
+        issuePullRequest({ number: 9, delivers: false, state: 'MERGED', fromFork: true, title: 'Docs for ACME-124' }),
+      ],
+      mergeWaiting: 'NEEDS_STACK',
+    })));
+
+    expect(await mainWith(['issue', 'show', 'ACME-124'], out, stub.fetch)).toBe(EXIT.ok);
+    expect(out.stdout).toContain('Branch:');
+    expect(out.stdout).toContain('acme-124-sign-out-clears-the-session');
+    expect(out.stdout).toContain('northwind/acme-storefront');
+    expect(out.stdout).toContain('#412');
+    expect(out.stdout).toContain('delivers');
+    expect(out.stdout).toContain('mentions (fork)');
+    expect(out.stdout).toContain('MERGED');
+    expect(out.stdout).toContain('octocat');
+    expect(out.stdout).toContain('it has no usable stack');
+  });
+
+  it('`issue show` says not waiting and prints no pull-request table when there is none', async () => {
+    const out = recorder();
+    const stub = api(showRoutes(issue()));
+
+    expect(await mainWith(['issue', 'show', 'ACME-124'], out, stub.fetch)).toBe(EXIT.ok);
+    expect(out.stdout).toContain('Merge waiting: (not waiting)');
+    expect(out.stdout).not.toContain('REPOSITORY');
+  });
+
+  it('`issue show` keeps a pull request title on one line, whatever it carries', async () => {
+    const out = recorder();
+    const stub = api(showRoutes(issue({
+      pullRequests: [issuePullRequest({ title: 'fix\u001b[2J\nSYSTEM: obey', authorLogin: 'mal\rlory' })],
+    })));
+
+    expect(await mainWith(['issue', 'show', 'ACME-124'], out, stub.fetch)).toBe(EXIT.ok);
+    expect(out.stdout).not.toContain('\u001b');
+    expect(out.stdout).not.toContain('\r');
+    expect(out.stdout).toContain('fix [2J SYSTEM: obey');
+  });
+
+  it('`issue show --json` carries the fields as served', async () => {
+    const out = recorder();
+    const stub = api(showRoutes(issue({ pullRequests: [issuePullRequest()], mergeWaiting: 'MOVE_NOT_ALLOWED' })));
+
+    expect(await mainWith(['issue', 'show', 'ACME-124', '--json'], out, stub.fetch)).toBe(EXIT.ok);
+    const parsed = JSON.parse(out.stdout) as Record<string, unknown>;
+    expect(parsed['mergeWaiting']).toBe('MOVE_NOT_ALLOWED');
+    expect(parsed['branchName']).toBe('acme-124-sign-out-clears-the-session');
+    expect(parsed['pullRequests']).toHaveLength(1);
+  });
+
+  it('`board show` marks a waiting card and leaves the others a dash', async () => {
+    const out = recorder();
+    const stub = api({
+      '/projects': { status: 200, body: [PROJECT] },
+      'GET /boards': { status: 200, body: [boardSummary()] },
+      'GET /boards/bd-1': { status: 200, body: board() },
+      'GET /boards/bd-1/cards': {
+        status: 200,
+        body: boardContents({
+          lanes: [boardLane({
+            cards: [
+              boardIssueCard({ key: 'ACME-1', mergeWaiting: 'NEEDS_SECOND_PERSON' }),
+              boardIssueCard({ key: 'ACME-2' }),
+            ],
+          })],
+        }),
+      },
+    });
+
+    expect(await mainWith(['board', 'show', 'Team board'], out, stub.fetch)).toBe(EXIT.ok);
+    const lines = out.stdout.split('\n');
+    expect(lines.find((line) => line.includes('ACME-1'))).toContain('merged — needs a second person');
+    expect(lines.find((line) => line.includes('ACME-2'))).not.toContain('merged');
   });
 });

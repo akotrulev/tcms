@@ -1,8 +1,8 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-20 (037 Q1)
-**Baseline commit:** `6c8c47b4` (037 TD2; 037 Q1's work sits uncommitted on top; the queue commits it)
+**Last verified:** 2026-12-21 (038 Q1)
+**Baseline commit:** `d1ca920f` (038 TD2; 038 Q1's work sits uncommitted on top; the queue commits it). Fingerprints below unchanged: Q1 touched no `.csproj` or props file.
 **Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c ·
 `backend/Directory.Build.props` dcd495929003 · `backend/Directory.Packages.props` 70bbcec95f01 (taken 2026-12-19, 033 DOC1) ·
 `backend/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 5e4716291258 (030 Q1 links `src/**/*.cs` under `repo/`)
@@ -276,6 +276,18 @@ superseded 2026-12-19: the Java is deleted.
   `CardsAsync(boardId, BoardQuery{Blocked})`, `IssueClient.BlockRawAsync/UnblockRawAsync`, `WorkflowClient.PutJsonRawAsync`.
   Statuses are found by `role` lazily (`Stage.StatusAsync` fails "old seed (plan 037 B2)"), so `[SetUp]` works on the old seed.
 
+- 038 Q1 acceptance seams (plan 038, cards follow pull requests): `Acceptance/PullRequests/` — base `PullRequestTest : BoardTest` (`Flow`, `Grid`, `Complete`, `Parse`,
+  `Scenes`, static `Pulls`, `TokenOfAsync(who)` for Manager/ManagerAssistant/Member/MemberAssistant/Ci/NoGrant/Outsider/Anonymous, `UmbraTwinAsync()` = an Umbra project
+  keyed like Yard with `YRD-1`). `PullRequestPayload` (record; SEND recipe of TD2: `Without(dottedPath)`, `PaddedTo(totalBytes)`, `ToJson()`, `Stamp.At(minute)`),
+  `Hook` (record from connecting a repository: `Opened/Draft/Reopened/Ready/ToDraft/Edited/Closed/Merged/MergedInto`), `DeliverySignature.Of(secret, body)`,
+  `SignatureDefects.Of(defect, secret, body)`, `UnknownHooks.Path`, `SecretEntropy.BytesOf` (hex/base64/base64url, OQ2). Clients `GithubConnectionClient`
+  (`List/Connect/DisconnectRawAsync`, `AttemptAsync(op, …)`) and `GithubDeliveryClient.PostRawAsync` (sends the exact bytes, never an Authorization header).
+  `PullRequestFlow` (connect/rotate/send/queue/drain, `DeliverAsync` = queue + per-company drain, `TaskInAsync`, `PersonMovesAsync`, `PersonDropsIntoReleaseAsync`,
+  `InStateAsync`), `OutboxDrain` (`CompanyAsync` = the per-company dispatcher pass, `EveryCompanyAsync` = the hosted service's `RunOnceAsync`), `StateGridFlow` + `GridCell` +
+  `GridRows` + `StateGridTables` (W-S1–W-S8, literal cells), `CompleteGridFlow` (W-C, W-C2), `ParseProjectStage`, `ScenarioFlow` (waiting cards, clearing paths, races),
+  `PullRequestProbe` (`LinksAsync`, `ConnectionAsync`, `QueuedAsync`, `AuditAsync`, `LookupAsync`, `ReleaseVersionAsync`). `Harness/Seed.PullRequests.cs`:
+  `StackArchivedRowAsync`, `ProjectArchivedRowAsync`.
+
 ## Facts the next run needs
 - 037 Q1: on the pre-B2 branch 171 tests run in ~10 s: 5 green guards (401s on block/unblock, 404 unknown board, Epic/Story start in the first status), 156 red
   on "old seed", 8 BoardSeed content assertions, 2 on `501`. The post-B2 arms (move, block, listing) have never run against a seeded project, so a wiring defect in them
@@ -434,3 +446,9 @@ superseded 2026-12-19: the Java is deleted.
 - A contract `date` is `DateTimeOffset` read at local midnight: compare the day (`CalendarDay.On`), never `UtcDateTime`.
 - Under `Harness/Clients`, the contract's `Project` is shadowed by the `Tcms.IntegrationTests.Project` namespace
   (CS0118): write `Tcms.Http.Contract.Project`.
+- 038 Q1: 580 tests (`~.Acceptance.PullRequests.`) all red in ~45 s on the pre-B2 stub, every one on `501` of `POST …/github-connection` (arrangement connects first, so
+  no test reaches the delivery route yet). The delivery route is `POST /api/v1/hooks/github/{hookId}`; the outbox row type is `integration.pull_request_changed`;
+  outbox statuses are `PENDING|SENT|FAILED|DEAD`. The timer never fires on the fake clock: drain per company (`OutboxDrain.CompanyAsync`), because the all-companies
+  `RunOnceAsync` is slow and disturbs the Board tests that count PENDING `tracker.issues_changed` rows. Case 079 (handler fails once) is unbuilt until B3 gives the handler
+  type; cases 080/081 race over HTTP and two per-company passes, not two replicas. The V23 contract is `GithubConnection`/`GithubConnectionSecret`, `IssuePullRequest`,
+  `MergeWaitingReason`; `Issue` carries `PullRequests`, `BranchName`, `MergeWaiting`, `PrUrl`; `BoardIssueCard.MergeWaiting`.

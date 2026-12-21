@@ -1,9 +1,9 @@
 <!-- orientation-cache v1 -->
 # qa-test-planner — orientation cache
 
-**Last verified:** 2026-12-20 (037 TD1)
-**Baseline commit:** `60c4ad44` (037 B1; TD1's files are uncommitted on top, the queue commits them)
-**Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c · `backend/Directory.Packages.props` 70bbcec95f01 · `frontend/package.json` e51ca813e349 · `docs/specs/2026-12-20-three-column-board-design.md` f0d3e629a662
+**Last verified:** 2026-12-21 (038 TD1)
+**Baseline commit:** `a66201ce` (038 B1; TD1's files are uncommitted on top, the queue commits them)
+**Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c · `backend/Directory.Packages.props` 70bbcec95f01 · `frontend/package.json` e51ca813e349 · `docs/specs/2026-12-20-cards-follow-pull-requests-design.md` ad4370b510a9 (`backend/global.json`, `Directory.Packages.props`, `frontend/package.json` unchanged since 037)
 
 A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the cited file every run.
 
@@ -20,7 +20,8 @@ A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the c
   plans `docs/plans/`; business model `docs/business-model/` (no area for tracker issues, comments or releases).
 - Test plans are numbered after their implementation plan, `TP-` ids restart at 001 in each:
   `034-two-project-roles.md` (`TP-001`–`TP-066`), `035-media-on-issues-and-comments.md` (`TP-001`–`TP-068`),
-  `036-stacks-and-open-releases.md` (`TP-001`–`TP-105`), `037-three-column-board.md` (`TP-001`–`TP-157`).
+  `036-stacks-and-open-releases.md` (`TP-001`–`TP-105`), `037-three-column-board.md` (`TP-001`–`TP-157`),
+  `038-cards-follow-pull-requests.md` (`TP-001`–`TP-161`).
 - Gate skills and `qa/` skills: the `qa-dotnet` plugin cache.
 
 ## Seams to reuse
@@ -38,6 +39,14 @@ A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the c
 - Board (037 reads): `Harness/BoardFlow.cs` moves through the in-process `IBoardMoveService` (`:148`), no HTTP move client and no `blocked`
   filter yet; `Harness/CloseGuardFlow.cs` (`SetAsync` `:13`, finds the old `Ready to deploy` `:33`); `Seed.BackdateIssueInstantsAsync`
   (`Harness/Seed.Issue.cs:109`); `ScratchDatabase.MigrateTo` / `MigrateToLatest` (`Harness/ScratchDatabase.cs:20`, `:34`).
+- Pull requests (038 TD1, planned not built): none of `Acceptance/PullRequests/`, `GithubConnectionClient`, the delivery helper
+  or `scripts/github-hook/send.py` exists yet. Reuse: `Acceptance/Board/BoardStage.cs` (`ProjectAsync(prefix, Yard|Solo|Bare|Cold)` `:61`,
+  `CardAsync` `:167`, `FrozenCardAsync` `:191`, `RemoveMoveAsync` `:236`, `AddWontDoAsync` `:244`, `ReviewToCloseAsync` `:263`),
+  `Acceptance/Board/ReleaseMoveTests.cs` (the person's-move oracle; race `:516`), `CloseGuardBoardTests.cs`, `Harness/BoardProbe.cs`
+  (`MarksAsync`, `ActionsAboutAsync`, `PendingIssuesChangedAsync`), `AuditEventClient.ProjectTrailAsync` + `AuditRow.ActorUserId/ActorTokenId`,
+  `Seed.RepositoryRowAsync` (`Harness/Seed.Stack.cs:77`, default branch `main`). Outbox drain: only per-company `OutboxBinding.DispatchDueAsync`;
+  plan D3's `OutboxDispatcherService.RunOnceAsync` (`Tcms.Tenancy/Outbox/OutboxDispatcherService.cs:29`) has no harness caller.
+  `TcmsAppFactory` sets `Tcms:Integration:SecretKey` (`:101`) and `Tcms:Invitation:BaseUrl` (`:103`). `BoardWorld` has an Umbra company but no same-key twin of an Acme project.
 - Test tracing convention: `[Test, Category("AC11"), Category("TP-009"), Category("TC-…")]` (`Acceptance/TwoRoles/CredentialReachTests.cs:30`).
 - Telemetry: spans are consts in `backend/src/Tcms.Tracker/TrackerTelemetry.cs` (`tracker.board.move`, `tracker.issue.transition`);
   `deploy/local/smoke.sh span:<name>` or `SMOKE_SPANS`.
@@ -58,9 +67,14 @@ A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the c
 - 037 test plan §12: OQ1–OQ22; for the owner: AC7's toast against `422 release-wrong-stack` (OQ1), AC8's "says so" with no field (OQ2),
   the upgrade of a Manager's own statuses (OQ3, OQ4), the 14-day boundary (OQ7); for the plan owner: unowned files and B3's gate
   filter (OQ17, OQ22); the spec's `{columnId}` against the contract's `toColumnId` (OQ19).
+- 038 test plan §12: OQ1–OQ24; for the spec owner: the connection list's reach (OQ1), a title naming another key making the branch
+  name deliver a second issue (OQ5), `Fixes A-1, A-2` (OQ7), delivers-to-mention edits (OQ8), a stale mark on a card moved back (OQ10);
+  for the plan owner: no `qa-security` task (OQ16), no home for the no-leak telemetry check (OQ17), T1's gate named a missing CLI file
+  (OQ19, fixed as plan D14: CLI issue/board tests live in `packages/cli/src/main.test.ts`, there is no `reads.test.ts` there).
 - Supported-browser matrix is stated nowhere.
 
 ## Session log
+- 2026-12-21 · BUILD · 038 cards follow pull requests test plan (TD1): 161 rows, 24 open questions, AC1–AC21 and J1–J3 traced.
 - 2026-12-20 · BUILD · 037 three-column board test plan (TD1): 157 rows, 22 open questions.
 - 2026-12-20 · BUILD · 036 stacks and open releases test plan (TD1).
 - 2026-12-20 · BUILD · 035 media on issues and comments test plan (TD1).

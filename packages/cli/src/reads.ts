@@ -19,8 +19,11 @@ import {
   fileOf,
   guideFor,
   markdownFromBlocks,
+  mergeWaitingCell,
+  mergeWaitingSentence,
   processGuideFor,
   processNamed,
+  pullRequestKind,
   resolveId,
   releaseOfStack,
   resolveProject,
@@ -772,6 +775,16 @@ function blockedCell(block: components['schemas']['IssueBlock'] | null | undefin
   return block.reason.length > 40 ? `${block.reason.slice(0, 39)}…` : block.reason;
 }
 
+/**
+ * Somebody else's text on one line. A pull request's title and author login come from GitHub, and
+ * a terminal obeys the escape sequences and line breaks a string can carry — so control characters
+ * become spaces here, and nothing else about the text is touched.
+ */
+function asData(value: string): string {
+  // oxlint-disable-next-line no-control-regex -- the control range is exactly what is being removed
+  return value.replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').trim();
+}
+
 /** A release as a table cell: the version and whether the work is in it or only planned for it. */
 function releaseCell(version: string | null | undefined, state: string | null | undefined): string {
   if (!version) return '—';
@@ -887,6 +900,10 @@ const issueShow: Command = {
       ['Release', releaseStanding(issue)],
       // A mark on the card, not a status — so it is a row of its own rather than part of Status.
       ['Blocked', blockedSentence(issue.blocked)],
+      // What to start a branch with so a pull request links itself (plan 038): the server derives it,
+      // and it is printed bare so it can be copied.
+      ['Branch', show(issue.branchName)],
+      ['Merge waiting', mergeWaitingSentence(issue.mergeWaiting)],
       // The NAMES, which is what `issue move --status` takes. An id here would be a second
       // spelling of one thing and the one this surface does not accept.
       ['Can move to', issue.allowedTransitions.map((status) => status.name).join(', ') || '(none)'],
@@ -901,6 +918,21 @@ const issueShow: Command = {
         `Completion  ${show(issue.completion.percent)}% by ${show(issue.completion.basis)} `
           + `(${show(issue.completion.done)} of ${show(issue.completion.total)})`,
       );
+    }
+
+    if (issue.pullRequests.length > 0) {
+      out.line();
+      // Newest first, as served. Title and author are other people's text, so each is a column of
+      // its own and never part of a sentence this command writes.
+      table(out, issue.pullRequests, [
+        { header: 'REPOSITORY', value: (row) => asData(row.repository) },
+        { header: 'PR', value: (row) => `#${String(row.number)}` },
+        { header: 'STATE', value: (row) => row.state },
+        { header: 'LINK', value: (row) => `${pullRequestKind(row)}${row.fromFork ? ' (fork)' : ''}` },
+        { header: 'TITLE', value: (row) => asData(row.title) },
+        { header: 'AUTHOR', value: (row) => asData(row.authorLogin) },
+        { header: 'URL', value: (row) => asData(row.url) },
+      ]);
     }
 
     if (issue.children.length > 0) {
@@ -1424,6 +1456,8 @@ const boardShow: Command = {
         { header: 'TITLE', value: (row) => show(row.card.title) },
         { header: 'STATUS', value: (row) => show(row.card.status.name) },
         { header: 'BLOCKED', value: (row) => blockedCell(row.card.blocked) },
+        // A merged pull request is waiting on something a person has to do (plan 038).
+        { header: 'MERGE', value: (row) => mergeWaitingCell(row.card.mergeWaiting) },
         { header: 'STACK', value: (row) => show(row.card.stack?.name) },
         { header: 'RELEASE', value: (row) => releaseCell(row.card.releaseVersion, row.card.releaseState) },
         { header: 'ASSIGNEE', value: (row) => show(row.card.assignee?.displayName) },

@@ -158,18 +158,19 @@ question was asked, every call follows common board practice or is cheap to chan
 ## Settled 2026-12-20 — plan 024 F5 interview (cards follow pull requests)
 
 Settled in the `/product:plan-feature` session for F5 on 2026-12-20, run in the queue: no direction
-question was asked. Not built yet; spec `docs/specs/2026-12-20-cards-follow-pull-requests-design.md`.
+question was asked. Built 2026-12-21 (plan 038); spec `docs/specs/2026-12-20-cards-follow-pull-requests-design.md`. No real GitHub delivery has yet reached the product.
 
 - **Connected repository** — a project's repository whose pull request events reach the product through a
-  GitHub webhook with its own secret. Avoid: integration, linked repo.
+  GitHub webhook with its own secret. Avoid: integration, linked repo. Called `github_connection` (`GithubConnection`), one row per repository, its secret sealed; `github_hook_lookup` finds the company from the address before any session. `backend/src/Tcms.Integration/GitHub/GitHubConnectionService.cs:61` (connect or new secret), `backend/src/Tcms.Integration/GitHub/GitHubDeliveryReceiver.cs` (the signed delivery). #observed
 - **Delivering pull request** — one that carries an issue's work: its title or branch names the key, or
   its description names it after a closing word. Only these move a card. Avoid: linked pull request
-  (which also covers a mention).
+  (which also covers a mention). Called `issue_pull_request.delivers = true`; the key is found by `PullRequestReferences.Of`. `backend/src/Tcms.Integration/GitHub/PullRequestReferences.cs:24`, `backend/src/Tcms.Tracker/Persistence/IssuePullRequest.cs:43`. #observed
 - **Mention** — a pull request that only names an issue in its description, or a revert: listed on the
-  issue, moves nothing.
+  issue, moves nothing. Called `issue_pull_request.delivers = false`. `backend/src/Tcms.Integration/GitHub/PullRequestReferences.cs:24`. #observed
 - **Merged, waiting** — an issue whose delivering pull request merged while the product could not put it
   in a release; it carries the reason: needs a stack, needs a second person, or move not allowed. Avoid:
-  stuck, blocked (**Blocked** is the mark a person sets).
+  stuck, blocked (**Blocked** is the mark a person sets). Called `merge_waiting` on `issue` (`Issue.MergeWaiting`; `MergeWaitingReason`: `NEEDS_STACK`, `NEEDS_SECOND_PERSON`, `MOVE_NOT_ALLOWED`); the card's mark reads “Merged · needs a stack | a second person | a move”. `backend/src/Tcms.Tracker/Persistence/Issue.cs:150`, `backend/src/Tcms.Tracker/PullRequests/PullRequestRules.cs` (`Complete`). #observed
+- **Branch name** — the key and title of an issue as a branch name to copy, so a pull request links itself. Called `branchName` on an issue, derived on every read. `backend/src/Tcms.Tracker/PullRequests/BranchName.cs:14`. #observed
 
 ## Settled 2026-12-20 — plan 024 F6 interview (connect AI)
 

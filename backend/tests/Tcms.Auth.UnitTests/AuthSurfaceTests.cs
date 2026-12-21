@@ -13,11 +13,24 @@ public sealed class AuthSurfaceTests
     [TestCase("/actuator/health", true)]
     [TestCase("/actuator/health/ready", true)]
     [TestCase("/actuator/env", false)]
+    [TestCase("/api/v1/hooks/github/3f2c", true)]
+    [TestCase("/api/v1/hooks/githubx", false)]
+    [TestCase("/api/v1/hooks", false)]
     [TestCase("/api/v1/authority", false)]
     [TestCase("/api/v1/me", false)]
     public void Should_OpenOnlyTheAuthRoutesAndHealth_When_ARequestIsAnonymous(string path, bool open)
     {
         Assert.That(PublicRoutes.IsPublic(new PathString(path)), Is.EqualTo(open));
+    }
+
+    [TestCase("/api/v1/hooks/github/3f2c", true)]
+    [TestCase("/api/v1/hooks/githubx", false)]
+    [TestCase("/api/v1/hooks", false)]
+    [TestCase("/API/v1/hooks/github/3f2c", false)]
+    [TestCase("/api/v1/auth/login", false)]
+    public void Should_SkipAuthenticationOnlyForAGithubDelivery(string path, bool skipped)
+    {
+        Assert.That(PublicRoutes.IsGithubHook(new PathString(path)), Is.EqualTo(skipped));
     }
 
     [TestCase("PUT", "/api/v1/upload-links/secret", true)]

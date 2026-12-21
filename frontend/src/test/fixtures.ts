@@ -68,6 +68,9 @@ import type {
   IdentityProvider,
   InvitationPreview,
   IssueLink,
+  IssuePullRequest,
+  GithubConnection,
+  GithubConnectionSecret,
   NotificationChannel,
   NotificationDelivery,
   NotificationSubscription,
@@ -630,6 +633,8 @@ export function aBoardIssueCard(overrides: Partial<BoardIssueCard> = {}): BoardI
     // Plan 037: the five fields a card gained. All null is a card with no mark, no stack and no
     // release — the state of work nobody has tagged. `releaseState` and `releaseVersion` are null together.
     blocked: null,
+    // Plan 038: null unless a merged pull request is waiting on something.
+    mergeWaiting: null,
     stack: null,
     releaseState: null,
     releaseVersion: null,
@@ -1042,8 +1047,51 @@ export function anIssue(overrides: Partial<Issue> = {}): Issue {
     stackId: null,
     stack: null,
     releaseState: null,
+    // Plan 038: no pull request names the issue, so no merge is waiting on anything. `branchName` is
+    // what the server derives from the key and title above (key, `-`, the title cut to the rules).
+    pullRequests: [],
+    branchName: 'prj-1-an-issue',
+    mergeWaiting: null,
     ...overrides,
   }
+}
+
+/** One pull request that names an issue (plan 038): an open one that delivers, into the default branch. */
+export function anIssuePullRequest(overrides: Partial<IssuePullRequest> = {}): IssuePullRequest {
+  return {
+    repository: 'northwind/acme-storefront',
+    number: 412,
+    title: 'PRJ-1 An issue',
+    url: 'https://github.com/northwind/acme-storefront/pull/412',
+    state: 'OPEN',
+    baseBranch: 'main',
+    intoDefaultBranch: true,
+    delivers: true,
+    fromFork: false,
+    authorLogin: 'octocat',
+    updatedAt: AT,
+    ...overrides,
+  }
+}
+
+/** A repository's GitHub connection (plan 038), as listed: connected, nothing delivered yet, nothing refused. */
+export function aGithubConnection(overrides: Partial<GithubConnection> = {}): GithubConnection {
+  return {
+    repositoryId: 'repo1',
+    hookUrl: 'https://tcms.example.com/api/v1/hooks/github/Zk3q0b1v8Xw2n5Yd',
+    fullName: null,
+    createdAt: AT,
+    lastDeliveryAt: null,
+    lastRefusedAt: null,
+    ...overrides,
+  }
+}
+
+/** What `connectGithub` answers — the connection and the one-time secret (plan 038). */
+export function aGithubConnectionSecret(
+  overrides: Partial<GithubConnectionSecret> = {},
+): GithubConnectionSecret {
+  return { connection: aGithubConnection(), secret: 'k3J8mQ0fT9xYb2LwA7dNcE5uPzR1sHvG', ...overrides }
 }
 
 export function anIssueComment(overrides: Partial<IssueComment> = {}): IssueComment {

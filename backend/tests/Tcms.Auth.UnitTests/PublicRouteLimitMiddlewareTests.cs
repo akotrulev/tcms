@@ -142,6 +142,8 @@ public sealed class PublicRouteLimitMiddlewareTests
     [TestCase("/api/v1/auth/sso/acme/start", "", "/api/v1/auth/sso/acme/start", null)]
     [TestCase("/api/v1/upload-links/secret-token", "", "/api/v1/upload-links/{token}", null)]
     [TestCase("/API/v1/Upload-Links/secret-token/more", "", "/api/v1/upload-links/{token}", null)]
+    [TestCase("/api/v1/hooks/github/0197f2f0-0000-7000-8000-000000000001", "", "/api/v1/hooks/github/{hookId}", null)]
+    [TestCase("/API/v1/Hooks/GitHub/not-a-guid", "", "/api/v1/hooks/github/{hookId}", null)]
     public void Should_TemplateTheSecretOutOfTheRoute_When_ThePathCarriesOne(string path, string query, string route, string? token)
     {
         var context = new DefaultHttpContext();
@@ -155,6 +157,7 @@ public sealed class PublicRouteLimitMiddlewareTests
     [TestCase(Invitation + "secret-token/accept", Invitation + "{token}/accept")]
     [TestCase("/api/v1/auth/providers", "/api/v1/auth/providers")]
     [TestCase("/api/v1/upload-links/secret-token", "/api/v1/upload-links/{token}")]
+    [TestCase("/api/v1/hooks/github/0197f2f0-0000-7000-8000-000000000001", "/api/v1/hooks/github/{hookId}")]
     public async Task Should_KeepTheTokenOutOfTheRequestSpan_When_ThePathIsOnAPublicRoute(string path, string traced)
     {
         using var span = new Activity("request").Start();

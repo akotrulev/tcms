@@ -1,7 +1,7 @@
 <!-- orientation-cache v1 -->
 # documenter — orientation cache
 
-**Last verified:** 2026-12-21 (037 DOC1) · **Baseline commit:** `8de907bc` (037 G1; DOC1's work is committed on top by the queue)
+**Last verified:** 2026-12-21 (038 DOC1) · **Baseline commit:** `2e535040` (038 G1; DOC1's work is committed on top by the queue)
 
 Trust this as a lead, not evidence; `CLAUDE.md` outranks it.
 
@@ -14,16 +14,17 @@ Trust this as a lead, not evidence; `CLAUDE.md` outranks it.
 - `docs/business-model/INDEX.md`: 6 areas, reverse-engineered before the .NET port. Area map: AREA-001 identity-access,
   002 company-project-administration, 003 test-repository, 004 test-execution, 005 review-collaboration,
   006 documentation, 007 work (issue descriptions, comments, files), 008 storage (disk use), 009 releases (members and
-  pipelines), 010 stacks-setup (Managers), 011 boards (037: Board and Refinement, six statuses, release effect, Blocked). Id high water: AREA-011, FLOW-003, ENT-004, DEC-002; questions:
-  identity-access Q12, work Q10, storage Q2, releases Q5, stacks-setup Q3, boards Q7.
+  pipelines), 010 stacks-setup (Managers), 011 boards (037: Board and Refinement, six statuses, release effect, Blocked), 012 pull-requests (038: connect a GitHub repository, how a pull request names an issue, effects, the waiting mark). Id high water: AREA-012, FLOW-003, ENT-004, DEC-002; questions:
+  identity-access Q12, work Q10, storage Q2, releases Q5, stacks-setup Q3, boards Q7, pull-requests Q7.
 - Coverage: AREA-001 is in the current guide shape, re-traced for the 034 role changes only (SSO, LDAP, social
   sign-in not described). 002–006 are in the old shape, role statements corrected, not re-traced; `doc-lint.py`
   does not recognise them. 007 to 011 are in the current shape; the backlog and time are in no guide.
 - Board screens (037): `frontend/src/features/board/` (`ProjectBoardView`, `PickStackDialog`, `BlockDialog`, `MoveToMenu`, `Swimlane` for the release groups), `features/tracker/BlockedBanner.tsx`, Settings → Workflow `features/settings/WorkflowSettingsPage.tsx`, Settings → Boards `BoardSettingsPage.tsx` and `ColumnEditor.tsx`; rules `backend/src/Tcms.Tracker/Boards/` (`BoardListing`, `BoardMoveService`, `StackDrop`), `Workflow/TransitionService.cs` (the one status mover and the release effect), `Issues/IssueBlockService.cs`; seed and upgrade `backend/db/migrations/V21`, `V22`; CLI `packages/cli/src/writes.ts` (`issue block`, `board move --stack`), MCP `packages/mcp/src/writes.ts` (`tcms_write_issue` actions). Stale outside the KB: `frontend/src/features/help/sections.tsx:515-530` (three boards, Blocked column) and a comment at `packages/cli/src/reads.ts:1131`.
+- Pull request screens (038): Settings → Code repositories `features/settings/RepositoriesSettingsPage.tsx` (`GitHubCell`) and `GitHubSetupDialog.tsx`; issue `features/tracker/PullRequestsPanel.tsx` (panel, `MergeWaitingBanner`); card mark in `features/board/BoardCardFace.tsx`; labels `lib/labels.ts`. Rules `backend/src/Tcms.Tracker/PullRequests/` (`PullRequestRules` is pure and holds the effects and the five Complete checks; `PullRequestHandler`; `BranchName`), receiver and connections `backend/src/Tcms.Integration/GitHub/`, the automation mover `TransitionService.MoveByAutomationAsync`; shared words `packages/client/src/core/pullRequests.ts`; sender `scripts/github-hook/send.py` (`--updated-at`). The hook address is the invitation base URL plus `/api/v1/hooks/github/<id>`. The nav label is *Code repositories*, and the GitHub cell has no visible heading. Eight Q1 tests stay red by decision (D17, D20, D27): the guide follows the spec.
 - Release screens (036): `frontend/src/features/releases/`, Settings → Stacks `features/settings/StacksSettingsPage.tsx`, issue fields
   `features/tracker/StackField.tsx`, `ReleaseField.tsx`; rules `backend/src/Tcms.Tracker/Releases/` and `Issues/IssueReleaseRules.cs`;
   CLI `packages/cli/src/{reads,writes}.ts`. Only OPEN is reachable until F8 (cut) and F10 (close). Only the Jira import carries versions.
-- Release guides are 2,440 and 1,500 words: `releases.md` is at the limit, so an F8 addition needs a cut or a third guide.
+- Length by the lint's count: `work.md` and `boards.md` are at the 2,500 limit (boards needed two words cut for one See also line), `releases.md` is near it and `pull-requests.md` is just under it: any addition to those needs a cut. Release guides are 2,440 and 1,500 words: `releases.md` is at the limit, so an F8 addition needs a cut or a third guide.
 - Screenshots: pending; the lab serves `master`, so it shows a plan's screens only after the merge.
 - `product` plugin skills sit under `<plugin cache>/product/skills/`; area guides hold at most 2500 words
   (identity-access is at the limit: any addition there needs a cut).
@@ -39,6 +40,7 @@ Trust this as a lead, not evidence; `CLAUDE.md` outranks it.
   needs the patch re-anchored; check with `publish.sh --out` from a scratch clone whose `master` holds the change.
 
 ## Session log
+- 2026-12-21 · 038 DOC1 · new guide pull-requests (AREA-012; work and boards are full); stacks-setup text and Q2 updated (a repository's stack is now read); boards See also; glossary F5 Called in code plus Branch name; features.md section, assistants, repositories, CLI and MCP lines; delivery note 038 (with the eight red tests listed as awaiting a rewrite); screenshots pending; plan not filed (H1 below). The doc lint's source-file and jargon rules reject `send.py`, `Payload URL` and `JSON` even in a fenced block: say *the sender script* and *the address*.
 - 2026-12-21 · 037 DOC1 · new guide boards (AREA-011, split from work, whose guide is near the length limit); glossary Called in code for the five F4 rows; features.md board section replaced, CLI and MCP lines; delivery note 037; screenshots pending; plan filed. work.md was left at its length (only a pointer added).
 - 2026-12-20 · 036 DOC1 · merged master first; guides releases + stacks-setup (new, split by person), glossary Called in code, features.md section,
   delivery note 036; screenshots pending; plan filed.

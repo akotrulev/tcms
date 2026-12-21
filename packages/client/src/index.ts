@@ -69,6 +69,8 @@ export {
   stackForMove,
 } from './core/boardMove.js';
 
+export { mergeWaitingCell, mergeWaitingSentence, pullRequestKind } from './core/pullRequests.js';
+
 export { REQUIRED_CASE_FIELDS, requireProposableCase } from './core/proposal.js';
 
 export {
