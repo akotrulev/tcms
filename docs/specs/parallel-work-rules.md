@@ -57,6 +57,33 @@ several run at once. What keeps that safe:
   lands untested together with it. The next plan's G1, and the nightly `tests.yml`, test the
   combination.
 
+## Tests one task ahead of the code (plan format v7, 2026-12-22)
+
+Plans 040–050 follow the product plugin's plan format v7: each implementation task has its own `Q`
+task, written beside the task before it, and each `Q` task writes a compile unit of its own so the
+code task beside it never builds half-written tests. In this repository:
+
+- **Backend `Q` tasks write a temporary test project**, `backend/tests/Tcms.Acceptance.<NNN>Q<n>/`
+  (`<NNN>` the plan), never into `Tcms.IntegrationTests`. It references
+  `../Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` for the harness (its types are public),
+  holds one `QSuiteSetup` shim — a `[SetUpFixture]` that calls `new SuiteSetup().StartAsync()` and
+  `StopAsync()` — and uses the namespace `Tcms.IntegrationTests.Acceptance.<Feature>` its tests will
+  keep. A helper the tests need lives in the project, never in `Harness/`. It stays out of
+  `Tcms.slnx`. Its gate: `dotnet build backend/tests/Tcms.Acceptance.<NNN>Q<n> --no-dependencies`,
+  then `dotnet test backend/tests/Tcms.Acceptance.<NNN>Q<n> --no-build --list-tests` (proven
+  2026-12-22: builds in 3 s against the harness's last build, and the shim starts the suite).
+- **The implementation task runs its own `Q` project**: `dotnet test backend/tests/Tcms.Acceptance.<NNN>Q<n>`.
+- **The gate task folds them in** before the whole set: each `Q` project's tests and helpers move
+  to `Tcms.IntegrationTests/Acceptance/<Feature>/` (a move, no assertion changes), the shim and the
+  project are deleted, and nothing of them is left outside `Tcms.IntegrationTests`.
+- **The frontend has one `Q` task per plan**, for every `fe` task's journeys: `tsc -b` and Vitest
+  compile everything under `frontend/src/`, so a frontend `Q` task never runs beside an `fe` task.
+  It runs beside backend tasks and lands before the first `fe` task starts. The same holds for
+  `packages/`: a `ts` `Q` task never runs beside a `ts` task.
+- **No task checks by hand**: no walk, no compose stack, no telemetry smoke, no endpoint called by
+  hand. A journey is an RTL journey test; what no test proves is "built but unverified" in `Status:`.
+  The stack lock (`scripts/plan-integrate.sh <NNN> lock`) is therefore unused by these plans.
+
 A second stack for a concurrent browser pass is `cp .env.lane-b.example .env.lane-b`,
 `docker compose --env-file .env.lane-b up`, and `npm run dev:lane-b` (Postgres 6432, backend 9080,
 Keycloak 9081, SPA 6173). Its `COMPOSE_PROJECT_NAME` gives it its own database and blobs.
