@@ -5,17 +5,17 @@ paths:
   - "backend/tests/Tcms.IntegrationTests/**/*.cs"
 ---
 
-<!-- qa-dotnet rules v2 (2026-11-17): core. Installed by /qa-dotnet:rules; edit the paths above to where this project keeps its automated suites. -->
+<!-- qa-dotnet rules v3 (2026-12-22): core. Installed by /qa-dotnet:rules; edit the paths above to where this project keeps its automated suites. -->
 
 # .NET test-automation standards (NUnit)
 
-Apply these to every C# file of an automated suite you write, edit or review. A rule's tag is its review severity: **blocker** ships a bug or breaks a hard rule, **major** is a design or correctness problem, **minor** is style, **nit** is preference. Page-object, API, UI, BDD, data, database and config rules load with their own files.
+Apply these to every C# file of an automated suite. A rule's tag is its review severity: **blocker** ships a bug or breaks a hard rule, **major** is a design or correctness problem, **minor** is style, **nit** is preference. The other rule files load with their own paths.
 
 **The codebase wins.** Follow what the suite consistently does; do not flag it. Detect versions first: the TFM (`net10.0` primary, `net8.0`/`net9.0` supported), NUnit 4.x, `Microsoft.Playwright` 1.63 (no 1.64-only API), `Appium.WebDriver` 9 for Appium 3 or 8.x for an Appium 2 device cloud, `FlaUI.UIA3` 5.0.0 for a Windows-only desktop suite. Never up-level a package, the SDK pin or the TFM as a side effect; never flag a down-level suite for lacking a newer API.
 
 ## Test shape
 
-- Write the simplest test that proves the behaviour: no wrapper or DSL over the runner, driver or HTTP client, no speculative base class; cut structure, never rigour. *major*
+- Write the simplest test that proves the behaviour: no wrapper or DSL over the runner, driver or HTTP client, no speculative base class. *major*
 - Page objects, components, clients, builders and fixtures are the suite's structure: created at first use, never inlined into a test; a review does not count callers. *major*
 - Names state behaviour: `Should_<Outcome>_When_<Condition>`. *minor*
 - One logical behaviour per test; several assertions on it go in `Assert.Multiple`. *major*
@@ -28,7 +28,7 @@ Apply these to every C# file of an automated suite you write, edit or review. A 
 - NUnit constraint assertions (`Assert.That`, `Assert.Multiple`), no FluentAssertions. *major*
 - A failure names its subject and carries the evidence: `Is.EqualTo("Active"), $"account {dto.Id}"`. *minor*
 - A skip carries a reason and a ticket (no `[Ignore("")]`, no bare `[Explicit]`); a flaky test is quarantined with `[Category("Flaky")]` plus `[AllureIssue]`, never `[Ignore]`. *minor*
-- `[AllureFeature]`, `[AllureStory]` and `[AllureSeverity]` on every test (feature may sit on the class); a TC-ID links to its test case. *minor*
+- `[AllureFeature]`, `[AllureStory]`, `[AllureSeverity]` and one tier category (`smoke`, `critical` or `regression`, placed by `qa-ui-dotnet` or `qa-api-dotnet`) on every test (feature may sit on the class); a TC-ID links to its test case. *minor*
 
 ## Errors and cleanup
 
