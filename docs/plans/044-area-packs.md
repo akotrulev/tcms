@@ -151,7 +151,9 @@ Assist never reads the entry table. Cost: a follow-up run is queued one outbox d
 
 **D8 — Runs after 043 (2026-12-21).** D1 stands: sheets carry 043's verdicts and test states; 039, 040 and 041 are merged before 043. Plan Queue starts this plan when it merges (`**Runs after:**` above), and it runs beside plan 050, each in its own worktree. C1 and B1 look for that plan' migrations by name, `V*__<name>.sql`, since a number can change at integration (D9). Cost: none; the order stays the system plan's (024 §5) wherever a dependency is real.
 
-**D9 — G1 integrates `master` first; the migration number is provisional (2026-12-21).** Plans run beside each other, so G1 opens with `scripts/plan-integrate.sh 044 start`: it records this plan's own diff as `refs/plan-queue/044/base..head`, takes the machine-wide whole-set lock, merges `master` into the plan branch, and renumbers this plan's migration past the highest `master` holds (D2's number is the pre-assigned one). Conflicts: the contract is resolved keeping both sides and the three copies regenerated, never hand-merged; code keeps both sides' behaviour, proven by the whole set that follows, which runs every merged plan's tests. Coverage diffs the recorded refs, not `HEAD`. G1 ends with `scripts/plan-integrate.sh 044 done`; DOC1 merges `master` again before it writes. Rules: `docs/specs/parallel-work-rules.md`, "Plans in parallel". Cost: G1 may resolve another plan's conflicts, and fixes the references to a renumbered migration.
+**D9 — G1 integrates `master` first; the migration number is provisional (2026-12-21).** Plans run beside each other, so G1 opens with `scripts/plan-integrate.sh 044 start`: it records this plan's own diff as `refs/plan-queue/044/base..head`, merges `master` into the plan branch, and renumbers this plan's migration past the highest `master` holds (D2's number is the pre-assigned one). Only the steps that bring the compose stack up on fixed ports (the walk, the telemetry smoke) take the machine-wide stack lock, with `scripts/plan-integrate.sh 044 lock`; the test runs use Testcontainers' free ports and go beside another plan's G1. Conflicts: the contract is resolved keeping both sides and the three copies regenerated, never hand-merged; code keeps both sides' behaviour, proven by the whole set that follows, which runs every merged plan's tests. Coverage diffs the recorded refs, not `HEAD`. G1 ends with `scripts/plan-integrate.sh 044 done`; DOC1 merges `master` again before it writes. Rules: `docs/specs/parallel-work-rules.md`, "Plans in parallel". Cost: G1 may resolve another plan's conflicts, and fixes the references to a renumbered migration.
+
+**D10 — TD1 and TD2 run beside C1 and B1 (2026-12-21).** They read the spec, the plan and the test harness, nothing C1 or B1 writes, so they start with the plan and write only their own documents. Q1 still waits for TD2 and B1, and the implementation for Q1: the acceptance tests stay written before the code they prove. Cost: none.
 
 ## Answered questions
 
@@ -223,7 +225,7 @@ regenerated; the six operations answer `501`; new response members serve zero or
 its executor (Q1 for the API-observable ones; B2 for the hold and staleness tables; B3 for the prompt's
 shapes; B4 for the writing table; T1 for AC11 and AC12's command and tool halves; E1 for AC4 and AC20; FE1,
 FE2 and G1's walk for J1–J5), the harness looked up from the repo, Definition of Ready and Done.
-**Depends on:** B1.
+**Depends on:** none (D10).
 **Budget:** ~85k. Floor 25k; skill 8k. Spec `## Acceptance criteria`, `## Testing`, `## API surface` 12k.
 Plan §2, §4 6k. `backend/tests/Tcms.IntegrationTests/Harness/`, `Acceptance/Cut/`, `Acceptance/Sorting/`
 ~9k. Plan created 4k; read-back 6k; churn ×1.2.
@@ -474,7 +476,7 @@ dated `D<n>`.
   then J1–J5 with AI off as a Member and a Manager; with AI on only if a key is at hand, else list it as
   unverified.
 - **Not in G1:** feature work, product documentation (DOC1), the vendor evaluation.
-- **First (D9):** `scripts/plan-integrate.sh 044 start` — records this plan's own diff, takes the whole-set lock, merges `master` (contract resolved, the three copies regenerated), renumbers this plan's migration past `master`'s and lists the references to fix; exit 3 means conflicts wait. The coverage filters diff `refs/plan-queue/044/base` against `refs/plan-queue/044/head`. **Last:** `scripts/plan-integrate.sh 044 done`, also before stopping BLOCKED.
+- **First (D9):** `scripts/plan-integrate.sh 044 start` — records this plan's own diff, merges `master` (contract resolved, the three copies regenerated), renumbers this plan's migration past `master`'s and lists the references to fix; exit 3 means conflicts wait. The coverage filters diff `refs/plan-queue/044/base` against `refs/plan-queue/044/head`. `scripts/plan-integrate.sh 044 lock` before the walk and the telemetry smoke, the only steps on fixed ports. **Last:** `scripts/plan-integrate.sh 044 done`, also before stopping BLOCKED.
 
 ### DOC1 — the documentation and the delivery note
 
@@ -530,15 +532,14 @@ block and the line that says which have landed.
 
 ## Prompts — one per task
 
-Run them in order, one session each; each block is complete on its own. Nothing runs beside anything: the
-project works sequentially. Every gate runs locally. No task calls a model vendor.
+Run them in order, one session each; each block is complete on its own. TD1 and TD2 run beside C1 and B1 (D10); every other task waits for the one above it. Every gate runs locally. No task calls a model vendor.
 
 | # | Stack | Agent | Depends on | Runs beside | Budget |
 |---|---|---|---|---|---|
-| C1 | `ts` | `tooling-engineer` | none | — | ~100k |
-| B1 | `be` | `be-dotnet` | C1 | — | ~115k |
-| TD1 | `qa` | `qa-test-planner` | B1 | — | ~85k |
-| TD2 | `qa` | `qa-test-case-designer` | TD1 | — | ~90k |
+| C1 | `ts` | `tooling-engineer` | none | TD1, TD2 | ~100k |
+| B1 | `be` | `be-dotnet` | C1 | TD1, TD2 | ~115k |
+| TD1 | `qa` | `qa-test-planner` | none | C1, B1 | ~85k |
+| TD2 | `qa` | `qa-test-case-designer` | TD1 | C1, B1 | ~90k |
 | Q1 | `qa` | `qa-api-dotnet` | TD2, B1 | — | ~155k |
 | B2 | `be` | `be-dotnet` | Q1, B1 | — | ~150k |
 | B3 | `be` | `be-dotnet` | B1, B2 | — | ~100k |
@@ -624,7 +625,7 @@ Close out per the plan's "Close-out — every task" before you stop.
 ### TD1 — the test plan (qa-test-planner, qa)
 
 ````
-Depends on: B1
+Depends on: none
 Agent: qa-test-planner · Stack: qa
 
 You are `qa-test-planner`. Task TD1 of docs/plans/044-area-packs.md: the test plan.
@@ -971,8 +972,9 @@ You are `be-dotnet`. Task G1 of docs/plans/044-area-packs.md: the whole set, onc
 
 Deliverable: locally green: the .NET build with warnings as errors and every test project (Q1 included), the frontend build, lint and full Vitest run, the packages build, lint, tests and release pack, and the evaluation's validate. Branch coverage ≥ 80% over the plan's changed files in each stack. The telemetry smoke finds the two spans and the counter. TD1's Definition of Done is checked line by line. J1–J5 are walked on the local stack, or listed as unverified in `Status:`.
 
-First (D9): `scripts/plan-integrate.sh 044 start`. It records this plan's own diff as refs/plan-queue/044/base..head, takes the machine-wide whole-set lock (it may wait for another plan's G1), merges `master` into this branch and renumbers this plan's migration past `master`'s highest, listing the references to fix. Exit 3 means conflicts wait: resolve them as it prints — the contract by hand keeping both sides, then regenerate the three copies (never hand-merge a generated file); code keeps both sides' behaviour — and run it again. A conflict you cannot resolve keeping both: run `scripts/plan-integrate.sh 044 done`, then stop with `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
+First (D9): `scripts/plan-integrate.sh 044 start`. It records this plan's own diff as refs/plan-queue/044/base..head, merges `master` into this branch and renumbers this plan's migration past `master`'s highest, listing the references to fix. Exit 3 means conflicts wait: resolve them as it prints — the contract by hand keeping both sides, then regenerate the three copies (never hand-merge a generated file); code keeps both sides' behaviour — and run it again. A conflict you cannot resolve keeping both: run `scripts/plan-integrate.sh 044 done`, then stop with `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
 Every coverage filter diffs refs/plan-queue/044/base against refs/plan-queue/044/head, never against HEAD: after the merge HEAD holds other plans' files.
+Before the walk and the telemetry smoke — the only steps that bring the compose stack up on fixed ports — `scripts/plan-integrate.sh 044 lock` (it may wait for another plan's G1). The test runs need no lock.
 Last, after your commit: `scripts/plan-integrate.sh 044 done`, which releases the lock.
 
 Read, in this order:

@@ -2,22 +2,25 @@
 # Integrate master into a plan branch before its whole-set gate (G1), when plans run in parallel
 # worktrees under Plan Queue. See docs/specs/parallel-work-rules.md, "Plans in parallel".
 #
-#   scripts/plan-integrate.sh <NNN> start   record the plan's own diff, take the whole-set lock,
-#                                           merge master, renumber the plan's migrations if needed
+#   scripts/plan-integrate.sh <NNN> start   record the plan's own diff, merge master, renumber the
+#                                           plan's migrations if needed
+#   scripts/plan-integrate.sh <NNN> lock    take the machine-wide stack lock, before the steps that
+#                                           bring the compose stack up on fixed ports (the walk, the
+#                                           telemetry smoke); the test runs need no lock
 #   scripts/plan-integrate.sh <NNN> done    release the lock and drop the recorded refs
 #
 # `start` is safe to run again: after a conflict you resolved, or after a fix, it carries on from
-# where it stopped. Exit 0 = integrated and the lock is held; 3 = conflicts wait for you (lock held).
+# where it stopped. Exit 0 = integrated; 3 = conflicts wait for you.
 set -euo pipefail
 
-plan="${1:?usage: plan-integrate.sh <NNN> start|done}"
-cmd="${2:?usage: plan-integrate.sh <NNN> start|done}"
+plan="${1:?usage: plan-integrate.sh <NNN> start|lock|done}"
+cmd="${2:?usage: plan-integrate.sh <NNN> start|lock|done}"
 [[ "$plan" =~ ^[0-9]{3}$ ]] || { echo "plan must be three digits, got '$plan'" >&2; exit 2; }
 
 root="$(git rev-parse --show-toplevel)"
 cd "$root"
 common="$(cd "$(git rev-parse --git-common-dir)" && pwd)"
-lock="$common/plan-queue-whole-set.lock"
+lock="$common/plan-queue-stack.lock"
 base_ref="refs/plan-queue/$plan/base"
 head_ref="refs/plan-queue/$plan/head"
 mig_dir="backend/db/migrations"
@@ -30,22 +33,22 @@ acquire() {
     if [[ -z "$h" ]]; then sleep 5; continue; fi            # being written this instant
     local hplan hpath hsince
     read -r hplan hpath hsince <<<"$h"
-    if [[ "$hplan" == "$plan" ]]; then echo "whole-set lock: already held by $plan"; return 0; fi
+    if [[ "$hplan" == "$plan" ]]; then echo "stack lock: already held by $plan"; return 0; fi
     local age=$(( $(date +%s) - ${hsince:-0} ))
     if [[ ! -d "$hpath" || $age -gt 28800 ]]; then
-      echo "whole-set lock: stale (plan $hplan, $hpath, ${age}s old), taking it over"
+      echo "stack lock: stale (plan $hplan, $hpath, ${age}s old), taking it over"
       rm -rf "$lock"; continue
     fi
-    echo "whole-set lock: held by plan $hplan for ${age}s; waiting"
+    echo "stack lock: held by plan $hplan for ${age}s; waiting"
     sleep 120
   done
   echo "$plan $root $(date +%s)" >"$lock/owner"
-  echo "whole-set lock: held by $plan"
+  echo "stack lock: held by $plan"
 }
 
 release() {
   local h; h="$(holder)"
-  if [[ "${h%% *}" == "$plan" ]]; then rm -rf "$lock"; echo "whole-set lock: released"; fi
+  if [[ "${h%% *}" == "$plan" ]]; then rm -rf "$lock"; echo "stack lock: released"; fi
 }
 
 vnum() { sed -E 's#.*/V([0-9]+)__.*#\1#' <<<"$1"; }
@@ -60,8 +63,6 @@ start)
     git update-ref "$head_ref" HEAD
     echo "recorded the plan's own diff: $base_ref .. $head_ref"
   fi
-
-  acquire
 
   if git rev-parse -q --verify MERGE_HEAD >/dev/null; then
     if [[ -n "$(git diff --name-only --diff-filter=U)" ]]; then
@@ -114,7 +115,10 @@ EOF
       fi
     done <<<"$own"
   fi
-  echo "integrated; the whole-set lock is held by $plan until: scripts/plan-integrate.sh $plan done"
+  echo "integrated. Before the compose stack comes up: scripts/plan-integrate.sh $plan lock"
+  ;;
+lock)
+  acquire
   ;;
 done)
   release
@@ -122,5 +126,5 @@ done)
   git update-ref -d "$head_ref" 2>/dev/null || true
   ;;
 *)
-  echo "unknown command '$cmd' (start|done)" >&2; exit 2 ;;
+  echo "unknown command '$cmd' (start|lock|done)" >&2; exit 2 ;;
 esac

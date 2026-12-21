@@ -35,13 +35,19 @@ several run at once. What keeps that safe:
 
 - **G1 integrates first.** The plan's whole-set task starts with `scripts/plan-integrate.sh <NNN> start`:
   it records the plan's own diff as `refs/plan-queue/<NNN>/base..head` (coverage is measured over
-  those files, not over everything the merge brought), takes the machine-wide whole-set lock, merges
-  `master` into the plan branch, and renumbers the plan's migrations past the highest one `master`
-  holds. Then the whole set runs on the integrated tree — every merged plan's tests included — and
-  `scripts/plan-integrate.sh <NNN> done` releases the lock.
-- **One whole set at a time.** The lock (`<git common dir>/plan-queue-whole-set.lock`) serialises
-  G1s: they bring the compose stack up on fixed ports. Own-tests gates need no lock (Testcontainers
-  takes free ports). A lock whose holder's worktree is gone, or older than 8 h, is taken over.
+  those files, not over everything the merge brought), merges `master` into the plan branch, and
+  renumbers the plan's migrations past the highest one `master` holds. Then the whole set runs on the
+  integrated tree — every merged plan's tests included — and `scripts/plan-integrate.sh <NNN> done`
+  ends it.
+- **Only the compose stack is locked.** The walk and the telemetry smoke bring the compose stack up on
+  fixed ports, so they run after `scripts/plan-integrate.sh <NNN> lock`, which takes the machine-wide
+  stack lock (`<git common dir>/plan-queue-stack.lock`); `done` releases it. The test runs need no
+  lock — Testcontainers takes free ports — so two plans' G1s test at once. A lock whose holder's
+  worktree is gone, or older than 8 h, is taken over. ~~One whole set at a time, under a whole-set
+  lock~~ → superseded 2026-12-21, the same day: only the fixed ports collide.
+- **Test design runs beside the contract.** TD1 and TD2 read the spec, the plan and the harness,
+  nothing C1 or B1 writes, so they start with the plan; Q1 still waits for TD2 and B1, and the code
+  for Q1.
 - **Migrations are named, not numbered, across plans.** A plan checks for another plan's migration as
   `V*__<name>.sql`, since its number can change at integration. Renumbering is safe only before the
   file reaches `master`: the lab applies `master`, and DbUp journals names.
