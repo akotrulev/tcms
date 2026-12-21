@@ -124,6 +124,11 @@ export const ROUTE_META: Record<string, CrumbsOf> = {
     { label: 'Connect an assistant' },
   ),
   '/account/ai': group('Account', { label: 'AI key' }),
+  '/assistant/consent': group(
+    'Account',
+    { label: 'AI assistants', to: '/account/assistants' },
+    { label: 'Allow an assistant' },
+  ),
   '/account/access': group('Account', { label: 'Your access' }),
   /* ~~`Help & documentation`~~ → **`User guide`** (§8.1, R6) — the other half of the collision the
      project zone's `Documents` rename fixed. */
@@ -302,6 +307,8 @@ export const ROUTE_META: Record<string, CrumbsOf> = {
   /* ~~`Staffing`~~ → **`Team`** (§8.1). The route does not move. */
   '/projects/:projectId/staffing': inProject('Team'),
 
+  '/projects/:projectId/ai': inProject('AI work'),
+
   /*
     Settings — the eleven rail rows that became one landing plus a subnav (§5). All of them file
     under `Settings` in the trail even though two of them are not under `/settings/` in the URL,
@@ -322,6 +329,7 @@ export const ROUTE_META: Record<string, CrumbsOf> = {
   '/projects/:projectId/imports/new': settingsSection('Imports', { label: 'Start an import' }),
   '/projects/:projectId/imports/:importRunId': settingsSection('Imports', { label: 'Import' }),
   '/projects/:projectId/settings/people': settingsSection('People'),
+  '/projects/:projectId/settings/server-agent': settingsSection('Server agent'),
   '/projects/:projectId/settings/ci-credentials': settingsSection('CI credentials'),
   // Redirects to People; named for the instant before it does.
   '/projects/:projectId/access': settingsSection('People'),

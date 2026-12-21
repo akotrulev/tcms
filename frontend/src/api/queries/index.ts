@@ -385,7 +385,18 @@ export {
   type IssueSort,
 } from './issues';
 export { useConnectAssistant, useMyAssistants, useRevokeAssistant } from './account';
-export { useAssist } from './assist';
+export {
+  AI_JOB_PAGE_SIZE,
+  AI_JOB_POLL_MS,
+  useAiJob,
+  useAiJobAction,
+  useAiJobs,
+  useAssist,
+  useAuthorization,
+  useGrants,
+  useRevokeGrant,
+  useServerAgent,
+} from './assist';
 export {
   useAddRepository,
   useDeleteRepository,

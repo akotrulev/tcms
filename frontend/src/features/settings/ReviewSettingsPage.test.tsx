@@ -7,7 +7,7 @@ import type { PermissionKey, ProjectSettings, ReviewImpact } from '../../api/typ
 import { TestProviders } from '../../test/TestProviders'
 import { createTestQueryClient } from '../../test/queryClient'
 import { heldPermissions } from '../../test/permissions'
-import { aProject, aReviewImpact } from '../../test/fixtures'
+import { anAssistStatus, aProject, aReviewImpact } from '../../test/fixtures'
 import { ReviewSettingsPage } from './ReviewSettingsPage'
 
 /**
@@ -74,6 +74,7 @@ function mockReads(
   impact: ReviewImpact = aReviewImpact(),
 ) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
+    if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
     if (path.startsWith('/me/permissions')) return heldPermissions(permissions, {}, PROJECT)
     // Before the `/settings` arm below, which is a prefix of this path and would otherwise serve
     // the policy where the blast radius was asked for — a shape mismatch the contract check

@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, api } from '../../api/client'
 import type { CiCredential, CiCredentialInput, PermissionKey } from '../../api/types'
 import { TestProviders } from '../../test/TestProviders'
-import { aCiCredential, aProject, aUser, anIssuedCiCredential } from '../../test/fixtures'
+import { anAssistStatus, aCiCredential, aProject, aUser, anIssuedCiCredential } from '../../test/fixtures'
 import { MANAGER_KEYS, MEMBER_KEYS, heldPermissions } from '../../test/permissions'
 import { createTestQueryClient } from '../../test/queryClient'
 import { drivingAFailedRead, drivingAFailedWrite } from '../../test/renderFailures'
@@ -23,6 +23,7 @@ function serve({
 }: { keys?: PermissionKey[]; initial?: CiCredential[] } = {}) {
   credentials = [...initial]
   const get = vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
+    if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
     if (path.startsWith('/me/permissions')) return heldPermissions(keys)
     if (/^\/projects\/[^/]+$/.test(path)) return aProject({ id: 'p1', name: 'Storefront' })
     if (/^\/projects\/[^/]+\/ci-credentials$/.test(path)) return credentials
@@ -253,6 +254,7 @@ describe('CI credentials', () => {
     const { get } = serve()
     const served = get.getMockImplementation()!
     get.mockImplementation((async (path: string) => {
+      if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
       if (/\/ci-credentials$/.test(path)) throw new ApiError(500, 'boom')
       return served(path)
     }) as never)

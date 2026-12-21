@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, api } from '../../api/client'
 import type { ProjectInput, RoleAssignment, User } from '../../api/types'
 import { TestProviders } from '../../test/TestProviders'
-import { aProject, aRole, aRoleAssignment, aUser, aUserRef } from '../../test/fixtures'
+import { anAssistStatus, aProject, aRole, aRoleAssignment, aUser, aUserRef } from '../../test/fixtures'
 import { MANAGER_KEYS, heldPermissions } from '../../test/permissions'
 import { createTestQueryClient } from '../../test/queryClient'
 import { drivingAFailedRead, drivingAFailedWrite } from '../../test/renderFailures'
@@ -24,6 +24,7 @@ let grants: RoleAssignment[]
 function serve(users: User[] = [ADA, GRACE, GONE]) {
   grants = []
   const get = vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
+    if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
     if (path.startsWith('/me/permissions')) return heldPermissions(MANAGER_KEYS, {}, 'p-new')
     if (path === '/clients') return []
     if (path === '/users') return users
@@ -148,6 +149,7 @@ describe('New project — the first Manager', () => {
     const { get, post } = serve()
     const served = get.getMockImplementation()!
     get.mockImplementation((async (path: string) => {
+      if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
       if (path === '/users') throw new ApiError(500, 'boom')
       return served(path)
     }) as never)

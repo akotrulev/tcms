@@ -8,6 +8,7 @@ import { TestProviders } from '../../test/TestProviders'
 import { createTestQueryClient } from '../../test/queryClient'
 import { heldPermissions } from '../../test/permissions'
 import {
+  anAssistStatus,
   aBoardClaim,
   aBoardConfig,
   aBoardCoverage,
@@ -104,6 +105,7 @@ function mockReads(
   permissions: PermissionKey[] = ['project:read', 'project:settings'],
 ) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
+    if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
     if (path.startsWith('/me/permissions')) return heldPermissions(permissions, {}, PROJECT)
     if (/^\/projects\/[^/]+\/workflow$/.test(path)) {
       return aProjectWorkflow({ projectId: PROJECT, statuses: [...statuses] })

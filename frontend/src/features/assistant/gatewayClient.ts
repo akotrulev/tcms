@@ -145,3 +145,87 @@ export async function streamChat(turn: ChatTurn): Promise<void> {
     deadline.done();
   }
 }
+
+// ------------------------------------------------------------------ outside assistants, jobs ----
+
+/** What the consent page shows (`GET /api/authorizations/{id}`). `clientName` is the client's own text. */
+export interface Authorization {
+  id: string;
+  clientName: string;
+  redirectHost: string;
+  grantScopes: { id: string; required: boolean; sentence: string }[];
+  expiresAt: string;
+}
+
+/** One connected outside assistant (`GET /api/grants`). */
+export interface Grant {
+  id: string;
+  clientName: string;
+  grantScopes: string[];
+  createdAt: string;
+  lastUsedAt: string | null;
+  status: string;
+  projectId: string | null;
+}
+
+async function gatewayCall(path: string, init: RequestInit = {}, signal?: AbortSignal): Promise<Response> {
+  const budget = AbortSignal.timeout(TIMEOUTS.interactive);
+  try {
+    const response = await gatewayFetch(path, { ...init, signal: signal ? AbortSignal.any([signal, budget]) : budget });
+    if (!response.ok) throw await refusal(response);
+    return response;
+  } catch (error) {
+    throw asFailure(error, TIMEOUTS.interactive);
+  }
+}
+
+async function gatewayBody<T>(response: Response, wellFormed: (body: T) => boolean): Promise<T> {
+  const body = (await response.json().catch(() => null)) as T | null;
+  // A wrong shape is a failure, never an empty list.
+  if (body === null || !wellFormed(body)) throw failure(502, 'unavailable');
+  return body;
+}
+
+const postJson = (body: unknown): RequestInit => ({
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify(body),
+});
+
+export async function getAuthorization(id: string, signal?: AbortSignal): Promise<Authorization> {
+  const response = await gatewayCall(`/api/authorizations/${encodeURIComponent(id)}`, {}, signal);
+  return gatewayBody<Authorization>(
+    response,
+    (body) => typeof body.clientName === 'string' && Array.isArray(body.grantScopes),
+  );
+}
+
+async function answerAuthorization(id: string, answer: 'approve' | 'deny', body: unknown): Promise<string> {
+  const response = await gatewayCall(`/api/authorizations/${encodeURIComponent(id)}/${answer}`, postJson(body));
+  const answered = await gatewayBody<{ redirectTo: string }>(response, (b) => typeof b.redirectTo === 'string');
+  return answered.redirectTo;
+}
+
+/** `identityProof` is an assistant token minted for this connection, never the session. */
+export const approveAuthorization = (id: string, scopes: string[], identityProof: string) =>
+  answerAuthorization(id, 'approve', { scopes, identityProof });
+
+export const denyAuthorization = (id: string) => answerAuthorization(id, 'deny', {});
+
+export async function listGrants(signal?: AbortSignal): Promise<Grant[]> {
+  const response = await gatewayCall('/api/grants', {}, signal);
+  return gatewayBody<Grant[]>(response, (body) => Array.isArray(body));
+}
+
+export async function revokeGrant(id: string): Promise<void> {
+  await gatewayCall(`/api/grants/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+/** Runs a waiting job on the person's key. `202` means claimed; the list shows how it ends. */
+export async function runJob(jobId: string, projectId: string, modelKey: ModelKey): Promise<void> {
+  const init = postJson({ projectId });
+  await gatewayCall(`/api/assist/jobs/${encodeURIComponent(jobId)}/run`, {
+    ...init,
+    headers: { ...(init.headers as Record<string, string>), ...keyHeaders(modelKey) },
+  });
+}

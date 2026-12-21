@@ -198,6 +198,15 @@ const AssistantsPage = lazy(() =>
 const AiKeyPage = lazy(() =>
   import('../features/account/AiKeyPage').then((m) => ({ default: m.AiKeyPage })),
 );
+const ConsentPage = lazy(() =>
+  import('../features/account/ConsentPage').then((m) => ({ default: m.ConsentPage })),
+);
+const AiWorkPage = lazy(() =>
+  import('../features/assistant/AiWorkPage').then((m) => ({ default: m.AiWorkPage })),
+);
+const ServerAgentPage = lazy(() =>
+  import('../features/settings/ServerAgentPage').then((m) => ({ default: m.ServerAgentPage })),
+);
 const AccessPage = lazy(() =>
   import('../features/account/AccessPage').then((m) => ({ default: m.AccessPage })),
 );
@@ -483,6 +492,19 @@ function AppRoutes() {
             element={
               <Suspense fallback={<RouteFallback />}>
                 <AiKeyPage />
+              </Suspense>
+            }
+          />
+
+          {/*
+            Plan 039 S6: where an outside assistant sends the person. Signed out, `RequireAuth` sends
+            them to sign in and back to this same address, `?request=` included.
+          */}
+          <Route
+            path="/assistant/consent"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <ConsentPage />
               </Suspense>
             }
           />
@@ -920,6 +942,16 @@ function AppRoutes() {
             }
           />
 
+          {/* Plan 039 S4. */}
+          <Route
+            path="/projects/:projectId/ai"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <AiWorkPage />
+              </Suspense>
+            }
+          />
+
           {/*
             The import offramp (014 M4). Three routes: the project's past imports, the wizard, and
             one run's report.
@@ -1012,6 +1044,16 @@ function AppRoutes() {
             element={
               <Suspense fallback={<RouteFallback />}>
                 <CiCredentialsSettingsPage />
+              </Suspense>
+            }
+          />
+
+          {/* Plan 039 S3: routed for everybody, refused on the page. */}
+          <Route
+            path="/projects/:projectId/settings/server-agent"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <ServerAgentPage />
               </Suspense>
             }
           />

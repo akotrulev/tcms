@@ -5,7 +5,7 @@ import { api } from '../../api/client'
 import { TestProviders } from '../../test/TestProviders'
 import { createTestQueryClient } from '../../test/queryClient'
 import { heldPermissions } from '../../test/permissions'
-import { aProject, anImportRunSummary } from '../../test/fixtures'
+import { anAssistStatus, aProject, anImportRunSummary } from '../../test/fixtures'
 import { ImportsListPage } from './ImportsListPage'
 
 /**
@@ -27,6 +27,7 @@ const PROJECT = 'p1'
 
 function mockReads(permissions: string[], runs: unknown[] = []) {
   return vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
+    if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
     if (path.startsWith('/me/permissions')) {
       return heldPermissions(permissions as never, {}, PROJECT)
     }

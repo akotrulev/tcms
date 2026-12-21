@@ -4,7 +4,7 @@ import { Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../../api/client'
 import type { AuditEvent, PermissionKey } from '../../api/types'
-import { AT, aProject, anAuditEvent } from '../../test/fixtures'
+import { anAssistStatus, AT, aProject, anAuditEvent } from '../../test/fixtures'
 import { openFilters } from '../../test/filters'
 import { heldPermissions } from '../../test/permissions'
 import { createTestQueryClient } from '../../test/queryClient'
@@ -80,6 +80,7 @@ function mockApi({
   onAuditRequest?: (path: string) => void
 } = {}) {
   return vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
+    if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
     if (path.startsWith('/me/permissions')) {
       return heldPermissions(permissions)
     }
@@ -336,6 +337,7 @@ describe('AuditLogPage', () => {
     // The pager must read `total`. Reading `items.length` would render "1–1 of 1" over a trail
     // with 140 rows in it, which on this screen is the same lie as an empty page.
     vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
+      if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
       if (path.startsWith('/me/permissions')) return heldPermissions(['project:audit'])
       if (/\/audit-events(\?|$)/.test(path)) {
         return { items: [anAuditEvent({ occurredAt: AT })], page: 0, size: 50, total: 140 }

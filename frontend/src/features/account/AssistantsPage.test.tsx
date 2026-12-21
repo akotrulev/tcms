@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../../api/client'
-import { anAssistant } from '../../test/fixtures'
+import { anAssistStatus, anAssistant } from '../../test/fixtures'
 import { TestProviders } from '../../test/TestProviders'
 import { createTestQueryClient } from '../../test/queryClient'
 import { AssistantsPage } from './AssistantsPage'
@@ -20,6 +20,8 @@ import { AssistantsPage } from './AssistantsPage'
 function mockList(rows: unknown[]) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path === '/me/assistants') return rows
+    // AI off: the connect-by-address half is its own file's subject.
+    if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
     throw new Error(`unmocked read: ${path}`)
   }) as never)
 }

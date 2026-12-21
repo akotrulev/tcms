@@ -6,6 +6,7 @@ import { Identifier } from '../../components/Identifier';
 import { PageHeader, Panel } from '../../components/PageHeader';
 import { Badge, Banner } from '../../components/kit';
 import { NAV, SETTINGS_SECTIONS, gateKeys, isFolder, type NavGate } from '../../app/nav';
+import { useOffered } from '../../app/shellNav';
 import { askableHoldersOf, listOfRoles, permissionLabels } from '../../lib/permissions';
 
 /**
@@ -46,6 +47,7 @@ interface GatedEntry {
   label: string;
   where: string;
   gate: NavGate;
+  needsAi?: boolean;
 }
 
 /**
@@ -75,6 +77,7 @@ const GATED: readonly GatedEntry[] = [
   ...SETTINGS_SECTIONS.filter((section) => section.gate !== undefined).map((section) => ({
     label: section.label,
     where: 'Project → Settings',
+    needsAi: section.needsAi,
     gate: section.gate as NavGate,
   })),
 ];
@@ -87,6 +90,7 @@ export function AccessPage() {
   */
   const { user } = useAuth();
   const projects = useProjects();
+  const offered = useOffered();
   const inCompany = useMyCompanyPermissions();
 
   const visible = useMemo(() => projects.data ?? [], [projects.data]);
@@ -114,7 +118,7 @@ export function AccessPage() {
     [inCompany.data],
   );
 
-  const hidden = GATED.map((entry) => ({
+  const hidden = GATED.filter(offered).map((entry) => ({
     entry,
     lacking:
       entry.gate.scope === 'company'

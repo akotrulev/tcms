@@ -39,6 +39,7 @@ export interface Place {
   where: string;
   /** The same gate the rail applies, asked at the same scope. Undefined means listed for all. */
   gate?: NavGate;
+  needsAi?: boolean;
 }
 
 /**
@@ -93,6 +94,7 @@ const EVERY_PLACE: readonly Place[] = [
             // who did not open the folder.
             where: `${zone.label} → ${entry.label}`,
             ...(item.gate ? { gate: item.gate } : {}),
+            ...(item.needsAi ? { needsAi: true } : {}),
           }))
         : [
             {
@@ -100,6 +102,7 @@ const EVERY_PLACE: readonly Place[] = [
               to: entry.to,
               where: zone.label,
               ...(entry.gate ? { gate: entry.gate } : {}),
+              ...(entry.needsAi ? { needsAi: true } : {}),
             },
           ],
     ),
@@ -116,6 +119,7 @@ const EVERY_PLACE: readonly Place[] = [
     to: section.to,
     where: 'Settings',
     ...(section.gate ? { gate: section.gate } : {}),
+    ...(section.needsAi ? { needsAi: true } : {}),
   })),
   ...USER_MENU,
 ];

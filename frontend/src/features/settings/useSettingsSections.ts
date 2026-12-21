@@ -1,4 +1,5 @@
 import { SETTINGS_SECTIONS, type SettingsSection } from '../../app/nav';
+import { useOffered } from '../../app/shellNav';
 import { useCan } from '../../auth/useCan';
 
 /**
@@ -25,5 +26,6 @@ import { useCan } from '../../auth/useCan';
  */
 export function useSettingsSections(projectId: string): readonly SettingsSection[] {
   const gate = useCan(projectId);
-  return SETTINGS_SECTIONS.filter((section) => !section.gate || gate.can(section.gate.key));
+  const offered = useOffered();
+  return SETTINGS_SECTIONS.filter((section) => offered(section) && (!section.gate || gate.can(section.gate.key)));
 }

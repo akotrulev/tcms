@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { api } from '../api/client'
 import type { PermissionKey, Project } from '../api/types'
 import { anAssistStatus } from '../test/fixtures'
-import { heldPermissions } from '../test/permissions'
+import { MANAGER_KEYS, heldPermissions } from '../test/permissions'
 import { createTestQueryClient } from '../test/queryClient'
 import { TestProviders } from '../test/TestProviders'
 import { AppShell } from './AppShell'
@@ -103,7 +103,8 @@ async function openMore() {
 
 const labelsOf = (id: 'you' | 'project' | 'company', placement?: 'tab' | 'more') =>
   NAV.find((zone) => zone.id === id)!.entries.flatMap((entry) =>
-    'items' in entry || (placement && entry.placement !== placement) ? [] : [entry.label],
+    // The shell here runs with AI off, so the AI entries are not drawn.
+    'items' in entry || entry.needsAi || (placement && entry.placement !== placement) ? [] : [entry.label],
   )
 
 describe('AppShell — the top bar', () => {
@@ -199,6 +200,40 @@ describe('AppShell — the top bar', () => {
     expect(screen.queryByTestId('TopBar.Create')).toBeNull()
     expect(screen.getByTestId('Nav.Launcher')).toBeInTheDocument()
     expect(screen.getByTestId('TopBar.MyWork')).toHaveAttribute('href', '/my-work')
+  })
+})
+
+describe('AppShell — AI entry points (plan 039 §10.12)', () => {
+  function withAi() {
+    mockReads(MANAGER_KEYS)
+    const read = vi.mocked(api.get).getMockImplementation()!
+    vi.mocked(api.get).mockImplementation((async (path: string) =>
+      path === '/assist' ? anAssistStatus() : read(path)) as typeof api.get)
+    render(
+      <TestProviders client={createTestQueryClient()} route={`/projects/${OLB}/cases`} userId="user-1">
+        <ColorSchemeProvider>
+          <AppShell />
+        </ColorSchemeProvider>
+      </TestProviders>,
+    )
+  }
+
+  it('AC8 AC24 TP-205: with AI on, AI work is under More and the key in the account menu', async () => {
+    withAi()
+    await barReady()
+
+    const { menu } = await openMore()
+    await waitFor(() =>
+      expect(menu.getByTestId('Nav.Link.AIwork')).toHaveAttribute('href', `/projects/${OLB}/ai`),
+    )
+  })
+
+  it('AC24 TP-205: with AI off there is no AI work under More', async () => {
+    renderShell(`/projects/${OLB}/cases`, MANAGER_KEYS)
+    await barReady()
+
+    const { menu } = await openMore()
+    expect(menu.queryByTestId('Nav.Link.AIwork')).not.toBeInTheDocument()
   })
 })
 

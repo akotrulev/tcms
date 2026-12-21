@@ -8,7 +8,7 @@ import { ProjectCreateDialog } from '../projects/ProjectCreateDialog'
 import { ProjectsPage } from '../projects/ProjectsPage'
 import { TestProviders } from '../../test/TestProviders'
 import { createTestQueryClient } from '../../test/queryClient'
-import { aBudgetBurn, aClient, aProject, aProjectWorkflow, projectSettings } from '../../test/fixtures'
+import { anAssistStatus, aBudgetBurn, aClient, aProject, aProjectWorkflow, projectSettings } from '../../test/fixtures'
 import { heldPermissions } from '../../test/permissions'
 
 /**
@@ -61,6 +61,7 @@ function mockReads({
   permissions?: PermissionKey[]
 }) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
+    if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
     if (path.includes('/permissions')) return heldPermissions(permissions, {}, null)
     if (path === '/users') return []
     if (/^\/clients(\?|$)/.test(path)) return clients

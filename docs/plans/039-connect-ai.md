@@ -7,10 +7,12 @@ run on waits where people can see it; an outside assistant connects by address. 
 
 **Status:** Built: the token (H1), the first Anvil install (T1), the contract (C1), `V24` and the module (B1), the test
 plan (TD1), the test cases (TD2), the API acceptance tests (Q1), H2 (the owner's live checks), the AI credentials,
-server-agent identity and settings (B2), the AI jobs (B3), the gateway's chat and outside assistants (T2) and its job
-runner and run route (T3). Next: F1 and O1. Red: 10 cases of `Tcms.Server.UnitTests/AssistSwitchTests` still expect the
-`501` stubs (D19; `ci.yml` runs that project, so master goes red until it is fixed). Built but unverified: the gateway,
-jobs included, has run only against a stub API and a stub vendor, and no manual test case has been run.
+server-agent identity and settings (B2), the AI jobs (B3), the gateway's chat and outside assistants (T2), its job
+runner and run route (T3), the deployment (O1), the key and the panel (F1) and the server agent, AI work and outside
+assistant screens (F2). Next: S1, then G1 and DOC1. Red: 10 cases of `Tcms.Server.UnitTests/AssistSwitchTests` still
+expect the `501` stubs (D19; `ci.yml` runs that project, so master goes red until it is fixed). Built but unverified:
+the gateway and the screens have run only against stubs, no workflow has run and no `linux/amd64` gateway image is
+built (O1), and no manual test case has been run.
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC25. UI journeys J1–J4 are proven by
 Vitest + RTL journey tests in F1 and F2 and walked by hand on the local stack in G1 against a stub model
@@ -292,6 +294,24 @@ finds it, and nothing crosses projects.
 **D36 (2026-12-22, F1) — with AI on, the bar's My work shortcut is hidden below 640px.** The spec adds **Ask** to the
 top bar, which at 390px then scrolled sideways by 25px. Reading A: let it scroll, or put Ask elsewhere. Reading B
 (taken): My work stays in the launcher and its shortcut gives up the room.
+
+**D37 (2026-12-22, F2) — what a person may not do is disabled, not absent.** `TP-191` says Run, Cancel and Retry "are
+not offered". Reading A: draw no button. Reading B (taken): the F2 prompt and `ui-rules` say disable with the reason,
+so the buttons show disabled and send nothing. Without a key, **Add your key** replaces **Run on my key** only for
+somebody who could run it.
+
+**D38 (2026-12-22, F2) — files outside §3 and the gate.** The settings subnav and the command palette now read
+`/assist`, so test doubles of screens F2 does not own needed that arm (`audit`, `clients`, `imports`, `projects` among
+them); `nav.ts`'s consumers gained the `needsAi` filter; `AssistantsPage`'s banner no longer says the product "never
+calls a model" when AI is on. Reading A: leave the banner and ask only where the server-agent section can show.
+Reading B (taken): the sentence was false with AI on, and a gated query would still need most of the same arms.
+
+**D39 (2026-12-22, F2) — the check follows one job.** The spec says the answer is read from `listAiJobs`. Reading A:
+find the check in the list. Reading B (taken): `POST …/check` answers the job, and `getAiJob` follows that one. The
+result is not shown after a reload; the job stays on AI work.
+
+**D40 (2026-12-22, F2) — the consent page does not list tools.** The gateway's answer may carry `tools`. Reading A:
+show them. Reading B (taken): S6 asks for who, project, write and what it can never do.
 
 ## Answered questions
 
@@ -834,6 +854,22 @@ it. Journey tests J2–J4 pass.
 - The key field is write-only: empty on load, `keyHint` beside it.
 - AI work refetches every 5 s while a job is `QUEUED` or `RUNNING`.
 
+**As built (2026-12-22):** `features/settings/ServerAgentPage.tsx` (S3, `…/settings/server-agent`),
+`features/assistant/AiWorkPage.tsx` (S4, `/projects/:projectId/ai`, 50 a page, `?page=`),
+`features/account/ConnectByAddress.tsx` inside `AssistantsPage` (S5), `features/account/ConsentPage.tsx` (S6,
+`/assistant/consent`), the gateway calls in `features/assistant/gatewayClient.ts`, the queries in
+`api/queries/assist.ts`, `components/ConfirmDialog.tsx`, `lib/leaveApp.ts` (refuses `javascript:`, `data:`,
+`vbscript:`, `blob:`, `file:`). `NavItem` and `SettingsSection` gained `needsAi`, filtered by `useOffered`
+(`app/shellNav.ts`) in the tabs, the settings sections, the palette and Your access. The check's job is followed by
+`GET …/ai-jobs/{jobId}` (D39). One model list serves provider and model, its values `<provider>:<id>`. Test ids beyond
+the spec's include `ServerAgent.Forbidden`, `.CheckResult`, `AiWork.AddKeyLink`, `.RunFailed`, `Consent.Host`,
+`.Expired`, `Assistants.App` (one connected app). See D37–D40.
+Proof: `npm run build && npm run lint` clean; the gate's vitest run 575 passed; the whole frontend suite 3866 passed;
+`citedFiles` and `tierClaims` 10 passed; branch coverage of the new files 89.6 %. The four screens were looked at in a
+browser at 1280px against a throwaway stub.
+**Built but unverified:** nothing has run against the real API, gateway or an outside client; Allow, Run on my key,
+Check and Revoke were driven in tests only; no 390px, dark-scheme, keyboard-only or screen-reader pass.
+
 ### O1 — deployment
 
 **Stack:** `infra` · **Agent:** `devops:devops-engineer`
@@ -1006,60 +1042,9 @@ deploy or call a model vendor; only H2's person uses a real key.
 | G1 | `be` | `be-dotnet` | S1 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~100k |
 
-C1, B1, H1, T1, H2, TD1, TD2, Q1, B2, B3, T2, T3, O1 and F1 have landed (2026-12-22) and their prompts are deleted. All other prompts are live.
+C1, B1, H1, T1, H2, TD1, TD2, Q1, B2, B3, T2, T3, O1, F1 and F2 have landed (2026-12-22) and their prompts are deleted. All other prompts are live.
 
 ---
-
-### F2 — server agent, AI work, outside assistants (fe-react, fe)
-
-````
-Depends on: F1
-Agent: fe-react · Stack: fe
-
-You are `fe-react`. Task F2 of docs/plans/039-connect-ai.md.
-Deliverable: spec screens S3–S6 work: a Manager sets up and checks a server agent; the AI work list shows
-states and reasons and runs, cancels and retries; a person allows an outside assistant and revokes it.
-Journey tests J2–J4 pass.
-
-Read, in this order:
-1. CLAUDE.md ("Frontend").
-2. The plan: §2, task F2.
-3. The spec docs/specs/2026-12-20-connect-ai-design.md: `## Experience`, `## API surface`.
-4. `app/nav.ts`, one settings page, `features/account/AssistantsPage.tsx`, `features/assistant/` as F1
-   left it.
-5. The plan: "Close-out — every task".
-
-Traps:
-- Consent: mint with `POST /me/assistants`, send it as `identityProof`, revoke it if approve fails;
-  return to the same URL after a sign-in.
-- Live token names are unique per company: name it `<client> · <person> · <four random characters>`.
-- The server agent's key field loads empty.
-- Disable, don't hide, what the person cannot do (`project:contribute` actions).
-
-- F1 as built: gate every AI screen and entry on `useAssist().data?.enabled === true` (`api/queries`), and answer
-  `<NotFoundPage />` when it is `false`. **Run on my key** takes the key from `useModelKey()`
-  (`features/assistant/keyStore.ts`) and sends it as `x-model-key` / `x-model-id` through `gatewayFetch`
-  (`api/client.ts`); put the call in `features/assistant/gatewayClient.ts`, never in a mutation (its variables stay in
-  the cache). Gateway refusal copy is `describeGatewayError` (`lib/describeError.ts`); add `job-not-claimable` there.
-  Link **Add your key** to `/account/ai` with no `state.from`: that returns to the panel. The Vite proxy already sends
-  `/api/assist`, `/api/authorizations` and `/api/grants` to the gateway. A shell test must answer `/assist`.
-  `features/assistant/testSupport.tsx` has the gateway double.
-- The test plan binds your tests: `docs/test-plans/039-connect-ai.md` §10.12, rows `TP-182`–`TP-205` (cite `AC<k>`
-  and `TP-nnn` in each test title).
-- The gateway as built (T2): an outside client lands on `/assistant/consent?request=<id>`;
-  `GET /api/authorizations/{id}` shows it, `POST …/approve` takes `{scopes, identityProof}` (scopes `read`, `write`)
-  and answers `{redirectTo}`, `POST …/deny` likewise; all need the session bearer and this origin. `GET /api/grants`
-  rows are `{id, clientName, grantScopes, createdAt, lastUsedAt, status, excludedTools, projectId}`; `status`
-  `reauth_required` is what a token revoked or expired reads as; `DELETE /api/grants/{id}` answers `204`.
-- The run route as built (T3): `POST /api/assist/jobs/{jobId}/run` `{projectId}` with `authorization`, `x-model-key`,
-  `x-model-id`; `202` with no body, then nothing more (the list's refetch shows the end). Refusals are `{code}`:
-  `invalid_body` 400, `401`, `forbidden_origin` / `forbidden` / `byo_model_not_allowed` 403, `404`,
-  `job-not-claimable` 409, `byo_key_rejected` 422, `unavailable` 503. A vendor's refusal comes only after the `202`:
-  the job returns to `PENDING` (rate limit, provider error or refused key) with its code.
-
-Gate: `cd frontend && npm run build && npm run lint && npx vitest run src/features/assistant src/features/account src/features/settings src/app`
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### S1 — the custody and gateway review (qa-security, qa)
 
@@ -1095,6 +1080,10 @@ Traps: local stack and stubs only; no real vendor, no public address.
 - Look too at what T2 added (D23–D26): `gateway.ts`'s `grants` opens every sealed token of the caller's own grants;
   `forwardTo` sends no credential once a token is dead; `identity.ts`'s `sessionBearer` only filters by shape, the API
   being the authority; `TCMS_GATEWAY_HOST`.
+- The page half as built (F2): `frontend/src/features/account/ConsentPage.tsx` mints, approves and revokes with plain
+  calls, nothing in the query cache; `frontend/src/lib/leaveApp.ts` refuses `javascript:`, `data:`, `vbscript:`, `blob:`
+  and `file:` and follows every other scheme (native apps register their own), so the exact redirect match is the
+  gateway's. If the revoke after a failed approval also fails, the page names the live token.
 
 Gate: the tests you add, filtered by their file or class, in the suite they join.
 Close out per the plan's "Close-out — every task" before you stop.
@@ -1134,6 +1123,9 @@ Traps:
 - No feature work and no product documentation here.
 - The gateway gate skips its 2 Postgres tests unless `TCMS_GATEWAY_TEST_ADMIN_URL` names a superuser. Run them once,
   only against a throwaway `postgres:17`: they drop schema `gateway` and role `tcms_gateway`.
+- The screens (F1, F2): **Ask** and `/account/ai`; project settings → **Server agent**; More → **AI work**; Account →
+  **AI assistants** (address, connected apps); `/assistant/consent?request=<id>`. They have run only against doubles
+  and a stub; no 390px, dark, keyboard-only or screen-reader pass of F2's four. Frontend suite at F2: 3866 passed.
 - Your walk rows are `docs/test-plans/039-connect-ai.md` §10.14: `TP-216`–`TP-223` and `TP-225`–`TP-226`. Its OQ16
   (what plays the outside client in J4) and OQ17 (the edge rules, nobody's test before you) are yours.
 
@@ -1163,6 +1155,8 @@ Traps:
 - Switching AI on for an installation is `deploy/README.md`, "Switching AI on" (two switches, four secrets, one role,
   one proxy switch; D31, D33). `CLAUDE.md`'s "Commands" and "What CI does" do not yet name profile `assist` or the
   `gateway` CI job: add them.
+- What a person sees (F2): without `project:contribute` AI work's buttons are disabled (D37); the check's result is not
+  kept across a reload, the job is (D39).
 - Screenshots from the local stack with the stub vendor, else `**Screenshots:** pending`.
 
 Gate: the documenter's doc lint over the documents you touched and over `docs/deliveries`.

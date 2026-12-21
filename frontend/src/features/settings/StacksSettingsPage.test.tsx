@@ -4,7 +4,7 @@ import { Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, api } from '../../api/client'
 import type { PermissionKey, Stack } from '../../api/types'
-import { aProject, aStack } from '../../test/fixtures'
+import { anAssistStatus, aProject, aStack } from '../../test/fixtures'
 import { heldPermissions, MANAGER_KEYS, MEMBER_KEYS } from '../../test/permissions'
 import { createTestQueryClient } from '../../test/queryClient'
 import { drivingAFailedRead, drivingAFailedWrite } from '../../test/renderFailures'
@@ -28,6 +28,7 @@ const mobile = () =>
 
 function mockReads(permissions: PermissionKey[] = MANAGER_KEYS) {
   return vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
+    if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
     if (path.startsWith('/me/permissions')) return heldPermissions(permissions)
     if (/^\/projects\/[^/]+\/stacks(\?.*)?$/.test(path)) return stacks
     if (/^\/projects\/[^/]+$/.test(path)) return aProject({ id: 'p1', name: 'Acme Storefront' })
@@ -425,6 +426,7 @@ describe('the states around the list', () => {
 
   it('shows a failed read as a failure, not as an empty list', async () => {
     vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
+      if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
       if (path.startsWith('/me/permissions')) return heldPermissions(MANAGER_KEYS)
       if (/\/stacks/.test(path)) throw new ApiError(500, 'boom')
       return aProject({ id: 'p1' })

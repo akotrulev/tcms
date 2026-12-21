@@ -369,6 +369,11 @@ const GATEWAY_PROBLEMS: Record<string, GatewayProblem> = {
   },
   not_found: { title: 'No such project', body: 'Open a project you can read.', action: 'none' },
   forbidden: { title: 'Not allowed', body: 'The assistant cannot act here as you.', action: 'none' },
+  'job-not-claimable': {
+    title: 'This work was already taken',
+    body: 'Someone else, or the server agent, got there first. The list has been refreshed.',
+    action: 'none',
+  },
 };
 
 /** The gateway names its refusals by `code`, which `gatewayClient` carries as `problemType`. */

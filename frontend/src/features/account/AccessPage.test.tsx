@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../../api/client'
 import type { PermissionKey } from '../../api/types'
-import { aProject } from '../../test/fixtures'
+import { anAssistStatus, aProject } from '../../test/fixtures'
 import { heldPermissions } from '../../test/permissions'
 import { TestProviders } from '../../test/TestProviders'
 import { createTestQueryClient } from '../../test/queryClient'
@@ -29,6 +29,7 @@ const P2 = 'p2'
 
 function mockReads(perProject: Record<string, PermissionKey[]>, company: PermissionKey[] = []) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
+    if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
     if (path === '/projects') {
       return [
         aProject({ id: P1, key: 'ACME', name: 'Acme Payments', myRole: 'Member' }),

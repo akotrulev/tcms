@@ -23,6 +23,13 @@ export const keys = {
   me: ['me'] as const,
   /** Whether AI is on, and its models. Instance configuration, identical for every caller. */
   assist: ['assist'] as const,
+  serverAgent: (p: string) => ['projects', p, 'server-agent'] as const,
+  aiJobsRoot: (p: string) => ['projects', p, 'ai-jobs'] as const,
+  aiJobs: (p: string, page: number) => ['projects', p, 'ai-jobs', page] as const,
+  aiJob: (p: string, id: string) => ['projects', p, 'ai-jobs', 'one', id] as const,
+  /** The gateway's: connected outside assistants, and one consent request. */
+  grants: ['grants'] as const,
+  authorization: (id: string) => ['authorization', id] as const,
   permissions: (p: string) => ['me', 'permissions', p] as const,
   /** Every answer about what the caller holds — a grant changed or revoked may be their own. */
   permissionsRoot: ['me', 'permissions'] as const,

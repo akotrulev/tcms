@@ -20,6 +20,7 @@ import { useProjects } from '../api/queries/projects';
 import { useCan, useCanInCompany } from '../auth/useCan';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
 import { gateKeys } from './nav';
+import { useOffered } from './shellNav';
 import { PLACES, needsProject, type Place } from './places';
 
 /**
@@ -234,15 +235,18 @@ function PaletteBody({
   */
   const docs = useDocPageSearch(projectId ?? '', projectId === undefined ? '' : debounced);
 
+  const offered = useOffered();
+
   const places = useMemo(() => {
     const allowed = (place: Place) => {
+      if (!offered(place)) return false;
       if (place.gate === undefined) return true;
       return (place.gate.scope === 'company' ? inCompany : inProject).canAny(gateKeys(place.gate));
     };
     return PLACES.filter(
       (place) => allowed(place) && (projectId !== undefined || !needsProject(place)),
     ).filter((place) => matches(place.label, trimmed));
-  }, [inCompany, inProject, projectId, trimmed]);
+  }, [inCompany, inProject, offered, projectId, trimmed]);
 
   /*
     The project's own name for the docs heading, out of the list this palette is already holding —

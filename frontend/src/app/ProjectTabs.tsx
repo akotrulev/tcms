@@ -8,7 +8,7 @@ import {
 } from '../components/ui';
 import { cn } from '../lib/cn';
 import { NAV, isFolder, type NavItem } from './nav';
-import { navTestId, useNavGates, visibleEntries } from './shellNav';
+import { navTestId, useNavGates, useOffered, visibleEntries } from './shellNav';
 
 const tabClass = (active: boolean) =>
   cn(
@@ -27,8 +27,9 @@ const tabClass = (active: boolean) =>
 export function ProjectTabs({ projectId }: { projectId: string }) {
   const { pathname } = useLocation();
   const allows = useNavGates(projectId);
+  const offered = useOffered();
   const zone = NAV.find((candidate) => candidate.id === 'project');
-  const entries = zone ? visibleEntries(zone, allows).filter((entry): entry is NavItem => !isFolder(entry)) : [];
+  const entries = zone ? visibleEntries(zone, allows, offered).filter((entry): entry is NavItem => !isFolder(entry)) : [];
 
   const tabs = entries.filter((entry) => entry.placement === 'tab');
   const more = entries.filter((entry) => entry.placement === 'more');

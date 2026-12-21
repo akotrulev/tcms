@@ -1,6 +1,18 @@
 # fe-react — orientation cache
 
-**Baseline commit:** `99cd5817` + 039 F1's files · **Last verified:** 2026-12-22 · **Verdict this run (039 F1):** DELTA
+**Baseline commit:** `7bc465c0` + 039 F2's files · **Last verified:** 2026-12-22 · **Verdict this run (039 F2):** DELTA
+(no version-lane change.)
+
+**039 F2 seams:** routes `/projects/:projectId/ai`, `…/settings/server-agent`, `/assistant/consent`. AI entries carry
+`needsAi` in `app/nav.ts`, filtered by `useOffered` (`app/shellNav.ts`); so any test drawing the settings subnav or the
+command palette needs an anchored `/assist` arm. `api/queries/assist.ts`: `useServerAgent`, `useAiJobs` (5 s while
+queued or running), `useAiJob`, `useAiJobAction`, `useGrants`, `useRevokeGrant`, `useAuthorization`; keys
+`serverAgent`, `aiJobs`, `aiJob`, `grants`, `authorization`. Anything carrying a key or a token is a plain call, never a
+mutation. Gateway calls live in `features/assistant/gatewayClient.ts`. `components/ConfirmDialog.tsx` is the shared
+confirmation; `lib/leaveApp.ts` leaves the app (`replaceNavigationForTests`). Query strings go through `qs`, and each
+`api.*` path is written out per operation, or `contractOperations.test.ts` cannot read it.
+
+~~**Baseline commit:** `99cd5817` + 039 F1's files · **Last verified:** 2026-12-22 · **Verdict (039 F1):** DELTA~~
 (no version-lane change; `vite.config.ts` gained the gateway proxy.)
 
 ~~**Baseline commit:** `0482f25b` (038 FE1) · **Last verified:** 2026-12-21 · **Verdict (038 G1):** TRUST~~
