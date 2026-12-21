@@ -630,6 +630,116 @@ export function githubConnectionSecret(
   return { connection: githubConnection(), secret: 'k3J8mQ0fT9xYb2LwA7dNcE5uPzR1sHvG', ...overrides };
 }
 
+/* ------------------------------------------------------------- assist (039) ---- */
+
+export function assistModel(overrides: Partial<Schemas['AssistModel']> = {}): Schemas['AssistModel'] {
+  return { provider: 'anthropic', id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', ...overrides };
+}
+
+/** AI on, one model. Pass `{ enabled: false, models: [] }` for an instance with it off. */
+export function assistStatus(overrides: Partial<Schemas['AssistStatus']> = {}): Schemas['AssistStatus'] {
+  return { enabled: true, models: [assistModel()], ...overrides };
+}
+
+/** A project with no server agent: `configured: false`, every nullable field null. */
+export function serverAgent(overrides: Partial<Schemas['ServerAgent']> = {}): Schemas['ServerAgent'] {
+  return {
+    configured: false,
+    enabled: false,
+    provider: null,
+    model: null,
+    keyHint: null,
+    monthlyTokenBudget: 2000000,
+    tokensThisMonth: 0,
+    keyRefusedCode: null,
+    updatedAt: null,
+    ...overrides,
+  };
+}
+
+export function serverAgentInput(
+  overrides: Partial<Schemas['ServerAgentInput']> = {},
+): Schemas['ServerAgentInput'] {
+  return {
+    provider: 'anthropic',
+    model: 'claude-sonnet-5-5',
+    apiKey: 'sk-ant-test-0000',
+    enabled: true,
+    monthlyTokenBudget: 2000000,
+    ...overrides,
+  };
+}
+
+/** A job waiting for a person: never run, nothing spent, no payer. */
+export function aiJob(overrides: Partial<Schemas['AiJob']> = {}): Schemas['AiJob'] {
+  return {
+    id: 'aj-1',
+    kind: 'agent.check',
+    title: 'Check the server agent',
+    state: 'WAITING',
+    waitingReason: 'NO_SERVER_AGENT',
+    requestedBy: null,
+    payer: null,
+    paidBy: null,
+    provider: null,
+    model: null,
+    inputTokens: 0,
+    outputTokens: 0,
+    errorCode: null,
+    summary: null,
+    createdAt: NOW,
+    startedAt: null,
+    finishedAt: null,
+    ...overrides,
+  };
+}
+
+export function aiJobPage(overrides: Partial<Schemas['AiJobPage']> = {}): Schemas['AiJobPage'] {
+  return { items: [aiJob()], page: 0, size: 50, total: 1, ...overrides };
+}
+
+export function assistantCredential(
+  overrides: Partial<Schemas['AssistantCredential']> = {},
+): Schemas['AssistantCredential'] {
+  return { token: 'eyJhbGciOiJIUzI1NiJ9.eyJ0eXAiOiJhdCthc3Npc3QifQ.c2ln', expiresAt: NOW, ...overrides };
+}
+
+export function aiJobRun(overrides: Partial<Schemas['AiJobRun']> = {}): Schemas['AiJobRun'] {
+  return {
+    leaseId: 'ls-1',
+    jobId: 'aj-1',
+    kind: 'agent.check',
+    instructions: 'Call tcms_whoami and name the project.',
+    input: {},
+    tools: ['tcms_whoami'],
+    credential: assistantCredential(),
+    maxSteps: 30,
+    maxTokens: 200000,
+    deadline: NOW,
+    ...overrides,
+  };
+}
+
+export function aiJobClaimed(overrides: Partial<Schemas['AiJobClaimed']> = {}): Schemas['AiJobClaimed'] {
+  return {
+    ...aiJobRun(),
+    provider: 'anthropic',
+    model: 'claude-sonnet-5-5',
+    apiKey: 'sk-ant-test-0000',
+    ...overrides,
+  };
+}
+
+export function aiJobResult(overrides: Partial<Schemas['AiJobResult']> = {}): Schemas['AiJobResult'] {
+  return { outcome: 'DONE', model: 'claude-sonnet-5-5', inputTokens: 1200, outputTokens: 300, ...overrides };
+}
+
+export function currentAssistant(
+  overrides: Partial<Schemas['CurrentAssistant']> = {},
+): Schemas['CurrentAssistant'] {
+  return { tokenId: 'tk-1', name: 'claude-code', projectId: null, ...overrides };
+}
+
 /* --------------------------------------------------------------- agent (015) ---- */
 
 export function projectRepository(

@@ -120,6 +120,14 @@ it is.
 **D7 — Cited paths are `master`'s.** This plan was written on a branch behind it; a task that finds no
 `backend/src/` is on the wrong base and stops.
 
+**D8 (2026-12-21, C1) — `responseCredentials.test.ts` gained three entries.** The plan lists C1's files
+as `openapi.yaml`, both `schema` copies and both fixture factories. The suite's rule that a
+credential-shaped string may not reach a response schema (`AssistantCredential.token`,
+`CurrentAssistant.tokenId`, `AiJobClaimed.apiKey`) is red without a recorded decision, and the
+contract is what introduced them, so C1 recorded them in `packages/client/src/test/responseCredentials.test.ts`
+(`BY_DECISION`, each with its reason) and also touched `frontend/src/api/types.ts`. Reading A: C1 leaves
+the suite red for a later task. Reading B (taken): the task that adds the field owns the decision.
+
 ## Answered questions
 
 None: the interview asked no direction question.
@@ -151,6 +159,13 @@ developer machine's environment as `NODE_AUTH_TOKEN` and in the private reposito
 - GitHub → Settings → Developer settings → Personal access tokens (classic), scope `read:packages`,
   nothing else. Never in a file of the repository.
 - Confirm Anvil 0.1.0 is published: `npm view @akotrulev/gateway@0.1.0 version --registry=https://npm.pkg.github.com`.
+
+**As built (2026-12-21):** NOT DONE — blocked on the owner. A classic PAT can be minted only in the
+GitHub web UI by the owner; no session of the queue can. State found: `NODE_AUTH_TOKEN` unset in the
+environment and in `~/.zshrc`/`~/.zprofile`/`~/.zshenv`; `gh secret list` shows only
+`PUBLIC_MIRROR_DEPLOY_KEY` (no `ANVIL_READ_TOKEN`); the check command answers `E401 authentication token
+not provided`. The `gh` login token (`gho_…`, scopes gist/read:org/repo/workflow) has no `read:packages`
+and was deliberately not reused as the secret. Nothing was written to any file or secret.
 
 ### T1 — the first install of Anvil, and a live check
 
@@ -207,6 +222,22 @@ scheme. Both TypeScript copies regenerated; both fixture factories build the new
 - Every new schema and inline object has its `required` array.
 - `AiJobClaimed` is `AiJobRun` plus `provider`, `model`, `apiKey` (the gateway's claim only).
 - **Not in C1:** server code, call sites, CLI or MCP commands (none in this feature).
+- **As built (2026-12-21):** `docs/specs/openapi.yaml` carries all sixteen operations (`getAssist`
+  … `reportAiJobResult`; paths from `# --- assist ---` before `# COMPONENTS`), the fourteen named schemas
+  at the end of `components.schemas` (under `# --- assist ---`), the `gatewaySecret` scheme
+  (`securitySchemes`) and a new tag `assist`. `AiJobClaimed` is `allOf [AiJobRun, {provider, model,
+  apiKey}]`; every object lists its `required`, nullable fields included, except the two inputs
+  (`ServerAgentInput.apiKey` and `AssistantSessionInput.*` are optional). The spec was silent on three
+  answers, taken as: `claimAiJob` → `AiJobRun`, `checkServerAgent` → `202` + `AiJob`, `cancelAiJob` /
+  `retryAiJob` → `AiJob`. `AiJobWaitingReason` is the five of the spec's Data flow. `frontend/src/api/schema.d.ts`
+  and `packages/client/src/schema.ts` regenerated; `frontend/src/api/types.ts` exports all fourteen
+  (the three gateway shapes too, because the fixtures build them); both fixture factories gained one builder per schema
+  (`assistStatus`/`anAssistStatus` … `currentAssistant`/`aCurrentAssistant`). `contractBodies.ts` needed
+  no edit (the pairing test is green untouched). Gate green: 3 files, 13 tests; beside it the whole
+  `@tcms/client` suite (232), `packages` build + lint + all workspaces' tests, `frontend` build, lint and
+  `src/api` + `src/test` (798). Built but unverified: nothing runs these operations; the C# models,
+  `Tcms.ContractTests` and the 501 stubs are B1's, so the .NET contract checks are expected red until it
+  lands.
 
 ### B1 — V24, the module, 501 stubs
 
@@ -574,7 +605,7 @@ deploy or call a model vendor; only H2's person uses a real key.
 | G1 | `be` | `be-dotnet` | S1 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~100k |
 
-All prompts are live.
+C1 has landed (2026-12-21) and its prompt is deleted. All other prompts are live.
 
 ---
 
@@ -595,6 +626,9 @@ developer machine's environment as `NODE_AUTH_TOKEN` and in the private reposito
 3. Check: `npm view @akotrulev/gateway@0.1.0 version --registry=https://npm.pkg.github.com`.
 
 Close out per the plan's "Close-out — every task" before you stop.
+
+Blocked (2026-12-21): the owner must do steps 1–3 by hand (browser PAT creation); then re-run this task
+or tell the queue it is done. Owner: the repository owner.
 ````
 
 ### T1 — the first install of Anvil, and a live check (tooling-engineer, ts)
@@ -645,37 +679,6 @@ Deliverable: the result of both checks is written under task H2 with the date, v
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
-### C1 — the contract (tooling-engineer, ts)
-
-````
-Depends on: none
-Agent: tooling-engineer · Stack: ts
-
-You are `tooling-engineer`. Task C1 of docs/plans/039-connect-ai.md.
-Deliverable: `docs/specs/openapi.yaml` carries the spec's `## API surface`: the sixteen operations of its
-endpoint map, schemas `AssistStatus`, `AssistModel`, `ServerAgent`, `ServerAgentInput`, `AiJob`,
-`AiJobState`, `AiJobWaitingReason`, `AiJobPage`, `AiJobRun`, `AiJobClaimed`, `AiJobResult`,
-`AssistantCredential`, `AssistantSessionInput`, `CurrentAssistant`, and a `gatewaySecret` security
-scheme. Both TypeScript copies regenerated (`npm run gen:api` in `frontend/` and `packages/client/`);
-both fixture factories build the new shapes.
-
-Read, in this order:
-1. CLAUDE.md ("Working agreement").
-2. The spec docs/specs/2026-12-20-connect-ai-design.md: `## API surface`, `## Error handling`.
-3. The plan: §2, task C1.
-4. In `openapi.yaml`, only: `securitySchemes`, one paged project resource, the `/me/assistants` paths.
-5. The plan: "Close-out — every task".
-
-Traps:
-- Every new schema and inline object needs its `required` array; nullable fields are still required.
-- `contractBodies.ts` has a marked region byte-identical across both copies; edit one, edit both.
-- `AiJobClaimed` is `AiJobRun` plus `provider`, `model`, `apiKey`.
-- No CLI or MCP command in this feature.
-
-Gate: `(cd packages && npm ci && npm run build -w @tcms/client && npx vitest run --root client src/test/contractPairing.test.ts src/test/shapesContract.test.ts src/test/citedFiles.test.ts)`
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
 ### B1 — V24, the module, 501 stubs (be-dotnet, be)
 
 ````
@@ -703,6 +706,12 @@ Traps:
 - Schema `gateway` is granted only when role `tcms_gateway` exists.
 - A required setting has no default. `GatewaySecret` and `SecretKey` are required only when enabled.
 - Entities through `tools/scaffold.sh`.
+- C1's contract (already in `openapi.yaml`; the C# models are yours): tag `assist` (the two
+  `/me/assistants/current` operations stay `identity`); the three `/assist/gateway/**` operations carry
+  an operation-level `security: [gatewaySecret: []]` and an `/assist/gateway/**` 401 is bodiless like
+  every 401; `claimAiJob` answers `AiJobRun` (the person's key stays in the gateway), `claimNextAiJob`
+  `AiJobClaimed`; `checkServerAgent` answers `202` with the queued `AiJob`; `AiJobClaimed` is an `allOf`
+  of `AiJobRun` and an inline object. `ServerAgent` and `AiJob` list every nullable field in `required`.
 
 Gate:
   cd backend && dotnet run --project tools/Tcms.ContractGen && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes

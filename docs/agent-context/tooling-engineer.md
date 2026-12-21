@@ -1,6 +1,6 @@
 # tooling-engineer — orientation cache
 
-Baseline: `07798581` + 038 T1, 2026-12-21 (CLI and MCP issue reads serve `branchName`, `pullRequests`, `mergeWaiting`; board cards serve `mergeWaiting`; connections are not on the surface). Earlier: `f0bf2e63` + 038 C1 (GitHub connections and pull requests on an issue in `openapi.yaml`). Earlier: `036975c9` + 037 T1 (CLI, MCP and the core are on stacks, open releases, Blocked and the three-column board; `frontend/` is not). Keys, gates and refusal date from
+Baseline: `e09de225` + 039 C1, 2026-12-21 (`openapi.yaml` carries the AI surface: tag `assist`, 16 operations, 14 schemas, scheme `gatewaySecret` (operation-level `security`) for `/assist/gateway/**`; no CLI or MCP command, so the surface document and the counts below are unchanged; `packages/gateway` is T1's). Earlier: `07798581` + 038 T1 (CLI and MCP issue reads serve `branchName`, `pullRequests`, `mergeWaiting`; board cards serve `mergeWaiting`; connections are not on the surface). Earlier: `f0bf2e63` + 038 C1 (GitHub connections and pull requests on an issue in `openapi.yaml`). Earlier: `036975c9` + 037 T1 (CLI, MCP and the core are on stacks, open releases, Blocked and the three-column board; `frontend/` is not). Keys, gates and refusal date from
 034 T1; other sections from `e784e811`, 2026-09-07.
 Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
 `docs/specs/2026-08-08-mcp-tool-and-command-surface.md` outrank it.
@@ -424,3 +424,13 @@ Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
 - A new credential-shaped response string needs a `BY_DECISION` entry in `client/src/test/responseCredentials.test.ts`
   (`GithubConnectionSecret.secret` was one; C1 missed it and the client suite was red until T1).
 - Surface doc paragraph: "Pull requests on an issue (plan 038 T1)" after the 037 paragraph in `docs/specs/2026-08-08-mcp-tool-and-command-surface.md` §3.
+
+## Contract edits (039 C1)
+- `openapi.yaml` flow-style `{ description: … }` and plain `description:` scalars break the YAML parse at a
+  `: ` inside them (`gen:api` fails with "bad indentation of a mapping entry" at line:col) — quote them.
+- Paged list = `allOf [PageMeta, {required: [items], properties: {items}}]` (`AiJobPage`, `DocPage` style).
+- A credential-shaped string (`token`, `secret`, `apikey`, `credential` substrings) in a response schema needs a
+  `BY_DECISION` entry in `packages/client/src/test/responseCredentials.test.ts`, with its reason.
+- Fixtures: `packages/client/src/test/fixtures.ts` (`assistStatus`…) and `frontend/src/test/fixtures.ts`
+  (`anAssistStatus`…); shared `contractBodies.ts` region did not need an edit for new schemas/paths.
+- The C# models (`ContractModels.g.cs`) and `Tcms.ContractTests` lag until the backend task regenerates them.

@@ -13676,6 +13676,330 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/assist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether AI is on, and the models it offers
+         * @description **Any signed-in caller.** The one assist operation that answers on an instance with AI off:
+         *     `{enabled: false, models: []}`. The model list is the instance's configured one, first entry
+         *     the default.
+         */
+        get: operations["getAssist"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assist/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Exchange the session for a 15-minute assistant credential
+         * @description **A session only** — a token, a CI credential or an assistant credential is 403. The
+         *     credential has the caller's own reach (never more, capped like a token) and is tied to the
+         *     caller's in-app assistant token row, so audit names it. With `projectId` it is bound to that
+         *     project. `404` for a project the caller cannot read, or when AI is off.
+         */
+        post: operations["openAssistantSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/assistants/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which assistant token is calling
+         * @description **An assistant token only** (an outside assistant's `Agent`-role token). A session, a CI
+         *     credential or an assistant credential is 403. Used by the gateway to check that what an
+         *     outside assistant handed over really is an assistant token before it seals it.
+         */
+        get: operations["getCurrentAssistant"];
+        put?: never;
+        post?: never;
+        /**
+         * Revoke the assistant token that is calling
+         * @description **An assistant token only**, as `getCurrentAssistant`. Immediate, idempotent, and it does
+         *     not undo anything the assistant already did.
+         */
+        delete: operations["revokeCurrentAssistant"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/server-agent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The project's server agent
+         * @description `project:read`. `200` with `configured: false` when none is set up. `keyHint` (the key's last
+         *     four characters) is served only with `project:settings`, otherwise null. The key itself is
+         *     never served. 404 when AI is off.
+         */
+        get: operations["getServerAgent"];
+        /**
+         * Save the project's server agent
+         * @description `project:settings`. `apiKey` (8–500 characters) is required the first time and when
+         *     `provider` changes, and is write-only. `model` must be in the instance's model list for
+         *     `provider` (400, keyed `model`); `monthlyTokenBudget` is 1000–1000000000. A new key clears a
+         *     refusal. Creates the server agent's token row.
+         */
+        put: operations["saveServerAgent"];
+        post?: never;
+        /**
+         * Remove the project's server agent
+         * @description `project:settings`. Deletes the settings and the key and revokes its token row; pending jobs
+         *     then wait `NO_SERVER_AGENT`. Idempotent: none set up is still 204.
+         */
+        delete: operations["removeServerAgent"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/server-agent/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check the server agent works
+         * @description `project:settings`. Enqueues an `agent.check` job (unattended, deduplicated: one open check
+         *     a project) that asks the model to call `tcms_whoami` and name the project. The answer is the
+         *     job's outcome, read from `listAiJobs`. `409` `server-agent-not-configured` when none is set
+         *     up.
+         */
+        post: operations["checkServerAgent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/ai-jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The project's AI work
+         * @description `project:read`. Newest first (`createdAt` descending, then `id`). An unknown `state` is a 400.
+         */
+        get: operations["listAiJobs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/ai-jobs/{jobId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                jobId: components["parameters"]["JobId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * One AI job
+         * @description `project:read`. A job of another project is a 404.
+         */
+        get: operations["getAiJob"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/ai-jobs/{jobId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                jobId: components["parameters"]["JobId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a waiting or running AI job
+         * @description `project:contribute`. From `PENDING` (shown `QUEUED` or `WAITING`) or `RUNNING`; any other
+         *     state is 409. A running job's result is then refused (409) but its tokens are still counted;
+         *     changes it already made stay.
+         */
+        post: operations["cancelAiJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/ai-jobs/{jobId}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                jobId: components["parameters"]["JobId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry a failed AI job
+         * @description `project:contribute`. From `FAILED` only (409 otherwise); resets the attempts and returns
+         *     the job to `PENDING`.
+         */
+        post: operations["retryAiJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/ai-jobs/{jobId}/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                jobId: components["parameters"]["JobId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Claim a waiting job to run it on the caller's own key
+         * @description **A session only, with `project:contribute`** — a token, a CI credential or an assistant
+         *     credential is 403. Called by the gateway on the person's behalf. Marks the job `RUNNING` with
+         *     `payer: PERSON` and `paidBy` the caller; the credential in the answer is the caller's own,
+         *     bound to the job's project. The model and key are the caller's and stay with the gateway, so
+         *     none is served. `409` `job-not-claimable` unless the job is `PENDING`, waiting or queued.
+         */
+        post: operations["claimAiJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assist/gateway/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The instance's model list, for the gateway
+         * @description **The gateway secret only** — opens `/assist/gateway/**` and nothing else; a session or token
+         *     is 401. The reverse proxy does not expose this path.
+         */
+        get: operations["listGatewayModels"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assist/gateway/jobs/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Claim the next job the server agent may run
+         * @description **The gateway secret only.** Picks the oldest `PENDING` job that is unattended, whose
+         *     project's server agent is set up, enabled, key not refused and this month's budget not spent.
+         *     Marks it `RUNNING` with `payer: SERVER_AGENT`, opens a 15-minute lease, and answers the run
+         *     plus the model and the key. The credential is the server agent's. `204` when nothing may run.
+         *     The key is in the body and nowhere else; never log it.
+         */
+        post: operations["claimNextAiJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assist/gateway/leases/{leaseId}/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                leaseId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report how a leased job ended
+         * @description **The gateway secret only.** `RETRY` returns the job to `PENDING` with `nextAttemptAt` 1 or 5
+         *     minutes on, and the third becomes `FAILED`. `KEY_REFUSED` returns it to `PENDING` and, for the
+         *     server agent, records the refusal. An unknown or expired lease is 404. A cancelled job is 409
+         *     but its tokens are still counted.
+         */
+        post: operations["reportAiJobResult"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -22724,6 +23048,196 @@ export interface components {
             points: components["schemas"]["CumulativeFlowPoint"][];
             sufficiency: components["schemas"]["ReportSufficiency"];
         };
+        /** @description One model the instance offers. */
+        AssistModel: {
+            /** @enum {string} */
+            provider: "anthropic" | "openai" | "google" | "openrouter";
+            /** @example claude-sonnet-5-5 */
+            id: string;
+            /** @example Claude Sonnet 5.5 */
+            label: string;
+        };
+        /** @description Whether AI is on for the instance. `models` is empty when it is off. */
+        AssistStatus: {
+            enabled: boolean;
+            models: components["schemas"]["AssistModel"][];
+        };
+        /**
+         * @description A project's server agent. `configured: false` says none is set up, and every nullable field
+         *     is then null. The key is never served; `keyHint` is its last four characters, and only to
+         *     a caller with `project:settings`.
+         */
+        ServerAgent: {
+            configured: boolean;
+            enabled: boolean;
+            /** @enum {string|null} */
+            provider: "anthropic" | "openai" | "google" | "openrouter" | null;
+            model: string | null;
+            /** @description The key's last 4 characters. Null without `project:settings`. */
+            keyHint: string | null;
+            /** Format: int64 */
+            monthlyTokenBudget: number;
+            /**
+             * Format: int64
+             * @description The server agent's tokens this calendar month (UTC).
+             */
+            tokensThisMonth: number;
+            /** @description The vendor's refusal code while the key is refused; cleared by saving a new key. */
+            keyRefusedCode: string | null;
+            /** Format: date-time */
+            updatedAt: string | null;
+        };
+        /**
+         * @description Saving a server agent. `apiKey` is write-only and required the first time and when
+         *     `provider` changes.
+         */
+        ServerAgentInput: {
+            /** @enum {string} */
+            provider: "anthropic" | "openai" | "google" | "openrouter";
+            /** @description One of the instance's models for `provider` (`getAssist`). */
+            model: string;
+            apiKey?: string;
+            enabled: boolean;
+            /** Format: int64 */
+            monthlyTokenBudget: number;
+        };
+        /**
+         * @description The shown state. Stored: `PENDING`, `RUNNING`, `DONE`, `FAILED`, `CANCELLED`. A `PENDING` job
+         *     reads `QUEUED` when the server agent will pick it up, else `WAITING` with a reason.
+         * @enum {string}
+         */
+        AiJobState: "QUEUED" | "WAITING" | "RUNNING" | "DONE" | "FAILED" | "CANCELLED";
+        /**
+         * @description Why a `WAITING` job is not running, the first that applies, in this order.
+         * @enum {string}
+         */
+        AiJobWaitingReason: "NEEDS_A_PERSON" | "NO_SERVER_AGENT" | "SERVER_AGENT_OFF" | "KEY_REFUSED" | "BUDGET_SPENT";
+        AiJob: {
+            /** Format: uuid */
+            id: string;
+            /** @example agent.check */
+            kind: string;
+            title: string;
+            state: components["schemas"]["AiJobState"];
+            /** @description Set only while `state` is `WAITING`. */
+            waitingReason: components["schemas"]["AiJobWaitingReason"] | null;
+            /** @description Who asked. Null is the product itself. */
+            requestedBy: components["schemas"]["UserRef"] | null;
+            /**
+             * @description Whose key paid, set at claim.
+             * @enum {string|null}
+             */
+            payer: "SERVER_AGENT" | "PERSON" | null;
+            /** @description The person whose key paid, when `payer` is `PERSON`. */
+            paidBy: components["schemas"]["UserRef"] | null;
+            /** @description Of the last run. */
+            provider: string | null;
+            /** @description Of the last run. */
+            model: string | null;
+            /**
+             * Format: int64
+             * @description Summed over attempts.
+             */
+            inputTokens: number;
+            /**
+             * Format: int64
+             * @description Summed over attempts.
+             */
+            outputTokens: number;
+            /** @description The last failure, for example `run-limit` or `run-timeout`. */
+            errorCode: string | null;
+            /** @description What the run says it did. */
+            summary: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            startedAt: string | null;
+            /** Format: date-time */
+            finishedAt: string | null;
+        };
+        AiJobPage: components["schemas"]["PageMeta"] & {
+            items: components["schemas"]["AiJob"][];
+        };
+        /**
+         * @description A signed bearer of 15 minutes (`typ` `at+assist`), accepted wherever a token is and capped
+         *     like one. Secret: never logged, never in a span.
+         */
+        AssistantCredential: {
+            token: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        /** @description Every field is optional; an empty body is every project the caller can reach. */
+        AssistantSessionInput: {
+            /**
+             * Format: uuid
+             * @description Bind the credential to this project. Omitted or null is every project the caller can reach.
+             */
+            projectId?: string | null;
+        };
+        /** @description What the gateway needs to run one job. */
+        AiJobRun: {
+            /**
+             * Format: uuid
+             * @description Lasts 15 minutes; `reportAiJobResult` names it.
+             */
+            leaseId: string;
+            /** Format: uuid */
+            jobId: string;
+            /** @example agent.check */
+            kind: string;
+            instructions: string;
+            /** @description The job's ids and short values, at most 16 kB. */
+            input: {
+                [key: string]: unknown;
+            };
+            /** @description The MCP tool names the run may call. */
+            tools: string[];
+            credential: components["schemas"]["AssistantCredential"];
+            /** @example 30 */
+            maxSteps: number;
+            /** @example 200000 */
+            maxTokens: number;
+            /**
+             * Format: date-time
+             * @description 10 minutes from the claim.
+             */
+            deadline: string;
+        };
+        /**
+         * @description The gateway's claim: `AiJobRun` plus the model and the server agent's key. **The key is
+         *     secret** — held in memory for the run, never logged.
+         */
+        AiJobClaimed: components["schemas"]["AiJobRun"] & {
+            /** @enum {string} */
+            provider: "anthropic" | "openai" | "google" | "openrouter";
+            model: string;
+            apiKey: string;
+        };
+        /** @description How a leased run ended, and what it cost. Tokens are counted whatever the outcome. */
+        AiJobResult: {
+            /** @enum {string} */
+            outcome: "DONE" | "FAILED" | "RETRY" | "KEY_REFUSED";
+            /** @description Why it did not end DONE, for example `run-limit`. */
+            errorCode?: string;
+            summary?: string;
+            /** @description The model that ran. */
+            model: string;
+            /** Format: int64 */
+            inputTokens: number;
+            /** Format: int64 */
+            outputTokens: number;
+        };
+        CurrentAssistant: {
+            /** Format: uuid */
+            tokenId: string;
+            name: string;
+            /**
+             * Format: uuid
+             * @description The one project it is scoped to, or null for every project the owner can reach.
+             */
+            projectId: string | null;
+        };
     };
     responses: {
         /**
@@ -30553,6 +31067,415 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    getAssist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The AI status. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistStatus"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    openAssistantSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistantSessionInput"];
+            };
+        };
+        responses: {
+            /** @description The credential. Send it as `Authorization: Bearer`; it expires in 15 minutes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantCredential"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getCurrentAssistant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The calling assistant. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrentAssistant"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    revokeCurrentAssistant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revoked. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getServerAgent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The server agent, or `configured: false`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerAgent"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    saveServerAgent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServerAgentInput"];
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerAgent"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    removeServerAgent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    checkServerAgent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The check is queued. It may be the open one already. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiJob"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listAiJobs: {
+        parameters: {
+            query?: {
+                /** @description Only jobs in this shown state. */
+                state?: components["schemas"]["AiJobState"];
+                page?: components["parameters"]["Page"];
+                size?: components["parameters"]["Size"];
+            };
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of jobs. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiJobPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getAiJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                jobId: components["parameters"]["JobId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The job. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiJob"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    cancelAiJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                jobId: components["parameters"]["JobId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The job, now `CANCELLED`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiJob"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    retryAiJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                jobId: components["parameters"]["JobId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The job, back to waiting its turn. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiJob"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    claimAiJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+                jobId: components["parameters"]["JobId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The run. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiJobRun"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listGatewayModels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The models, first the default. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistModel"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    claimNextAiJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A job to run. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiJobClaimed"];
+                };
+            };
+            /** @description Nothing may run now. Ask again in 5 seconds. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    reportAiJobResult: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                leaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiJobResult"];
+            };
+        };
+        responses: {
+            /** @description Recorded. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
 }

@@ -69,6 +69,17 @@ import type {
   InvitationPreview,
   IssueLink,
   IssuePullRequest,
+  AiJob,
+  AiJobClaimed,
+  AiJobPage,
+  AiJobResult,
+  AiJobRun,
+  AssistantCredential,
+  AssistModel,
+  AssistStatus,
+  CurrentAssistant,
+  ServerAgent,
+  ServerAgentInput,
   GithubConnection,
   GithubConnectionSecret,
   NotificationChannel,
@@ -1092,6 +1103,104 @@ export function aGithubConnectionSecret(
   overrides: Partial<GithubConnectionSecret> = {},
 ): GithubConnectionSecret {
   return { connection: aGithubConnection(), secret: 'k3J8mQ0fT9xYb2LwA7dNcE5uPzR1sHvG', ...overrides }
+}
+
+/* ------------------------------------------------------------- assist (039) ---- */
+
+export function anAssistModel(overrides: Partial<AssistModel> = {}): AssistModel {
+  return { provider: 'anthropic', id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', ...overrides }
+}
+
+/** AI on, one model. Pass `{ enabled: false, models: [] }` for an instance with it off. */
+export function anAssistStatus(overrides: Partial<AssistStatus> = {}): AssistStatus {
+  return { enabled: true, models: [anAssistModel()], ...overrides }
+}
+
+/** A project with no server agent: `configured: false`, every nullable field null. */
+export function aServerAgent(overrides: Partial<ServerAgent> = {}): ServerAgent {
+  return {
+    configured: false,
+    enabled: false,
+    provider: null,
+    model: null,
+    keyHint: null,
+    monthlyTokenBudget: 2000000,
+    tokensThisMonth: 0,
+    keyRefusedCode: null,
+    updatedAt: null,
+    ...overrides,
+  }
+}
+
+export function aServerAgentInput(overrides: Partial<ServerAgentInput> = {}): ServerAgentInput {
+  return {
+    provider: 'anthropic',
+    model: 'claude-sonnet-5-5',
+    apiKey: 'sk-ant-test-0000',
+    enabled: true,
+    monthlyTokenBudget: 2000000,
+    ...overrides,
+  }
+}
+
+/** A job waiting for a person: never run, nothing spent, no payer. */
+export function anAiJob(overrides: Partial<AiJob> = {}): AiJob {
+  return {
+    id: 'aj1',
+    kind: 'agent.check',
+    title: 'Check the server agent',
+    state: 'WAITING',
+    waitingReason: 'NO_SERVER_AGENT',
+    requestedBy: null,
+    payer: null,
+    paidBy: null,
+    provider: null,
+    model: null,
+    inputTokens: 0,
+    outputTokens: 0,
+    errorCode: null,
+    summary: null,
+    createdAt: AT,
+    startedAt: null,
+    finishedAt: null,
+    ...overrides,
+  }
+}
+
+export function anAiJobPage(overrides: Partial<AiJobPage> = {}): AiJobPage {
+  return { items: [anAiJob()], page: 0, size: 50, total: 1, ...overrides }
+}
+
+export function anAssistantCredential(overrides: Partial<AssistantCredential> = {}): AssistantCredential {
+  return { token: 'eyJhbGciOiJIUzI1NiJ9.eyJ0eXAiOiJhdCthc3Npc3QifQ.c2ln', expiresAt: AT, ...overrides }
+}
+
+export function anAiJobRun(overrides: Partial<AiJobRun> = {}): AiJobRun {
+  return {
+    leaseId: 'ls1',
+    jobId: 'aj1',
+    kind: 'agent.check',
+    instructions: 'Call tcms_whoami and name the project.',
+    input: {},
+    tools: ['tcms_whoami'],
+    credential: anAssistantCredential(),
+    maxSteps: 30,
+    maxTokens: 200000,
+    deadline: AT,
+    ...overrides,
+  }
+}
+
+export function anAiJobClaimed(overrides: Partial<AiJobClaimed> = {}): AiJobClaimed {
+  return { ...anAiJobRun(), provider: 'anthropic', model: 'claude-sonnet-5-5', apiKey: 'sk-ant-test-0000', ...overrides }
+}
+
+export function anAiJobResult(overrides: Partial<AiJobResult> = {}): AiJobResult {
+  return { outcome: 'DONE', model: 'claude-sonnet-5-5', inputTokens: 1200, outputTokens: 300, ...overrides }
+}
+
+export function aCurrentAssistant(overrides: Partial<CurrentAssistant> = {}): CurrentAssistant {
+  return { tokenId: 'tk1', name: 'claude-code', projectId: null, ...overrides }
 }
 
 export function anIssueComment(overrides: Partial<IssueComment> = {}): IssueComment {
