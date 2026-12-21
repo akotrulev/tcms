@@ -128,7 +128,7 @@ Backend is archived, and its releases 2.4.0 and 2.5.0 are Closed. Unarchiving pr
 
 **What happens next**
 
-- The repository shows its stack. The stack on an issue is what counts, not this one.
+- The repository shows its stack. The stack on an issue is what counts. The repository's is used only when a merged pull request finishes an issue with no stack, and only while it is active. See [Pull requests](pull-requests.md).
 
 ### Manage stacks from the command line
 
@@ -216,13 +216,14 @@ These are questions for the product owner that the code cannot answer. Write the
 | # | Question | Why it matters | Answer |
 |---|---|---|---|
 | Q1 | A renamed stack no longer matches CI results that carry its old name. Should the old name keep working for a while? | Those results count for no release until CI is changed |  |
-| Q2 | A repository's stack is a hint nothing reads yet. Should it set an issue's stack? | Managers fill it in with no visible effect |  |
+| Q2 | ~~A repository's stack is a hint nothing reads yet.~~ A repository's stack now sets the stack of an issue with none when a merged pull request finishes it, and does nothing else. Should it also set the stack of new issues? | Managers may expect it to do more |  |
 | Q3 | Stacks cannot be reordered from the command line or by an assistant. Is that intended? | A Manager scripting a set-up cannot set the order |  |
 
 ## About this document
 
 **Created:** 2026-12-20
-**Describes:** the product as it was on 2026-12-20
+**Last updated:** 2026-12-21
+**Describes:** the product as it was on 2026-12-21
 **Screenshots:** pending — the lab runs the main line, which does not yet hold these screens
 
 <!-- guide · id: AREA-010 · owner: product:doc-business-model · source: documenter @ 20ebedc7 · spec: 2026-12-20-stacks-and-open-releases-design · audience: shareable -->

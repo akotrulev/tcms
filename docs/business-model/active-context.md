@@ -2,6 +2,18 @@
 
 ## Session log (newest first)
 
+- **2026-12-21 · `documenter` · plan 038 DOC1 (cards follow pull requests) @ `2e535040`.** New guide
+  [pull-requests](areas/pull-requests.md) (AREA-012), because [work](areas/work.md) and [boards](areas/boards.md)
+  are at the length limit; boards gains a See also line. [Stacks: set up and retire](areas/stacks-setup.md) read
+  *a repository's stack is a hint nothing reads yet*: the code now uses it when a merge finishes an issue with no stack,
+  so its text and Q2 are updated. Glossary F5 rows named in code, plus *Branch name*. features.md: a section under
+  *Boards and the Backlog*, the assistants and repositories bullets, the command-line and MCP lines. Screenshots
+  pending. **Unverified:** no real GitHub delivery has reached the product (H1 below DOC1). Eight Q1 tests stay red
+  and unedited by decision (a Manager's assistant holds no settings permission; a credential pinned to one project reaches no
+  other; a fork's merge elsewhere after a partner's merge): the guide follows the spec, not the tests. Open for the owner:
+  the guide's Q1–Q7 (same-second events count as one; a fork's open pull request holds nothing back; a branch name can
+  deliver a second issue; members cannot see a connection). No defect found while tracing.
+
 - **2026-12-21 · `documenter` · plan 037 DOC1 (the three-column board) @ `8de907bc`.** New guide
   [boards](areas/boards.md) (AREA-011), split from [work](areas/work.md) to hold the length limit; work
   points at it. Glossary rows *Building board*, *Refinement board*, *In release*, *Blocked* and *Status
@@ -145,6 +157,9 @@ Q1–Q5 of `areas/releases.md` (a frozen release's description, date style, a pi
 Q1–Q10 of `areas/work.md` (size wording, "File removed", older text, what only downloads, upload links,
 what a pipeline or assistant may edit, the "watchers are notified" text, deleting an issue, recordings) and
 Q1–Q2 of `areas/storage.md` (unsaved uploads in the totals, copied cases) are held in the guides.
+
+### Pull requests (2026-12-21)
+Q1–Q7 of `areas/pull-requests.md` (a real delivery unseen, same-second events, a fork's open pull request, a branch name that delivers a second issue, who sees a connection, an archived project, what a repository's stack should do) are held in the guide; Q2 of `areas/stacks-setup.md` was reworded.
 
 ## Known gaps in this pass (not open questions — just not re-derived from code this session)
 

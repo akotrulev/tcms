@@ -6,13 +6,7 @@ shows its pull requests and a branch name to copy; a merge that cannot reach a r
 marked for a person. Spec: `docs/specs/2026-12-20-cards-follow-pull-requests-design.md` (system plan
 024, F5).
 
-**Status:** C1, B1, TD1, TD2, Q1, B2, B3, T1, FE1 and G1 built: the contract, `V23`, the entities, the test plan and cases, the 580 acceptance tests, the connection
-endpoints and signed-delivery receiver, the Tracker's handler (links, moves, the waiting mark; D20-D24), the CLI and MCP reads (D25) and the screens (D26). G1 ran the whole set and walked the
-screens (G1's As built; D27): the .NET build 0 warnings and `format` clean; every test project green except **eight Q1 tests in `Tcms.IntegrationTests` (5355 passed, 8 failed), which stay red as
-D17's six and D20's two, not the code's**; packages and frontend build, lint, tests (3712) and the release pack green; branch coverage 92.3% backend, 88.1% frontend; the telemetry smoke finds both
-spans and both counters. J1–J3 walked in Chrome on the local stack at 1440 and 390 wide with `send.py`: connect, the one-time secret, Setup details, New secret, Disconnect; a pull request moved WEB-4
-to In review and, merged, into Main 1.0.0; the waiting banner and the card mark show for a real `NEEDS_SECOND_PERSON` and clear on Done. **Built but unverified:** no real GitHub delivery has reached the
-product (H1); an epic's page and a story's page in a browser (RTL only); the `NEEDS_STACK` and `MOVE_NOT_ALLOWED` banners in a browser; dark theme; the Copy buttons on a real clipboard. Next: DOC1, then H1.
+**Status:** C1, B1, TD1, TD2, Q1, B2, B3, T1, FE1, G1 and DOC1 built: the contract, `V23`, the entities, the test plan and cases, the 580 acceptance tests, the connection endpoints and signed-delivery receiver, the Tracker's handler (links, moves, the waiting mark), the CLI and MCP reads, the screens, the whole-set run (G1; D27) and the documents (DOC1; D28: the new guide `areas/pull-requests.md` (AREA-012), the `docs/features.md` section, the KB's index, overview, glossary and active context, and `docs/deliveries/038-cards-follow-pull-requests.md`). The integration suite is **5355 passed, 8 failed**: the eight Q1 tests of D17, D20 and D27 stay red and are listed in the delivery note as tests awaiting a rewrite. Backend and frontend branch coverage 92.3% and 88.1%; the telemetry smoke finds both spans and both counters. **Built but unverified:** no real GitHub delivery has reached the product (H1); an epic's page and a story's page in a browser (RTL only); the `NEEDS_STACK` and `MOVE_NOT_ALLOWED` banners in a browser; dark theme; the Copy buttons on a real clipboard; the guide's screenshots (pending, the lab serves `master`). Next: H1, which files the plan.
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC21. UI journeys J1–J3 are proven by
 Vitest + RTL journey tests in FE1 and walked by hand on the local stack in G1 with a sample-payload
@@ -289,6 +283,10 @@ believed wrong stays red and is not edited, so the integration suite closes at 5
 is `21611404`, the plan's file being added **before** plans 036 and 037 merged, so the diff holds every file those two changed (several hundred) and the floor would be measured over code this plan did not write. The base used
 is `f0bf2e63`, the merge of 037, which is also `master`'s tip and the first commit after which only 038's tasks landed. The frontend list is the same diff, minus tests and the generated `schema.d.ts`. Cost: none; a later plan
 that copies G1's gate line should use its own merge base.
+
+**D28 — DOC1 (2026-12-21): a new guide, not the work guide; the screen is Code repositories; the repository-stack text changes in another guide.** (1) Plan reading (DOC1's deliverable): "the work-area guide in `docs/business-model/`". Built reading: `work.md` (AREA-007) and `boards.md` (AREA-011) are both at the 2,500-word limit, and
+037 DOC1 split boards from work for the same reason, so the pull request content is `areas/pull-requests.md` (AREA-012), linked from boards' See also; the work guide is unchanged. (2) Plan reading (H1, the spec): "Settings → Repositories". Built reading: the screen is **Settings** › **Code repositories** (`nav.ts:452`); the guide and H1's prompt use that label.
+(3) Plan reading: DOC1 documents new behaviour. Built reading: `areas/stacks-setup.md` said a repository's stack is "a hint nothing reads yet" (its Q2), and `docs/features.md` said "a hint only"; the code now reads it (`PullRequestRules.StackFor`), so both were updated in place and Q2 was reworded, not renumbered. Cost: none.
 
 ## Answered questions (2026-12-20)
 
@@ -690,6 +688,16 @@ note 8k; churn ×1.2.
 
 - The glossary rows of the F5 section (2026-12-20) gain their "Called in code".
 - H1's block stays below yours, so this task does not file the plan (D10).
+- **As built (2026-12-21):** `docs/business-model/areas/pull-requests.md` (new, AREA-012; D28): Managers connect, replace the secret and disconnect a repository; Members copy the
+  branch name, read the pull requests and finish a waiting merge; the automatic changes, the rules table, the branch-name and finish-an-issue calculations (each with a recomputed example), seven open questions. The
+  connect steps say GitHub must reach the address over HTTPS and that two events of one pull request stamped the same second count as one, with the sender script's `--updated-at` to space them (D21). `docs/features.md`:
+  a new `### Cards follow pull requests` under *Boards and the Backlog*, the card badge line, the repository stack line, the assistants' pull request bullet (struck through, superseded), the repositories bullet, and one line each
+  in the command-line and MCP sections. `docs/business-model/`: `INDEX.md`, `system-overview.md` (12 areas), `glossary.md` (the four F5 rows gain "Called in code"; *Branch name* added), `active-context.md`, a See also line in
+  `areas/boards.md`, and `areas/stacks-setup.md` (its repository-stack sentence and Q2 said the stack was a hint nothing reads; the code reads it when a merge finishes an issue with no stack). `docs/deliveries/038-cards-follow-pull-requests.md`: 21 criteria
+  under *New*, four rows under *Changed*, *Not delivered* holds AC11 (an equal stamp is a repeat, D21) and AC13–AC16's banner (it informs, D26), and a section *Tests awaiting a rewrite* lists the eight red Q1 tests (D17, D20, D27) as tests, not as a missing criterion.
+  Gate: `doc-lint.py --dir docs/business-model` 0 errors (8 warnings: seven pending screenshots, one `DevOps` in an older guide) and `--dir docs/deliveries` 0 errors (two warnings of its own: `036`'s `DevOps`). The guide lints at 0 errors; five spot-checks read against the code
+  (the closing words and the key pattern in `PullRequestReferences.cs`, the effects and the five checks in `PullRequestRules.cs`, the 64-character secret in `GitHubConnectionService.cs:129`, the refusal order in `GitHubDeliveryReceiver.cs`, the cell's words in `RepositoriesSettingsPage.tsx`).
+  **Built but unverified:** screenshots are pending (no environment: the lab serves `master`); no real GitHub delivery has reached the product (H1). The guide names the cell *the repository's row*: the nav label is **Code repositories**, and the GitHub cell has no visible heading. **Not committed:** the queue commits (the task's `Commit:` line yields to it).
 
 ### H1 — a real repository moves a real card
 
@@ -760,42 +768,9 @@ or deploy, and only H1's person touches GitHub.
 | DOC1 | `docs` | `documenter` | G1 | — | ~100k |
 | H1 | `human` | **Aleksandar** | DOC1 | — | ~15 min |
 
-C1, B1, TD1, TD2, Q1, B2, B3, T1, FE1 and G1 have landed and their prompts are deleted; every other prompt is live.
+C1, B1, TD1, TD2, Q1, B2, B3, T1, FE1, G1 and DOC1 have landed and their prompts are deleted; every other prompt is live.
 
 ---
-
-### DOC1 — the documentation and the delivery note (documenter, docs)
-
-````
-Depends on: G1
-Agent: documenter · Stack: docs
-
-You are `documenter`. Task DOC1 of docs/plans/038-cards-follow-pull-requests.md.
-Deliverable: `docs/features.md` and the work-area guide in `docs/business-model/` describe connecting a
-repository (with the GitHub steps and the public HTTPS address it needs), how a pull request names an
-issue, what each change does and the waiting mark;
-`docs/deliveries/038-cards-follow-pull-requests.md` states what people can do now, what works
-differently and which acceptance criteria were not delivered.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: every As built and dated D<n>, task DOC1, "Close-out — every task".
-3. docs/business-model/INDEX.md and the work guide; docs/features.md's board and repository sections.
-4. The code at HEAD the As built notes name.
-
-Traps:
-- Document what the code does, not what the plan meant; unbuilt items go in Not delivered.
-- A real GitHub delivery is H1's and unverified until it lands: say so.
-- Eight Q1 tests stay red by D17, D20 and D27 (a Manager's assistant holds no `project:settings`; a credential pinned to one project reaches no other; a fork's merge elsewhere after a partner's merge): the product does what the
-  spec says, so document that, and list the eight in the delivery note as tests awaiting a rewrite, not as a missing criterion.
-- Say in the connect steps that GitHub must be able to reach the address over HTTPS, and that two events of one pull request stamped the same second count as one (D21): the sender script's `--updated-at` is the way
-  to space a hand-sent open and merge.
-- Do not file the plan: H1's block stays below yours.
-
-Gate: the documenter's doc lint over the documents you touched and over docs/deliveries/.
-Commit: `docs: cards follow pull requests (038 DOC1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### H1 — a real repository moves a real card (human, human)
 
@@ -812,7 +787,7 @@ pull request moved its issue to In review and then into the open release. The re
 anything that differed are recorded in H1's As built in docs/plans/038-cards-follow-pull-requests.md.
 
 The steps:
-1. Settings → Repositories → Connect on the repository.
+1. Settings → Code repositories → Connect on the repository's row.
 2. In GitHub: Settings → Webhooks → Add webhook: the shown address, content type application/json, the
    secret, "Let me select individual events" → Pull requests only.
 3. Copy an issue's branch name, push it, open a pull request: the card goes to In review.
@@ -820,7 +795,7 @@ The steps:
 
 Read, in this order: the plan's task H1 and "Close-out — every task".
 
-Trap: an instance reachable only on a LAN receives nothing; that is deployment, not a defect.
+Trap: an instance reachable only on a LAN receives nothing; that is deployment, not a defect. GitHub has to reach the address over HTTPS. The steps and the rules are in docs/business-model/areas/pull-requests.md.
 
 Gate: none — the check is the card moving.
 Close out per the plan's "Close-out — every task" before you stop: this is the last block, so file the
