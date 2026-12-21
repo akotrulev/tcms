@@ -6,10 +6,11 @@ shows its pull requests and a branch name to copy; a merge that cannot reach a r
 marked for a person. Spec: `docs/specs/2026-12-20-cards-follow-pull-requests-design.md` (system plan
 024, F5).
 
-**Status:** C1, B1 and TD1 built: the contract, `V23`, the scaffolded entities and the 501 stubs, and the
-test plan (`docs/test-plans/038-cards-follow-pull-requests.md`, 161 rows, AC1–AC21 traced; D14 fixed T1's gate).
+**Status:** C1, B1, TD1 and TD2 built: the contract, `V23`, the scaffolded entities and the 501 stubs, the
+test plan (`docs/test-plans/038-cards-follow-pull-requests.md`, 161 rows, AC1–AC21 traced; D14 fixed T1's gate) and the
+test cases (`docs/test-cases/038-cards-follow-pull-requests.md`, 100 cases, AC1–AC21 and J1–J3 each covered; D15).
 Nothing serves a connection, a delivery or a pull request yet; issues carry `pullRequests` [] and
-`mergeWaiting` null. Next: TD2. Every acceptance test is unwritten. No real GitHub delivery has reached
+`mergeWaiting` null. Next: Q1. Every acceptance test is unwritten; the cases' expected results are from the documents only. No real GitHub delivery has reached
 the product (H1). Built but unverified: the contract against a server beyond the stubs (B2 is the first
 to serve it).
 
@@ -188,6 +189,15 @@ src/reads.test.ts`. Built reading: `packages/cli/src/` has no `reads.test.ts` (t
 tests are in `src/main.test.ts:435`, `:990`, `:1027`; only `packages/mcp/src/reads.test.ts` exists), so Vitest would
 exit red on "no test files found" before T1 ran a test. T1's task block and prompt now name `src/main.test.ts`. Cost: none.
 
+**D15 — TD2 (2026-12-21): the state table has six second-link columns and the fork is its own grid.** Plan reading
+(TD2's bullet, plan §2): every change × status × a second link none, open, draft, merged × fork. Built reading: the
+second link has six values (none, open, open **from a fork**, draft, merged with its effect applied, a merge **held**)
+because the spec's "an open one from a fork never holds another back" and "a held merge" each change an outcome; a
+fork **as the changing pull request** is a separate grid (W-S8) because it changes the effect rather than the context.
+The grids are run as parameterised cases (027–034), not one case per cell. Cost: ≈ 250 manual runs if every cell is
+walked; Q1 is expected to automate each cell as a `TestCase` row, and the P1 core is the `N` column and the
+`H` column.
+
 ## Answered questions (2026-12-20)
 
 No direction question was asked; the spec's `## Defaults taken` and `## Engineering calls` record the
@@ -316,6 +326,21 @@ handling` ~14k; suite created 8k; read-back 8k; churn ×1.2.
   to close × assignee × move allowed × release open or cut); reference-parsing classes (branch, title,
   each closing word, `ABC-1` inside a longer word, revert); branch-name boundaries at 60 characters.
 - **Not in TD2:** automation.
+- **As built (2026-12-21):** `docs/test-cases/038-cards-follow-pull-requests.md` holds 100 cases `TC-PRS-001`–`100`
+  (journeys 10, rules and calculations 16, states, permissions and screens 50, connections 17, field 7; P1 75, P2 18,
+  P3 7) and `docs/test-cases/038-cards-follow-pull-requests-basis.md`. Every case's Source cites
+  `docs/specs/2026-12-20-cards-follow-pull-requests-design.md AC<k>` (and `## Experience` J<k> for the journeys) and its
+  `TP-` row; the AC → TC, J → TC and TP → TC matrices are generated from that column: AC1–AC21 and J1–J3 each have a case
+  (J1 001–003, J2 004–006, J3 007–009), and 152 of 161 TP rows map to a case. The nine with none are TP-127, TP-128,
+  TP-142, TP-143, TP-159 (automated gates), TP-152–154 (H1's real delivery) and TP-161 (deferred), each with its reason
+  in the suite's "Not covered" table. The state table is W-S1–W-S7 (7 changes × 5 statuses × 6 second links = 210
+  cells, the draft change also Refining) plus W-S8 (a fork); the **Complete** decision table is W-C (8 stack sources × 5
+  gates = 40 cells) and W-C2; reference parsing is cases 017–023; branch-name boundaries (59, 60, 61 and a cut on a
+  dash) are case 025 with W-2. Questions for the author: Q-1–Q-14 (plus the test plan's OQ1–OQ24). Built but
+  unverified: every expected result is from the documents, none from a run (four operations answer `501`); the state
+  and Complete tables are parameterised cases (one case runs every cell of its grid), so a manual tester or Q1 reads
+  a grid cell, not a case id, as the unit; cases 069 and 079–081 need E-FAULT and E-PAR. Not run: no gate (a
+  document). Proof: `ls docs/test-cases/038-*`; `grep -c '^| TC-PRS-' docs/test-cases/038-cards-follow-pull-requests.md` → 100.
 
 ### Q1 — API acceptance tests
 
@@ -532,39 +557,9 @@ or deploy, and only H1's person touches GitHub.
 | DOC1 | `docs` | `documenter` | G1 | — | ~100k |
 | H1 | `human` | **Aleksandar** | DOC1 | — | ~15 min |
 
-C1, B1 and TD1 have landed and their prompts are deleted; every other prompt is live.
+C1, B1, TD1 and TD2 have landed and their prompts are deleted; every other prompt is live.
 
 ---
-
-### TD2 — the test cases (qa-test-case-designer, qa)
-
-````
-Depends on: TD1
-Agent: qa-test-case-designer · Stack: qa
-
-You are `qa-test-case-designer`. Task TD2 of docs/plans/038-cards-follow-pull-requests.md.
-Deliverable: `docs/test-cases/038-cards-follow-pull-requests.md` holds a case for every one of AC1–AC21
-and a journey case for each of J1–J3, each citing
-`docs/specs/2026-12-20-cards-follow-pull-requests-design.md AC<k>` and its `TP-` row.
-
-Read, in this order:
-1. CLAUDE.md.
-2. docs/test-plans/038-cards-follow-pull-requests.md.
-3. The spec: `## Data flow`, `## Acceptance criteria`, `## Error handling`, `## Experience` journeys.
-4. The plan: §2, task TD2, "Close-out — every task".
-
-Cases must include: a state table over plan §2's effects (every change × status New, To do, Working, In
-review, Done × a second link none, open, draft, merged × fork); a decision table over Complete (stack
-source × review to close × assignee × move allowed × release open or cut); reference parsing (branch,
-title, each closing word, a key inside a longer word, revert); branch-name boundaries at 60 characters.
-
-Traps:
-- Only a change of state moves a card: redelivery and a push are cases that expect nothing.
-
-Gate: none — a document.
-Commit: `test: test cases for cards following pull requests (038 TD2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### Q1 — API acceptance tests (qa-api-dotnet, qa)
 
@@ -579,7 +574,8 @@ behaviour, over one helper that builds, signs and posts a delivery and drains th
 
 Read, in this order:
 1. CLAUDE.md.
-2. docs/test-plans/038-cards-follow-pull-requests.md (your rows) and docs/test-cases/038-….md.
+2. docs/test-plans/038-cards-follow-pull-requests.md (your rows) and docs/test-cases/038-cards-follow-pull-requests.md
+   (cases `TC-PRS-001`–`100`; read its Setup, **Worked numbers** and **Questions for the author**).
 3. The spec docs/specs/2026-12-20-cards-follow-pull-requests-design.md: `## Acceptance criteria`,
    `## API surface`.
 4. The plan: §2, D3, task Q1, "Close-out — every task".
@@ -603,6 +599,12 @@ Traps:
 - The delivery carries no bearer token: use a client with no Authorization header.
 - A cut release has no operation yet: seed `release.status = 'CUT'` through the harness.
 - A payload's `updated_at` must advance between events of one pull request, or later ones are stale.
+- The suite's state grids (W-S1–W-S8, 210 cells + a fork grid) and the Complete grid (W-C, 40 cells; W-C2) are
+  parameterised cases: write each as `TestCase` rows, one per cell, citing `AC<k>`, the `TP-` id and `TC-PRS-0nn`
+  as `Category`; the cell's expected value is the grid's literal, never a rule engine in the test.
+- Cases 069 and 079–081 need a handler that fails once and two dispatchers at once (test plan OQ13, OQ18); if the
+  seam cannot be built, list the case unverified in As built rather than skipping the test silently.
+- Q-1–Q-14 of the suite are open: plan on the stated assumption, name the `Q-` beside the test.
 
 Gate:
   cd backend && dotnet build Tcms.slnx && dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.PullRequests."
