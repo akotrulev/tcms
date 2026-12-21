@@ -2,7 +2,7 @@
 
 Write what an issue is about and talk about it, with screenshots, recordings and other files where you put them.
 
-This guide covers an issue's description, its comments and its files. Boards, the backlog, statuses and time are not covered.
+This guide covers an issue's description, its comments and its files. Boards, statuses and Blocked are in [Boards](boards.md); the backlog and time are not covered.
 
 ## In short
 
@@ -297,6 +297,7 @@ A pipeline signs in with a CI credential, for example to attach a log or a recor
 
 - [Disk space used by files](storage.md) — what administrators see, and how an upload is judged against the disk.
 - [Identity & Access](identity-access.md) — who is a Member or a Manager, assistants and CI credentials.
+- [Boards](boards.md) — the two boards, the six statuses, moving a card into a release, and Blocked.
 - [Review & Collaboration](review-collaboration.md) — comments on test cases, suites and plans, which work differently.
 
 ## Open questions
@@ -319,7 +320,8 @@ These are questions for the product owner that the code cannot answer. Write the
 ## About this document
 
 **Created:** 2026-12-20
+**Last updated:** 2026-12-21
 **Describes:** the product as it was on 2026-12-20
 **Screenshots:** pending — the lab runs the main line, which does not yet hold these screens
 
-<!-- guide · id: AREA-007 · owner: product:doc-business-model · source: documenter @ b4ecdae7 · spec: 2026-12-12-media-on-issues-and-comments · audience: shareable -->
+<!-- guide · id: AREA-007 · owner: product:doc-business-model · source: documenter @ 8de907bc · spec: 2026-12-12-media-on-issues-and-comments · audience: shareable -->

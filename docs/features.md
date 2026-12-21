@@ -260,47 +260,70 @@ deleting one loses nothing. That single property is what the rest of this sectio
 of, and it is written on the settings screen itself because it is the answer to the only word on
 that screen anybody hesitates over.
 
-### Three boards over one workflow
+### Two boards over six statuses
 
-A new project is seeded with **eleven statuses, twenty-two legal moves and three boards** — a PM
-board, a Dev board and a QA board — over that one workflow. They are not three workflows and not
-three copies of the work: each is a different team's fold of the same statuses, so a card moved on
-one is in the matching column on the others the instant it lands, because the move changes the
-*issue's* status.
+2026-12-21, plan 037. A new project is seeded with **six statuses, thirty legal moves and two
+boards**. Guide: `docs/business-model/areas/boards.md`.
 
-- **The hand-offs are shared columns.** `Ready to develop` is the Dev board's first column and the
-  PM board's last-but-one; `Ready for test` is the QA board's door and the Dev board's exit. A
-  story dragged into `Ready for test` on the Dev board is on the QA board with no second action —
-  nobody re-files anything, because there is nothing to re-file
-- **`Blocked` is on every board**, and a blocked card remembers where it came from. `Block…` in the
-  card menu records the status it left; the card face reads `⛔ from In test`, so a blocked card
-  sitting on somebody else's board says whose problem it was; `Unblock` returns it to that status
-  rather than to the first column
-- **`Done` is the PM board's and nothing else's**, collapsed to a count strip that is still a drop
-  target. *Tested is not shipped* — `Ready to deploy` is the tester's last word, and the deploy
-  confirmation is the product owner's drag
-- **Epics move like stories.** An epic's *status* is stored and is a card in a column of its own;
-  its *completion* stays derived from its children. When every counted story under an epic is done
-  and the epic is not, the epic card says so — a nudge, not an automatic transition: "every story
-  is finished" and "this body of work is finished" are different claims, and nothing ships without
-  a person's drag
-- **A lane is an epic**, drawn as one band with the epic's own card in it, one sub-bar row per
-  story, and the story's tasks as the cards in that row. A card whose descendants this board does
-  not show says how many, and on which board they are
-- **The PM board's card face carries readiness signals** — acceptance criteria present, estimate
-  set, epic set, task count — from fields that already exist. A story in `Refining` with all of
-  them is what "ready" looks like, and the card says which are missing
-- **The QA board's card face carries the linked cases** — `4/6 passing`, `1 blocked`, and
-  `Run linked cases` opening the issue where those cases and their latest results are. A card whose
-  cases have never been executed reads **`0/6 run`**, never `0/6 passing`; a card with none reads
-  `no cases linked`; and a card the server has not yet computed a summary for shows nothing at all,
-  because a number nobody computed is not a zero
+~~Eleven statuses, twenty-two moves and three boards — a PM board, a Dev board and a QA board — with
+shared hand-off columns, `Blocked` as a column on every board that remembered where a card came from,
+`Done` on the PM board only with *Ready to deploy* as the tester's last word, epics as cards on the
+Dev and PM boards, readiness signals on the PM board and linked cases on the QA board's card.~~ →
+**superseded (plan 037).** There is no PM, Dev or QA board and no Ready to develop, Ready for test, In
+test, Ready to deploy, Rework or Blocked status. What replaces them:
+
+- **Board** is the building board, listed first: **To do**, **Working**, **In review** and **In
+  release**, with Working and In review under one **In progress** heading. It lists no epics.
+  **Refinement** lists epics and stories only: **New**, **Refining**, **Ready**. Ready is the same
+  status as To do, so a refined story is in To do on **Board**. The statuses are New, Refining, To do,
+  Working, In review and Done; thirty moves, any status to any other, until a Manager removes one
+- **A status can hold a role** — New work, Working, Review or In release (To do, Working, In review,
+  Done). Automation follows the role, so a Manager can rename the status, and cannot remove it;
+  Settings → Workflow shows the role as a badge and disables its **Remove**. The column that claims
+  the Done status shows the release groups whatever it is called
+- **In release is where an issue and its stack's open release meet.** Moving a card into it puts the
+  issue in its stack's open release; moving it out takes it out and leaves it in the column chosen
+  (a target stays). The column shows one group per active stack's open release — headed *Backend
+  1.1.0*, an empty one reading *Nothing yet* — then **No release**. **Add to release** on an issue or a
+  release page moves its card in, and taking the issue out moves it to Working, because both go through
+  the one status mover
+- **A card with no stack** dropped on a group takes that stack; dropped on the column with one active
+  stack it takes that stack; with none it is done without a release. With several, a person is asked
+  (*Put WEB-7 in a release*: a stack or **Done without a release**), while the command line and an
+  assistant finish it in no release and say so. A card with another stack goes to its own group, and
+  the toast says *WEB-7 belongs to Main, so it went to Main 1.0.0*; a script that names the other
+  stack is refused
+- **Finished work in no release** shows under **No release** for 14 whole days; work in an open
+  release shows while the release is open. A cut or closed release's cards are not listed, and no release can be cut yet
+- **Blocked is a mark, not a status.** **Block…** in the card menu or on the issue page takes a
+  required reason of up to 500 characters; the card keeps its column and shows the mark and reason.
+  **Unblock** clears it, and so does moving into In release. Finished work cannot be blocked. History
+  records each change; the board and the issue list filter to blocked; **My work**'s *Your blocked
+  cards* tile counts them
+- **A new epic or story starts in New and the rest in To do.** **+** on a column creates in that
+  column (not on In release), and the new-issue form says *Starts in To do, the column you pressed +
+  on.* Nothing is created finished
+- **The card face** shows type, key, title, assignee, critical or high priority, the Blocked mark with
+  its reason, epic, labels, sub-task progress, due or overdue, AI eligibility, the stack with two or
+  more stacks, and *→ version* while only targeting. ~~Estimate, test results, linked cases, *Run
+  linked cases*, "also on" badges and "Blocked from"~~ → removed; they stay on the issue
+- **Review to close** still binds: the assignee cannot move their own issue into In release by any
+  path, including **Add to release**
+- **Upgrade.** Every existing project was converted: its New and Refining issues stayed, In progress and
+  Rework became Working, Ready to develop became To do, the three testing statuses became Done without
+  a release, and a blocked issue is in Working carrying the mark with *Blocked before the upgrade*
+
+**Built but unverified:** a human hand on the drag and the keyboard (the walk dispatched pointer and
+key events); the issue page, the filter and refinement as a Member; the Boards settings screen (the
+column rename, limit and grouping went through the API); a project with one active stack or none, and a
+narrow window; the upgrade on a copy of a deployed database (it ran on scratch databases). The in-app
+help still describes the three boards and the Blocked column (`frontend/src/features/help/sections.tsx`,
+the paragraphs from line 515), and a comment in `packages/cli/src/reads.ts` names the PM and Dev boards.
 
 ### Boards in general
 
-- **Several boards per project, each a different fold of the same statuses.** A per-status board for
-  the team and a three-column board for a stakeholder are two rows in the same table over one
-  workflow
+- **Several boards per project, each a different fold of the same statuses.** The seeded **Board** and **Refinement** are two rows in the same table over one
+  workflow, and a Manager may add more
 - ~~**Every status is claimed by exactly one column, on every board** — refused when a status would
   be claimed twice or left unclaimed.~~ → **superseded (021 R7).** A board now claims a **subset**;
   the project's boards *together* claim every status. What the old rule protected — a card in a
@@ -483,8 +506,7 @@ built yet. Guides: `docs/business-model/areas/releases.md` and `stacks-setup.md`
 
 **Built but unverified:** a real pointer drag of the stack order and a keyboard-only reorder; a
 populated instance upgraded through the migration that removed every earlier release; a Closed release
-made by an import; the product owner's open questions of the test plan. Not built: the cut, the close
-and the board's *In release* column.
+made by an import; the product owner's open questions of the test plan. Not built: the cut and the close. ~~And the board's *In release* column.~~ → built by plan 037 (see *Two boards over six statuses*).
 
 ## Delivery analytics
 
@@ -847,7 +869,7 @@ What an approved hour is worth, what a project may spend, and the invoice that s
 
 ## Command-Line Tool
 
-`tcms`, driven by `TCMS_URL` and `TCMS_TOKEN`. ~~**27 commands**~~ ~~→ **35**~~ → **100** → **103** (2026-12-20, plan 036: the stack commands and `issue edit` come in, `release create` and `release publish` go;
+`tcms`, driven by `TCMS_URL` and `TCMS_TOKEN`. ~~**27 commands**~~ ~~→ **35**~~ → **100** → **103** → **105** (2026-12-20, plan 036: the stack commands and `issue edit` come in, `release create` and `release publish` go; 2026-12-21, plan 037: `issue block` and `issue unblock` come in;
 the list below does not name them all). The authority is the registry and
 `docs/specs/2026-08-08-mcp-tool-and-command-surface.md` §6; this list agrees with it rather than
 re-deriving it, and the in-app guide is compared to the registry by a test in both client packages.
@@ -855,15 +877,17 @@ re-deriving it, and the in-app guide is compared to the registry by a test in bo
 *Reading* — `whoami` · `format` (what a payload must look like, reaching no instance) ·
 `project list` · `case list` · `case show` · `library list` (the condition library) · `suite list` ·
 `suite show` · `plan list` · `run list` · `doc list` · `doc show` · `proposal list` ·
-`proposal show` · `issue list` · `issue show` · `issue files` · `issue file-get` · **`board list`** · **`board show`** ·
+`proposal show` · `issue list` (`--blocked`) · `issue show` · `issue files` · `issue file-get` · **`board list`** · **`board show`** ·
 **`backlog`** · **`label list`** · `stack list` · `release list` · `release show` (by stack and version)
 
 *Writing* — `case edit` · `case propose` · `suite create` · `suite edit` · `suite status` ·
 `plan create` · `plan edit` · `plan status` · `run create` · `run status` · `result record` ·
 `doc create` · `doc edit` · `doc link` · `doc unlink` · `issue create` · `issue edit` (stack and release) · `release edit` · `stack add` · `stack rename` · `stack archive` ·
-`stack unarchive` · `stack delete` · `issue move` ·
+`stack unarchive` · `stack delete` · `issue move` · **`issue block`** · **`issue unblock`** ·
 `issue comment` · `issue attach` · `issue file-remove` · `comment edit` · `comment delete` ·
 **`board move`** · **`rank`** · **`label add`** · **`label set`** · `review comment`
+
+**The board and Blocked (2026-12-21).** `board move ACME-124 --column "In release" --stack Backend` names the stack whose open release a card with no stack joins, and is refused before sending on any other column or an unknown or archived stack. `issue block ACME-124 --reason "…"` requires the reason before it sends; `issue unblock` says whether anything changed; `board show --blocked` and `issue list --blocked` list only the blocked. A move over a work-in-progress limit prints a notice and exits 0, and so does a card finished in no release, with the sentence that says how to give it one.
 
 Files (2026-12-20): `tcms issue attach ACME-1 shot.png` puts files on an issue, 1 to 20 at a time, and
 `issue comment` and `comment edit` take `--file`. `issue file-get` downloads one.
@@ -897,7 +921,7 @@ resources and `tcms process` on the CLI)
 
 *Writing (~~20~~ → 24)* — `tcms_write_case` · `tcms_write_suite` · `tcms_write_doc_page` · `tcms_write_plan` ·
 `tcms_write_run` · `tcms_record_result` · `tcms_review_comment` · `tcms_review_verdict` ·
-`tcms_write_issue` · `tcms_issue_attach` · `tcms_issue_file_remove` · `tcms_comment_edit` ·
+`tcms_write_issue` (actions `block` and `unblock`, 2026-12-21; `move-card` takes a `stack`) · `tcms_issue_attach` · `tcms_issue_file_remove` · `tcms_comment_edit` ·
 `tcms_comment_delete` · `tcms_write_backlog` · `tcms_write_release` · `tcms_write_artifact` ·
 `tcms_write_timesheet` · `tcms_approve_timesheet` · `tcms_write_allocation` · `tcms_write_absence` ·
 `tcms_write_client` · `tcms_write_billing` · `tcms_write_rate_card` · `tcms_report`

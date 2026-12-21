@@ -6,13 +6,7 @@ eleven, two seeded boards replace three, Blocked becomes a mark on a card, and m
 of In release moves the issue into or out of its stack's open release. Spec:
 `docs/specs/2026-12-20-three-column-board-design.md` (system plan 024, F4).
 
-**Status:** C1, B1, TD1, TD2, Q1, B2, B3, B4, T1, FE1, FE2 and G1 built (2026-12-21); the whole set ran once and is green locally: `dotnet build` 0 warnings and `format` clean, 23 .NET test projects with 9,920 tests (the 171 `.Acceptance.Board.`
-tests among them), packages (865 tests, release pack verified), frontend (3,677 tests in 250 files, build and lint clean); branch coverage over the plan's changed files 89.3% backend, 84.8% frontend, 96% of the added lines in packages; the
-telemetry smoke finds `tracker.board.move`, `tracker.issue.transition` and `tracker.issue.block`. G1 fixed Q1's two tests (D37) and a keyboard drag that never landed on a card (D38, a rule older than this plan). J1–J4 were walked in a browser as a Manager
-and, in part, as a Member (As built). Next: DOC1. **Built but unverified:** nothing was run by a human hand: the drags and key presses in the walk were dispatched pointer and keyboard events; J4, J3's issue-page half and the filter were walked as the Manager only; the
-Boards settings screen was not used (the column rename, WIP limit and swimlane went through the API); a project with exactly one active stack and a narrow viewport were not looked at; the V22 conversion has run on scratch databases only (D19); the disabled **Remove**'s
-reason is a `title` on a `pointer-events: none` button, so a mouse user never sees it (not changed); the in-app guide's paragraph on Ready to deploy is stale (DOC1); `BacklogView` and the composite `BoardPage` still collide by pointer only (D38); seven P1 test-plan rows are
-covered by tests that do not cite their `TP-` id.
+**Status:** C1, B1, TD1, TD2, Q1, B2, B3, B4, T1, FE1, FE2, G1 and DOC1 built (2026-12-21): the plan delivered the two seeded boards, the six statuses, the release effect of moving into and out of In release, Blocked as a mark, and the block, unblock and stack-on-move commands of the CLI and the MCP server, documented in `areas/boards.md`, `docs/features.md` and `docs/deliveries/037-three-column-board.md`. The whole set ran once and is green locally (G1: 9,920 .NET tests, 865 package tests, 3,677 frontend tests; branch coverage 89.3% backend, 84.8% frontend). **Built but unverified:** nothing was run by a human hand: the drags and key presses in G1's walk were dispatched pointer and keyboard events; J4, J3's issue-page half and the filter were walked as the Manager only; the Boards settings screen was not used; a project with exactly one active stack and a narrow viewport were not looked at; the V22 conversion has run on scratch databases only (D19); the disabled **Remove**'s reason is a `title` a mouse never shows; `BacklogView` and the composite `BoardPage` still collide by pointer only (D38); seven P1 test-plan rows are covered by tests that do not cite their `TP-` id; the screenshots of the new guide are pending (the lab serves `master`); **the in-app user guide (`help/sections.tsx:515`–`525`) and a comment in `packages/cli/src/reads.ts:1131` still describe the three boards and the Blocked column**; and the 22 test-plan assumptions of §12 are not answered or accepted by the owner (the Definition of Done line is unticked).
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC15. UI journeys J1–J4 are proven by
 Vitest + RTL journey tests in FE1 and FE2 and walked by hand on the local stack in G1, not by a browser
@@ -314,6 +308,8 @@ and replaces it (the endpoint's documented behaviour); the banner carries Unbloc
 **D38 — G1 changed the board's collision rule so a keyboard drag lands (2026-12-21).** G1 is "no feature work". Reading A: list "AC5's keyboard move does not move a card" in Status and leave it. Reading B (built): on the walk, Space + arrows + Space on a card's drag handle ended `dropped.` over nothing, between plain columns as well, because the board used `pointerWithin` and a drag lifted from a key has no pointer coordinates; a card never moved by keyboard (the rule predates 037: `pointerWithin` is on `af3bb6cc`'s `ProjectBoardView.tsx`, and no jsdom test can see it). The rule is now `features/board/boardCollision.ts::groupFirst`: `pointerWithin` for a pointer, `rectIntersection` without one, a release group still ranked ahead of its cell; `ProjectBoardView.tsx` imports it; `boardCollision.test.ts` has three tests. Re-walked in Chromium: WEB-9 To do → Working with one arrow, WEB-4 To do → the Main 1.0.0 group with three. Cost: one new file in `frontend/`, outside the plan's file list. `BacklogView.tsx` and `BoardPage.tsx` (the composite board) keep `pointerWithin` and are probably the same: listed, not touched.
 
 **D39 — the gate's coverage base commit is wrong, and G1 used `af3bb6cc` (2026-12-21).** The gate finds the base with `git log --diff-filter=A -1 -- docs/plans/037-three-column-board.md`, which is `90a7e84c` (the plan was written on `master` before plan 036 landed), so `git diff` named 3,353 files, plan 036's included. Reading A: run it as written (a floor over 036's code). Reading B (built): the base is `af3bb6cc` (the merge of 036, the commit before C1), which names the 62 non-generated `.cs` files this plan changed under `backend/src` (51 without the scaffolded `Persistence/`; the filter matches by file name, so the report counted 72 and 54 files), the 24 changed non-test frontend `.ts`/`.tsx` files and the changed lines of `packages/{cli,mcp}/src/{reads,writes}.ts` and `packages/client/src/core/boardMove.ts`. Cost: none; DOC1 and later plans that copy this gate should copy the base too.
+
+**D40 — the board's guide is a new guide beside the work guide, not a section of it (2026-12-21).** DOC1's deliverable says "the work-area guide in `docs/business-model/`" describes the boards. Reading A: add the boards to `areas/work.md`. It is already near the guide length limit (2,500 words) and the boards need seven tasks, so the lint would fail it. Reading B (built): `areas/boards.md` (AREA-011), split from `work.md` as 036 split releases from stacks; `work.md` states its scope as "Boards are in Boards" and links it. Cost: a reader of the work guide follows one link for boards. The delivery note's links point at `boards.md`.
 
 ## Answered questions (2026-12-20)
 
@@ -933,6 +929,7 @@ and note 8k; churn ×1.2.
 
 - The glossary rows of 2026-12-20's F4 section gain their "Called in code".
 - This task deletes the last prompt block, so it files the plan (Close-out step 8).
+- **As built (2026-12-21):** **Mode:** DOC1 of plan 037, AREA for the new guide and REFRESH for `work.md`, `glossary.md`, `features.md` (no earlier guide held a boards statement; the reconcile verdicts are all *New*, plus the *Gone* of `features.md`'s *Three boards over one workflow*, which is struck through and replaced). **Written:** `docs/business-model/areas/boards.md` (new, AREA-011, inside the 2,500-word limit by the lint, 7 open questions, screenshots pending, D40); `areas/work.md` (scope line, See also, stamp); `glossary.md` (the five F4 rows: *Building board*, *Refinement board*, *In release*, *Blocked*, *Status role*, each with its code name and `file:line`, `#observed`; "Not built yet" struck through); `docs/features.md` (*Two boards over six statuses*, the command-line count 103 → 105, `issue block` / `issue unblock`, the MCP `block` and `unblock` actions and `move-card`'s `stack`, and the *Not built* line of *Stacks and releases*); `INDEX.md`, `system-overview.md`, `active-context.md`; `docs/deliveries/037-three-column-board.md`; `docs/agent-context/documenter.md`. **Lint:** `doc-lint.py --dir docs/business-model` 0 errors (7 warnings: six `screenshots-pending` and the earlier `DevOps` one in stacks-setup), `--dir docs/deliveries` 0 errors (two earlier `DevOps` warnings in the 036 note). **Not delivered (delivery note):** AC7's notice reaches the web app only (the command line, an assistant and a script are refused a different stack), AC8's "says so" reaches the command line and the assistant only, AC9's cut-release rules cannot be seen because nothing can cut a release. **The stale in-app guide:** `frontend/src/features/help/sections.tsx:515`–`525` (four paragraphs: the three boards, the Blocked column, Done as the PM board's, and, below them, readiness signals and linked cases on the card face) and the comment at `packages/cli/src/reads.ts:1131` are stale. Neither was corrected: the documenter writes no source, and the gate's lint reads guides and delivery notes only. The delivery note says the in-app guide is out of date. **§12:** the Definition of Done line "every §12 question answered or accepted by the owner" is **not ticked**: all 22 assumptions still wait; the delivery note says so under *Not verified*, and the seven that need a business answer are in the guide's open questions. **Not verified by DOC1:** no screenshot (the lab runs `master`), no running product; five statements spot-checked against the code (the 14-day window `BoardListing.cs:17`, the one-active-stack rule `ReleaseMembership.cs:37`, the block refusals `IssueBlockService.cs:36`–`:47`, Add to release / Exclude `IssueWriteService.cs:325`–`:343`, finishing clears the mark `Issue.Behaviour.cs:140`). **Defects for `code-auditor`:** none found; the disabled **Remove**'s unreadable reason (G1) is the guide's Q7.
 
 ## Close-out — every task
 
@@ -987,39 +984,6 @@ or deploy.
 | FE1 | `fe` | `fe-react` | T1 | — | ~150k (landed) |
 | FE2 | `fe` | `fe-react` | FE1 | — | ~140k (landed) |
 | G1 | `fe` | `fe-react` | FE2 | — | ~150k (landed) |
-| DOC1 | `docs` | `documenter` | G1 | — | ~100k |
+| DOC1 | `docs` | `documenter` | G1 | — | ~100k (landed) |
 
-All prompts are live except C1's, B1's, TD1's, TD2's, Q1's, B2's, B3's, B4's, T1's, FE1's, FE2's and G1's, which have landed (their prompts are deleted).
-
----
-
-### DOC1 — the documentation and the delivery note (documenter, docs)
-
-````
-Depends on: G1
-Agent: documenter · Stack: docs
-
-Plan docs/plans/037-three-column-board.md, task DOC1. Document F4 for its readers.
-
-Deliverable: docs/features.md and the work-area guide in docs/business-model/ describe the two boards,
-the six statuses, what moving into and out of In release does, Blocked, and the CLI and MCP commands;
-docs/deliveries/037-three-column-board.md says what people can do now, what works differently (no
-Blocked column, no testing statuses, two boards), and which acceptance criteria were not delivered.
-The glossary rows of the 2026-12-20 F4 section gain their "Called in code".
-
-Read, in order: docs/business-model/INDEX.md and the work guide; docs/features.md's board sections;
-the spec's Goal and Acceptance criteria; G1's As built (its Definition of Done walk, its unverified list
-and D37–D39); the code at HEAD where a guide states behaviour. G1 found the in-app user guide still
-describing the old workflow: frontend/src/features/help/sections.tsx:525 ("Ready to deploy is the
-tester's last word … only the PM board has") and the comment at packages/cli/src/reads.ts:1131 (PM and
-Dev boards) — say in the delivery note that they are stale, or correct the guide text if your gate lints
-it. The delivery note also carries the Definition of Done line "every §12 question answered or accepted
-by the owner", which G1 left unticked.
-
-Gate (own tests): the documenter's doc lint over the documents you touched and docs/deliveries/.
-
-You delete the last prompt block, so you also file the plan (Close-out step 8).
-
-Read the plan's "## Close-out — every task" last.
-Close out per the plan's "Close-out — every task" before you stop.
-````
+All prompts have landed (their prompts are deleted).
