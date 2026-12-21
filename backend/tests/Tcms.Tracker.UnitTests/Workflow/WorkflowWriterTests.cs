@@ -23,10 +23,4 @@ public sealed class WorkflowWriterTests
 
         Assert.That(WorkflowRules.Refusal(document), Is.InstanceOf<WorkflowOutcome.Invalid>());
     }
-
-    [Test]
-    public void Should_AllowTheMoveIntoBlocked_When_TheIssueIsNotDone() =>
-        Assert.That(
-            TransitionRules.Refusal(Status(First, "In progress"), Status(Second, "Blocked", blocking: true), null, [Second]),
-            Is.Null);
 }

@@ -45,7 +45,10 @@ import {
   executionSummary,
   issue,
   issueComment,
+  issueStatus,
   issueTestCase,
+  boardColumn,
+  boardIssueCard,
   plan,
   projectWorkflow,
   release as releaseFixture,
@@ -1943,3 +1946,217 @@ describe('removing and editing — AC15', () => {
     expect(JSON.stringify(result.content)).toContain("only the comment's author");
   });
 });
+
+/*
+  Plan 037 T1 — Blocked is a mark on the card, and a drop on the done column can name a stack.
+  Test plan rows TP-104, TP-134, TP-136, TP-139.
+*/
+describe('tcms_write_issue — Blocked and the stack on a move (037)', () => {
+  const BLOCKED = {
+    reason: 'Waiting on the sandbox keys',
+    since: '2026-12-21T09:30:00Z',
+    by: null,
+  };
+
+  const DONE = issueStatus({ id: 'is-4', name: 'Done', kind: 'DONE', position: 3, role: 'DONE' });
+
+  /** The seeded shape: the column whose default status holds the DONE role is "In release". */
+  const RELEASE_BOARDS = {
+    'GET /boards': { status: 200, body: [boardSummary()] },
+    'GET /boards/bd-1': {
+      status: 200,
+      body: board({
+        columns: [
+          boardColumn({ id: 'bc-1', name: 'To do', position: 0 }),
+          boardColumn({
+            id: 'bc-4', name: 'In release', position: 1, statuses: [DONE], defaultStatusId: 'is-4',
+          }),
+        ],
+      }),
+    },
+  } as const;
+
+  const doneCard = (overrides: Parameters<typeof boardIssueCard>[0] = {}) =>
+    cardMoveResult({ card: boardIssueCard({ columnId: 'bc-4', status: DONE, ...overrides }) });
+
+  const writeIssue = tool('tcms_write_issue');
+
+  it('registers block and unblock at issue:write, as move-card is (TP-136)', () => {
+    for (const action of ['block', 'unblock', 'move-card']) {
+      expect(armFor(writeIssue, { action })?.permission, action).toBe('issue:write');
+    }
+    const schema = writeIssue.inputSchema as { properties: Record<string, { enum?: string[] }> };
+    expect(schema.properties['action']?.enum).toEqual(
+      expect.arrayContaining(['block', 'unblock', 'move-card']),
+    );
+  });
+
+  it('declares the reason with its bounds, and describes `stack` for move-card too', () => {
+    const properties = (writeIssue.inputSchema as { properties: Record<string, Record<string, unknown>> })
+      .properties;
+    expect(properties['reason']).toMatchObject({ type: 'string', minLength: 1, maxLength: 500 });
+    expect(String(properties['stack']?.['description'])).toContain('For move-card');
+    // Still the catalogue's, for create and update.
+    expect(String(properties['stack']?.['description'])).toContain('A stack NAME');
+  });
+
+  it('block posts the reason on the issue', async () => {
+    const stub = api(agentRoutes({
+      'POST /issues/ACME-124/block': { status: 200, body: issue({ blocked: BLOCKED }) },
+    }));
+
+    const answered = await run(stub, 'tcms_write_issue', {
+      action: 'block', issue: 'ACME-124', reason: 'Waiting on the sandbox keys',
+    }) as { blocked: { reason: string } };
+
+    expect(JSON.parse(stub.write('/issues/ACME-124/block').body ?? '{}'))
+      .toEqual({ reason: 'Waiting on the sandbox keys' });
+    expect(answered.blocked.reason).toBe('Waiting on the sandbox keys');
+  });
+
+  it.each([
+    ['no reason', undefined],
+    ['an empty reason', ''],
+    ['a blank reason', '   '],
+    ['501 characters', 'x'.repeat(501)],
+  ])('refuses block with %s before any request (TP-139)', async (_name, reason) => {
+    const stub = api(agentRoutes({}));
+
+    await expect(run(stub, 'tcms_write_issue', {
+      action: 'block', issue: 'ACME-124', ...(reason === undefined ? {} : { reason }),
+    })).rejects.toThrow(/reason/);
+    expect(stub.sent.some((request) => request.method === 'POST')).toBe(false);
+  });
+
+  it.each([['one character', 'x'], ['500 characters', 'y'.repeat(500)]])(
+    'sends a reason of %s (TP-139)',
+    async (_name, reason) => {
+      const stub = api(agentRoutes({
+        'POST /issues/ACME-124/block': { status: 200, body: issue({ blocked: { ...BLOCKED, reason } }) },
+      }));
+
+      await run(stub, 'tcms_write_issue', { action: 'block', issue: 'ACME-124', reason });
+      expect(JSON.parse(stub.write('/issues/ACME-124/block').body ?? '{}')).toEqual({ reason });
+    },
+  );
+
+  it('unblock posts no body and answers the issue', async () => {
+    const stub = api(agentRoutes({
+      'POST /issues/ACME-124/unblock': { status: 200, body: issue() },
+    }));
+
+    const answered = await run(stub, 'tcms_write_issue', {
+      action: 'unblock', issue: 'ACME-124',
+    }) as { blocked: unknown };
+
+    expect(stub.write('/issues/ACME-124/unblock').body).toBeNull();
+    expect(answered.blocked).toBeNull();
+  });
+
+  it('move-card resolves the stack NAME and sends its id with the column (TP-136)', async () => {
+    const stub = api(agentRoutes({
+      ...RELEASE_BOARDS,
+      'GET /stacks': { status: 200, body: [stackFixture()] },
+      'POST /cards/ACME-124/move': {
+        status: 200,
+        body: doneCard({ stack: stackRef(), releaseState: 'IN', releaseVersion: '2.4' }),
+      },
+    }));
+
+    const answered = await run(stub, 'tcms_write_issue', {
+      action: 'move-card', issue: 'ACME-124', column: 'in release', stack: 'backend',
+    }) as { notice?: string };
+
+    expect(JSON.parse(stub.write('/cards/ACME-124/move').body ?? '{}'))
+      .toEqual({ toColumnId: 'bc-4', stackId: 'st-1' });
+    expect(answered.notice).toBeUndefined();
+  });
+
+  it('move-card sends only the column when no stack is named', async () => {
+    const stub = api(agentRoutes({
+      ...RELEASE_BOARDS,
+      'POST /cards/ACME-124/move': {
+        status: 200, body: doneCard({ stack: stackRef(), releaseState: 'IN', releaseVersion: '2.4' }),
+      },
+    }));
+
+    await run(stub, 'tcms_write_issue', {
+      action: 'move-card', issue: 'ACME-124', column: 'In release',
+    });
+    expect(JSON.parse(stub.write('/cards/ACME-124/move').body ?? '{}')).toEqual({ toColumnId: 'bc-4' });
+  });
+
+  it.each([
+    ['an unknown stack', { stack: 'Mobile', column: 'In release' }, /No stack 'Mobile'/],
+    ['a stack on a column that is not the done one', { stack: 'Backend', column: 'To do' }, /not that column/],
+    ['a null stack', { stack: null, column: 'In release' }, /cannot clear a stack/],
+    ['an unknown column', { stack: 'Backend', column: 'Shipped' }, /No column 'Shipped'/],
+  ])('refuses %s and never sends the move (TP-136)', async (_name, extra, message) => {
+    const stub = api(agentRoutes({
+      ...RELEASE_BOARDS,
+      'GET /stacks': { status: 200, body: [stackFixture()] },
+    }));
+
+    await expect(run(stub, 'tcms_write_issue', {
+      action: 'move-card', issue: 'ACME-124', ...extra,
+    })).rejects.toThrow(message);
+    expect(stub.sent.some((request) => request.path.endsWith('/move'))).toBe(false);
+  });
+
+  it('says a done move with no stack is in no release, as a success (TP-134, OQ2)', async () => {
+    const stub = api(agentRoutes({
+      ...RELEASE_BOARDS,
+      'POST /cards/ACME-124/move': { status: 200, body: doneCard() },
+    }));
+
+    const answered = await run(stub, 'tcms_write_issue', {
+      action: 'move-card', issue: 'ACME-124', column: 'In release',
+    }) as { card: { key: string }; notice?: string };
+
+    expect(answered.card.key).toBe('ACME-124');
+    expect(answered.notice).toContain('ACME-124 is done but in no release');
+    // A tool call the caller can make as written.
+    expect(answered.notice).toContain('tcms_write_issue');
+  });
+
+  it('adds no notice to a move that is not done', async () => {
+    const stub = api(agentRoutes({
+      ...BOARDS_FOR_FLIGHT(),
+      'POST /cards/ACME-124/move': { status: 200, body: cardMoveResult() },
+    }));
+
+    const answered = await run(stub, 'tcms_write_issue', {
+      action: 'move-card', issue: 'ACME-124', column: 'In flight',
+    }) as { notice?: string };
+
+    expect(answered.notice).toBeUndefined();
+  });
+
+  it('passes the server\'s refusal of a move through, naming where the card can go (TP-104)', async () => {
+    const stub = api(agentRoutes({
+      ...RELEASE_BOARDS,
+      'POST /cards/ACME-124/move': {
+        status: 409,
+        body: {
+          type: 'transition-not-allowed',
+          title: 'Move not allowed',
+          status: 409,
+          detail: 'ACME-124 cannot go from To do to Done. From To do it can go to In progress.',
+        },
+      },
+    }));
+
+    await expect(run(stub, 'tcms_write_issue', {
+      action: 'move-card', issue: 'ACME-124', column: 'In release',
+    })).rejects.toThrow(/From To do it can go to In progress/);
+    expect(stub.sent.filter((request) => request.path.endsWith('/move'))).toHaveLength(1);
+  });
+});
+
+/** The default board: `In flight` is the middle column, which claims two statuses. */
+function BOARDS_FOR_FLIGHT() {
+  return {
+    'GET /boards': { status: 200, body: [boardSummary()] },
+    'GET /boards/bd-1': { status: 200, body: board() },
+  } as const;
+}

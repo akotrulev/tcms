@@ -601,6 +601,19 @@ const INVOCATIONS: Record<string, Invocation> = {
     path: '/issues/ACME-124/transitions',
     routes: { 'POST /issues/ACME-124/transitions': { status: 200, body: ISSUE } },
   },
+  'issue block': {
+    argv: () => ['issue', 'block', 'ACME-124', '--reason', 'Waiting on the sandbox keys'],
+    path: '/issues/ACME-124/block',
+    routes: { 'POST /issues/ACME-124/block': { status: 200, body: ISSUE } },
+  },
+  'issue unblock': {
+    argv: () => ['issue', 'unblock', 'ACME-124'],
+    path: '/issues/ACME-124/unblock',
+    routes: {
+      'GET /issues/ACME-124': { status: 200, body: ISSUE },
+      'POST /issues/ACME-124/unblock': { status: 200, body: ISSUE },
+    },
+  },
   'issue comment': {
     argv: () => ['issue', 'comment', 'ACME-124', '--body', 'Reproduced on staging.'],
     path: '/issues/ACME-124/comments',

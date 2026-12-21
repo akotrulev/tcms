@@ -4,7 +4,7 @@ Read this file first, every session. One line per artifact; read the ones your t
 Populated 2026-08-03 by `be-documenter` from the backend implementation at `93444b2` — a FULL,
 first-pass documentation run covering 6 confirmed functional areas. `work` (kanban board) and
 `/reports` are deliberately parked, not documented. ~~All of `work` parked~~ → its descriptions,
-comments and files are documented since 2026-12-20 (AREA-007, AREA-008); boards, backlog, statuses
+comments and files are documented since 2026-12-20 (AREA-007, AREA-008); boards, statuses and Blocked since 2026-12-21 (AREA-011); the backlog
 and time are still not. Stacks and releases are documented since 2026-12-20 (AREA-009, AREA-010).
 
 ## Areas
@@ -18,6 +18,7 @@ and time are still not. Stacks and releases are documented since 2026-12-20 (ARE
 - [Disk space used by files](areas/storage.md) — AREA-008 · Company Admins, Instance Admins · See what attached files take on disk and when uploads are refused · @ `b4ecdae7`
 - [Releases: planning work into each stack's open release](areas/releases.md) — AREA-009 · Members, Build pipelines · Plan issues into a stack's open release, move them in, edit it and read the release list · @ `20ebedc7`
 - [Stacks: set up and retire](areas/stacks-setup.md) — AREA-010 · Managers · Add, rename, reorder, archive and delete a project's stacks, each with its open release · @ `20ebedc7`
+- [Boards: follow the work from To do to In release](areas/boards.md) — AREA-011 · Members, Managers, Build pipelines · Move cards into a stack's open release, block and unblock, refine stories, shape the workflow · @ `8de907bc`
 
 ## Entities
 - [Case/suite authoring lifecycle](entities/case-and-suite-lifecycle.md) — ENT-001; DRAFT→IN_REVIEW→APPROVED→DEPRECATED; owners: Test Repository, Review
@@ -36,8 +37,8 @@ and time are still not. Stacks and releases are documented since 2026-12-20 (ARE
 
 ## Cross-cutting
 - [Glossary](glossary.md) — canonical terms; "project" ≠ "feature," "company" not "tenant"
-- [System overview](system-overview.md) — 10 areas documented; parked: the rest of `work`, and `/reports`
-- [Active context](active-context.md) — last touched 2026-12-20; open questions in one list, plus each guide's own
+- [System overview](system-overview.md) — 11 areas documented; parked: the backlog and time of `work`, and `/reports`
+- [Active context](active-context.md) — last touched 2026-12-21; open questions in one list, plus each guide's own
 
 No `interaction-map.md` yet — no cross-area conflict sweep has been run against this model
 (that is `business-analyst`'s job, not this documentation pass's).

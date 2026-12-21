@@ -41,7 +41,9 @@ internal sealed class IssueViews(
         var epic = EpicOf(parent, ancestors, catalogue);
 
         var everyone = await PeopleAsync(
-            children.Select(child => child.AssigneeId).Append(issue.AssigneeId).Append(issue.ReporterId), cancellationToken);
+            children.SelectMany(child => new[] { child.AssigneeId, child.BlockedBy })
+                .Append(issue.AssigneeId).Append(issue.ReporterId).Append(issue.BlockedBy),
+            cancellationToken);
         var releases = await ReleasesAsync(children.Append(issue), cancellationToken);
         var stacks = await StacksAsync(children.Append(issue), cancellationToken);
         var today = Today;
@@ -60,7 +62,7 @@ internal sealed class IssueViews(
             allowedTransitions: await AllowedTransitionsAsync(userId, issue, catalogue, cancellationToken),
             assignee: Person(everyone, issue.AssigneeId),
             attachments: await files.OfIssueAsync(issue.Id, issue.IssueKey, cancellationToken),
-            blockedFromStatus: BlockedOrigin(issue, catalogue) is { } origin ? IssueCatalogue.Ref(origin) : null,
+            blocked: Blocked(everyone, issue),
             children: children.Select(child => Summary(child, project, catalogue, everyone, releases, stacks, issue, epic, today)).ToList(),
             completion: completion,
             createdAt: Instant.Of(issue.CreatedAt),
@@ -99,7 +101,8 @@ internal sealed class IssueViews(
         IReadOnlyList<IssueRow> issues, ProjectEntity project, IssueCatalogue catalogue, CancellationToken cancellationToken)
     {
         var ancestors = await AncestorsOfAsync(issues, catalogue, cancellationToken);
-        var everyone = await PeopleAsync(issues.Select(issue => issue.AssigneeId), cancellationToken);
+        var everyone = await PeopleAsync(
+            issues.SelectMany(issue => new[] { issue.AssigneeId, issue.BlockedBy }), cancellationToken);
         var releases = await ReleasesAsync(issues, cancellationToken);
         var stacks = await StacksAsync(issues, cancellationToken);
         var today = Today;
@@ -137,27 +140,19 @@ internal sealed class IssueViews(
     }
 
     /// <summary>
-    /// The workflow's moves from where the issue stands, plus a blocked issue's remembered origin (021 D-c), less the
-    /// <c>DONE</c> targets the close guard withholds. A card and the issue's own page offer this one answer.
+    /// The workflow's moves from where the issue stands, less the <c>DONE</c> targets the close guard withholds. A card and the issue's own page offer this one answer.
     /// </summary>
     /// <param name="targets">The workflow's moves from the issue's status.</param>
     internal static IReadOnlyList<IssueStatusRef> MovesOffered(
         IssueRow issue, IEnumerable<Guid> targets, IssueCatalogue catalogue, bool withholdDone) =>
         targets
             .Select(target => catalogue.Statuses.GetValueOrDefault(target))
-            .Append(BlockedOrigin(issue, catalogue))
             .OfType<IssueStatusRow>()
             .Where(status => !withholdDone || IssueCatalogue.KindOf(status) != IssueStatusKind.DONE)
             .DistinctBy(status => status.Id)
             .OrderBy(status => status.Position).ThenBy(status => status.Id)
             .Select(IssueCatalogue.Ref)
             .ToList();
-
-    /// <summary>Where a blocked issue came from, read only while it is in the blocking status.</summary>
-    internal static IssueStatusRow? BlockedOrigin(IssueRow issue, IssueCatalogue catalogue) =>
-        catalogue.Statuses.GetValueOrDefault(issue.StatusId) is { Blocking: true } && issue.BlockedFromStatusId is { } origin
-            ? catalogue.Statuses.GetValueOrDefault(origin)
-            : null;
 
     private static IssueSummary Summary(
         IssueRow issue,
@@ -174,6 +169,7 @@ internal sealed class IssueViews(
         return new IssueSummary(
             agentEligible: issue.AgentEligible,
             assignee: Person(everyone, issue.AssigneeId),
+            blocked: Blocked(everyone, issue),
             dueDate: Instant.Day(issue.DueDate),
             epicKey: epic?.IssueKey,
             epicTitle: epic?.Title,
@@ -270,6 +266,12 @@ internal sealed class IssueViews(
 
     private static StackRef? Stack(IReadOnlyDictionary<Guid, StackRef> stacks, Guid? stackId) =>
         stackId is { } id ? stacks.GetValueOrDefault(id) : null;
+
+    /// <summary>The Blocked mark as the contract has it, or null for an issue that is not blocked.</summary>
+    internal static IssueBlock? Blocked(IReadOnlyDictionary<Guid, UserRef> everyone, IssueRow issue) =>
+        issue.BlockedAt is { } at && issue.BlockedReason is { } reason
+            ? new IssueBlock(Person(everyone, issue.BlockedBy), reason, Instant.Of(at))
+            : null;
 
     private static UserRef? Person(IReadOnlyDictionary<Guid, UserRef> everyone, Guid? userId) =>
         userId is { } id ? everyone.GetValueOrDefault(id) : null;

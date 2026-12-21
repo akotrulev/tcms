@@ -25,6 +25,17 @@ public sealed class WorkflowClient(ApiClient api, string token)
                 .AddStringBody(JsonSerializer.Serialize(document, TcmsJson.Options), ContentType.Json)),
             cancellationToken);
 
+    /// <summary>
+    /// <c>PUT …/workflow</c> with a body written member by member: what a settings screen sends for a status it has just added, which has no
+    /// <c>id</c> (plan 037 Q1).
+    /// </summary>
+    public Task<RestResponse> PutJsonRawAsync(Guid projectId, CaseBody body, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        return api.ExecuteAsync(
+            Authorized(new RestRequest(Path(projectId), Method.Put).AddStringBody(body.ToJson(), ContentType.Json)), cancellationToken);
+    }
+
     public async Task<ProjectWorkflow> PutAsync(Guid projectId, ProjectWorkflow document, CancellationToken cancellationToken)
     {
         var response = await PutRawAsync(projectId, document, cancellationToken);

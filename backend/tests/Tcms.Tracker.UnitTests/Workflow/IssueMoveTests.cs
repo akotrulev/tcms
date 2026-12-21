@@ -14,40 +14,48 @@ public sealed class IssueMoveTests
     private static DateTimeOffset At(int hours) => IssueRows.Filed.AddHours(hours);
 
     [Test]
-    public void Should_RememberWhereItCameFrom_When_ItEntersTheBlockingStatus()
-    {
-        var issue = IssueRows.Of(Edit, statusId: First);
-
-        issue.MoveTo(Second, targetIsDone: false, targetIsBlocking: true, default, At(1));
-
-        Assert.That(issue.BlockedFromStatusId, Is.EqualTo(First));
-    }
-
-    [Test]
-    public void Should_ForgetTheOrigin_When_ItLeavesTheBlockingStatus()
-    {
-        var issue = IssueRows.Of(Edit, statusId: First);
-        issue.MoveTo(Second, targetIsDone: false, targetIsBlocking: true, default, At(1));
-
-        issue.MoveTo(First, targetIsDone: false, targetIsBlocking: false, default, At(2));
-
-        Assert.That(issue.BlockedFromStatusId, Is.Null);
-    }
-
-    [Test]
     public void Should_KeepTheFirstDoneAt_When_AReopenedIssueIsClosedAgain()
     {
         var issue = IssueRows.Of(Edit, statusId: First);
-        issue.MoveTo(Second, targetIsDone: true, targetIsBlocking: false, default, At(1));
-        issue.MoveTo(First, targetIsDone: false, targetIsBlocking: false, default, At(2));
+        issue.MoveTo(Second, targetIsDone: true, IssuePlacement.None, default, At(1));
+        issue.MoveTo(First, targetIsDone: false, IssuePlacement.None, default, At(2));
 
-        issue.MoveTo(Second, targetIsDone: true, targetIsBlocking: false, default, At(3));
+        issue.MoveTo(Second, targetIsDone: true, IssuePlacement.None, default, At(3));
 
         Assert.Multiple(() =>
         {
             Assert.That(issue.DoneAt, Is.EqualTo(At(1).UtcDateTime));
             Assert.That(issue.StatusEnteredAt, Is.EqualTo(At(3).UtcDateTime));
             Assert.That(issue.LockVersion, Is.EqualTo(3));
+        });
+    }
+
+    [Test]
+    public void Should_StampTheRelease_When_TheMoveCarriesAPlacementThatIncludes()
+    {
+        var issue = IssueRows.Of(Edit, statusId: First);
+        var placement = new IssuePlacement(Second, Third, true);
+
+        issue.MoveTo(Second, targetIsDone: true, placement, default, At(1));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(IssuePlacement.Of(issue), Is.EqualTo(placement));
+            Assert.That(issue.ReleaseIncludedAt, Is.EqualTo(At(1).UtcDateTime));
+        });
+    }
+
+    [Test]
+    public void Should_ClearTheStampAndKeepTheTarget_When_TheMoveCarriesAPlacementThatExcludes()
+    {
+        var issue = IssueRows.Of(Edit, statusId: First, placement: new IssuePlacement(Second, Third, true));
+
+        issue.MoveTo(Second, targetIsDone: false, new IssuePlacement(Second, Third, false), default, At(1));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(issue.ReleaseId, Is.EqualTo(Third));
+            Assert.That(issue.ReleaseIncludedAt, Is.Null);
         });
     }
 }

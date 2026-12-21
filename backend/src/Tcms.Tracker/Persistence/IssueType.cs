@@ -36,4 +36,9 @@ public sealed partial class IssueType : ICompanyOwned
     public string IconCode { get; private set; }
 
     public int Position { get; private set; }
+
+    /// <summary>
+    /// True for a type whose issues are refined before they are built (Epic, Story in the seed): a new issue of it starts in the first status by position and is listed on the REFINEMENT board.
+    /// </summary>
+    public bool NeedsRefinement { get; private set; }
 }

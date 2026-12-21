@@ -1,5 +1,5 @@
 import { useDraggable } from '@dnd-kit/core';
-import { Ban, ChevronsUp, FlaskConical, GripVertical, ListChecks } from 'lucide-react';
+import { ChevronsUp, Flag, GripVertical, ListChecks } from 'lucide-react';
 import {
   useEffect,
   useRef,
@@ -8,18 +8,18 @@ import {
   type PointerEventHandler,
 } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
-import type { BoardIssueCard, CardElsewhere } from '../../api/types';
+import type { BoardIssueCard, BoardOpenRelease } from '../../api/types';
 import { Identifier } from '../../components/Identifier';
-import { Badge, ResultBar } from '../../components/kit';
+import { Badge } from '../../components/kit';
 import { cn } from '../../lib/cn';
 import { priorityLabels } from '../../lib/labels';
 import { labelFill } from '../../lib/statusColors';
 import { AiEligibleMarker } from '../tracker/AiEligibleMarker';
 import { TypeIcon } from '../tracker/TypeIcon';
-import { describeLinkedCases } from './linkedCases';
+import { useBlockActions } from './blockActions';
 import { MoveToMenu } from './MoveToMenu';
 import { ReadinessSignals } from './ReadinessSignals';
-import type { ServerColumn } from './cardMove';
+import type { DropTarget, ServerColumn } from './cardMove';
 
 const CLICK_AFTER_DRAG_WINDOW_MS = 300;
 
@@ -28,37 +28,40 @@ const PRIORITY_INK = {
   HIGH: 'text-[color:var(--color-warning)]',
 } as const;
 
-const CASES_INK = {
-  passed: 'text-[color:var(--color-passed)]',
-  failed: 'text-[color:var(--color-failed)]',
-  untested: 'text-ink-3',
-} as const;
+const BOARD_CARD_ID = 'ProjectBoard.Card';
 
 /**
- * The board card: identity first, the linked-case result last.
+ * The board card (037, S1): what the team needs to pick the work up, and nothing from the result of
+ * testing, which left the workflow.
  *
- * Row one is the grip, type, key, priority and assignee. Then the title, the readiness signals, a
- * wrapping meta line, and, when the summary is served, a cases row. A 3px edge bar along the card's
- * bottom edge draws the same summary in proportion.
+ * Row one is the grip, type, key, priority (critical and high only) and assignee. Then the title,
+ * the **Blocked** mark, the readiness signals (refinement board only) and a wrapping meta line:
+ * epic title, stack chip, `→ version` while the card only targets a release, labels, AI eligible,
+ * sub-tasks `n/m`, due or overdue.
  *
- * Three states of `linkedCases` stay distinct: `null` (not served) draws no row and no bar,
- * `total === 0` reads "no cases linked" with no bar, and a summary with nothing executed reads
- * "0/n run". `describeLinkedCases` owns the wording.
+ * ~~Estimate, "not in %", the linked-cases row and result bar, **Run linked cases**, the "also on"
+ * badges and "Blocked from".~~ → removed (AC14): the estimate and the test results stay on the issue.
  *
- * Priority draws for CRITICAL and HIGH only, as a word beside the icon. Dragging: the whole card
- * takes the pointer; only the grip takes the keyboard, so the article never nests an interactive
- * role around the title link and the menu. The click that ends a pointer drag is swallowed.
+ * **The Blocked mark is text.** The word *Blocked* and the reason are both in the DOM, the reason
+ * cut to one line by CSS and whole in `title` and in the accessible text, so colour is never the only
+ * signal. Its test id is `ProjectBoard.Card.<key>.Blocked`, whatever cell the card is drawn in:
+ * a key is on a board once, so the id is unique without the lane's name in it (the drag overlay's
+ * copy keeps its own prefix).
  *
- * The epic card is this component too, with a left border as its only difference.
+ * **The stack chip is the parent's decision** (`stackChip`): two or more active stacks, and not
+ * inside the card's own group, where the heading already says it.
+ *
+ * Dragging: the whole card takes the pointer; only the grip takes the keyboard, so the article never
+ * nests an interactive role around the title link and the menu. The click that ends a pointer drag
+ * is swallowed.
  */
 export function BoardCardFace({
   card,
   columns,
+  openReleases = [],
   onMove,
-  onBlock,
-  onUnblock,
-  alsoOn = [],
   readiness = false,
+  stackChip = false,
   canMove,
   moveRefusal,
   overlay = false,
@@ -66,13 +69,13 @@ export function BoardCardFace({
 }: {
   card: BoardIssueCard;
   columns: readonly ServerColumn[];
-  onMove: (toColumnId: string) => void;
-  onBlock?: () => void;
-  onUnblock?: (statusId: string) => void;
-  /** Boards that claim this card's status, from the coverage matrix; not `card.elsewhere`. */
-  alsoOn?: readonly Pick<CardElsewhere, 'boardId' | 'boardName'>[];
+  /** The release column's groups, for the menu's In release entries. */
+  openReleases?: readonly BoardOpenRelease[];
+  onMove: (drop: DropTarget) => void;
   /** Whether this board grooms work. */
   readiness?: boolean;
+  /** Draw the stack's name on the card. */
+  stackChip?: boolean;
   /** The caller's `issue:write` verdict. */
   canMove: boolean;
   moveRefusal: string | undefined;
@@ -82,9 +85,6 @@ export function BoardCardFace({
 }) {
   const movable = card.allowedTransitions.length > 0 && canMove;
   const immobile = card.allowedTransitions.length === 0;
-  const cases = describeLinkedCases(card.linkedCases);
-  const summary = card.linkedCases;
-  const edge = summary != null && summary.total > 0 ? summary : null;
   const priority =
     card.priority === 'CRITICAL' || card.priority === 'HIGH' ? card.priority : null;
 
@@ -118,13 +118,15 @@ export function BoardCardFace({
     event.stopPropagation();
   };
 
+  const blockActions = useBlockActions();
   const moveMenu = (
     <MoveToMenu
       card={card}
       columns={columns}
+      openReleases={openReleases}
       onMove={onMove}
-      onBlock={onBlock}
-      onUnblock={onUnblock}
+      onBlock={overlay || !blockActions ? undefined : () => blockActions.block(card.key)}
+      onUnblock={overlay || !blockActions ? undefined : () => blockActions.unblock(card.key)}
       disabled={!canMove}
       disabledReason={moveRefusal}
       testId={`${testId}.Move`}
@@ -143,7 +145,6 @@ export function BoardCardFace({
         'group relative overflow-hidden rounded-lg border border-line bg-raised px-[11px] pt-[9px] pb-2.5 shadow-e1',
         'transition-colors duration-150 hover:border-line-strong motion-reduce:transition-none',
         movable && !overlay && 'cursor-grab',
-        edge && 'pb-3',
         isDragging && 'opacity-40',
         overlay && 'shadow-e3 ring-2 ring-steel',
         card.typeLevel === 'EPIC' && 'border-l-2 border-l-[color:var(--color-viz-2)]',
@@ -216,12 +217,46 @@ export function BoardCardFace({
         {card.title}
       </RouterLink>
 
+      {card.blocked && (
+        <p
+          data-testid={overlay ? `${testId}.Blocked` : `${BOARD_CARD_ID}.${card.key}.Blocked`}
+          title={card.blocked.reason}
+          className={cn(
+            'm-0 mb-2 flex min-w-0 items-center gap-1 text-[11.5px] leading-[1.4]',
+            'text-[color:var(--color-blocked)]',
+          )}
+        >
+          <Flag aria-hidden size={12} className="flex-none" />
+          <span className="flex-none font-semibold">Blocked</span>
+          <span className="min-w-0 truncate text-ink-3">{card.blocked.reason}</span>
+        </p>
+      )}
+
       {readiness && <ReadinessSignals card={card} testId={`${testId}.Readiness`} />}
 
       <div
         data-testid={`${testId}.Meta`}
         className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11.5px] text-ink-3"
       >
+        {card.epicTitle && (
+          <span data-testid={`${testId}.Epic`} title="Epic" className="max-w-full truncate">
+            {card.epicTitle}
+          </span>
+        )}
+
+        {stackChip && card.stack && (
+          <Badge tone="plain" data-testid={`${testId}.Stack`}>
+            {card.stack.name}
+          </Badge>
+        )}
+
+        {card.releaseState === 'TARGETING' && card.releaseVersion && (
+          <span data-testid={`${testId}.Target`}>
+            <span aria-hidden>{`→ ${card.releaseVersion}`}</span>
+            <span className="sr-only">{`targeting release ${card.releaseVersion}`}</span>
+          </span>
+        )}
+
         {card.labels.map((label) => (
           <span
             key={label.id}
@@ -235,22 +270,6 @@ export function BoardCardFace({
             />
             {label.name}
           </span>
-        ))}
-
-        {card.blockedFromStatus && (
-          <span
-            data-testid={`${testId}.BlockedFrom`}
-            className="inline-flex items-center gap-1 font-semibold text-[color:var(--color-blocked)]"
-          >
-            <Ban aria-hidden size={12} />
-            {`from ${card.blockedFromStatus.name}`}
-          </span>
-        )}
-
-        {alsoOn.map((board) => (
-          <Badge key={board.boardId} tone="steel" data-testid={`${testId}.AlsoOn.${board.boardName}`}>
-            {`also on ${board.boardName}`}
-          </Badge>
         ))}
 
         <AiEligibleMarker eligible={card.agentEligible} data-testid={`${testId}.AiEligible`} />
@@ -279,18 +298,6 @@ export function BoardCardFace({
             {card.overdue ? `overdue ${card.dueDate}` : `due ${card.dueDate}`}
           </span>
         )}
-
-        {card.estimateHours != null && (
-          <Identifier variant="muted" testId={`${testId}.Estimate`} className="text-[11px] text-ink-3">
-            {`${card.estimateHours}h`}
-          </Identifier>
-        )}
-
-        {!card.countsTowardCompletion && (
-          <Badge tone="plain" data-testid={`${testId}.NotCounted`}>
-            not in %
-          </Badge>
-        )}
       </div>
 
       {card.allStoriesDone && (
@@ -302,52 +309,9 @@ export function BoardCardFace({
         </p>
       )}
 
-      {cases && (
-        <div
-          data-testid={`${testId}.LinkedCases`}
-          className="mt-1.5 flex items-center gap-2 text-[11.5px] text-ink-3"
-        >
-          <FlaskConical aria-hidden size={13} className="flex-none" />
-          <span
-            data-testid={`${testId}.LinkedCases.Headline`}
-            className={cn('font-mono text-[11px]', CASES_INK[cases.tone === 'passed' || cases.tone === 'failed' ? cases.tone : 'untested'])}
-          >
-            {cases.headline}
-          </span>
-          {cases.blocked > 0 && (
-            <span
-              data-testid={`${testId}.LinkedCases.Blocked`}
-              className="text-[color:var(--color-blocked)]"
-            >
-              {`${cases.blocked} blocked`}
-            </span>
-          )}
-          <RouterLink
-            to={`/issues/${encodeURIComponent(card.key)}`}
-            data-testid={`${testId}.LinkedCases.Run`}
-            className="text-ink-4 no-underline hover:text-steel hover:underline"
-          >
-            Run linked cases
-          </RouterLink>
-          <span className="flex-1" />
-          {!overlay && !immobile && <div className={revealOnHover}>{moveMenu}</div>}
-        </div>
-      )}
-
       {!overlay && immobile && <div className="mt-1.5">{moveMenu}</div>}
-      {!overlay && !immobile && !cases && (
+      {!overlay && !immobile && (
         <div className={cn('absolute right-1.5 bottom-1.5', revealOnHover)}>{moveMenu}</div>
-      )}
-
-      {edge && (
-        <ResultBar
-          variant="edge"
-          data-testid={`${testId}.ResultEdge`}
-          passed={edge.passing}
-          failed={edge.failing}
-          blocked={edge.blocked}
-          untested={Math.max(0, edge.total - edge.passing - edge.failing - edge.blocked)}
-        />
       )}
     </article>
   );

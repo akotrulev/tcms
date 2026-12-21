@@ -12,7 +12,7 @@ public sealed class BoardFlow(TrackerServices services, Guid userId, Guid projec
 {
     /// <summary>The moves from <c>New</c> to <c>Done</c>, the seeded workflow's line.</summary>
     private static readonly string[] Line =
-        ["Refining", "Ready to develop", "In progress", "In review", "Ready for test", "In test", "Ready to deploy", "Done"];
+        ["Refining", "To do", "Working", "In review", "Done"];
 
     public async Task<ProjectWorkflow> WorkflowAsync() =>
         await services.CallAsync<IWorkflowService, ProjectWorkflow?>(
@@ -29,10 +29,10 @@ public sealed class BoardFlow(TrackerServices services, Guid userId, Guid projec
     {
         var current = await WorkflowAsync();
         var statuses = current.Statuses
-            .Select(status => new SubmittedStatus(status.Id, status.Name, status.Kind, status.Position, status.Blocking))
+            .Select(status => new SubmittedStatus(status.Id, status.Name, status.Kind, status.Position, status.Role))
             .ToList();
         var index = neighbour is null ? 0 : statuses.FindIndex(status => status.Name == neighbour) + 1;
-        statuses.Insert(index, new SubmittedStatus(null, name, kind, index, false));
+        statuses.Insert(index, new SubmittedStatus(null, name, kind, index, null));
         var submitted = new WorkflowSubmission(statuses, current.Types, current.Transitions);
 
         var gate = await services.CallAsync<IWorkflowService, TrackerGate<WorkflowOutcome>>(
@@ -46,8 +46,8 @@ public sealed class BoardFlow(TrackerServices services, Guid userId, Guid projec
             boards => boards.ListAsync(userId, projectId, cancellationToken), cancellationToken)
         ?? throw new InvalidOperationException($"The boards of project {projectId} are not reachable.");
 
-    /// <summary>The first board of the strip — the PM board on a new project.</summary>
-    public async Task<Guid> FirstBoardIdAsync() => (await BoardsAsync())[0].Id;
+    /// <summary>The board that shows a new issue (status New): "Refinement" on a seeded project, second in the strip.</summary>
+    public async Task<Guid> IntakeBoardIdAsync() => await BoardIdAsync("Refinement");
 
     public async Task<Guid> BoardIdAsync(string name) => (await BoardsAsync()).Single(board => board.Name == name).Id;
 
@@ -144,7 +144,7 @@ public sealed class BoardFlow(TrackerServices services, Guid userId, Guid projec
 
     public Task<TrackerGate<BoardMoveOutcome>> MoveAsync(Guid boardId, string key, Guid columnId) =>
         services.CallAsync<IBoardMoveService, TrackerGate<BoardMoveOutcome>>(
-            moves => moves.MoveAsync(userId, boardId, key, columnId, cancellationToken), cancellationToken);
+            moves => moves.MoveAsync(userId, boardId, key, columnId, null, cancellationToken), cancellationToken);
 
     /// <summary>Drops the card into the column; the drop must be accepted.</summary>
     public async Task<CardMoveResult> MovedAsync(Guid boardId, string key, Guid columnId) =>

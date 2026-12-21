@@ -26,18 +26,6 @@ public sealed class WorkflowAnswerTests
         Assert.That(Read(Allowed(new WorkflowOutcome.StatusInUse("New", count))).Detail, Does.StartWith(opening));
 
     [Test]
-    public void Should_Answer422NamingBoth_When_TwoStatusesAreBlocking()
-    {
-        var answer = Read(Allowed(new WorkflowOutcome.TwoBlockingStatuses(["Blocked", "Rework"])));
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(answer.Status, Is.EqualTo(422));
-            Assert.That(answer.Detail, Does.StartWith("Blocked and Rework are both marked"));
-        });
-    }
-
-    [Test]
     public void Should_Answer403WithTheControllersSentence_When_TheWorkflowWriteIsDenied() =>
         Assert.That(
             Read(WorkflowEndpoints.Answer(new TrackerGate<WorkflowOutcome>.Denied())).Detail,

@@ -52,13 +52,14 @@ internal sealed class WorkflowService(
     private async Task<WorkflowOutcome> ApplyReplaceAsync(
         Guid userId, ProjectEntity project, WorkflowSubmission submitted, CancellationToken cancellationToken)
     {
-        if (WorkflowRules.Refusal(submitted) is { } refused)
+        await using var transaction = await WriteTransaction.BeginAsync(db, cancellationToken);
+        var stored = await StatusesAsync(project.Id, cancellationToken);
+        var facts = stored.Select(status => new StatusRoleFact(status.Id, status.Name, IssueCatalogue.RoleOf(status))).ToList();
+        if (WorkflowRules.Refusal(submitted, facts) is { } refused)
         {
             return refused;
         }
 
-        await using var transaction = await WriteTransaction.BeginAsync(db, cancellationToken);
-        var stored = await StatusesAsync(project.Id, cancellationToken);
         var kept = submitted.Statuses.Select(status => status.Id).OfType<Guid>().ToHashSet();
         var removed = stored.Where(status => !kept.Contains(status.Id)).ToList();
         if (await FirstHeldAsync(removed, cancellationToken) is { } held)
@@ -66,12 +67,6 @@ internal sealed class WorkflowService(
             return held;
         }
 
-        foreach (var status in stored.Where(status => status.Blocking))
-        {
-            status.ClearBlocking();
-        }
-
-        await db.SaveChangesAsync(cancellationToken);
         var (live, arrived) = Upsert(project.Id, stored, submitted.Statuses);
         await db.SaveChangesAsync(cancellationToken);
 
@@ -131,11 +126,11 @@ internal sealed class WorkflowService(
             var name = status.Name.Trim();
             if (status.Id is { } id && byId.TryGetValue(id, out var existing))
             {
-                existing.Redefine(name, status.Kind, position, status.Blocking);
+                existing.Redefine(name, status.Kind, position);
             }
             else
             {
-                existing = IssueStatusRow.Create(ids.NewId(), CompanyId, projectId, name, status.Kind, position, status.Blocking);
+                existing = IssueStatusRow.Create(ids.NewId(), CompanyId, projectId, name, status.Kind, position);
                 db.Add(existing);
                 arrived.Add((existing, previous));
             }
@@ -180,6 +175,11 @@ internal sealed class WorkflowService(
             return new WorkflowOutcome.Invalid(FieldErrors.One("statusId", "This project has no such status."));
         }
 
+        if (IssueCatalogue.RoleOf(removed) is { } role)
+        {
+            return new WorkflowOutcome.StatusHasRole(removed.Name, role);
+        }
+
         if (live.FirstOrDefault(status => status.Id == reassignToStatusId && status.Id != statusId) is not { } destination)
         {
             return new WorkflowOutcome.Invalid(FieldErrors.One(
@@ -193,8 +193,6 @@ internal sealed class WorkflowService(
         }
 
         var moved = await db.ReassignStatusAsync(statusId, destination.Id, cancellationToken);
-        // Before the delete, which would null the remembered origin of a blocked issue.
-        await db.ReassignBlockedOriginAsync(statusId, destination.Id, cancellationToken);
         await db.Set<IssueTransitionRow>()
             .Where(move => move.FromStatusId == statusId || move.ToStatusId == statusId)
             .ExecuteDeleteAsync(cancellationToken);

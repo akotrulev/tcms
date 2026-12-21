@@ -7,7 +7,7 @@ namespace Tcms.Tracker.Boards;
 
 /// <summary>
 /// The Java <c>BoardCardService</c>. Both reads are gated on visibility alone: <c>project:read</c> is every project role's. A WIP
-/// breach is reported, never enforced.
+/// breach is reported, never enforced. A board lists what its kind says (<see cref="BoardListing"/>).
 /// </summary>
 internal sealed class BoardCardService(TcmsDbContext db, ProjectScope scope, ProjectCardsReader reader) : IBoardCardService
 {
@@ -28,16 +28,18 @@ internal sealed class BoardCardService(TcmsDbContext db, ProjectScope scope, Pro
             .ToDictionary(claim => claim.StatusId, claim => claim.ColumnId);
         var shownHere = BoardScope.Of(board.Id, boards, claims);
         var axis = BoardViews.SwimlaneOf(board);
+        var kind = BoardViews.KindOf(board);
 
         // A board claims a subset (021 R7): an issue in a status it does not claim is another board's card, not column zero's.
         var cards = facts.Ordered
-            .Where(issue => columnOfStatus.ContainsKey(issue.StatusId) && facts.Matches(issue, filter))
+            .Where(issue => columnOfStatus.ContainsKey(issue.StatusId) && facts.IsListedOn(issue, kind) && facts.Matches(issue, filter))
             .Select(issue => facts.CardOf(issue, columnOfStatus[issue.StatusId], shownHere))
             .ToList();
         return new BoardContents(
             board.Id,
-            columns.Select(column => facts.BreachOf(column, columnOfStatus)).OfType<WipBreach>().ToList(),
+            columns.Select(column => facts.BreachOf(column, columnOfStatus, kind)).OfType<WipBreach>().ToList(),
             BoardLanes.Of(axis, cards, facts),
+            facts.OpenReleasesFor(columnOfStatus.Keys),
             axis);
     }
 

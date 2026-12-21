@@ -110,7 +110,7 @@ public sealed class ImportWriteRulesTests
     [Test]
     public void Should_CountByTargetAndKeepTheSourcesName_When_TwoStatusesShareOne()
     {
-        var done = IssueStatusRow.Create(One, Company, Project, "Done", IssueStatusKind.DONE, 0, false);
+        var done = IssueStatusRow.Create(One, Company, Project, "Done", IssueStatusKind.DONE, 0);
         var targets = new Dictionary<string, IssueStatusRow>(ImportNames.Comparer) { ["Closed"] = done, ["Resolved"] = done };
 
         var applied = ImportWriteRules.Applied(

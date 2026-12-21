@@ -18,9 +18,14 @@ internal sealed record WorkflowBody(
         var statuses = new List<SubmittedStatus>();
         foreach (var status in (Statuses ?? []).OfType<WorkflowStatusBody>())
         {
-            if (Named<IssueStatusKind>(status.Kind) is { } kind)
+            if (status.Role is not null && Named<IssueStatusRole>(status.Role) is null)
             {
-                statuses.Add(new SubmittedStatus(status.Id, status.Name ?? string.Empty, kind, statuses.Count, status.Blocking == true));
+                errors.Add("statuses", "A role is TO_DO, WORKING, IN_REVIEW or DONE, and is not changed here.");
+            }
+            else if (Named<IssueStatusKind>(status.Kind) is { } kind)
+            {
+                statuses.Add(new SubmittedStatus(
+                    status.Id, status.Name ?? string.Empty, kind, statuses.Count, Named<IssueStatusRole>(status.Role)));
             }
             else
             {

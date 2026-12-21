@@ -1,8 +1,8 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-20 (036 Q1)
-**Baseline commit:** `ae7be6dd` (036 TD1; 036 Q1's work sits uncommitted on top; the queue commits it)
+**Last verified:** 2026-12-20 (037 Q1)
+**Baseline commit:** `6c8c47b4` (037 TD2; 037 Q1's work sits uncommitted on top; the queue commits it)
 **Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c ·
 `backend/Directory.Build.props` dcd495929003 · `backend/Directory.Packages.props` 70bbcec95f01 (taken 2026-12-19, 033 DOC1) ·
 `backend/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 5e4716291258 (030 Q1 links `src/**/*.cs` under `repo/`)
@@ -265,7 +265,23 @@ superseded 2026-12-19: the Java is deleted.
   `Seed.ExpireApiTokenAsync` (cross an expiry without moving the shared clock). `RunRowLock.HoldAsync` also holds a
   `project` row (`SELECT … FOR UPDATE` with `@run`).
 
+- 037 Q1 acceptance seams (plan 037, three-column board): `Acceptance/Board/` — base `BoardTest : ApiTest` (`World`, `Stage`, `BoardRows`,
+  `Actor(name)`, `MemberAssistantAsync`/`NoGrantAssistantAsync`, `CardsOf`), `BoardSeeder` → `BoardWorld` (Acme: Yard project "YRD" with
+  Backend 1.1.0 + Frontend 2.0.0, Manager/Member/Peer/NoGrant/CI; Umbra company with `UmbraIssue` UMB-1, `UmbraStack`), `BoardStage` (arranges by SQL:
+  `ProjectAsync(prefix, ProjectShape.Yard|Solo|Bare|Cold)`, `CardAsync(project, role, title, stack, Placement, assignee, typeName)`, `FrozenCardAsync`
+  (cut/closed release), `AgeAsync`/`AgedBy`, `MarkBlockedAsync`, `PutInStatusAsync`, `AddWontDoAsync`, `RemoveMoveAsync`, `ReviewToCloseAsync`,
+  `BuildingAsync`/`RefinementAsync`, `MovesAsync`), `BoardMoves` (`ByBoardAsync/ByTransitionAsync/ByIncludeAsync/ByExcludeAsync`, `IntoInReleaseAsync(Via)`,
+  `CardAsync`), `BoardEdits` (`AsInput`, `WithoutColumn`, …), `BoardWorkflowEdits`. Harness: `BoardProbe` (`MarksAsync` → `IssueMarks`, `StatusIdOfRoleAsync`, audit
+  `ActionsAboutAsync`/`ChangesOfAsync`, `PendingIssuesChangedAsync`), `Seed.BoardMarks.cs`; clients `BoardClient.MoveRawAsync(boardId,key,toColumnId,stackId)`,
+  `CardsAsync(boardId, BoardQuery{Blocked})`, `IssueClient.BlockRawAsync/UnblockRawAsync`, `WorkflowClient.PutJsonRawAsync`.
+  Statuses are found by `role` lazily (`Stage.StatusAsync` fails "old seed (plan 037 B2)"), so `[SetUp]` works on the old seed.
+
 ## Facts the next run needs
+- 037 Q1: on the pre-B2 branch 171 tests run in ~10 s: 5 green guards (401s on block/unblock, 404 unknown board, Epic/Story start in the first status), 156 red
+  on "old seed", 8 BoardSeed content assertions, 2 on `501`. The post-B2 arms (move, block, listing) have never run against a seeded project, so a wiring defect in them
+  is possible; B2/B3 find it, G1 may fix it (plan D17). In namespace `…Acceptance.Board` the name `Board` is the namespace: write `Tcms.Http.Contract.Board`.
+  `Assert.Multiple` around `await` is VSTHRD103: read first, assert in a sync block. The move body field is `toColumnId`. `CaseBody.With` serialises enums with default
+  options: pass strings.
 - 036 Q1 (stacks and open releases, plan 036): the contract answers beat the test plan's assumptions (plan D19): a foreign/archived `stackId` is `400` on the
   field, a reorder with a bad id `422 stack-order-incomplete`. `Problem.Type` is a bare string. A `format: date` field deserialises to a `DateTimeOffset` at **local**
   midnight: compare `.Date`, never `.UtcDateTime.Date`. A bare `ProblemDetails` for a stub is `{"type":"not-implemented"}`.

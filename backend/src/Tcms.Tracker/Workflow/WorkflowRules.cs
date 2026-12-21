@@ -40,8 +40,43 @@ internal static class WorkflowRules
             return new WorkflowOutcome.Invalid(errors.ToDictionary());
         }
 
-        var blocking = submitted.Statuses.Where(status => status.Blocking).Select(status => status.Name.Trim()).ToList();
-        return blocking.Count > 1 ? new WorkflowOutcome.TwoBlockingStatuses(blocking) : null;
+        return null;
+    }
+
+    /// <summary>
+    /// The first refusal of a document over what is stored. A role is asked about before the document's own shape, so leaving out
+    /// the status that holds <c>DONE</c> is "that status has a role", not "keep one status that means done"; a document with no
+    /// status at all is still the plainer answer.
+    /// </summary>
+    public static WorkflowOutcome? Refusal(WorkflowSubmission submitted, IReadOnlyList<StatusRoleFact> stored) =>
+        (submitted.Statuses.Count > 0 ? RoleRefusal(stored, submitted.Statuses) : null) ?? Refusal(submitted);
+
+    /// <summary>
+    /// What the roles of the stored statuses refuse. A role is the automation's way to find a status, so it is not edited: a
+    /// submitted status carries the role the stored one holds (<c>400</c>), and a status holding one is renamed, never left out
+    /// (<c>422</c>).
+    /// </summary>
+    public static WorkflowOutcome? RoleRefusal(IReadOnlyList<StatusRoleFact> stored, IReadOnlyList<SubmittedStatus> submitted)
+    {
+        var byId = stored.ToDictionary(status => status.Id);
+        var errors = new FieldErrors();
+        foreach (var status in submitted)
+        {
+            var held = status.Id is { } id && byId.TryGetValue(id, out var existing) ? existing.Role : null;
+            if (status.Role != held)
+            {
+                errors.Add(Statuses, $"{status.Name.Trim()} has its role from the product: a role is not changed or removed here.");
+            }
+        }
+
+        if (!errors.IsEmpty)
+        {
+            return new WorkflowOutcome.Invalid(errors.ToDictionary());
+        }
+
+        var kept = submitted.Select(status => status.Id).OfType<Guid>().ToHashSet();
+        var lost = stored.FirstOrDefault(status => !kept.Contains(status.Id) && status.Role is not null);
+        return lost is null ? null : new WorkflowOutcome.StatusHasRole(lost.Name, lost.Role!.Value);
     }
 
     /// <summary>

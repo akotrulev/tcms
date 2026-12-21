@@ -366,6 +366,55 @@ export function useTransitionIssue() {
 }
 
 /**
+ * Marking an issue Blocked, with a reason (037) — `POST /issues/{key}/block`.
+ *
+ * The mark is on the issue and the issue keeps its status, so nothing here posts a comment or moves
+ * a card. On an issue already blocked the server replaces the reason. `meta.handled` because the
+ * dialog (or the issue banner) says why in place: a `422 issue-done` is a sentence about *this*
+ * card, not a notification.
+ */
+export function useBlockIssue() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ key, reason }: { key: string; reason: string }) =>
+      api.post<Issue>(
+        `/issues/${encodeURIComponent(key)}/block`,
+        { reason },
+        { timeoutMs: TIMEOUTS.interactive },
+      ),
+    meta: { handled: true },
+    onSuccess: (issue) => settleBlock(client, issue),
+  });
+}
+
+/** Clearing the Blocked mark — `POST /issues/{key}/unblock`, no body; the issue stays where it is. */
+export function useUnblockIssue() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (key: string) =>
+      api.post<Issue>(`/issues/${encodeURIComponent(key)}/unblock`, undefined, {
+        timeoutMs: TIMEOUTS.interactive,
+      }),
+    meta: { handled: true },
+    onSuccess: (issue) => settleBlock(client, issue),
+  });
+}
+
+/**
+ * The answer is the whole issue, so it replaces the cached one. The mark is drawn on every card of
+ * the project's boards, on the backlog and on My work's tile (which reads the door contents), and
+ * `blocked=` filters the lists — so all of them are swept.
+ */
+function settleBlock(client: ReturnType<typeof useQueryClient>, issue: Issue) {
+  client.setQueryData(keys.issue(issue.key), issue);
+  void client.invalidateQueries({ queryKey: keys.issueRoot });
+  void client.invalidateQueries({ queryKey: keys.issuesRoot(issue.projectId) });
+  void client.invalidateQueries({ queryKey: keys.workItemRoot });
+  void client.invalidateQueries({ queryKey: keys.boardCardsRoot });
+  void client.invalidateQueries({ queryKey: keys.backlogRoot(issue.projectId) });
+}
+
+/**
  * Deleting an issue.
  *
  * Takes the project as well as the key, and needs it: the delete answers 204 with no body, so

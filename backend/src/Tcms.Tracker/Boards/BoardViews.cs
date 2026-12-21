@@ -13,6 +13,8 @@ internal static class BoardViews
 {
     public static SwimlaneBy SwimlaneOf(BoardRow board) => ContractEnum.Parse<SwimlaneBy>(board.SwimlaneBy);
 
+    public static BoardKind KindOf(BoardRow board) => ContractEnum.Parse<BoardKind>(board.Kind);
+
     /// <summary>The configuration document: columns by position, each listing what it claims in workflow order.</summary>
     /// <param name="statuses">The project's statuses in workflow order.</param>
     public static Board Of(
@@ -35,6 +37,7 @@ internal static class BoardViews
                     column.WipLimit);
             }).ToList(),
             board.Id,
+            KindOf(board),
             board.Name,
             board.ProjectId,
             SwimlaneOf(board));

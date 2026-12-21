@@ -33,7 +33,7 @@ public static class BoardCardEndpoints
             return ProblemResults.BadRequest(errors);
         }
 
-        return await cards.ContentsAsync(http.User.UserId(), boardId, filter, cancellationToken) is { } contents
+        return await cards.ContentsAsync(http.User.UserId(), boardId, filter with { Blocked = query.Blocked }, cancellationToken) is { } contents
             ? Results.Ok(contents)
             : Results.NotFound();
     }
@@ -45,7 +45,8 @@ public static class BoardCardEndpoints
         HttpContext http,
         IBoardMoveService moves,
         CancellationToken cancellationToken) =>
-        Answer(await moves.MoveAsync(http.User.UserId(), boardId, key, body.ToColumnId ?? Guid.Empty, cancellationToken));
+        Answer(await moves.MoveAsync(
+            http.User.UserId(), boardId, key, body.ToColumnId ?? Guid.Empty, body.StackId, cancellationToken));
 
     internal static IResult Answer(TrackerGate<BoardMoveOutcome> gate) => gate switch
     {
@@ -58,9 +59,11 @@ public static class BoardCardEndpoints
     private static IResult Answer(BoardMoveOutcome outcome) => outcome switch
     {
         BoardMoveOutcome.Moved moved => Results.Ok(moved.Result),
-        BoardMoveOutcome.NotAllowed refused => TransitionRefusals.NotAllowed(refused.From, refused.To),
-        BoardMoveOutcome.BlockingFromDone refused => TransitionRefusals.BlockingFromDone(refused.From),
+        BoardMoveOutcome.NotAllowed refused => TransitionRefusals.NotAllowed(refused.From, refused.To, refused.Legal),
         BoardMoveOutcome.CloseRefused refused => TransitionRefusals.CloseRefused(refused.Detail),
+        BoardMoveOutcome.UnknownStack =>
+            ProblemResults.BadRequest(FieldErrors.One("stackId", "Choose one of this project's own stacks.")),
+        BoardMoveOutcome.PlacementRefused refused => ProblemResults.PlacementRefused(refused.Type, refused.Detail),
         BoardMoveOutcome.Stale => ProblemResults.Stale("issue"),
         _ => throw new InvalidOperationException($"{outcome.GetType().Name} has no answer."),
     };

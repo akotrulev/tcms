@@ -74,7 +74,7 @@ public sealed class ContractRouteTableTests
         Assert.Multiple(() =>
         {
             Assert.That(api, Has.Count.EqualTo(contract.Count));
-            Assert.That(stubbed, Is.Empty, "no operation is left on the stub table (plan 036 B3 mapped include and exclude)");
+            Assert.That(stubbed, Is.Empty, "every operation of the contract is ported");
         });
     }
 

@@ -61,6 +61,7 @@ import type {
   CompletionBasis,
   IssueLevel,
   IssueStatusKind,
+  IssueStatusRole,
   SwimlaneBy,
   IssueReleaseState,
   ReleaseStatus,
@@ -223,6 +224,18 @@ export const issueStatusKinds = {
   IN_PROGRESS: 'in progress',
   DONE: 'done',
 } as const satisfies Record<IssueStatusKind, string>;
+
+/**
+ * `IssueStatusRole` (037) — what the status is **for**, whatever a Manager renames it. The badge on
+ * the workflow settings screen, in the words of the board's own columns: `TO_DO` is where new work
+ * lands, `DONE` is the status whose entry puts work in its stack's release.
+ */
+export const issueStatusRoleLabels = {
+  TO_DO: 'New work',
+  WORKING: 'Working',
+  IN_REVIEW: 'Review',
+  DONE: 'In release',
+} as const satisfies Record<IssueStatusRole, string>;
 
 /**
  * `SwimlaneBy` — how story B3's board bands its rows.

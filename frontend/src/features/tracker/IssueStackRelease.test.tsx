@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, api } from '../../api/client'
+import { keys } from '../../api/queries/keys'
 import type { Issue, PermissionKey } from '../../api/types'
 import { createTestQueryClient } from '../../test/queryClient'
 import { heldPermissions, MEMBER_KEYS } from '../../test/permissions'
@@ -54,9 +55,9 @@ function backendStack() {
   return aStack({ id: 'st1', name: 'Backend', openRelease: OPEN })
 }
 
-function renderPage() {
+function renderPage(client = createTestQueryClient()) {
   return render(
-    <TestProviders client={createTestQueryClient()} route="/issues/ACME-101">
+    <TestProviders client={client} route="/issues/ACME-101">
       <Routes>
         <Route path="/issues/:key" element={<IssueDetailPage />} />
       </Routes>
@@ -67,6 +68,36 @@ function renderPage() {
 beforeEach(() => {
   vi.restoreAllMocks()
   current = anIssue({ key: 'ACME-101', type: STORY })
+})
+
+describe('Moving in and out refreshes the board (037, AC10, TP-095)', () => {
+  it.each([
+    ['Issue.Release.MoveIn', 'include', 'TARGETING'],
+    ['Issue.Release.MoveOut', 'exclude', 'IN'],
+  ] as const)('%s invalidates every board’s cards', async (testId, verb, from) => {
+    current = anIssue({
+      key: 'ACME-101',
+      type: STORY,
+      stackId: 'st1',
+      stack: BACKEND,
+      release: OPEN,
+      releaseState: from,
+    })
+    mockReads()
+    vi.spyOn(api, 'post').mockImplementation((async () => current) as never)
+    const client = createTestQueryClient()
+    const boardKey = keys.boardCards('b1', {})
+    client.setQueryData(boardKey, { lanes: [] })
+    const user = userEvent.setup()
+    renderPage(client)
+
+    expect(client.getQueryState(boardKey)?.isInvalidated).toBe(false)
+    await waitFor(() => expect(screen.getByTestId(testId)).toBeEnabled())
+    await user.click(screen.getByTestId(testId))
+
+    await waitFor(() => expect(client.getQueryState(boardKey)?.isInvalidated).toBe(true))
+    expect(api.post).toHaveBeenCalledWith(`/issues/ACME-101/release/${verb}`, {}, expect.anything())
+  })
 })
 
 describe('J2 — plan and land an issue', () => {

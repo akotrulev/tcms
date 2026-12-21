@@ -24,7 +24,8 @@ public sealed record BoardCardFilter(
     IReadOnlyList<Priority> Priorities,
     bool Unparented,
     Guid? ReleaseId,
-    bool Unscheduled)
+    bool Unscheduled,
+    bool? Blocked = null)
 {
     public static BoardCardFilter None { get; } = new([], [], null, null, [], false, null, false);
 }

@@ -10,6 +10,7 @@ import { Button } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { describeError } from '../../lib/describeError';
 import { issueStatusKinds } from '../../lib/labels';
+import { BlockDialog } from '../board/BlockDialog';
 import { StatusBadge } from './StatusBadge';
 
 /**
@@ -54,6 +55,7 @@ export function TransitionMenu({
   const announce = useAnnounce();
   const move = useTransitionIssue();
   const [refused, setRefused] = useState<string | null>(null);
+  const [blocking, setBlocking] = useState(false);
 
   if (issue.type.level === 'EPIC') {
     return (
@@ -159,6 +161,34 @@ export function TransitionMenu({
       <p className="m-0 text-[11.5px] text-ink-4">
         Disabled, not hidden — you can see the move exists and why it is closed to you.
       </p>
+
+      {/*
+        Blocked is a mark, not a status (037), so it is not a row above: it is its own entry below
+        them. Finished work is not blocked, so a DONE-kind issue offers none. On an issue already
+        blocked the dialog replaces the reason.
+      */}
+      {issue.status.kind !== 'DONE' && (
+        <PermissionGate projectId={issue.projectId} permission="issue:write">
+          {({ allowed }) => (
+            <Button
+              size="sm"
+              disabled={!allowed}
+              onClick={() => setBlocking(true)}
+              data-testid={`${testId}.Block`}
+              className="self-start"
+            >
+              Block…
+            </Button>
+          )}
+        </PermissionGate>
+      )}
+      {blocking && (
+        <BlockDialog
+          issueKey={issue.key}
+          currentReason={issue.blocked?.reason}
+          onClose={() => setBlocking(false)}
+        />
+      )}
 
       {/*
         `task.html`'s own footnote, and it is worth the line because it names the setting rather

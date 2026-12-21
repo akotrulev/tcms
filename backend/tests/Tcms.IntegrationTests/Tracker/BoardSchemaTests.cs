@@ -31,7 +31,7 @@ public sealed class BoardSchemaTests : InProcessTest
     [Test]
     public async Task Should_RefuseTheClaim_When_ASecondColumnClaimsAStatusTheFirstHolds()
     {
-        var board = await rows.BoardIdAsync("PM board");
+        var board = await rows.BoardIdAsync("Board");
         var claimed = await rows.FirstClaimedStatusAsync(board);
         var spare = await rows.ColumnAsync(board, "Duplicate", 99, claimed);
 
@@ -43,16 +43,16 @@ public sealed class BoardSchemaTests : InProcessTest
     [Test]
     public async Task Should_ClaimEveryStatusAcrossItsBoards_When_AProjectIsNew()
     {
-        var pm = await rows.BoardIdAsync("PM board");
+        var building = await rows.BoardIdAsync("Board");
 
-        var columns = await rows.ColumnCountAsync(pm);
-        var claims = await rows.ClaimCountAsync(pm);
+        var columns = await rows.ColumnCountAsync(building);
+        var claims = await rows.ClaimCountAsync(building);
         var unclaimed = await rows.UnclaimedStatusCountAsync();
 
         Assert.Multiple(() =>
         {
-            Assert.That(columns, Is.EqualTo(6), "the PM board's columns");
-            Assert.That(claims, Is.EqualTo(6), "every column of the PM board claims exactly one status");
+            Assert.That(columns, Is.EqualTo(4), "the building board's columns");
+            Assert.That(claims, Is.EqualTo(4), "every column of the building board claims exactly one status");
             Assert.That(unclaimed, Is.Zero, "statuses no board of the project claims");
         });
     }
@@ -62,10 +62,10 @@ public sealed class BoardSchemaTests : InProcessTest
     [TestCase("configuration", 1)]
     [TestCase("doc_space", 1)]
     [TestCase("project_key_sequence", 1)]
-    [TestCase("issue_status", 11)]
+    [TestCase("issue_status", 6)]
     [TestCase("issue_type", 6)]
-    [TestCase("board", 3)]
-    [TestCase("issue_transition", 21)]
+    [TestCase("board", 2)]
+    [TestCase("issue_transition", 30)]
     public async Task Should_SeedTheBlock_When_AProjectIsSeeded(string table, int expected)
     {
         var seeded = await rows.RowsOfProjectAsync(table);
@@ -104,30 +104,30 @@ public sealed class BoardSchemaTests : InProcessTest
     [Test]
     public async Task Should_TakeItsColumnAndOnlyIt_When_AStatusLeavesTheWorkflow()
     {
-        var board = await rows.BoardIdAsync("PM board");
-        var refining = await rows.StatusIdAsync("Refining");
+        var board = await rows.BoardIdAsync("Board");
+        var working = await rows.StatusIdAsync("Working");
 
-        await rows.RetireStatusAsync("Refining");
+        await rows.RetireStatusAsync("Working");
 
-        var defaulting = await rows.ColumnsDefaultingToAsync(board, refining);
+        var defaulting = await rows.ColumnsDefaultingToAsync(board, working);
         var columns = await rows.ColumnCountAsync(board);
         Assert.Multiple(() =>
         {
             Assert.That(defaulting, Is.Zero, "the column that claimed only the departing status goes with it");
-            Assert.That(columns, Is.EqualTo(5), "six columns become five");
+            Assert.That(columns, Is.EqualTo(3), "four columns become three");
         });
     }
 
     [Test]
     public async Task Should_KeepTheFoldedColumnAndRepointIt_When_ItsDefaultStatusLeaves()
     {
-        var board = await rows.BoardIdAsync("Dev board");
-        var inProgress = await rows.StatusIdAsync("In progress");
+        var board = await rows.BoardIdAsync("Board");
+        var working = await rows.StatusIdAsync("Working");
         var inReview = await rows.StatusIdAsync("In review");
-        var folded = await rows.ColumnAsync(board, "In flight", 90, inProgress);
-        await rows.MoveClaimsAsync(board, folded, inProgress, inReview);
+        var folded = await rows.ColumnAsync(board, "In flight", 90, working);
+        await rows.MoveClaimsAsync(board, folded, working, inReview);
 
-        await rows.RetireStatusAsync("In progress");
+        await rows.RetireStatusAsync("Working");
 
         var exists = await rows.ColumnExistsAsync(folded);
         var repointed = await rows.DefaultStatusOfAsync(folded);

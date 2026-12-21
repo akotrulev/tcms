@@ -16,7 +16,7 @@ internal sealed record AssignedIssue(
     Guid? AssigneeId);
 
 /// <summary>One move the workflow allows out of <see cref="FromStatusId"/>.</summary>
-internal sealed record LegalMove(Guid FromStatusId, Guid ToStatusId, string ToName, string ToKind, int ToPosition, bool ToBlocking);
+internal sealed record LegalMove(Guid FromStatusId, Guid ToStatusId, string ToName, string ToKind, int ToPosition, string? ToRole);
 
 /// <summary>An unrecorded execution in a live run; nobody need have taken it.</summary>
 internal sealed record AssignedExecution(

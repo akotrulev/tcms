@@ -355,6 +355,7 @@ export {
 export {
   EPIC_COMPLETION_LIMIT,
   useAgentTaskContext,
+  useBlockIssue,
   useBulkUpdateIssues,
   useCreateIssue,
   useCreateIssueComment,
@@ -371,6 +372,7 @@ export {
   useReplaceWorkflow,
   useSetIssueWatch,
   useTransitionIssue,
+  useUnblockIssue,
   useUpdateIssue,
   useUpdateIssueComment,
   type BulkIssueResult,

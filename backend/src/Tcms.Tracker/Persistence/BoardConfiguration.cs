@@ -52,5 +52,9 @@ internal sealed class BoardConfiguration : IEntityTypeConfiguration<Board>
 
         builder.Property(e => e.Position)
             .HasColumnName("position");
+
+        builder.Property(e => e.Kind)
+            .HasColumnName("kind")
+            .HasDefaultValueSql("'BUILDING'::text");
     }
 }

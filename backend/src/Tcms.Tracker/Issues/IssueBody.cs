@@ -4,7 +4,7 @@ namespace Tcms.Tracker.Issues;
 
 /// <summary>
 /// <c>POST /issues</c>' <c>IssueInput</c>, with every member nullable so an absent one is named in a field error and not
-/// defaulted. No status and no key: both are the server's.
+/// defaulted. No key: it is the server's.
 /// </summary>
 public sealed record IssueBody(
     Guid? ProjectId,
@@ -21,4 +21,5 @@ public sealed record IssueBody(
     Guid? StackId,
     IssueReleaseIntent? Release,
     bool? AgentEligible,
-    IReadOnlyList<string?>? AcceptanceCriteria);
+    IReadOnlyList<string?>? AcceptanceCriteria,
+    Guid? StatusId);

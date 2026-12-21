@@ -40,7 +40,7 @@ const status = (
   name: string,
   kind: IssueStatusRef['kind'],
   position: number,
-): IssueStatusRef => ({ id, name, kind, position, blocking: false })
+): IssueStatusRef => ({ id, name, kind, position, role: null })
 
 /** The six `tcms_seed_project_defaults` actually creates (`V3`), in its order. */
 const SEEDED: IssueStatusRef[] = [
@@ -204,43 +204,22 @@ describe('Reordering, which must not need a pointer drag', () => {
     expect(body.transitions).toEqual([{ fromStatusId: 's4', toStatusId: 's6' }])
   })
 
-  it('marks one status blocking, clears whichever held it, and sends the flag', async () => {
-    /*
-      021 D-b/T5. **At most one per project**, which is why the control is a radio: choosing one
-      clears every other in the same update, so the server's 422 is unreachable from this screen
-      rather than a thing the reader can walk into. That 422 stays as the guard against a stale
-      second tab and surfaces in the refusal banner like any other write failure.
-
-      The flag also has to make the document **dirty** — it joined the comparison tuple with the
-      control, and without it marking a different status left Save disabled and the change
-      unreachable.
-    */
-    const blocked = SEEDED.map((each) => ({ ...each, blocking: each.id === 's5' }))
-    mockReads({ workflow: { ...WORKFLOW, statuses: blocked } })
+  it('sends every status its stored role back, and no blocking switch is drawn (037)', async () => {
+    const withRole = SEEDED.map((each) => (each.id === 's6' ? { ...each, role: 'DONE' as const } : each))
+    mockReads({ workflow: { ...WORKFLOW, statuses: withRole } })
     const put = vi.spyOn(api, 'put').mockResolvedValue(WORKFLOW as never)
     renderPage()
 
-    // Waited on ENABLEMENT, not on the rows: the permission read lands after the workflow does, so
-    // a test that only waited for six rows clicked a control that was still disabled and asserted
-    // against a state nothing had changed.
-    await waitFor(() =>
-      expect(screen.getAllByTestId('WorkflowSettings.Row.Blocking')[0]).toBeEnabled(),
-    )
-    const radios = screen.getAllByTestId('WorkflowSettings.Row.Blocking')
-    expect(radios[4]).toBeChecked()
-    expect(screen.getByTestId('WorkflowSettings.Save')).toBeDisabled()
+    await waitFor(() => expect(screen.getAllByTestId('WorkflowSettings.Row.Name')[0]).toBeEnabled())
+    expect(screen.queryByTestId('WorkflowSettings.Row.Blocking')).toBeNull()
 
-    await userEvent.click(radios[3])
-
-    expect(radios[3]).toBeChecked()
-    expect(radios[4]).not.toBeChecked()
+    await userEvent.type(screen.getAllByTestId('WorkflowSettings.Row.Name')[0], ' later')
     await userEvent.click(screen.getByTestId('WorkflowSettings.Save'))
 
     await waitFor(() => expect(put).toHaveBeenCalled())
     const [, body] = put.mock.calls[0] as [string, ProjectWorkflow]
-    expect(body.statuses.filter((each) => each.blocking).map((each) => each.name)).toEqual([
-      'In Review',
-    ])
+    expect(body.statuses.map((each) => each.role)).toEqual([null, null, null, null, null, 'DONE'])
+    expect(body.statuses.every((each) => !('blocking' in each))).toBe(true)
   })
 
   it('offers no Save until something has changed', async () => {
@@ -249,6 +228,51 @@ describe('Reordering, which must not need a pointer drag', () => {
 
     await waitFor(() => expect(screen.getAllByTestId('WorkflowSettings.Row')).toHaveLength(6))
     expect(screen.getByTestId('WorkflowSettings.Save')).toBeDisabled()
+  })
+})
+
+describe('The role badges (037, S6, TP-153)', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  const ROLES = [
+    ['TO_DO', 'New work'],
+    ['WORKING', 'Working'],
+    ['IN_REVIEW', 'Review'],
+    ['DONE', 'In release'],
+  ] as const
+
+  it.each(ROLES)('shows %s as “%s” and disables its Remove with the reason', async (role, label) => {
+    const statuses: IssueStatusRef[] = [
+      status('r1', 'Anything', 'NOT_STARTED', 0),
+      { ...status('r2', 'Renamed freely', role === 'DONE' ? 'DONE' : 'IN_PROGRESS', 1), role },
+      status('r3', 'Won’t do', 'DONE', 2),
+    ]
+    mockReads({ workflow: { ...WORKFLOW, statuses, transitions: [] } })
+    renderPage()
+
+    await waitFor(() => expect(screen.getAllByTestId('WorkflowSettings.Row')).toHaveLength(3))
+    const [plain, held] = screen.getAllByTestId('WorkflowSettings.Row')
+
+    expect(within(held).getByTestId('WorkflowSettings.Row.Role')).toHaveTextContent(label)
+    const remove = within(held).getByTestId('WorkflowSettings.Row.Remove')
+    expect(remove).toBeDisabled()
+    expect(remove).toHaveAttribute('title', expect.stringContaining('cannot be removed'))
+    expect(remove).toHaveAttribute('title', expect.stringContaining(label))
+
+    // A status with no role shows no badge and can be removed.
+    expect(within(plain).queryByTestId('WorkflowSettings.Row.Role')).toBeNull()
+    expect(within(plain).getByTestId('WorkflowSettings.Row.Remove')).toBeEnabled()
+  })
+
+  it('draws no blocking switch on any row', async () => {
+    mockReads()
+    renderPage()
+
+    await waitFor(() => expect(screen.getAllByTestId('WorkflowSettings.Row')).toHaveLength(6))
+    expect(screen.queryByTestId('WorkflowSettings.Row.Blocking')).toBeNull()
+    expect(screen.queryByText(/blocking/i)).toBeNull()
   })
 })
 

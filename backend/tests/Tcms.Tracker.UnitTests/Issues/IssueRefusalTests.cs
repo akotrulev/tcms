@@ -20,7 +20,7 @@ public sealed class IssueRefusalTests
         await using var provider = TrackerServices.Build();
         await using var scope = provider.CreateAsyncScope();
         var writes = scope.ServiceProvider.GetRequiredService<IssueWriteService>();
-        var body = new IssueBody(null, null, "A title", null, null, null, null, null, null, null, null, null, null, null, null);
+        var body = new IssueBody(null, null, "A title", null, null, null, null, null, null, null, null, null, null, null, null, null);
 
         var outcome = await writes.CreateAsync(default, body, null, CancellationToken.None);
 
@@ -32,7 +32,7 @@ public sealed class IssueRefusalTests
     [TestCase("1")]
     public async Task Should_NameTheLevelField_When_TheListAsksForAnUnknownLevel(string level)
     {
-        var query = new IssueListParameters(default, level, null, null, null, null, null, null, null, null);
+        var query = new IssueListParameters(default, level, null, null, null, null, null, null, null, null, null);
         await using var provider = TrackerServices.Build();
         await using var scope = provider.CreateAsyncScope();
 
@@ -105,6 +105,32 @@ public sealed class IssueRefusalTests
         var problem = ((ProblemResult)IssueEndpoints.Refusal(new IssueWrite.Refused(type, "why"), "edit")).Problem;
 
         Assert.That((problem.Status, problem.Type, problem.Detail), Is.EqualTo((422, type, "why")));
+    }
+
+    [Test]
+    public void Should_AnswerA422IssueDone_When_ABlockIsRefusedOnFinishedWork()
+    {
+        var problem = ((ProblemResult)IssueEndpoints.Refusal(new IssueWrite.Refused(IssueBlockService.IssueDoneType, "why"), "block")).Problem;
+
+        Assert.That((problem.Status, problem.Type, problem.Detail), Is.EqualTo((422, "issue-done", "why")));
+    }
+
+    [Test]
+    public void Should_AnswerA422StatusNotAllowed_When_ACreateNamesADoneKindStatus()
+    {
+        var problem = ((ProblemResult)IssueEndpoints.Refusal(
+            new IssueWrite.Refused(IssueWriteService.StatusNotAllowedType, "why"), "create")).Problem;
+
+        Assert.That((problem.Status, problem.Type, problem.Detail), Is.EqualTo((422, "status-not-allowed", "why")));
+    }
+
+    [Test]
+    public void Should_AnswerTheTransitionsRefusal_When_IncludeCouldNotMoveTheStatus()
+    {
+        var problem = ((ProblemResult)IssueEndpoints.Refusal(
+            new IssueWrite.NotMoved(new TransitionOutcome.NotAllowed("Working", "Done")), "include")).Problem;
+
+        Assert.That(problem.Status, Is.EqualTo(409));
     }
 
     [Test]

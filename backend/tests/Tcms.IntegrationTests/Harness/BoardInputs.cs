@@ -30,7 +30,7 @@ public static class BoardInputs
             swimlaneBy);
     }
 
-    /// <summary>The eleven statuses folded into three columns — the stakeholder board the seed deliberately does not make.</summary>
+    /// <summary>The six statuses folded into three columns — the stakeholder board the seed deliberately does not make.</summary>
     public static BoardInput Coarse(
         IReadOnlyList<IssueStatusRef> statuses,
         string name = "Coarse",
@@ -38,10 +38,8 @@ public static class BoardInputs
         int? inFlightLimit = null) =>
         new(
             [
-                Column("Not started", statuses, null, "New", "Refining", "Ready to develop"),
-                Column(
-                    "In flight", statuses, inFlightLimit,
-                    "In progress", "In review", "Ready for test", "In test", "Ready to deploy", "Rework", "Blocked"),
+                Column("Not started", statuses, null, "New", "Refining", "To do"),
+                Column("In flight", statuses, inFlightLimit, "Working", "In review"),
                 Column("Done", statuses, null, "Done"),
             ],
             name,

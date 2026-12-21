@@ -332,7 +332,8 @@ export function useBacklog(
  *
  * The issue lists and the issue details go too, for the reason `useTransitionIssue` gives: a move
  * changes the parent epic's completion, and the epic is a different cache entry on a different
- * screen.
+ * screen. A move into or out of In release changes a release's issues, so `keys.releaseRoot` goes
+ * too (037).
  *
  * `meta.handled` because the screen says which move was refused and what is legal instead, which is
  * strictly more useful than the global handler's "couldn't save".
@@ -340,10 +341,19 @@ export function useBacklog(
 export function useMoveCard(boardId: string, projectId: string) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ key, toColumnId }: { key: string; toColumnId: string }) =>
+    mutationFn: ({
+      key,
+      toColumnId,
+      stackId,
+    }: {
+      key: string;
+      toColumnId: string;
+      /** Only for a card with no stack, dropped where the column's default status is the `DONE` role (D26). */
+      stackId?: string;
+    }) =>
       api.post<CardMoveResult>(
         `/boards/${boardId}/cards/${encodeURIComponent(key)}/move`,
-        { toColumnId },
+        stackId === undefined ? { toColumnId } : { toColumnId, stackId },
         { timeoutMs: TIMEOUTS.interactive },
       ),
     meta: { handled: true },
@@ -353,6 +363,7 @@ export function useMoveCard(boardId: string, projectId: string) {
       void client.invalidateQueries({ queryKey: keys.issuesRoot(projectId) });
       void client.invalidateQueries({ queryKey: keys.issueRoot });
       void client.invalidateQueries({ queryKey: keys.workItemRoot });
+      void client.invalidateQueries({ queryKey: keys.releaseRoot });
       if (result.breach) toast(breachMessage(result.breach), { variant: 'warning' });
     },
   });

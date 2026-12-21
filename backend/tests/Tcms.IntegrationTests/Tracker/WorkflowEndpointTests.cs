@@ -13,11 +13,7 @@ namespace Tcms.IntegrationTests.Tracker;
 [TestFixture]
 public sealed class WorkflowEndpointTests : ApiTest
 {
-    private static readonly string[] SeededStatuses =
-    [
-        "New", "Refining", "Ready to develop", "In progress", "In review", "Ready for test", "In test", "Ready to deploy", "Done",
-        "Rework", "Blocked",
-    ];
+    private static readonly string[] SeededStatuses = ["New", "Refining", "To do", "Working", "In review", "Done"];
 
     private Guid company;
     private Guid project;
@@ -53,7 +49,7 @@ public sealed class WorkflowEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Should_LetOnlyReadyToDeployReachDone_When_TheWorkflowIsTheSeededOne()
+    public async Task Should_LetEveryOtherStatusReachDone_When_TheWorkflowIsTheSeededOne()
     {
         var workflow = await Api.Workflows(lead).GetAsync(project, Cancellation);
 
@@ -62,7 +58,7 @@ public sealed class WorkflowEndpointTests : ApiTest
 
         Assert.That(
             workflow.Transitions.Where(move => move.ToStatusId == done).Select(move => names[move.FromStatusId]),
-            Is.EqualTo(new[] { "Ready to deploy" }));
+            Is.EquivalentTo(new[] { "New", "Refining", "To do", "Working", "In review" }));
     }
 
     [Test]
@@ -90,12 +86,8 @@ public sealed class WorkflowEndpointTests : ApiTest
         {
             Assert.That(
                 stored.Statuses.Select(status => status.Name),
-                Is.EqualTo(new[]
-                {
-                    "Refining", "Ready to develop", "In progress", "In review", "Ready for test", "In test", "Ready to deploy", "Done",
-                    "Rework", "Blocked", "New",
-                }));
-            Assert.That(stored.Statuses.Select(status => status.Position), Is.EqualTo(new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }));
+                Is.EqualTo(new[] { "Refining", "To do", "Working", "In review", "Done", "New" }));
+            Assert.That(stored.Statuses.Select(status => status.Position), Is.EqualTo(new[] { 0, 1, 2, 3, 4, 5 }));
         });
     }
 
@@ -136,9 +128,9 @@ public sealed class WorkflowEndpointTests : ApiTest
     {
         var served = await Api.Workflows(lead).GetAsync(project, Cancellation);
 
-        var stored = await Api.Workflows(lead).PutAsync(project, served.WithoutStatus("Blocked"), Cancellation);
+        var stored = await Api.Workflows(lead).PutAsync(project, served.WithoutStatus("Refining"), Cancellation);
 
-        Assert.That(stored.Statuses.Select(status => status.Name), Does.Not.Contain("Blocked"));
+        Assert.That(stored.Statuses.Select(status => status.Name), Does.Not.Contain("Refining"));
     }
 
     [Test]
@@ -146,7 +138,8 @@ public sealed class WorkflowEndpointTests : ApiTest
     {
         var served = await Api.Workflows(lead).GetAsync(project, Cancellation);
 
-        var response = await Api.Workflows(lead).PutRawAsync(project, served.WithoutStatus("Done"), Cancellation);
+        var response = await Api.Workflows(lead).PutRawAsync(
+            project, served.WithStatusKind("Done", IssueStatusKind.NOT_STARTED), Cancellation);
 
         Assert.Multiple(() =>
         {
@@ -160,7 +153,7 @@ public sealed class WorkflowEndpointTests : ApiTest
     {
         var created = await Api.Issues(lead).CreateAsync(IssueBodies.New(project, storyType, "Something in the backlog"), Cancellation);
         var first = await Flow.StatusIdAsync("New");
-        var ready = await Flow.StatusIdAsync("Ready to develop");
+        var ready = await Flow.StatusIdAsync("To do");
 
         var removed = await Api.Workflows(lead).RemoveStatusRawAsync(project, first, ready, Cancellation);
 
@@ -169,57 +162,8 @@ public sealed class WorkflowEndpointTests : ApiTest
         var after = await Api.Workflows(lead).GetAsync(project, Cancellation);
         Assert.Multiple(() =>
         {
-            Assert.That(read.Status.Name, Is.EqualTo("Ready to develop"));
+            Assert.That(read.Status.Name, Is.EqualTo("To do"));
             Assert.That(after.Statuses.Select(status => status.Name), Does.Not.Contain("New"));
-        });
-    }
-
-    [Test]
-    public async Task Should_Answer422NamingBothAndStoreNothing_When_TwoStatusesAreBlocking()
-    {
-        var served = await Api.Workflows(lead).GetAsync(project, Cancellation);
-
-        var response = await Api.Workflows(lead).PutRawAsync(project, served.WithBlocking("Rework", true), Cancellation);
-
-        var after = await Api.Workflows(lead).GetAsync(project, Cancellation);
-        Assert.Multiple(() =>
-        {
-            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.UnprocessableEntity), response.Content);
-            Assert.That(response.Content, Does.Contain("Rework"));
-            Assert.That(response.Content, Does.Contain("Blocked"));
-            Assert.That(after.Statuses.Where(status => status.Blocking).Select(status => status.Name), Is.EqualTo(new[] { "Blocked" }));
-        });
-    }
-
-    [Test]
-    public async Task Should_MoveTheBlockingFlag_When_TheDocumentSaysSo()
-    {
-        var served = await Api.Workflows(lead).GetAsync(project, Cancellation);
-
-        var stored = await Api.Workflows(lead).PutAsync(
-            project, served.WithBlocking("Blocked", false).WithBlocking("Rework", true), Cancellation);
-
-        Assert.That(stored.Statuses.Where(status => status.Blocking).Select(status => status.Name), Is.EqualTo(new[] { "Rework" }));
-    }
-
-    [Test]
-    public async Task Should_RewriteTheRememberedOrigin_When_TheRememberedStatusIsRemoved()
-    {
-        var created = await Api.Issues(lead).CreateAsync(IssueBodies.New(project, storyType, "Waiting on the vendor"), Cancellation);
-        await Flow.MoveThroughAsync(created.Key, "Refining", "Ready to develop", "In progress", "Blocked");
-        var before = await Api.Issues(lead).GetAsync(created.Key, Cancellation);
-
-        var removed = await Api.Workflows(lead).RemoveStatusRawAsync(
-            project, await Flow.StatusIdAsync("In progress"), await Flow.StatusIdAsync("Ready to develop"), Cancellation);
-
-        Assert.That(removed.StatusCode, Is.EqualTo(HttpStatusCode.NoContent), removed.Content);
-        var blocked = await Api.Issues(lead).GetAsync(created.Key, Cancellation);
-        Assert.Multiple(() =>
-        {
-            Assert.That(before.BlockedFromStatus?.Name, Is.EqualTo("In progress"));
-            Assert.That(blocked.Status.Name, Is.EqualTo("Blocked"));
-            Assert.That(blocked.BlockedFromStatus?.Name, Is.EqualTo("Ready to develop"));
-            Assert.That(blocked.AllowedTransitions.Select(status => status.Name), Does.Contain("Ready to develop"));
         });
     }
 
@@ -227,9 +171,10 @@ public sealed class WorkflowEndpointTests : ApiTest
     public async Task Should_Refuse_When_TheLastDoneStatusIsRemoved()
     {
         var response = await Api.Workflows(lead).RemoveStatusRawAsync(
-            project, await Flow.StatusIdAsync("Done"), await Flow.StatusIdAsync("Ready to develop"), Cancellation);
+            project, await Flow.StatusIdAsync("Done"), await Flow.StatusIdAsync("To do"), Cancellation);
 
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Conflict), response.Content);
+        // 037 B3: the last done status holds the DONE role, so the role refusal answers before the last-done one (409).
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.UnprocessableEntity), response.Content);
     }
 
     [Test]

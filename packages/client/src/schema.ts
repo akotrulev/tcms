@@ -10592,6 +10592,12 @@ export interface paths {
          *     its `type`: `epic-has-no-stack` (an epic carries neither), `stack-archived`,
          *     `release-needs-stack` (`release: TARGET` with no `stackId`). A `stackId` of another project is
          *     a `400` on the field.
+         *
+         *     **Start status** (plan 037). `statusId` names the status to start in — a column's **+** sends
+         *     its default status. Absent, the issue starts in the project's first status by position when
+         *     its type needs refinement (Epic and Story, seeded), and in the `TO_DO`-role status otherwise.
+         *     A status of kind `DONE` is refused with `422` `status-not-allowed` — nothing is created as
+         *     done — and a status of another project is a `400` on the field.
          */
         post: operations["createIssue"];
         delete?: never;
@@ -10686,6 +10692,14 @@ export interface paths {
          *     targeting the open release is first made to target it** — one call from "tagged with a stack"
          *     to "in the release". An issue already `IN` answers `200` unchanged and does not restamp.
          *
+         *     **Plan 037: include moves the status too.** When the issue is not in the `DONE`-role status it
+         *     is moved there first — a board's *In release* column — **under the same transition rules and
+         *     the same close guard as any move**, so a workflow that forbids the move, or a review-to-close
+         *     gate that binds the caller, refuses the include with the `409` a transition would give and
+         *     nothing changes. Entering a `DONE`-kind status clears the Blocked mark. The release effect is
+         *     otherwise that of `POST /issues/{key}/transitions` (a move into the `DONE` role includes the
+         *     issue; a move out of it clears `release_included_at`).
+         *
          *     Refusals, all `422` with the `type` shown:
          *     - `epic-has-no-stack` — the issue is an epic.
          *     - `release-needs-stack` — the issue has no stack, so there is no release to enter.
@@ -10717,9 +10731,72 @@ export interface paths {
          *     release entirely, `PATCH /issues/{key}` with `release: NONE`. An issue that is only targeting,
          *     or has no release, answers `200` unchanged.
          *
+         *     **Plan 037: exclude moves the status too.** When the issue is in the `DONE`-role status it is
+         *     moved to the `WORKING`-role status — it is being worked again — under the same transition
+         *     rules as any move; an issue in any other status keeps it.
+         *
          *     Refused with `422` `release-frozen` when the issue's release is `CUT` or `CLOSED`.
          */
         post: operations["excludeFromRelease"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/issues/{key}/block": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark an issue Blocked, with a reason
+         * @description `issue:write` — Instance Admin, Company Admin, Manager, Member **and Automation Service**: a
+         *     person or an assistant says "this cannot move until something else changes". No new key
+         *     (plan 037).
+         *
+         *     Sets the Blocked mark (`Issue.blocked`: reason, since, by). **The issue keeps its status** —
+         *     Blocked is a mark on the card, not a column — and the board shows a flag with the reason. On
+         *     an issue already blocked this **replaces the reason** and restamps `since`. Records the
+         *     history entry `issue.blocked`.
+         *
+         *     Refusals: `400` when `reason` is absent, empty or over 500 characters, naming the field;
+         *     `422` with `type` `issue-done` when the issue's status is of kind `DONE` — finished work is
+         *     not blocked. Entering a `DONE`-kind status later clears the mark on its own.
+         */
+        post: operations["blockIssue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/issues/{key}/unblock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Clear an issue's Blocked mark
+         * @description `issue:write` — the same holders as `blockIssue`. No body.
+         *
+         *     Clears the mark; **the issue stays where it is** (there is no origin status to return to). On
+         *     an issue that is not blocked it answers `200` unchanged and records nothing. Records the
+         *     history entry `issue.unblocked` when it clears one.
+         */
+        post: operations["unblockIssue"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10771,8 +10848,26 @@ export interface paths {
          *
          *     ~~**An Epic is refused with a 409 whatever the target**: D31 derives an epic's status from
          *     its stories and it is not editable.~~ → superseded (021 R10). An epic moves like any issue.
-         *     Entering the `blocking` status records the origin; from it, the origin is a legal target
-         *     without a `transitions` row (D-c). A `blocking` target from a DONE status is refused (409).
+         *     ~~Entering the `blocking` status records the origin; from it, the origin is a legal target
+         *     without a `transitions` row (D-c). A `blocking` target from a DONE status is refused (409).~~
+         *     → removed 2026-12-20 (plan 037 D8): Blocked is a mark (`POST /issues/{key}/block`), not a
+         *     status.
+         *
+         *     **Release effect** (plan 037, the same on every path that changes a status — this one, the
+         *     board's move, `POST /issues/{key}/release/include` and `…/exclude`):
+         *
+         *     | From → to | Effect |
+         *     |---|---|
+         *     | any → `DONE` role, the issue has a stack | included in the stack's open release, targeting it first; already targeting or in a cut or closed release, or the stack archived: nothing |
+         *     | any → `DONE` role, no stack, exactly one active stack, level not epic | that stack is set, then the issue is included |
+         *     | any → `DONE` role, no stack, none or several active stacks | nothing |
+         *     | `DONE` role → any other, release open | `release_included_at` cleared, the target kept |
+         *     | `DONE` role → any other, release cut or closed | nothing |
+         *
+         *     Entering any `DONE`-kind status clears the Blocked mark.
+         *
+         *     A move into the `DONE` role is judged by the workflow's `transitions` and by the close guard
+         *     (review-to-close) exactly as any other, and a refusal leaves the release untouched.
          */
         post: operations["transitionIssue"];
         delete?: never;
@@ -11912,9 +12007,13 @@ export interface paths {
          *     **Removing a status that issues hold is refused here with a 409** naming the count. The
          *     removal that names where they go is `DELETE .../workflow/statuses/{statusId}`.
          *
-         *     **At most one status may be `blocking`** (021 D-b) — a second is a **422** naming both.
-         *     Entering that status records `blockedFromStatus` on the issue, so two of them would make
-         *     that record ambiguous.
+         *     ~~**At most one status may be `blocking`** (021 D-b) — a second is a **422** naming both.~~ →
+         *     removed 2026-12-20 (plan 037 D8): there is no blocking status.
+         *
+         *     **A status with a `role` cannot be removed** — a body that leaves one out is a `422` with
+         *     `type` `status-has-role`, because automation binds to the role. A role is read-only: each
+         *     status's `role` is sent back as stored, and a body that changes or removes one is a `400`
+         *     naming the field.
          */
         put: operations["putProjectWorkflow"];
         post?: never;
@@ -11946,6 +12045,10 @@ export interface paths {
          *     **The last `DONE`-kind status cannot be removed.** Every percentage in the product is
          *     computed from that kind (D8); a project with none has no expressible completion, and the
          *     screens would render a percentage of nothing rather than an error.
+         *
+         *     **A status that holds a `role` cannot be removed at all** (plan 037): `422` with `type`
+         *     `status-has-role`. Automation binds to the role — the release effect to `DONE`, a new issue to
+         *     `TO_DO` — so a project without one would have nowhere to send the work.
          */
         delete: operations["deleteWorkflowStatus"];
         options?: never;
@@ -12044,6 +12147,13 @@ export interface paths {
          *     filter, five views, held in the URL. Semantics are Trello's and are worth copying exactly
          *     because they are learnable: **OR within a category, AND across categories** (§12.2). So
          *     `labelId=a&labelId=b&assigneeId=c` is *(a or b) and c*.
+         *
+         *     **What a board lists depends on its `kind`** (plan 037). A `BUILDING` board lists non-epic
+         *     issues; a `REFINEMENT` board lists issues whose type needs refinement. A card in a
+         *     `DONE`-kind status is listed when it is in an open release, or has no `release_included_at`
+         *     and entered that status within the last 14 days; the issues of a cut or closed release leave
+         *     the board. `openReleases` holds each active stack's open release in stack order, and is empty
+         *     unless a column claims the `DONE`-role status.
          */
         get: operations["getBoardCards"];
         put?: never;
@@ -12108,6 +12218,22 @@ export interface paths {
          *     A move the workflow forbids is **409**, and its body names the legal targets — the same
          *     shape `/issues/{key}/transitions` answers with. In an ordinary session it is unreachable,
          *     because the picker only offers legal moves; the dev fault switch is how it is exercised.
+         *
+         *     **Plan 037: a move into or out of the `DONE`-role column moves the issue into or out of its
+         *     stack's open release**, by the same rule as `POST /issues/{key}/transitions`:
+         *
+         *     | From → to | Effect |
+         *     |---|---|
+         *     | any → `DONE` role, the issue has a stack | included in the stack's open release, targeting it first; already targeting or in a cut or closed release, or the stack archived: nothing |
+         *     | any → `DONE` role, no stack, exactly one active stack, level not epic | that stack is set, then the issue is included |
+         *     | any → `DONE` role, no stack, `stackId` given and the column's default status is the `DONE` role | that stack is set, then the issue is included |
+         *     | any → `DONE` role, no stack, none or several active stacks, no `stackId` | nothing |
+         *     | `DONE` role → any other, release open | `release_included_at` cleared, the target kept |
+         *     | `DONE` role → any other, release cut or closed | nothing |
+         *
+         *     Entering a `DONE`-kind status clears the Blocked mark. A card with a stack goes to its own
+         *     stack's group wherever it is dropped — a drop never retags. `422` with `type`:
+         *     `release-wrong-stack` (a `stackId` other than the issue's), `stack-archived`.
          */
         post: operations["moveBoardCard"];
         delete?: never;
@@ -19173,6 +19299,18 @@ export interface components {
              */
             countsTowardCompletion: boolean;
         };
+        /**
+         * @description Plan 037. What automation binds to, so a rename breaks nothing: the board's release effect
+         *     reads `DONE`, an exclude moves to `WORKING`, a new issue of a type that does not need
+         *     refinement starts in `TO_DO`, and a merged pull request moves to `IN_REVIEW`. At most one
+         *     status per project holds each role. A status with a role cannot be removed, and a role is
+         *     not editable — it is seeded, and `putProjectWorkflow` carries it back unchanged.
+         *
+         *     `DONE` is the role of the status whose entry puts work in its stack's open release. A
+         *     manager's own status of kind `DONE` ("Won't do") has no role and ships nothing.
+         * @enum {string}
+         */
+        IssueStatusRole: "TO_DO" | "WORKING" | "IN_REVIEW" | "DONE";
         IssueStatusRef: {
             /** Format: uuid */
             id: string;
@@ -19182,17 +19320,14 @@ export interface components {
             /** @description Order in the project's workflow */
             position: number;
             /**
-             * @description 021 D-b. The one status per project that remembers where a card came from: entering
-             *     it records `blockedFromStatus` on the issue, and that origin is a legal target on the
-             *     way out even when no `transitions` pair lists it (D-c). At most one status per project
-             *     may carry `true`; `putProjectWorkflow` refuses a second with 422.
-             *
-             *     **A flag, not a fourth `IssueStatusKind`** — blocked work is in flight and not done, so
-             *     it is `IN_PROGRESS` by every percentage, burn-up band and flow band that reads a kind,
-             *     and a fourth member would touch all of them to express a distinction none of them cares
-             *     about.
+             * @description Plan 037. The status's role, or null for a status a manager added. Read-only: a
+             *     `putProjectWorkflow` body carries the stored value back, and a body that gives a status a
+             *     different role, or none, is refused with `400`. ~~`blocking` — the one status that
+             *     remembered where a card came from~~ → removed 2026-12-20 (plan 037 D8): Blocked is a mark
+             *     on the issue (`Issue.blocked`), not a status, so there is no origin to remember and every
+             *     transition is judged by the `transitions` pairs alone.
              */
-            blocking: boolean;
+            role: components["schemas"]["IssueStatusRole"] | null;
         };
         /**
          * @description D8, and **the basis is on the wire — never inferred by the client.** An unestimated epic
@@ -19252,7 +19387,34 @@ export interface components {
              *     per issue.
              */
             releaseState?: components["schemas"]["IssueReleaseState"] | null;
+            /** @description The Blocked mark, or null when the issue is not blocked. `GET /issues?blocked=` filters on it. */
+            blocked?: components["schemas"]["IssueBlock"] | null;
             agentEligible: boolean;
+        };
+        /**
+         * @description Plan 037. The Blocked mark: an issue that cannot move forward until something else
+         *     changes. **A mark on the card, not a status** — the card keeps its column and its place in
+         *     the flow. Set by `POST /issues/{key}/block`, cleared by `POST /issues/{key}/unblock` or by
+         *     the issue entering a `DONE`-kind status (finished work is not blocked). Null on every
+         *     read of an issue that is not blocked.
+         */
+        IssueBlock: {
+            /** @description Why, in the words of whoever marked it. A blocker nobody can read cannot be cleared by anyone else. */
+            reason: string;
+            /**
+             * Format: date-time
+             * @description When it was marked
+             */
+            since: string;
+            /** @description Who marked it. Null when no person did, as on `RoleAssignment` — a conversion at upgrade. */
+            by: components["schemas"]["UserRef"] | null;
+        };
+        BlockInput: {
+            /**
+             * @description Required. No reason, or more than 500 characters, is a `400` naming the field.
+             * @example Waiting on the payment provider's sandbox keys
+             */
+            reason: string;
         };
         /**
          * @description Where an issue stands against its release: `TARGETING` — planned for it, work not yet in —
@@ -19303,12 +19465,12 @@ export interface components {
             type: components["schemas"]["IssueTypeRef"];
             status: components["schemas"]["IssueStatusRef"];
             /**
-             * @description Set while the issue is in the project's `blocking` status (D-b/D-c) — the status it
-             *     was in when it was blocked, written on entry and cleared on exit. Null everywhere else.
-             *     It is a legal transition target from the blocking status even when no `transitions`
-             *     pair lists it, which is what makes `Unblock` one click and no decision.
+             * @description Plan 037. The Blocked mark — reason, since, by — or null. ~~`blockedFromStatus`, the
+             *     status the issue was in when it entered the `blocking` status~~ → removed 2026-12-20
+             *     (plan 037 D8): there is no blocking status, so there is no origin and nothing to
+             *     return to; unblocking leaves the issue where it is.
              */
-            blockedFromStatus: components["schemas"]["IssueStatusRef"] | null;
+            blocked: components["schemas"]["IssueBlock"] | null;
             /** Format: date-time */
             statusEnteredAt?: string;
             /** Format: uuid */
@@ -19367,9 +19529,10 @@ export interface components {
              * @description Statuses this issue may legally move to, from where it stands. **Disabled, not
              *     hidden** on the screen (`task.html`) — a caller can see the move exists. ~~Empty for
              *     an Epic: D31 derives an epic's status from its stories and it is not editable.~~ →
-             *     superseded (021 R10): an epic's status is stored and it moves like a story. From a
+             *     superseded (021 R10): an epic's status is stored and it moves like a story. ~~From a
              *     `blocking` status the origin (`blockedFromStatus`) is included even when no
-             *     `transitions` pair lists it.
+             *     `transitions` pair lists it.~~ → removed 2026-12-20 (plan 037 D8): the `transitions`
+             *     pairs alone decide.
              *
              *     **Caller-scoped under the review-to-close gate:** when `reviewEnabledIssue` is on,
              *     `authorMayApproveOwnWork` is off and the caller is this issue's assignee, `DONE`-kind
@@ -19411,10 +19574,13 @@ export interface components {
             status: components["schemas"]["IssueStatusRef"];
         };
         /**
-         * @description **No `status` field**, for ~~`WorkItemInput`~~'s reason and `TestPlan.create`'s: a create
+         * @description ~~**No `status` field**, for `WorkItemInput`'s reason and `TestPlan.create`'s: a create
          *     that could choose its column is a move no move was recorded for, and "create it directly
          *     in Done" is the shape that lets a board show completed work nobody did. A new issue
-         *     enters the project's first status by position.
+         *     enters the project's first status by position.~~ → superseded 2026-12-20 (plan 037):
+         *     `statusId` is optional, so a column's **+** creates in that column, and **a status of kind
+         *     `DONE` is refused** (`422` `status-not-allowed`), which keeps what the old rule was for:
+         *     nothing is created as done. Absent, the start status follows the type.
          */
         IssueInput: {
             /** Format: uuid */
@@ -19423,6 +19589,13 @@ export interface components {
             typeId: string;
             title: string;
             description?: string | null;
+            /**
+             * Format: uuid
+             * @description Plan 037. The status to start in; one of this project's, of any kind but `DONE`. Absent: the
+             *     project's first status by position for a type that needs refinement, otherwise the
+             *     `TO_DO`-role status.
+             */
+            statusId?: string;
             /**
              * @description **Required for a `TASK`-level type and refused for an `EPIC`-level one.** A Task is a
              *     breakdown *of* something; an Epic is top level. A story-level type takes an OPTIONAL
@@ -19657,6 +19830,14 @@ export interface components {
             reassignToStatusId: string;
         };
         /**
+         * @description Plan 037. What a board lists. `BUILDING` lists non-epic issues — the work a team is
+         *     building. `REFINEMENT` lists the issues whose type needs refinement (seeded for Epic and
+         *     Story) — the rough work being shaped. Set when a board is seeded and not editable: a board
+         *     created through `createBoard` is `BUILDING`.
+         * @enum {string}
+         */
+        BoardKind: "BUILDING" | "REFINEMENT";
+        /**
          * @description A row in the board picker. `columnCount` rather than the columns themselves — the picker
          *     renders "4 columns" and nothing else, and shipping the layout here would make switching
          *     boards a second read of something already fetched.
@@ -19665,6 +19846,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+            kind: components["schemas"]["BoardKind"];
             columnCount: number;
             swimlaneBy: components["schemas"]["SwimlaneBy"];
             /**
@@ -19696,6 +19878,7 @@ export interface components {
             /** Format: uuid */
             projectId: string;
             name: string;
+            kind: components["schemas"]["BoardKind"];
             swimlaneBy: components["schemas"]["SwimlaneBy"];
             /** @description In `position` order, left to right, and the order means direction of travel. */
             columns: components["schemas"]["BoardColumn"][];
@@ -19737,6 +19920,20 @@ export interface components {
             /** Format: uuid */
             defaultStatusId: string;
         };
+        /**
+         * @description Plan 037. One group of the In release column: an active stack and the release a card dropped
+         *     there joins. The column draws a group per entry, so an empty stack is still a place to drop.
+         */
+        BoardOpenRelease: {
+            /** Format: uuid */
+            stackId: string;
+            /** @example Backend */
+            stackName: string;
+            /** Format: uuid */
+            releaseId: string;
+            /** @example 2.4 */
+            version: string;
+        };
         BoardContents: {
             /** Format: uuid */
             boardId: string;
@@ -19753,6 +19950,12 @@ export interface components {
              *     An empty array is the normal case.
              */
             breaches: components["schemas"]["WipBreach"][];
+            /**
+             * @description Plan 037. Each active stack's open release, in stack order. **Empty unless a column of
+             *     this board claims the `DONE`-role status**, which is the only column that groups by
+             *     release; the refinement board always reads an empty array.
+             */
+            openReleases: components["schemas"]["BoardOpenRelease"][];
         };
         BoardLane: {
             /** @description The epic key, assignee id, label id or priority — null for the catch-all lane. */
@@ -19850,8 +20053,9 @@ export interface components {
              * @description §12.4, verbatim and load-bearing: the legal set must be known **client-side before the
              *     drag starts**, so a forbidden drop is refused at the drag with the reason rather than
              *     accepted and reverted. ~~Empty for an Epic (D31)~~ → superseded (021 R10): an epic's
-             *     status is stored and it moves like a story. From a `blocking` status the origin is
-             *     included even when no `transitions` pair lists it.
+             *     status is stored and it moves like a story. ~~From a `blocking` status the origin is
+             *     included even when no `transitions` pair lists it.~~ → removed 2026-12-20 (plan 037
+             *     D8): the `transitions` pairs alone decide.
              *
              *     **Caller-scoped under the review-to-close gate:** when `reviewEnabledIssue` is on,
              *     `authorMayApproveOwnWork` is off and the caller is this issue's assignee, `DONE`-kind
@@ -19866,11 +20070,26 @@ export interface components {
             /** @description The story a task belongs to; the epic a story belongs to; null for an epic. */
             parentKey: string | null;
             /**
-             * @description Set while the issue is in the project's `blocking` status (D-b/D-c). The card reads
-             *     `Blocked · from In test`, so a blocked card sitting on somebody else's board says
-             *     whose problem it was.
+             * @description Plan 037. The Blocked mark, or null; the card shows it as a flag with the reason.
+             *     ~~`blockedFromStatus` — `Blocked · from In test`~~ → removed 2026-12-20 (plan 037 D8):
+             *     a blocked card stays in its own column, so the column already says where it is.
              */
-            blockedFromStatus: components["schemas"]["IssueStatusRef"] | null;
+            blocked: components["schemas"]["IssueBlock"] | null;
+            /**
+             * @description Plan 037. The issue's stack, or null. The building board groups the In release column
+             *     by it: a card goes to its own stack's group wherever it is dropped, and a drop never
+             *     retags.
+             */
+            stack: components["schemas"]["StackRef"] | null;
+            /** @description `TARGETING` or `IN`, or null when the issue has no release. Null exactly when `releaseVersion` is. */
+            releaseState: components["schemas"]["IssueReleaseState"] | null;
+            /**
+             * @description The version of the release the issue targets or is in, or null. The card face prints it.
+             * @example 2.4
+             */
+            releaseVersion: string | null;
+            /** @description The title of the story-level ancestor's epic, or null; `epicKey` is the key. The refinement board groups by it. */
+            epicTitle: string | null;
             /**
              * @description 021 §2.5. Empty when every descendant this card has is shown here — which is the
              *     ordinary case, and the case a row header draws no link for.
@@ -19896,6 +20115,16 @@ export interface components {
         CardMoveInput: {
             /** Format: uuid */
             toColumnId: string;
+            /**
+             * Format: uuid
+             * @description Plan 037. The stack of the group the card was dropped on, in the `DONE`-role column.
+             *     **Used only when the issue has no stack and the column's default status is the `DONE`
+             *     role**: the issue is then given this stack and included in its open release. A card that
+             *     already has a stack goes to its own stack's group wherever it is dropped; a `stackId`
+             *     different from the issue's is refused with `422` `release-wrong-stack`, and an archived
+             *     one with `422` `stack-archived`. Absent: no stack is given.
+             */
+            stackId?: string;
         };
         CardMoveResult: {
             card: components["schemas"]["BoardIssueCard"];
@@ -25988,6 +26217,11 @@ export interface operations {
                 /** @description D30 — only AI-eligible issues. The assistant queue tool combines it with assigneeId=owner. */
                 agentEligible?: boolean;
                 /**
+                 * @description Plan 037. `true` — only issues carrying the Blocked mark (`IssueSummary.blocked` is set);
+                 *     `false` — only those that do not. Absent: both.
+                 */
+                blocked?: boolean;
+                /**
                  * @description Only issues that target or are in this release (`IssueSummary.releaseState` says which).
                  *     Plan 036: the release screen's two lists, *In the release* and *Targeting*, are this read.
                  *     A release of another project narrows the list to nothing rather than answering 404, as
@@ -26080,8 +26314,9 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             /**
-             * @description The stack or release rules refuse the combination. `type` is one of `epic-has-no-stack`,
-             *     `stack-archived`, `release-needs-stack`, `release-not-open`, `release-wrong-stack`.
+             * @description The stack or release rules refuse the combination, or the start status does. `type` is
+             *     one of `epic-has-no-stack`, `stack-archived`, `release-needs-stack`, `release-not-open`,
+             *     `release-wrong-stack`, `status-not-allowed`.
              */
             422: {
                 headers: {
@@ -26221,7 +26456,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The issue, now `IN` its stack's open release. */
+            /** @description The issue, now `IN` its stack's open release and in the `DONE`-role status. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -26233,6 +26468,15 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            /** @description The workflow forbids the move to the `DONE`-role status, or the close guard refuses it. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description The issue cannot enter a release (`type` `epic-has-no-stack`, `release-needs-stack` or `release-frozen`). */
             422: {
                 headers: {
@@ -26255,7 +26499,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The issue, now `TARGETING` (or unchanged). */
+            /** @description The issue, now `TARGETING` (or unchanged), and no longer in the `DONE`-role status. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -26267,6 +26511,15 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            /** @description The workflow forbids the move to the `WORKING`-role status. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description The issue's release is cut or closed (`type` `release-frozen`). */
             422: {
                 headers: {
@@ -26276,6 +26529,70 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+        };
+    };
+    blockIssue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlockInput"];
+            };
+        };
+        responses: {
+            /** @description The issue, with `blocked` set. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Issue"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The issue is in a `DONE`-kind status (`type` `issue-done`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    unblockIssue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The issue, with `blocked` null. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Issue"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     searchIssues: {
@@ -26332,7 +26649,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             /**
              * @description The workflow forbids this move~~, or the issue is an Epic~~ → superseded (021 R10) —
-             *     including a `blocking` target from a DONE status.
+             *     or the close guard refuses a move into Done.
              */
             409: {
                 headers: {
@@ -27917,7 +28234,10 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Two statuses are marked `blocking`, and the body names both (021 D-b). */
+            /**
+             * @description A status that holds a role is removed — `type` `status-has-role`. ~~Two statuses are
+             *     marked `blocking`, and the body names both (021 D-b).~~ → removed 2026-12-20 (plan 037 D8).
+             */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -27957,6 +28277,15 @@ export interface operations {
             404: components["responses"]["NotFound"];
             /** @description This is the project's last `DONE` status. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The status holds a role (`type` `status-has-role`). */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -28140,6 +28469,11 @@ export interface operations {
                 priority?: components["schemas"]["Priority"][];
                 /** @description Only issues with no epic — the "No epic" lane, asked for on its own. */
                 unparented?: boolean;
+                /**
+                 * @description Plan 037. `true` — only issues carrying the Blocked mark; `false` — only those that do
+                 *     not. Absent: both. Combines with the other filters by the rule above.
+                 */
+                blocked?: boolean;
             };
             header?: never;
             path: {
@@ -28219,9 +28553,18 @@ export interface operations {
             404: components["responses"]["NotFound"];
             /**
              * @description The workflow forbids this move~~, or the issue is an Epic~~ → superseded (021 R10): an
-             *     epic has a stored status and moves like any other card.
+             *     epic has a stored status and moves like any other card. Also the close guard.
              */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The `stackId` is refused (`type` `release-wrong-stack` or `stack-archived`). */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

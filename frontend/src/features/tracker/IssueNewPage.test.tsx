@@ -16,6 +16,7 @@ import {
   anIssue,
   anIssueType,
   aStack,
+  aStatusRef,
 } from '../../test/fixtures'
 import { IssueDescriptionPanel } from './IssueDescriptionPanel'
 import { IssueNewPage } from './IssueNewPage'
@@ -42,14 +43,18 @@ const EPIC = anIssueType({
   countsTowardCompletion: false,
 })
 
+const NEW_STATUS = aStatusRef({ id: 'st-new', name: 'New', kind: 'NOT_STARTED', position: 0 })
+const WORKING_STATUS = aStatusRef({ id: 'st-work', name: 'Working', kind: 'IN_PROGRESS', position: 1 })
+const DONE_STATUS = aStatusRef({ id: 'st-done', name: 'Done', kind: 'DONE', position: 2 })
+
 function Address() {
   const location = useLocation()
   return <span data-testid="Address">{location.pathname}</span>
 }
 
-function renderPage() {
+function renderPage(route = '/projects/p1/work/new') {
   return render(
-    <TestProviders client={createTestQueryClient()} route="/projects/p1/work/new">
+    <TestProviders client={createTestQueryClient()} route={route}>
       <Routes>
         <Route
           path="/projects/:projectId/work/new"
@@ -71,7 +76,7 @@ function mockReads() {
     if (path.startsWith('/me/permissions')) return heldPermissions(['project:read', 'issue:write'])
     // Anchored, so `/projects/p1/workflow` is not caught by the project arm's prefix.
     if (/^\/projects\/[^/]+\/workflow$/.test(path)) {
-      return aProjectWorkflow({ types: [STORY, SUBTASK, EPIC] })
+      return aProjectWorkflow({ types: [STORY, SUBTASK, EPIC], statuses: [NEW_STATUS, WORKING_STATUS, DONE_STATUS] })
     }
     if (/^\/projects\/[^/]+\/members$/.test(path)) return []
     if (/^\/projects\/[^/]+$/.test(path)) return aProject({ id: 'p1', name: 'Acme Storefront' })
@@ -133,6 +138,63 @@ describe('Quick add is one field (story H3)', () => {
     // The key is allocated server-side and is never a field on the request, so the create's own
     // answer is the only place the caller learns where to go.
     await waitFor(() => expect(screen.getByTestId('Address')).toHaveTextContent('/issues/ACME-140'))
+  })
+})
+
+describe('A column’s + opens the form with its status (037, J4, TP-004, TP-031)', () => {
+  it('says where the issue starts and sends the status with a quick add', async () => {
+    mockReads()
+    const post = vi.spyOn(api, 'post').mockResolvedValue(anIssue({ key: 'ACME-141' }) as never)
+
+    renderPage('/projects/p1/work/new?statusId=st-new')
+    expect(await screen.findByTestId('IssueNew.StartStatus')).toHaveTextContent('Starts in New')
+    await userEvent.type(screen.getByTestId('IssueNew.Quick.Title'), 'Rough: export')
+    await userEvent.click(screen.getByTestId('IssueNew.Quick.Add'))
+
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        '/issues',
+        { typeId: 'ty-story', title: 'Rough: export', projectId: 'p1', agentEligible: false, statusId: 'st-new' },
+        expect.anything(),
+      ),
+    )
+  })
+
+  it('sends the status with the full form as well', async () => {
+    mockReads()
+    const post = vi.spyOn(api, 'post').mockResolvedValue(anIssue({ key: 'ACME-142' }) as never)
+
+    renderPage('/projects/p1/work/new?statusId=st-work')
+    await userEvent.type(await screen.findByTestId('IssueNew.Title'), 'Spike the export')
+    await userEvent.click(screen.getByTestId('IssueNew.Create'))
+
+    await waitFor(() => expect(post).toHaveBeenCalled())
+    expect(post.mock.calls[0][1]).toMatchObject({ title: 'Spike the export', statusId: 'st-work' })
+  })
+
+  it.each([
+    ['a done status, which no issue is created in', 'st-done'],
+    ['an id that is not one of the project’s', 'st-elsewhere'],
+  ])('ignores %s', async (_name, statusId) => {
+    mockReads()
+    const post = vi.spyOn(api, 'post').mockResolvedValue(anIssue({ key: 'ACME-143' }) as never)
+
+    renderPage(`/projects/p1/work/new?statusId=${statusId}`)
+    await screen.findByTestId('IssueNew.Quick.Title')
+    expect(screen.queryByTestId('IssueNew.StartStatus')).toBeNull()
+    await userEvent.type(screen.getByTestId('IssueNew.Quick.Title'), 'Anything')
+    await userEvent.click(screen.getByTestId('IssueNew.Quick.Add'))
+
+    await waitFor(() => expect(post).toHaveBeenCalled())
+    expect(post.mock.calls[0][1]).not.toHaveProperty('statusId')
+  })
+
+  it('sends no status when the form is opened without one', async () => {
+    mockReads()
+    renderPage()
+
+    await screen.findByTestId('IssueNew.Quick.Title')
+    expect(screen.queryByTestId('IssueNew.StartStatus')).toBeNull()
   })
 })
 

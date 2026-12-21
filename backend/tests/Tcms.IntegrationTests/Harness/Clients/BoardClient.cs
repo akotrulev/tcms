@@ -30,6 +30,61 @@ public sealed class BoardClient(ApiClient api, string token)
         return ApiClient.Deserialize<BoardContents>(response);
     }
 
+    /// <summary><c>GET /boards/{boardId}/cards</c>, with <c>blocked</c> when <paramref name="query"/> names it (plan 037).</summary>
+    public Task<RestResponse> CardsRawAsync(Guid boardId, BoardQuery query, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        var request = new RestRequest($"/api/v1/boards/{boardId:D}/cards");
+        if (query.Blocked is { } blocked)
+        {
+            request.AddQueryParameter("blocked", blocked ? "true" : "false");
+        }
+
+        return api.ExecuteAsync(Authorized(request), cancellationToken);
+    }
+
+    public async Task<BoardContents> CardsAsync(Guid boardId, BoardQuery query, CancellationToken cancellationToken)
+    {
+        var response = await CardsRawAsync(boardId, query, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), $"GET /api/v1/boards/{boardId}/cards {query}: {response.Content}");
+        return ApiClient.Deserialize<BoardContents>(response);
+    }
+
+    public Task<RestResponse> CardsRawAsync(Guid boardId, CancellationToken cancellationToken) =>
+        api.ExecuteAsync(Authorized(new RestRequest($"/api/v1/boards/{boardId:D}/cards")), cancellationToken);
+
+    /// <summary><c>POST /boards/{boardId}/cards/{key}/move</c> (plan 037 Q1): the HTTP move, which carries <c>stackId</c> where the in-process <c>BoardFlow.MoveAsync</c> cannot.</summary>
+    public Task<RestResponse> MoveRawAsync(Guid boardId, string key, Guid toColumnId, Guid? stackId, CancellationToken cancellationToken)
+    {
+        var body = new CaseBody().With("toColumnId", toColumnId);
+        return MoveRawAsync(boardId, key, stackId is { } stack ? body.With("stackId", stack) : body, cancellationToken);
+    }
+
+    public Task<RestResponse> MoveRawAsync(Guid boardId, string key, CaseBody body, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(body);
+        return api.ExecuteAsync(
+            Authorized(new RestRequest($"/api/v1/boards/{boardId:D}/cards/{key}/move", Method.Post)
+                .AddStringBody(body.ToJson(), ContentType.Json)),
+            cancellationToken);
+    }
+
+    public async Task<CardMoveResult> MoveAsync(
+        Guid boardId, string key, Guid toColumnId, Guid? stackId, HttpStatusCode expected, CancellationToken cancellationToken)
+    {
+        var response = await MoveRawAsync(boardId, key, toColumnId, stackId, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(expected), $"POST /api/v1/boards/{boardId}/cards/{key}/move: {response.Content}");
+        return ApiClient.Deserialize<CardMoveResult>(response);
+    }
+
+    /// <summary><c>PATCH /boards/{boardId}</c>, expecting <c>200</c>.</summary>
+    public async Task<Board> UpdateAsync(Guid boardId, BoardInput input, CancellationToken cancellationToken)
+    {
+        var response = await UpdateRawAsync(boardId, input, cancellationToken);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), $"PATCH /api/v1/boards/{boardId}: {response.Content}");
+        return ApiClient.Deserialize<Board>(response);
+    }
+
     /// <summary><c>GET /board?projectId=</c>: the caller's own cards in one project.</summary>
     public async Task<IReadOnlyList<BoardCard>> MineAsync(Guid projectId, CancellationToken cancellationToken)
     {

@@ -25,4 +25,9 @@ public static class ContractEnum
             .TryGetValue(wire, out var member)
             ? (TEnum)member
             : throw new InvalidOperationException($"'{wire}' is not a {typeof(TEnum).Name} in the contract.");
+
+    /// <summary>As <see cref="Parse{TEnum}"/>, for a nullable column: null stays null, and an unknown name still throws.</summary>
+    public static TEnum? ParseOrNull<TEnum>(string? wire)
+        where TEnum : struct, Enum =>
+        wire is null ? null : Parse<TEnum>(wire);
 }

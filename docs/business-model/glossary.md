@@ -142,19 +142,18 @@ owner's direction ("make it flexible"; "seed a default that can be changed"). ~~
 ## Settled 2026-12-20 — plan 024 F4 interview (the three-column board)
 
 Settled in the `/product:plan-feature` session for F4 on 2026-12-20, run in the queue: no direction
-question was asked, every call follows common board practice or is cheap to change. Not built yet;
-spec `docs/specs/2026-12-20-three-column-board-design.md`.
+question was asked, every call follows common board practice or is cheap to change. ~~Not built yet~~ → built by plan 037 and read in code on 2026-12-21; spec `docs/specs/2026-12-20-three-column-board-design.md`, guide `areas/boards.md`.
 
 - **Building board** — a project's default board: To do, In progress (Working, In review) and In
-  release. It lists no epics. Avoid: dev board, PM board, QA board (all retired).
+  release. It lists no epics. Avoid: dev board, PM board, QA board (all retired). Called `Board` with `kind = 'BUILDING'` (`BoardKind.BUILDING`), the seeded board named "Board". `backend/src/Tcms.Http/Contract/ContractModels.g.cs:12691`, `backend/src/Tcms.Tracker/Boards/BoardListing.cs:33` (lists everything but epics). #observed
 - **Refinement board** — the second board, for rough epics and stories: New, Refining, Ready. Ready is
-  the building board's To do. Avoid: backlog (that is the ordered list of unfinished issues).
+  the building board's To do. Avoid: backlog (that is the ordered list of unfinished issues). Called `Board` with `kind = 'REFINEMENT'`, and the issue type's `needs_refinement` flag decides what it lists (Epic and Story). `backend/src/Tcms.Tracker/Boards/BoardListing.cs:33`. #observed
 - **In release** (column) — the building board's last column: one group per stack's open release, plus
-  **No release** for work done outside one. An issue's status there is **Done**.
+  **No release** for work done outside one. An issue's status there is **Done**. Called the column that claims the status with role `DONE`; its groups are `openReleases` of a board's cards and the group with no stack is "No release" in the screen. `backend/src/Tcms.Tracker/Boards/BoardListing.cs:47` (`OpenReleases`), `backend/src/Tcms.Tracker/Boards/StackDrop.cs:31` (a drop's stack), `frontend/src/lib/labels.ts:237` (role label). #observed
 - **Blocked** — a mark on an issue, with a required reason, that leaves it in its column. Not a status
-  and not a column; finishing the issue clears it.
+  and not a column; finishing the issue clears it. Called `blocked_at`, `blocked_reason` and `blocked_by` on `issue` (`Issue.BlockedAt`, `BlockedReason`); the old blocking status and `blocked_from_status_id` are dropped. `backend/src/Tcms.Tracker/Persistence/Issue.cs:135`, `backend/src/Tcms.Tracker/Issues/IssueBlockService.cs:54` (block), `backend/src/Tcms.Tracker/Workflow/TransitionService.cs:160` (finishing clears it). #observed
 - **Status role** — which of To do, Working, In review or Done a status *is*, whatever it is called.
-  Automation follows the role; the status can be renamed and not removed.
+  Automation follows the role; the status can be renamed and not removed. Called `role` on `issue_status` (`IssueStatusRole`: `TO_DO`, `WORKING`, `IN_REVIEW`, `DONE`); the screen says New work, Working, Review and In release. `backend/src/Tcms.Tracker/Persistence/IssueStatus.cs:36`, `backend/src/Tcms.Tracker/Issues/IssueCatalogue.cs:47` (`RoleOf`), `frontend/src/lib/labels.ts:233`. #observed
 
 ## Settled 2026-12-20 — plan 024 F5 interview (cards follow pull requests)
 

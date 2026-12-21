@@ -25,6 +25,9 @@ internal static class TrackerTelemetry
     /// <summary>One <c>exclude</c> from the release, from the gate to the commit; tagged with its outcome.</summary>
     public const string IssueExcludeSpan = "tracker.issue.exclude";
 
+    /// <summary>One <c>block</c> or <c>unblock</c> of an issue, from the gate to the commit; tagged with its outcome.</summary>
+    public const string IssueBlockSpan = "tracker.issue.block";
+
     /// <summary>One move asked for, from the gate to the save; tagged with its outcome.</summary>
     public const string IssueTransitionSpan = "tracker.issue.transition";
 
@@ -118,6 +121,10 @@ internal static class TrackerTelemetry
     /// </summary>
     public static readonly Counter<long> Transitions = Module.Meter.CreateCounter<long>(
         "tcms.tracker.transitions", "{transition}", "Issue status moves.");
+
+    /// <summary>Blocked marks set and cleared by hand, by <c>change</c> (<c>block</c>, <c>unblock</c>). An unblock that found no mark counts nothing.</summary>
+    public static readonly Counter<long> IssueBlocks = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.issues.blocked", "{issue}", "Blocked marks set or cleared on issues.");
 
     /// <summary>
     /// Cards dropped onto a column that changed the issue's status or were refused by the workflow, by <c>outcome</c>. A drop onto

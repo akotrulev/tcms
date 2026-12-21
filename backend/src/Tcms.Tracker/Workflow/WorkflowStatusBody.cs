@@ -1,3 +1,3 @@
 namespace Tcms.Tracker.Workflow;
 
-internal sealed record WorkflowStatusBody(Guid? Id, string? Name, string? Kind, bool? Blocking);
+internal sealed record WorkflowStatusBody(Guid? Id, string? Name, string? Kind, string? Role);

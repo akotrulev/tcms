@@ -23,7 +23,7 @@ public interface IWorkflowService
 public sealed record WorkflowSubmission(
     IReadOnlyList<SubmittedStatus> Statuses, IReadOnlyList<IssueTypeRef> Types, IReadOnlyList<Transitions> Transitions);
 
-public sealed record SubmittedStatus(Guid? Id, string Name, IssueStatusKind Kind, int Position, bool Blocking);
+public sealed record SubmittedStatus(Guid? Id, string Name, IssueStatusKind Kind, int Position, IssueStatusRole? Role);
 
 /// <summary>The Java <c>WorkflowService.Outcome</c>.</summary>
 public abstract record WorkflowOutcome
@@ -36,9 +36,10 @@ public abstract record WorkflowOutcome
 
     public sealed record StatusInUse(string Name, long Count) : WorkflowOutcome;
 
-    public sealed record TwoBlockingStatuses(IReadOnlyList<string> Names) : WorkflowOutcome;
-
     public sealed record LastDoneStatus : WorkflowOutcome;
+
+    /// <summary>A status holding a role cannot be removed (plan 037); it is renamed.</summary>
+    public sealed record StatusHasRole(string Name, IssueStatusRole Role) : WorkflowOutcome;
 
     public sealed record Replaced(ProjectWorkflow View) : WorkflowOutcome;
 

@@ -6,7 +6,11 @@ namespace Tcms.Server.Seeding;
 
 /// <summary>Issues across the project's workflow, some assigned to each person, so the board is not a single stack.</summary>
 public sealed class DemoBoardSeeder(
-    IWorkflowService workflows, IIssueWriteService issues, ITransitionService transitions, TimeProvider time)
+    IWorkflowService workflows,
+    IIssueWriteService issues,
+    ITransitionService transitions,
+    IIssueBlockService blocks,
+    TimeProvider time)
 {
     private const string TaskType = "Task";
 
@@ -48,6 +52,7 @@ public sealed class DemoBoardSeeder(
                     null,
                     null,
                     keys.Count % 2 == 0,
+                    null,
                     null),
                 DemoIdempotency.Key(projectId, "card", card.Title),
                 cancellationToken);
@@ -62,6 +67,11 @@ public sealed class DemoBoardSeeder(
             {
                 await WalkAsync(cast.Lead, created.View.Key, workflow, target.Id, cancellationToken);
             }
+
+            if (card.BlockedReason is { } reason)
+            {
+                await blocks.BlockAsync(cast.Lead, created.View.Key, reason, cancellationToken);
+            }
         }
 
         report.Line(label, $"{keys.Count} issues across the workflow");
@@ -70,10 +80,10 @@ public sealed class DemoBoardSeeder(
 
     private static Card[] FullBoard(DemoCast cast) =>
     [
-        new("Automate the gift-card checkout case", "Blocked on the sandbox supporting partial captures.",
-            Priority.HIGH, "Blocked", cast.Engineer, 9),
+        new("Automate the gift-card checkout case", "Needs the sandbox to support partial captures.",
+            Priority.HIGH, "Working", cast.Engineer, 9, "The sandbox does not support partial captures yet."),
         new("Rewrite the search filter cases after the facet change",
-            "The facet names all changed; the cases still name the old ones.", Priority.MEDIUM, "In progress", cast.Tester, 4),
+            "The facet names all changed; the cases still name the old ones.", Priority.MEDIUM, "Working", cast.Tester, 4),
         new("Review the release test plan", "Needs a second pair of eyes before the release meeting.",
             Priority.HIGH, "In review", cast.Lead, 2),
         new("Retire the duplicated smoke cases", "Three of them test the same thing twice.", Priority.LOW, null, cast.Engineer, 21),
@@ -86,7 +96,7 @@ public sealed class DemoBoardSeeder(
         [new("Triage the offline queue failures", null, Priority.HIGH, null, cast.Engineer, 7)];
 
     /// <summary>
-    /// The direct move first, the only way to a status off the line, such as Blocked; else one step at a time along the
+    /// The direct move first, which every project that keeps the seeded workflow allows; else one step at a time along the
     /// positions. A refusal leaves the card where it is: demo data never stops the seed over a column.
     /// </summary>
     private async Task WalkAsync(
@@ -113,5 +123,5 @@ public sealed class DemoBoardSeeder(
             is TrackerGate<TransitionOutcome>.Allowed { Value: TransitionOutcome.Moved };
 
     private sealed record Card(
-        string Title, string? Description, Priority Priority, string? Status, Guid Assignee, int DueInDays);
+        string Title, string? Description, Priority Priority, string? Status, Guid Assignee, int DueInDays, string? BlockedReason = null);
 }

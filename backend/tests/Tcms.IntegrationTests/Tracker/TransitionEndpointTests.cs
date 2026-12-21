@@ -9,8 +9,9 @@ namespace Tcms.IntegrationTests.Tracker;
 /// <c>POST /issues/{key}/transitions</c>: the move and the refusals. Ports the Java <c>tracker.TransitionEndpointTest</c> (plan 030 Q1).
 /// </summary>
 /// <remarks>
-/// The seeded workflow is an allow-list (a line, plus Rework and Blocked), an epic moves like a story, <c>doneAt</c> survives a reopen
-/// and Blocked remembers where it was entered from. One case is added: the anonymous <c>401</c>.
+/// The workflow is an allow-list (the seed allows every move, so a test that wants a refusal removes the move first), an epic moves
+/// like a story and <c>doneAt</c> survives a reopen. One case is added: the anonymous <c>401</c>. The four tests of Blocked as a status
+/// were deleted with the status (plan 037 B2); Blocked is a mark now, covered by <c>Acceptance/Board/BlockTests</c>.
 /// </remarks>
 [TestFixture]
 public sealed class TransitionEndpointTests : ApiTest
@@ -55,6 +56,7 @@ public sealed class TransitionEndpointTests : ApiTest
     public async Task Should_RefuseWithTheReasonAndLeaveTheIssue_When_TheWorkflowHasNoRowForThePair()
     {
         var created = await Api.Issues(lead).CreateAsync(IssueBodies.New(project, storyType, "Passkeys"), Cancellation);
+        await Seed.RemoveIssueMoveAsync(company, project, "Refining", "Done", Cancellation);
         await Flow.MoveAsync(created.Key, "Refining");
 
         var response = await Api.Issues(lead).TransitionRawAsync(created.Key, await Flow.StatusIdAsync("Done"), Cancellation);
@@ -79,8 +81,7 @@ public sealed class TransitionEndpointTests : ApiTest
         Assert.Multiple(() =>
         {
             Assert.That(moved.Status.Name, Is.EqualTo("Refining"));
-            Assert.That(offered, Does.Contain("Ready to develop"));
-            Assert.That(offered, Does.Contain("Blocked"));
+            Assert.That(offered, Does.Contain("To do"));
         });
     }
 
@@ -88,6 +89,7 @@ public sealed class TransitionEndpointTests : ApiTest
     public async Task Should_RefuseAnEpicThePairsAStoryIsRefused_When_TheWorkflowHasNoRow()
     {
         var created = await Api.Issues(lead).CreateAsync(IssueBodies.New(project, epicType, "Authentication"), Cancellation);
+        await Seed.RemoveIssueMoveAsync(company, project, "New", "Done", Cancellation);
 
         var response = await Api.Issues(lead).TransitionRawAsync(created.Key, await Flow.StatusIdAsync("Done"), Cancellation);
 
@@ -99,33 +101,14 @@ public sealed class TransitionEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Should_RefuseBlocked_When_TheIssueIsDoneEvenWithAPairForIt()
-    {
-        var created = await Api.Issues(lead).CreateAsync(IssueBodies.New(project, storyType, "Passkeys"), Cancellation);
-        await Flow.WalkToDoneAsync(created.Key);
-        await Seed.AllowIssueMoveAsync(company, project, "Done", "Blocked", Cancellation);
-
-        var response = await Api.Issues(lead).TransitionRawAsync(created.Key, await Flow.StatusIdAsync("Blocked"), Cancellation);
-
-        var read = await Api.Issues(lead).GetAsync(created.Key, Cancellation);
-        Assert.Multiple(() =>
-        {
-            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Conflict), response.Content);
-            Assert.That(response.Content, Does.Contain("Finished work cannot be blocked"));
-            Assert.That(read.Status.Name, Is.EqualTo("Done"));
-            Assert.That(read.BlockedFromStatus, Is.Null);
-        });
-    }
-
-    [Test]
     public async Task Should_KeepTheFirstDoneAt_When_AReopenedIssueIsClosedAgain()
     {
         var created = await Api.Issues(lead).CreateAsync(IssueBodies.New(project, storyType, "Passkeys"), Cancellation);
-        await Flow.WalkToReadyToDeployAsync(created.Key);
+        await Flow.WalkToInReviewAsync(created.Key);
         await Flow.MoveAsync(created.Key, "Done");
         await Seed.BackdateIssueInstantsAsync(company, created.Key, Cancellation);
         var done = await Api.Issues(lead).GetAsync(created.Key, Cancellation);
-        await Seed.PutIssueInStatusAsync(company, project, created.Key, "Ready to deploy", Cancellation);
+        await Seed.PutIssueInStatusAsync(company, project, created.Key, "In review", Cancellation);
 
         var reclosed = await Flow.MoveAsync(created.Key, "Done");
 
@@ -185,71 +168,6 @@ public sealed class TransitionEndpointTests : ApiTest
         var response = await Api.Issues(lead).TransitionRawAsync("MOVA-99999", await Flow.StatusIdAsync("Refining"), Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound), response.Content);
-    }
-
-    [Test]
-    public async Task Should_RecordTheOriginAndOfferOnlyIt_When_AnIssueIsBlocked()
-    {
-        var created = await Api.Issues(lead).CreateAsync(IssueBodies.New(project, storyType, "Passkeys"), Cancellation);
-        await Flow.MoveThroughAsync(created.Key, "Refining", "Ready to develop", "In progress");
-
-        var blocked = await Flow.MoveAsync(created.Key, "Blocked");
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(blocked.Status.Name, Is.EqualTo("Blocked"));
-            Assert.That(blocked.Status.Blocking, Is.True);
-            Assert.That(blocked.BlockedFromStatus?.Name, Is.EqualTo("In progress"), "the status it was leaving");
-            Assert.That(blocked.AllowedTransitions.Select(status => status.Name), Is.EqualTo(new[] { "In progress" }));
-        });
-    }
-
-    [Test]
-    public async Task Should_ReturnToTheOriginAndForgetIt_When_AnIssueIsUnblocked()
-    {
-        var created = await Api.Issues(lead).CreateAsync(IssueBodies.New(project, storyType, "Passkeys"), Cancellation);
-        await Flow.MoveThroughAsync(created.Key, "Refining", "Ready to develop", "In progress", "Blocked");
-
-        var back = await Flow.MoveAsync(created.Key, "In progress");
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(back.Status.Name, Is.EqualTo("In progress"));
-            Assert.That(back.BlockedFromStatus, Is.Null);
-        });
-    }
-
-    [Test]
-    public async Task Should_RefuseAnyOtherTarget_When_TheIssueIsBlocked()
-    {
-        var created = await Api.Issues(lead).CreateAsync(IssueBodies.New(project, storyType, "Passkeys"), Cancellation);
-        await Flow.MoveThroughAsync(created.Key, "Refining", "Ready to develop", "In progress", "Blocked");
-
-        var response = await Api.Issues(lead).TransitionRawAsync(created.Key, await Flow.StatusIdAsync("In review"), Cancellation);
-
-        var read = await Api.Issues(lead).GetAsync(created.Key, Cancellation);
-        Assert.Multiple(() =>
-        {
-            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Conflict), response.Content);
-            Assert.That(response.Content, Does.Contain("from Blocked to In review"));
-            Assert.That(read.Status.Name, Is.EqualTo("Blocked"));
-        });
-    }
-
-    [Test]
-    public async Task Should_RememberWhicheverStatusItLeft_When_AnIssueIsBlockedFromAnotherOne()
-    {
-        var created = await Api.Issues(lead).CreateAsync(IssueBodies.New(project, storyType, "Passkeys"), Cancellation);
-        await Flow.MoveAsync(created.Key, "Refining");
-
-        var blocked = await Flow.MoveAsync(created.Key, "Blocked");
-        var back = await Flow.MoveAsync(created.Key, "Refining");
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(blocked.BlockedFromStatus?.Name, Is.EqualTo("Refining"));
-            Assert.That(back.Status.Name, Is.EqualTo("Refining"));
-        });
     }
 
     [Test]

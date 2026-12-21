@@ -38,31 +38,31 @@ public sealed class BoardConfigEndpointTests : ApiTest
     private Task<Guid> BoardIdAsync(string name) => TrackerRows.BoardIdAsync(company, project, name, Cancellation);
 
     [Test]
-    public async Task Should_ServeThreeBoardsInStripOrder_When_AProjectIsNew()
+    public async Task Should_ServeTwoBoardsInStripOrder_When_AProjectIsNew()
     {
         var boards = await Api.Boards(manager).ListAsync(project, Cancellation);
 
         Assert.Multiple(() =>
         {
-            Assert.That(boards.Select(board => board.Name), Is.EqualTo(new[] { "PM board", "Dev board", "QA board" }));
-            Assert.That(boards.Select(board => board.ColumnCount).First(), Is.EqualTo(6));
-            Assert.That(boards.Select(board => board.StatusCount).First(), Is.EqualTo(6), "a board claims a subset");
-            Assert.That(boards.Select(board => board.StatusCount).Last(), Is.EqualTo(5));
-            Assert.That(boards.Select(board => board.SwimlaneBy).First(), Is.EqualTo(SwimlaneBy.EPIC));
+            Assert.That(boards.Select(board => board.Name), Is.EqualTo(new[] { "Board", "Refinement" }));
+            Assert.That(boards.Select(board => board.ColumnCount).First(), Is.EqualTo(4));
+            Assert.That(boards.Select(board => board.StatusCount).First(), Is.EqualTo(4), "a board claims a subset");
+            Assert.That(boards.Select(board => board.StatusCount).Last(), Is.EqualTo(3));
+            Assert.That(boards.Select(board => board.SwimlaneBy).First(), Is.EqualTo(SwimlaneBy.NONE));
         });
     }
 
     [Test]
     public async Task Should_ServeColumnsInPositionOrder_When_ABoardIsRead()
     {
-        var board = await Api.Boards(manager).GetAsync(await BoardIdAsync("PM board"), Cancellation);
+        var board = await Api.Boards(manager).GetAsync(await BoardIdAsync("Board"), Cancellation);
 
         Assert.Multiple(() =>
         {
             Assert.That(
                 board.Columns.Select(column => column.Name),
-                Is.EqualTo(new[] { "New", "Refining", "Ready to develop", "Ready to deploy", "Done", "Blocked" }));
-            Assert.That(board.Columns.Select(column => column.Position), Is.EqualTo(new[] { 0, 1, 2, 3, 4, 5 }));
+                Is.EqualTo(new[] { "To do", "Working", "In review", "In release" }));
+            Assert.That(board.Columns.Select(column => column.Position), Is.EqualTo(new[] { 0, 1, 2, 3 }));
             Assert.That(board.Columns.Select(column => column.Statuses.Count), Has.All.GreaterThan(0));
             Assert.That(
                 board.Columns.Select(column => column.DefaultStatusId),
@@ -76,7 +76,7 @@ public sealed class BoardConfigEndpointTests : ApiTest
     public async Task Should_LetAMemberReadAndNotConfigure_When_TheyAskForBoards()
     {
         var listed = await Api.Boards(member).ListRawAsync(project, Cancellation);
-        var read = await Api.Boards(member).GetRawAsync(await BoardIdAsync("PM board"), Cancellation);
+        var read = await Api.Boards(member).GetRawAsync(await BoardIdAsync("Board"), Cancellation);
 
         var created = await Api.Boards(member).CreateRawAsync(project, await StakeholderBoardAsync(), Cancellation);
 
@@ -89,7 +89,7 @@ public sealed class BoardConfigEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Should_AddItLastInTheStrip_When_AFourthBoardIsCreated()
+    public async Task Should_AddItLastInTheStrip_When_AThirdBoardIsCreated()
     {
         var created = await Api.Boards(manager).CreateAsync(project, await StakeholderBoardAsync(), Cancellation);
 
@@ -98,10 +98,10 @@ public sealed class BoardConfigEndpointTests : ApiTest
         {
             Assert.That(created.Name, Is.EqualTo("Stakeholder board"));
             Assert.That(created.Columns, Has.Count.EqualTo(3));
-            Assert.That(created.Columns.Skip(1).First().Statuses, Has.Count.EqualTo(7));
+            Assert.That(created.Columns.Skip(1).First().Statuses, Has.Count.EqualTo(2));
             Assert.That(
                 boards.Select(board => board.Name),
-                Is.EqualTo(new[] { "PM board", "Dev board", "QA board", "Stakeholder board" }));
+                Is.EqualTo(new[] { "Board", "Refinement", "Stakeholder board" }));
         });
     }
 
@@ -122,13 +122,13 @@ public sealed class BoardConfigEndpointTests : ApiTest
     {
         var coverage = await Api.Boards(manager).CoverageAsync(project, Cancellation);
 
-        var readyForTest = coverage.Rows.Single(row => row.Status.Name == "Ready for test");
+        var toDo = coverage.Rows.Single(row => row.Status.Name == "To do");
         Assert.Multiple(() =>
         {
-            Assert.That(coverage.Rows, Has.Count.EqualTo(11));
+            Assert.That(coverage.Rows, Has.Count.EqualTo(6));
             Assert.That(coverage.Uncovered, Is.Empty);
-            Assert.That(readyForTest.Claims.Select(claim => claim.BoardName), Is.EqualTo(new[] { "Dev board", "QA board" }));
-            Assert.That(readyForTest.Claims.Select(claim => claim.ColumnName).First(), Is.EqualTo("Ready for test"));
+            Assert.That(toDo.Claims.Select(claim => claim.BoardName), Is.EqualTo(new[] { "Board", "Refinement" }));
+            Assert.That(toDo.Claims.Select(claim => claim.ColumnName).First(), Is.EqualTo("To do"));
         });
     }
 
@@ -144,19 +144,17 @@ public sealed class BoardConfigEndpointTests : ApiTest
     public async Task Should_RefuseTheLastBoardAndDeleteTheOthers_When_BoardsAreDeleted()
     {
         var boards = Api.Boards(manager);
-        var pm = await BoardIdAsync("PM board");
+        var building = await BoardIdAsync("Board");
 
-        var qa = await boards.DeleteRawAsync(await BoardIdAsync("QA board"), Cancellation);
-        var dev = await boards.DeleteRawAsync(await BoardIdAsync("Dev board"), Cancellation);
-        var last = await boards.DeleteRawAsync(pm, Cancellation);
+        var refinement = await boards.DeleteRawAsync(await BoardIdAsync("Refinement"), Cancellation);
+        var last = await boards.DeleteRawAsync(building, Cancellation);
         var extra = (await boards.CreateAsync(project, await StakeholderBoardAsync(), Cancellation)).Id;
         var deleted = await boards.DeleteRawAsync(extra, Cancellation);
         var gone = await boards.GetRawAsync(extra, Cancellation);
 
         Assert.Multiple(() =>
         {
-            Assert.That(qa.StatusCode, Is.EqualTo(HttpStatusCode.NoContent), qa.Content);
-            Assert.That(dev.StatusCode, Is.EqualTo(HttpStatusCode.NoContent), dev.Content);
+            Assert.That(refinement.StatusCode, Is.EqualTo(HttpStatusCode.NoContent), refinement.Content);
             Assert.That(last.StatusCode, Is.EqualTo(HttpStatusCode.UnprocessableEntity), last.Content);
             Assert.That(deleted.StatusCode, Is.EqualTo(HttpStatusCode.NoContent), deleted.Content);
             Assert.That(gone.StatusCode, Is.EqualTo(HttpStatusCode.NotFound), gone.Content);

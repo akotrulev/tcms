@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Tcms.Tenancy.Persistence;
 using CaseStatusEntity = Tcms.Project.Persistence.CaseStatus;
+using IssueEntity = Tcms.Tracker.Persistence.Issue;
 using ProjectEntity = Tcms.Project.Persistence.Project;
 using TestCaseEntity = Tcms.Repository.Persistence.TestCase;
 

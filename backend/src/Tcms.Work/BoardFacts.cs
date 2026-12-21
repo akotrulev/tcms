@@ -65,7 +65,7 @@ internal sealed class BoardFacts(TcmsDbContext db)
         await db.Database.SqlQuery<LegalMove>(
             $"""
             SELECT t.from_status_id AS "FromStatusId", s.id AS "ToStatusId", s.name AS "ToName", s.kind AS "ToKind",
-                   s."position" AS "ToPosition", s.blocking AS "ToBlocking"
+                   s."position" AS "ToPosition", s.role AS "ToRole"
               FROM issue_transition t
               JOIN issue_status s ON s.id = t.to_status_id
              WHERE t.project_id = ANY({projectIds})

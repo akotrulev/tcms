@@ -1,4 +1,5 @@
-import type { BoardIssueCard, SwimlaneBy } from '../../api/types';
+import type { BoardIssueCard, BoardOpenRelease, SwimlaneBy } from '../../api/types';
+import { NO_RELEASE } from './cardMove';
 
 /**
  * How a lane's cards divide into **one band and the rows that were earned** (021 §2.5).
@@ -136,4 +137,44 @@ export function epicCardsByLane(
     }
   }
   return found;
+}
+
+/**
+ * One group of the release column: a stack's open release, or the cards in no release.
+ *
+ * `key` is the stack's id, or {@link NO_RELEASE}'s word. `release` is null on the second only.
+ */
+export interface ReleaseGroup {
+  key: string;
+  release: BoardOpenRelease | null;
+  cards: BoardIssueCard[];
+}
+
+/**
+ * Divide a release column's cards into one group per open release, in the order served, then
+ * **No release** when — and only when — it has cards (037, AC7, AC9).
+ *
+ * A card is in its stack's group when it is *in* that stack's open release (`releaseState === 'IN'`)
+ * and the board serves that release. Anything else is No release: no stack, a stack with no open
+ * release listed (archived), or a card only targeting one — finished work is not in a release it
+ * has not joined. An empty stack's group stays, because an empty group is a place to drop.
+ */
+export function releaseGroupsOf(
+  cards: readonly BoardIssueCard[],
+  openReleases: readonly BoardOpenRelease[],
+): ReleaseGroup[] {
+  const groups: ReleaseGroup[] = openReleases.map((release) => ({
+    key: release.stackId,
+    release,
+    cards: [],
+  }));
+  const none: ReleaseGroup = { key: NO_RELEASE, release: null, cards: [] };
+  for (const card of cards) {
+    const own =
+      card.releaseState === 'IN' && card.stack !== null
+        ? groups.find((group) => group.key === card.stack?.id)
+        : undefined;
+    (own ?? none).cards.push(card);
+  }
+  return none.cards.length > 0 ? [...groups, none] : groups;
 }

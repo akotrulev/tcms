@@ -19,7 +19,7 @@ public sealed class IssueEditTests
     private static IssueTypeRow Type(string name, IssueLevel level) => new(default, name, level, level != IssueLevel.EPIC);
 
     private static IssueBody Body(string? title = "A title") =>
-        new(default(Guid), default(Guid), title, null, null, null, null, null, null, null, null, null, null, null, null);
+        new(default(Guid), default(Guid), title, null, null, null, null, null, null, null, null, null, null, null, null, null);
 
     private static IssueEdit.Outcome Create(IssueBody body, IssueTypeRow? type, IssueTypeRow? parent = null) =>
         IssueEdit.ValidateCreate(body, type, parent, Ids);

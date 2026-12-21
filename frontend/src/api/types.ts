@@ -699,6 +699,8 @@ export type IssueLevel = S['IssueLevel'];
  * is not partial credit (D8).
  */
 export type IssueStatusKind = S['IssueStatusKind'];
+/** The role a status holds (037): what automation binds to, whatever a Manager renames it. */
+export type IssueStatusRole = S['IssueStatusRole'];
 export type IssueTypeRef = S['IssueTypeRef'];
 export type IssueStatusRef = S['IssueStatusRef'];
 /**
@@ -712,6 +714,8 @@ export type IssueCompletion = S['IssueCompletion'];
 export type CompletionBasis = IssueCompletion['basis'];
 export type IssueSummary = S['IssueSummary'];
 export type Issue = S['Issue'];
+/** The Blocked mark: reason, since, by (037). A mark on the issue, never a status. */
+export type IssueBlock = S['IssueBlock'];
 export type IssueInput = S['IssueInput'];
 export type IssueUpdate = S['IssueUpdate'];
 export type IssueTransitionInput = S['IssueTransitionInput'];
@@ -773,6 +777,8 @@ export type BoardInput = S['BoardInput'];
 export type BoardColumnInput = S['BoardColumnInput'];
 /** The cards on one board, in lanes, with the project's WIP breaches beside them. */
 export type BoardContents = S['BoardContents'];
+/** One group of the In release column: an active stack and the open release a card dropped there joins. */
+export type BoardOpenRelease = S['BoardOpenRelease'];
 export type BoardLane = S['BoardLane'];
 /**
  * A card on a project board — every one of them an issue with a real key.
@@ -956,6 +962,8 @@ export interface BoardFilters {
   level?: IssueLevel;
   priority?: Priority[];
   unparented?: boolean;
+  /** Only issues carrying the Blocked mark (037). The backlog does not declare it. */
+  blocked?: boolean;
 }
 
 /**
@@ -979,7 +987,7 @@ export interface BoardFilters {
  * `useBoardFilterChips`, so a `release` in the URL would have put a `Release · 2.4` chip on the
  * **board**, over a list nothing had narrowed.
  */
-export interface BacklogFilters extends BoardFilters {
+export interface BacklogFilters extends Omit<BoardFilters, 'blocked'> {
   /**
    * Only issues targeting this release — **a filter over the one project-wide rank order rather than
    * a second order** (D-k). The rows come back in the sequence they would have without it, so a drag
@@ -1008,6 +1016,8 @@ export interface IssueFilters {
   statusId?: string[];
   assigneeId?: string[];
   unparented?: boolean;
+  /** Only issues carrying the Blocked mark (037). */
+  blocked?: boolean;
 }
 
 // time (016 M6) — the timesheet, the approvals queue and the two rollup grains

@@ -13,6 +13,7 @@ import {
   DEFAULT_PAGE_SIZE,
   PROCESSES,
   SHAPES,
+  blockedSentence,
   clampPageSize,
   downloadFile,
   fileOf,
@@ -762,15 +763,31 @@ const proposalShow: Command = {
 
 /* ------------------------------------------------------------------- issues ---- */
 
+/**
+ * The Blocked mark as a table cell: the reason, cut to fit, or a dash. The whole sentence — who, and
+ * since when — is `issue show`'s; a table row is for finding the blocked ones.
+ */
+function blockedCell(block: components['schemas']['IssueBlock'] | null | undefined): string {
+  if (!block) return '—';
+  return block.reason.length > 40 ? `${block.reason.slice(0, 39)}…` : block.reason;
+}
+
+/** A release as a table cell: the version and whether the work is in it or only planned for it. */
+function releaseCell(version: string | null | undefined, state: string | null | undefined): string {
+  if (!version) return '—';
+  return `${version} (${state === 'IN' ? 'in' : 'targeting'})`;
+}
+
 const issueList: Command = {
   name: 'issue list',
   summary: 'The project\'s issues',
   usage:
     'tcms issue list [--level EPIC|STORY|TASK] [--epic ACME-3] [--parent ACME-12]\n'
-    + '                [--unparented] [--sort key|title|status|dueDate|estimateHours]\n'
+    + '                [--unparented] [--blocked] [--sort key|title|status|dueDate|estimateHours]\n'
     + '                [--page N] [--size N]',
   options: {
     level: { type: 'string' },
+    blocked: { type: 'boolean' },
     epic: { type: 'string' },
     parent: { type: 'string' },
     unparented: { type: 'boolean' },
@@ -790,6 +807,8 @@ const issueList: Command = {
           ...(first(options['epic']) === undefined ? {} : { epicKey: first(options['epic'])! }),
           ...(first(options['parent']) === undefined ? {} : { parentKey: first(options['parent'])! }),
           ...(flag(options['unparented']) ? { unparented: true } : {}),
+          // A flag cannot say `false`, and "the ones that are not blocked" is every other list.
+          ...(flag(options['blocked']) ? { blocked: true } : {}),
           ...(first(options['sort']) === undefined
             ? {}
             : { sort: first(options['sort']) as 'key' | 'title' | 'status' | 'dueDate' | 'estimateHours' }),
@@ -811,6 +830,7 @@ const issueList: Command = {
       { header: 'TYPE', value: (row) => show(row.type.name) },
       { header: 'TITLE', value: (row) => show(row.title) },
       { header: 'STATUS', value: (row) => show(row.status.name) },
+      { header: 'BLOCKED', value: (row) => blockedCell(row.blocked) },
       { header: 'EPIC', value: (row) => show(row.epicKey) },
       { header: 'ASSIGNEE', value: (row) => show(row.assignee?.displayName) },
       { header: 'DUE', value: (row) => show(row.dueDate) },
@@ -865,6 +885,8 @@ const issueShow: Command = {
       ['Due', show(issue.dueDate)],
       ['Stack', show(issue.stack?.name)],
       ['Release', releaseStanding(issue)],
+      // A mark on the card, not a status — so it is a row of its own rather than part of Status.
+      ['Blocked', blockedSentence(issue.blocked)],
       // The NAMES, which is what `issue move --status` takes. An id here would be a second
       // spelling of one thing and the one this surface does not accept.
       ['Can move to', issue.allowedTransitions.map((status) => status.name).join(', ') || '(none)'],
@@ -1007,6 +1029,8 @@ const issueQueue: Command = {
       { header: 'TYPE', value: (row) => show(row.type.name) },
       { header: 'TITLE', value: (row) => show(row.title) },
       { header: 'STATUS', value: (row) => show(row.status.name) },
+      { header: 'BLOCKED', value: (row) => blockedCell(row.blocked) },
+      { header: 'RELEASE', value: (row) => releaseCell(row.release?.version, row.releaseState) },
       { header: 'DUE', value: (row) => show(row.dueDate) },
     ]);
 
@@ -1320,6 +1344,7 @@ const boardList: Command = {
 
     table(out, boards, [
       { header: 'NAME', value: (row) => show(row.name) },
+      { header: 'KIND', value: (row) => show(row.kind) },
       { header: 'COLUMNS', value: (row) => show(row.columnCount) },
       { header: 'SWIMLANES', value: (row) => show(row.swimlaneBy) },
       { header: 'ID', value: (row) => show(row.id) },
@@ -1340,8 +1365,9 @@ const boardShow: Command = {
   summary: 'One board — its columns, its cards, and any column over its WIP limit',
   usage:
     'tcms board show "Team board" [--label L]... [--assignee A]... [--epic ACME-3]\n'
-    + '                             [--level EPIC|STORY|TASK] [--priority P]... [--unparented]',
-  options: FILTER_OPTIONS,
+    + '                             [--level EPIC|STORY|TASK] [--priority P]... [--unparented]\n'
+    + '                             [--blocked]',
+  options: { ...FILTER_OPTIONS, blocked: { type: 'boolean' } },
   run: async (context) => {
     const { client, out, json, request } = context;
     const chosen = await boardOf(context, requireArg(context, 'board'));
@@ -1349,7 +1375,12 @@ const boardShow: Command = {
 
     const config = await client.GET('/boards/{boardId}', { params: { path }, tcms: request });
     const contents = await client.GET('/boards/{boardId}/cards', {
-      params: { path, query: await cardFilter(context) },
+      // `blocked` is a filter of a board's cards and of the issue list, not of the backlog, so it
+      // is added here rather than to `cardFilter`, which the backlog shares.
+      params: {
+        path,
+        query: { ...(await cardFilter(context)), ...(flag(context.options['blocked']) ? { blocked: true } : {}) },
+      },
       tcms: request,
     });
 
@@ -1358,7 +1389,7 @@ const boardShow: Command = {
     const columnName = new Map(config.columns.map((column) => [column.id, column.name]));
 
     fields(out, [
-      ['Board', `${show(config.name)} — ${String(config.columns.length)} columns`],
+      ['Board', `${show(config.name)} — ${show(config.kind)}, ${String(config.columns.length)} columns`],
       ['Swimlanes', show(config.swimlaneBy)],
       [
         'Columns',
@@ -1367,6 +1398,19 @@ const boardShow: Command = {
           .join('  |  '),
       ],
     ]);
+
+    // The release each active stack's dropped cards join — empty unless a column claims the done
+    // status, so a board with no release column prints no line.
+    if (contents.openReleases.length > 0) {
+      fields(out, [
+        [
+          'Open releases',
+          contents.openReleases
+            .map((release) => `${release.stackName} ${release.version}`)
+            .join('  |  '),
+        ],
+      ]);
+    }
 
     out.line();
     table(
@@ -1379,6 +1423,9 @@ const boardShow: Command = {
         { header: 'TYPE', value: (row) => show(row.card.typeName) },
         { header: 'TITLE', value: (row) => show(row.card.title) },
         { header: 'STATUS', value: (row) => show(row.card.status.name) },
+        { header: 'BLOCKED', value: (row) => blockedCell(row.card.blocked) },
+        { header: 'STACK', value: (row) => show(row.card.stack?.name) },
+        { header: 'RELEASE', value: (row) => releaseCell(row.card.releaseVersion, row.card.releaseState) },
         { header: 'ASSIGNEE', value: (row) => show(row.card.assignee?.displayName) },
         { header: 'LABELS', value: (row) => row.card.labels.map((one) => one.name).join(', ') || '—' },
       ],

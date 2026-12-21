@@ -33,7 +33,7 @@ internal static class CountedSet
             SELECT i.id, i.project_id, i.release_id, i.parent_id, i.deleted_at, i.release_included_at,
                    i.issue_key, i.title, i.key_seq, i.estimate_hours, i.start_date, i.target_date,
                    t.id AS type_id, t.name AS type_name, t.level AS type_level, t.counts_toward_completion,
-                   s.id AS status_id, s.name AS status_name, s.kind AS status_kind, s."position" AS status_position, s.blocking,
+                   s.id AS status_id, s.name AS status_name, s.kind AS status_kind, s."position" AS status_position, s.role,
                    f.release_assigned_at,
                    t.level = 'EPIC' AS is_epic
               FROM issue        i
@@ -47,7 +47,7 @@ internal static class CountedSet
                c.type_id AS "TypeId", c.type_name AS "TypeName", c.type_level AS "Level",
                c.counts_toward_completion AS "CountsTowardCompletion",
                c.status_id AS "StatusId", c.status_name AS "StatusName", c.status_kind AS "Kind", c.status_position AS "Position",
-               c.blocking AS "Blocking",
+               c.role AS "Role",
                c.estimate_hours AS "EstimateHours", c.start_date AS "StartDate", c.target_date AS "TargetDate",
                c.release_included_at IS NOT NULL AS "Included", c.release_assigned_at AS "AssignedAt"
         """;

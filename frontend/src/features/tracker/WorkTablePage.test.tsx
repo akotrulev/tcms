@@ -11,7 +11,6 @@ import { openFilters } from '../../test/filters'
 import { drivingAFailedRead } from '../../test/renderFailures'
 import {
   aBoardConfig,
-  aBoardCoverage,
   aBoardIssueCard,
   aBoardLane,
   aBoardSummary,
@@ -130,7 +129,7 @@ function mockReads(
       `/boards/{id}` and `/boards/{id}/cards` are one segment apart and both anchored: the harness
       names that pair as exactly the prefix collision to avoid.
     */
-    if (/^\/projects\/[^/]+\/boards\/coverage$/.test(path)) return aBoardCoverage()
+    if (/^\/projects\/[^/]+\/stacks$/.test(path)) return []
     if (/^\/projects\/[^/]+\/boards$/.test(path)) {
       return board.summaries ?? [aBoardSummary({ id: 'b1', name: 'Team board' })]
     }
@@ -335,32 +334,31 @@ describe('The view switcher (D34)', () => {
 
   it('draws one strip: the board picker as its lead, five view links, and no + Add', async () => {
     /*
-      023 §6.2. The boards are a dropdown in the strip's lead, in the SERVER's position order (the
-      `position` V13 added; alphabetical would put Dev before PM), and the views are five links with
+      023 §6.2. The boards are a dropdown in the strip's lead, in the SERVER's position order (`position`; the two seeded boards are served Board, then Refinement), and the views are five links with
       `Board` among them. `?view=board` with no `board` means the first board.
     */
     mockReads(undefined, {}, {
       summaries: [
-        aBoardSummary({ id: 'b1', name: 'PM board' }),
-        aBoardSummary({ id: 'b2', name: 'Dev board' }),
+        aBoardSummary({ id: 'b1', name: 'Board' }),
+        aBoardSummary({ id: 'b2', name: 'Refinement', kind: 'REFINEMENT' }),
       ],
     })
     renderPage('/projects/p1/work?view=board')
 
     const picker = await screen.findByTestId('WorkTable.BoardPicker')
-    await waitFor(() => expect(picker).toHaveTextContent('PM board'))
+    await waitFor(() => expect(picker).toHaveTextContent('Board'))
     const strip = screen.getByRole('navigation', { name: 'Work views' })
     expect(
       within(strip).getAllByRole('link').map((link) => link.textContent),
     ).toEqual(['Board', 'Backlog', 'Table', 'Timeline', 'Calendar'])
     expect(screen.getByTestId('WorkTable.View.board')).toHaveAttribute('aria-current', 'page')
     expect(screen.queryByTestId('WorkTable.Add')).toBeNull()
-    expect(screen.queryByTestId('WorkTable.View.Board.PM board')).toBeNull()
+    expect(screen.queryByTestId('WorkTable.View.Board.Board')).toBeNull()
 
     await userEvent.click(picker)
     const items = await screen.findAllByRole('menuitem')
-    expect(items.map((item) => item.textContent)).toEqual(['PM board', 'Dev board', 'Configure boards'])
-    expect(screen.getByTestId('WorkTable.BoardPicker.PM board')).toHaveAttribute('aria-current', 'page')
+    expect(items.map((item) => item.textContent)).toEqual(['Board', 'Refinement', 'Configure boards'])
+    expect(screen.getByTestId('WorkTable.BoardPicker.Board')).toHaveAttribute('aria-current', 'page')
     expect(screen.getByTestId('WorkTable.BoardPicker.Configure')).toHaveAttribute(
       'href',
       '/projects/p1/settings/boards',
@@ -379,14 +377,14 @@ describe('The view switcher (D34)', () => {
   it('choosing a board keeps every other parameter, and the board is not a filter', async () => {
     mockReads(undefined, {}, {
       summaries: [
-        aBoardSummary({ id: 'b1', name: 'PM board' }),
-        aBoardSummary({ id: 'b2', name: 'Dev board' }),
+        aBoardSummary({ id: 'b1', name: 'Board' }),
+        aBoardSummary({ id: 'b2', name: 'Refinement', kind: 'REFINEMENT' }),
       ],
     })
     renderPage('/projects/p1/work?view=board&labelId=lab-1')
 
     await userEvent.click(await screen.findByTestId('WorkTable.BoardPicker'))
-    await userEvent.click(await screen.findByTestId('WorkTable.BoardPicker.Dev board'))
+    await userEvent.click(await screen.findByTestId('WorkTable.BoardPicker.Refinement'))
 
     await waitFor(() => {
       const address = screen.getByTestId('Address').textContent ?? ''
@@ -594,5 +592,26 @@ describe('The Logged column (016 M6)', () => {
 
     expect(await screen.findByTestId('WorkTable.Row.Title')).toHaveTextContent('Guest checkout')
     expect(screen.queryByTestId('WorkTable.Row.Logged')).toBeNull()
+  })
+})
+
+describe('the Blocked filter on the issue list (037, AC12)', () => {
+  it('writes ?blocked=true, sends it to GET /issues and shows a chip that takes it off', async () => {
+    mockReads()
+    renderPage()
+    const user = userEvent.setup()
+
+    await screen.findByTestId('WorkTable.Filters.Open')
+    await openFilters(user, 'WorkTable.Filters')
+    await user.click(await screen.findByTestId('WorkTable.Filter.Blocked'))
+
+    await waitFor(() =>
+      expect(vi.mocked(api.get).mock.calls.some(([path]) => /^\/issues\?.*blocked=true/.test(String(path)))).toBe(true),
+    )
+    expect(screen.getByTestId('Address')).toHaveTextContent('blocked=true')
+    expect(screen.getByTestId('WorkTable.Filter.Blocked')).toHaveAttribute('aria-pressed', 'true')
+
+    await user.click(await screen.findByRole('button', { name: 'Remove Blocked' }))
+    await waitFor(() => expect(screen.getByTestId('Address')).not.toHaveTextContent('blocked'))
   })
 })

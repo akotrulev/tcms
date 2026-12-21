@@ -59,6 +59,16 @@ export {
 } from './core/stacks.js';
 export type { ReleasePlan, ReleaseWord } from './core/stacks.js';
 
+export {
+  MAX_BLOCK_REASON,
+  blockReasonOf,
+  blockedSentence,
+  isReleaseColumn,
+  movedDoneWithoutRelease,
+  noReleaseSentence,
+  stackForMove,
+} from './core/boardMove.js';
+
 export { REQUIRED_CASE_FIELDS, requireProposableCase } from './core/proposal.js';
 
 export {

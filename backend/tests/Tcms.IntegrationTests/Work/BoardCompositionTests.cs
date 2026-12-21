@@ -90,7 +90,7 @@ public sealed class BoardCompositionTests : ApiTest
 
         Assert.That(
             card.AllowedTransitions.Select(status => status.Name),
-            Is.EquivalentTo(new[] { "Ready for test", "Rework", "Blocked" }));
+            Is.EquivalentTo(new[] { "New", "Refining", "To do", "Working", "Done" }));
     }
 
     [Test]

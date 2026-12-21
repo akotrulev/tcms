@@ -14,19 +14,16 @@ public static class WorkflowEdits
         return workflow with { Statuses = workflow.Statuses.Where(status => status.Name != name).ToList() };
     }
 
+    public static ProjectWorkflow WithStatusKind(this ProjectWorkflow workflow, string name, IssueStatusKind kind)
+    {
+        ArgumentNullException.ThrowIfNull(workflow);
+        return workflow with { Statuses = workflow.Statuses.Select(status => status.Name == name ? status with { Kind = kind } : status).ToList() };
+    }
+
     public static ProjectWorkflow WithStatusRenamed(this ProjectWorkflow workflow, string from, string to)
     {
         ArgumentNullException.ThrowIfNull(workflow);
         return workflow with { Statuses = workflow.Statuses.Select(status => status.Name == from ? status with { Name = to } : status).ToList() };
-    }
-
-    public static ProjectWorkflow WithBlocking(this ProjectWorkflow workflow, string name, bool blocking)
-    {
-        ArgumentNullException.ThrowIfNull(workflow);
-        return workflow with
-        {
-            Statuses = workflow.Statuses.Select(status => status.Name == name ? status with { Blocking = blocking } : status).ToList(),
-        };
     }
 
     public static ProjectWorkflow WithFirstStatusLast(this ProjectWorkflow workflow)

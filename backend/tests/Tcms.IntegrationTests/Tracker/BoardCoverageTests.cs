@@ -30,11 +30,7 @@ public sealed class BoardCoverageTests : InProcessTest
             Assert.That(matrix.Uncovered, Is.Empty);
             Assert.That(
                 matrix.Rows.Select(row => row.Status.Name),
-                Is.EqualTo(new[]
-                {
-                    "New", "Refining", "Ready to develop", "In progress", "In review", "Ready for test", "In test", "Ready to deploy",
-                    "Done", "Rework", "Blocked",
-                }));
+                Is.EqualTo(new[] { "New", "Refining", "To do", "Working", "In review", "Done" }));
         });
     }
 
@@ -46,11 +42,10 @@ public sealed class BoardCoverageTests : InProcessTest
         var claims = matrix.Rows.ToDictionary(row => row.Status.Name, row => row.Claims);
         Assert.Multiple(() =>
         {
-            Assert.That(claims["Ready for test"].Select(claim => claim.BoardName), Is.EqualTo(new[] { "Dev board", "QA board" }));
-            Assert.That(claims["Ready for test"].Select(claim => claim.ColumnName).First(), Is.EqualTo("Ready for test"));
-            Assert.That(
-                claims["Blocked"].Select(claim => claim.BoardName), Is.EqualTo(new[] { "PM board", "Dev board", "QA board" }));
-            Assert.That(claims["Done"].Select(claim => claim.BoardName), Is.EqualTo(new[] { "PM board" }));
+            Assert.That(claims["To do"].Select(claim => claim.BoardName), Is.EqualTo(new[] { "Board", "Refinement" }));
+            Assert.That(claims["To do"].Select(claim => claim.ColumnName).First(), Is.EqualTo("To do"));
+            Assert.That(claims["Done"].Select(claim => claim.BoardName), Is.EqualTo(new[] { "Board" }));
+            Assert.That(claims["New"].Select(claim => claim.BoardName), Is.EqualTo(new[] { "Refinement" }));
         });
     }
 
@@ -59,44 +54,41 @@ public sealed class BoardCoverageTests : InProcessTest
     {
         var matrix = await boards.CoverageAsync();
 
-        var rework = matrix.Rows.Single(row => row.Status.Name == "Rework");
+        var toDo = matrix.Rows.Single(row => row.Status.Name == "To do");
 
         Assert.That(
-            rework.Claims.Select(claim => (claim.BoardName, claim.ColumnName)),
-            Is.EqualTo(new[] { ("Dev board", "In progress"), ("QA board", "Rework") }));
+            toDo.Claims.Select(claim => (claim.BoardName, claim.ColumnName)),
+            Is.EqualTo(new[] { ("Board", "To do"), ("Refinement", "Ready") }));
     }
 
     [Test]
     public async Task Should_ReportTheStatusUncovered_When_ItsOnlyColumnIsRemoved()
     {
-        await boards.RemoveColumnAsync("QA board", "In test");
+        await boards.RemoveColumnAsync("Board", "In review");
 
         var matrix = await boards.CoverageAsync();
 
         var claims = matrix.Rows.ToDictionary(row => row.Status.Name, row => row.Claims);
         Assert.Multiple(() =>
         {
-            Assert.That(matrix.Uncovered.Select(status => status.Name), Is.EqualTo(new[] { "In test" }));
-            Assert.That(claims["In test"], Is.Empty);
-            Assert.That(matrix.Rows, Has.Count.EqualTo(11));
-            Assert.That(claims["Ready for test"].Select(claim => claim.BoardName), Is.EqualTo(new[] { "Dev board", "QA board" }));
+            Assert.That(matrix.Uncovered.Select(status => status.Name), Is.EqualTo(new[] { "In review" }));
+            Assert.That(claims["In review"], Is.Empty);
+            Assert.That(matrix.Rows, Has.Count.EqualTo(6));
+            Assert.That(claims["To do"].Select(claim => claim.BoardName), Is.EqualTo(new[] { "Board", "Refinement" }));
         });
     }
 
     [Test]
-    public async Task Should_StayAFactAboutTheProject_When_TwoBoardsAreDeleted()
+    public async Task Should_StayAFactAboutTheProject_When_ABoardIsDeleted()
     {
-        await boards.DeleteNamedAsync("QA board");
-        await boards.DeleteNamedAsync("Dev board");
+        await boards.DeleteNamedAsync("Refinement");
 
         var matrix = await boards.CoverageAsync();
 
         Assert.Multiple(() =>
         {
-            Assert.That(matrix.Rows, Has.Count.EqualTo(11));
-            Assert.That(
-                matrix.Uncovered.Select(status => status.Name),
-                Is.EqualTo(new[] { "In progress", "In review", "Ready for test", "In test", "Rework" }));
+            Assert.That(matrix.Rows, Has.Count.EqualTo(6));
+            Assert.That(matrix.Uncovered.Select(status => status.Name), Is.EqualTo(new[] { "New", "Refining" }));
         });
     }
 }

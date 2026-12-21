@@ -537,9 +537,9 @@ export function issueType(overrides: Partial<Schemas['IssueTypeRef']> = {}): Sch
 export function issueStatus(
   overrides: Partial<Schemas['IssueStatusRef']> = {},
 ): Schemas['IssueStatusRef'] {
-  // `blocking` false by default: at most one status per project carries it (021 D-b), so false
-  // is the answer for ten of the eleven seeded statuses and a test about Blocked passes true.
-  return { id: 'is-1', name: 'To Do', kind: 'NOT_STARTED', position: 0, blocking: false, ...overrides };
+  // `role` null by default: a status a manager added has none, and exactly four statuses per project
+  // hold one (plan 037) — a test about the release effect passes `role: 'DONE'`.
+  return { id: 'is-1', name: 'To Do', kind: 'NOT_STARTED', position: 0, role: null, ...overrides };
 }
 
 export function issueSummary(
@@ -571,8 +571,8 @@ export function issue(overrides: Partial<Schemas['Issue']> = {}): Schemas['Issue
     allowedTransitions: [],
     createdAt: NOW,
     agentEligible: false,
-    // Null unless the issue is sitting in the project's `blocking` status (021 D-c).
-    blockedFromStatus: null,
+    // Null unless the issue carries the Blocked mark (plan 037): a reason, when, and who.
+    blocked: null,
     attachments: [],
     // No stack and so no release: the state of an issue nobody has tagged, and the only one an epic
     // can be in (plan 036). `releaseState` is null exactly when `release` is absent.
@@ -693,7 +693,7 @@ export function boardSummary(
   // `statusCount` agrees with `board()`'s four claimed statuses over three columns — a board
   // claims a SUBSET since 021 R7, so the two numbers are allowed to differ and here they do.
   return {
-    id: 'bd-1', name: 'Team board', columnCount: 3, swimlaneBy: 'NONE', statusCount: 4, ...overrides,
+    id: 'bd-1', name: 'Team board', kind: 'BUILDING', columnCount: 3, swimlaneBy: 'NONE', statusCount: 4, ...overrides,
   };
 }
 
@@ -723,6 +723,7 @@ export function board(overrides: Partial<Schemas['Board']> = {}): Schemas['Board
     id: 'bd-1',
     projectId: IDS.project,
     name: 'Team board',
+    kind: 'BUILDING',
     swimlaneBy: 'NONE',
     columns: [
       boardColumn({ id: 'bc-1', name: 'To Do', position: 0, statuses: [issueStatus()], defaultStatusId: 'is-1' }),
@@ -768,7 +769,13 @@ export function boardIssueCard(
     subtaskTotal: 0,
     subtaskDone: 0,
     parentKey: null,
-    blockedFromStatus: null,
+    // Plan 037: the five fields a card gained. All null is a card with no mark, no stack and no
+    // release — the state of work nobody has tagged. `releaseState` and `releaseVersion` are null together.
+    blocked: null,
+    stack: null,
+    releaseState: null,
+    releaseVersion: null,
+    epicTitle: null,
     elsewhere: [],
     // Null, not a zeroed summary: the key is always present so a consumer can tell "not served"
     // (021 T4 has not landed) from "none linked", and a zeroed summary would claim the second.
@@ -792,7 +799,11 @@ export function boardLane(overrides: Partial<Schemas['BoardLane']> = {}): Schema
 export function boardContents(
   overrides: Partial<Schemas['BoardContents']> = {},
 ): Schemas['BoardContents'] {
-  return { boardId: 'bd-1', swimlaneBy: 'NONE', lanes: [boardLane()], breaches: [], ...overrides };
+  // `openReleases` is empty by default: it is empty unless a column claims the `DONE`-role status,
+  // and the default board's columns claim statuses with no role.
+  return {
+    boardId: 'bd-1', swimlaneBy: 'NONE', lanes: [boardLane()], breaches: [], openReleases: [], ...overrides,
+  };
 }
 
 /**

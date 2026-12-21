@@ -677,7 +677,10 @@ const readIssue: ToolDefinition = {
     + 'as the NAMES tcms_write_issue takes. Read those before moving anything: a move the workflow '
     + 'forbids is refused, and an Epic can never be moved because its status is derived from its '
     + 'stories. Ask for `comments` to see what people have said and `docLinks` for the '
-    + 'specification blocks it is bound to. Its files are in `attachments`; look at one with '
+    + 'specification blocks it is bound to. `blocked` is the Blocked mark — its reason, since when '
+    + 'and by whom — or null, and `stack`, `release` and `releaseState` say which release the work '
+    + 'is planned for or in; `blocked: true` lists only the blocked issues. Its files are in '
+    + '`attachments`; look at one with '
     + 'tcms_issue_file_read. **Start here when you have been asked to do some '
     + 'work**: `queue` lists what has been flagged for you, and `context` on one of them fetches '
     + 'everything needed to do it in a single read.',
@@ -699,6 +702,12 @@ const readIssue: ToolDefinition = {
         description:
           'Story-level issues with no epic — the unscheduled backlog. A flag rather than an empty '
           + '`epic`, because an absent filter already means "do not filter".',
+      },
+      blocked: {
+        type: 'boolean',
+        description:
+          'True lists only the issues carrying the Blocked mark; false only those that do not. '
+          + 'Omit for both.',
       },
       queue: {
         type: 'boolean',
@@ -748,6 +757,7 @@ const readIssue: ToolDefinition = {
             ...optional('epicKey', str(input, 'epic')),
             ...optional('parentKey', str(input, 'parent')),
             ...optional('unparented', bool(input, 'unparented')),
+            ...optional('blocked', bool(input, 'blocked')),
             ...optional('sort', str(input, 'sort')),
             /*
               The queue is TWO terms and neither is optional. `agentEligible` alone is the
@@ -777,6 +787,12 @@ const readIssue: ToolDefinition = {
           dueDate: row.dueDate,
           overdue: row.overdue,
           estimateHours: row.estimateHours,
+          // The mark and the release on every row, so "what is stuck" and "what ships in 2.4" are
+          // answered by the list rather than by opening each issue.
+          blocked: row.blocked ?? null,
+          stack: row.stack?.name ?? null,
+          release: row.release?.version ?? null,
+          releaseState: row.releaseState ?? null,
           // On every row rather than only the queue's: a marker the caller can see everywhere is
           // what stops "is this one mine to take" being a second call.
           agentEligible: row.agentEligible,
@@ -1091,7 +1107,10 @@ const readBoard: ToolDefinition = {
     + 'never by id; several of one kind mean "any of these" and different kinds are combined with '
     + 'AND. Each card carries `allowedTransitions` and its column, which is what tcms_write_issue '
     + 'move-card needs, and `rank`, which is a decimal STRING to sort on and never to do '
-    + 'arithmetic with.',
+    + 'arithmetic with. A card also carries `blocked` (the mark with its reason, or null — a '
+    + 'blocked card keeps its column), its `stack`, and `release` with `releaseState` (`IN` the '
+    + 'release, or `TARGETING` it). `openReleases` lists, per stack, the release a card dropped on '
+    + 'the done column joins; a board\'s `kind` is BUILDING or REFINEMENT.',
   gate: { mode: 'all', permissions: ['project:read'] },
   inputSchema: {
     type: 'object',
@@ -1133,6 +1152,12 @@ const readBoard: ToolDefinition = {
         description: 'Any of these priorities.',
       },
       unparented: { type: 'boolean', description: 'Only issues with no epic — the "No epic" lane.' },
+      blocked: {
+        type: 'boolean',
+        description:
+          'For a board: true shows only the cards carrying the Blocked mark, false only the others. '
+          + 'Not a backlog filter.',
+      },
       ...PAGING_PROPERTIES,
     },
   },
@@ -1140,6 +1165,13 @@ const readBoard: ToolDefinition = {
     const projectId = session.projectId();
     const tcms = session.request;
     const path = { projectId };
+
+    if (bool(input, 'backlog') && bool(input, 'blocked') !== undefined) {
+      throw new InputMismatch(
+        '`blocked` filters the cards of a board, and the backlog has no such filter. Name a '
+          + '`board` with it, or use tcms_read_issue with `blocked`.',
+      );
+    }
 
     if (bool(input, 'labels')) {
       return window(
@@ -1178,7 +1210,10 @@ const readBoard: ToolDefinition = {
     const [config, contents] = await Promise.all([
       session.client.GET('/boards/{boardId}', { params: { path: boardPath }, tcms }),
       session.client.GET('/boards/{boardId}/cards', {
-        params: { path: boardPath, query: await cardFilter(session, input) },
+        params: {
+          path: boardPath,
+          query: { ...(await cardFilter(session, input)), ...optional('blocked', bool(input, 'blocked')) },
+        },
         tcms,
       }),
     ]);
@@ -1187,6 +1222,7 @@ const readBoard: ToolDefinition = {
 
     return {
       board: config.name,
+      kind: config.kind,
       swimlaneBy: config.swimlaneBy,
       columns: config.columns.map((column) => ({
         name: column.name,
@@ -1195,6 +1231,12 @@ const readBoard: ToolDefinition = {
         // handle for a row nothing on this surface takes one for. `move-card` names the COLUMN.
         statuses: column.statuses.map(nameOf),
         overLimit: contents.breaches.some((breach) => breach.columnId === column.id),
+      })),
+      // Each active stack's open release: where a card dropped on the done column goes. Empty on a
+      // board with no such column, and on the refinement board.
+      openReleases: contents.openReleases.map((release) => ({
+        stack: release.stackName,
+        version: release.version,
       })),
       lanes: contents.lanes.map((lane) => ({
         lane: lane.label,
@@ -1212,6 +1254,11 @@ const readBoard: ToolDefinition = {
           dueDate: card.dueDate,
           overdue: card.overdue,
           epicKey: card.epicKey,
+          epicTitle: card.epicTitle,
+          blocked: card.blocked,
+          stack: card.stack?.name ?? null,
+          release: card.releaseVersion,
+          releaseState: card.releaseState,
           labels: card.labels.map(nameOf),
           allowedTransitions: card.allowedTransitions.map(nameOf),
           subtasks: `${String(card.subtaskDone)}/${String(card.subtaskTotal)}`,

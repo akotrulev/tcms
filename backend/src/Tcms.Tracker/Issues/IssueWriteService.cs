@@ -12,6 +12,7 @@ using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 using Tcms.Tracker.Attachments;
 using Tcms.Tracker.Releases;
+using Tcms.Tracker.Workflow;
 using AuditEventEntity = Tcms.Tenancy.Persistence.AuditEvent;
 using IssueRow = Tcms.Tracker.Persistence.Issue;
 using ProjectEntity = Tcms.Project.Persistence.Project;
@@ -27,6 +28,7 @@ internal sealed class IssueWriteService(
     ProjectScope scope,
     IssueViews views,
     IssueFiles files,
+    TransitionService transitions,
     IProjectKeys keys,
     IProjectAccess access,
     ICompanyMembershipRepository memberships,
@@ -38,6 +40,11 @@ internal sealed class IssueWriteService(
 {
     private const string WriteIssue = "issue:write";
     private const string Contribute = "project:contribute";
+    public const string StatusNotAllowedType = "status-not-allowed";
+
+    private const string StatusNotAllowedDetail =
+        "A new issue cannot be created already finished. Create it in an earlier status and move it on.";
+
     private const string IdempotencyIndex = "issue_created_idempotency_key_idx";
     private const int MaxPrUrl = 2000;
 
@@ -152,9 +159,16 @@ internal sealed class IssueWriteService(
             return new IssueWrite.Invalid(errors);
         }
 
-        var opening = catalogue.Opening() ?? throw new InvalidOperationException(
-            $"Project {project.Id} has no issue statuses. tcms_seed_project_defaults creates them and is idempotent; a project "
-            + "without them predates V3 and the backfill missed it.");
+        var start = StartOf(catalogue, type!, body.StatusId, project.Id);
+        if (start is null)
+        {
+            return new IssueWrite.Invalid(FieldErrors.One("statusId", "Choose one of this project's own statuses."));
+        }
+
+        if (IssueCatalogue.KindOf(start) == IssueStatusKind.DONE)
+        {
+            return new IssueWrite.Refused(StatusNotAllowedType, StatusNotAllowedDetail);
+        }
 
         var now = time.GetUtcNow();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -168,7 +182,7 @@ internal sealed class IssueWriteService(
 
         var allocated = await keys.AllocateAsync(project.Id, 1, cancellationToken);
         var created = IssueRow.Create(
-            ids.NewId(), CompanyId, project.Id, allocated.KeyAt(0), allocated.SeqAt(0), type.Id, opening.Id, parent?.Id, edit,
+            ids.NewId(), CompanyId, project.Id, allocated.KeyAt(0), allocated.SeqAt(0), type.Id, start.Id, parent?.Id, edit,
             placed.Placement, body.AgentEligible == true, userId, intent, now);
         db.Add(created);
         await AuditAsync(project, userId, created, "issue.created", now, cancellationToken);
@@ -194,6 +208,19 @@ internal sealed class IssueWriteService(
         TrackerTelemetry.IssuesCreated.Add(
             1, new KeyValuePair<string, object?>(TrackerTelemetry.LevelTag, type.Level.ToString().ToLowerInvariant()));
         return new IssueWrite.Created(view);
+    }
+
+    /// <summary>The status a new issue starts in: the one asked for, else the type's start by role and position. Null when the id is not the project's.</summary>
+    private static Persistence.IssueStatus? StartOf(IssueCatalogue catalogue, IssueTypeRow type, Guid? statusId, Guid projectId)
+    {
+        if (statusId is { } asked)
+        {
+            return catalogue.Statuses.GetValueOrDefault(asked);
+        }
+
+        return catalogue.Start(type.Id) ?? throw new InvalidOperationException(
+            $"Project {projectId} has no status for a new {type.Name} to start in. Statuses holding the TO_DO role and a first "
+            + "position are made by tcms_seed_project_defaults and V22, and a role cannot be removed.");
     }
 
     private async Task<IssueWrite?> ReplayAsync(
@@ -289,11 +316,15 @@ internal sealed class IssueWriteService(
         return new IssueWrite.Updated(view);
     }
 
-    /// <summary>Moves the work into the stack's open release, targeting it first when the issue has none. Already in: unchanged.</summary>
+    /// <summary>
+    /// Moves the work into the stack's open release, targeting it first when the issue has none, and into the <c>DONE</c>-role
+    /// status when it is not there, by the mover under its own rules and close guard. Already in: unchanged.
+    /// </summary>
     public Task<IssueWrite> IncludeAsync(Guid userId, string key, CancellationToken cancellationToken) =>
         TracedAsync(TrackerTelemetry.IssueIncludeSpan, userId, activity =>
             OnIssueAsync(userId, key, WriteIssue, activity, (project, issue) => MoveWorkAsync(
-                userId, project, issue, async (current, release, isEpic) =>
+                userId, project, issue, IssueStatusRole.DONE,
+                async (current, release, isEpic) =>
                 {
                     var stack = current.StackId is { } stackId && current.ReleaseId is null
                         ? await db.StackFactsAsync(project.Id, stackId, holding: true, cancellationToken)
@@ -302,31 +333,52 @@ internal sealed class IssueWriteService(
                 },
                 cancellationToken), cancellationToken));
 
-    /// <summary>Takes the work out of the release and keeps the target. Not in it: unchanged.</summary>
+    /// <summary>
+    /// Takes the work out of the release and keeps the target; work in the <c>DONE</c>-role status goes back to the
+    /// <c>WORKING</c>-role one. Not in the release: unchanged.
+    /// </summary>
     public Task<IssueWrite> ExcludeAsync(Guid userId, string key, CancellationToken cancellationToken) =>
         TracedAsync(TrackerTelemetry.IssueExcludeSpan, userId, activity =>
             OnIssueAsync(userId, key, WriteIssue, activity, (project, issue) => MoveWorkAsync(
-                userId, project, issue,
+                userId, project, issue, IssueStatusRole.WORKING,
                 (current, release, _) => Task.FromResult(IssueReleaseRules.Exclude(current, release)),
                 cancellationToken), cancellationToken));
 
+    /// <summary>
+    /// The decision is taken first and refuses without writing. Then the status moves when it must (include: not yet in the
+    /// <c>DONE</c> role; exclude: in it), through the mover, which applies the release effect and joins this transaction. Last, the
+    /// placement is decided again over what the mover left, so work already in the right status is stamped here.
+    /// </summary>
     private async Task<IssueWrite> MoveWorkAsync(
         Guid userId,
         ProjectEntity project,
         IssueRow issue,
+        IssueStatusRole into,
         Func<IssuePlacement, ReleaseSlot?, bool, Task<PlacementDecision>> decide,
         CancellationToken cancellationToken)
     {
         var catalogue = await IssueCatalogue.LoadAsync(db, [project.Id], cancellationToken);
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var before = IssuePlacement.Of(issue);
-        var release = await db.ReleaseSlotAsync(before.ReleaseId, cancellationToken);
-        var decision = await decide(before, release, catalogue.TypeRow(issue.TypeId)!.Level == IssueLevel.EPIC);
+        await using var transaction = await WriteTransaction.BeginAsync(db, cancellationToken);
+        var isEpic = catalogue.TypeRow(issue.TypeId)!.Level == IssueLevel.EPIC;
+        var first = IssuePlacement.Of(issue);
+        var decision = await decide(first, await db.ReleaseSlotAsync(first.ReleaseId, cancellationToken), isEpic);
         if (decision is PlacementDecision.Refused refused)
         {
             return new IssueWrite.Refused(refused.Type, refused.Detail);
         }
 
+        if (await MoveStatusAsync(userId, project, issue, catalogue, into, cancellationToken) is { } notMoved)
+        {
+            if (notMoved.Refusal is TransitionOutcome.CloseRefused)
+            {
+                await transaction.CommitAsync(cancellationToken);
+            }
+
+            return notMoved;
+        }
+
+        var before = IssuePlacement.Of(issue);
+        decision = await decide(before, await db.ReleaseSlotAsync(before.ReleaseId, cancellationToken), isEpic);
         var next = ((PlacementDecision.Placed)decision).Next;
         if (next != before)
         {
@@ -342,8 +394,32 @@ internal sealed class IssueWriteService(
 
         var view = await views.ViewOfAsync(userId, issue, project, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        CountPlacement(before, next);
+        PlacementHistory.Count(before, next);
         return new IssueWrite.Updated(view);
+    }
+
+    /// <summary>
+    /// Null when the status is where the placement wants it or has moved there; else the refusal. Include moves work that is not
+    /// in the <c>DONE</c> role; exclude moves work that is.
+    /// </summary>
+    private async Task<IssueWrite.NotMoved?> MoveStatusAsync(
+        Guid userId,
+        ProjectEntity project,
+        IssueRow issue,
+        IssueCatalogue catalogue,
+        IssueStatusRole into,
+        CancellationToken cancellationToken)
+    {
+        var inDone = IssueCatalogue.RoleOf(catalogue.Statuses[issue.StatusId]) == IssueStatusRole.DONE;
+        if (inDone == (into == IssueStatusRole.DONE))
+        {
+            return null;
+        }
+
+        var target = catalogue.StatusIn(into) ?? throw new InvalidOperationException(
+            $"Project {project.Id} has no status holding the {into} role, and a role cannot be removed.");
+        var outcome = await transitions.MoveGatedAsync(userId, project, issue, target.Id, cancellationToken);
+        return outcome is TransitionOutcome.Moved ? null : new IssueWrite.NotMoved(outcome);
     }
 
     /// <summary>
@@ -383,63 +459,13 @@ internal sealed class IssueWriteService(
     private void AuditPlacement(
         ProjectEntity project, Guid userId, IssueRow issue, IssuePlacement before, PlacementResult placed, DateTimeOffset now)
     {
-        var after = placed.Placement;
-        if (before.StackId != after.StackId)
+        foreach (var (action, changes) in PlacementHistory.Entries(issue.IssueKey, before, placed.Placement, placed.Stack))
         {
-            Audit(
-                project, userId, issue, "issue.stack_set",
-                new JsonObject
-                {
-                    ["key"] = issue.IssueKey,
-                    ["stackId"] = after.StackId,
-                    ["stack"] = after.StackId is null ? null : placed.Stack?.Name,
-                    ["previousStackId"] = before.StackId,
-                },
-                now);
-        }
-
-        if (before.ReleaseId != after.ReleaseId)
-        {
-            Audit(
-                project, userId, issue, after.ReleaseId is null ? "issue.release_left" : "issue.release_targeted",
-                new JsonObject
-                {
-                    ["key"] = issue.IssueKey,
-                    ["releaseId"] = after.ReleaseId,
-                    ["version"] = placed.Stack?.OpenRelease is { } open && open.Id == after.ReleaseId ? open.Version : null,
-                    ["previousReleaseId"] = before.ReleaseId,
-                },
-                now);
-        }
-
-        if (before.Included != after.Included)
-        {
-            Audit(
-                project, userId, issue, after.Included ? "issue.release_included" : "issue.release_excluded",
-                new JsonObject { ["key"] = issue.IssueKey, ["releaseId"] = after.ReleaseId }, now);
+            Audit(project, userId, issue, action, changes, now);
         }
     }
 
-    private static void CountPlacement(IssuePlacement before, IssuePlacement after)
-    {
-        if (before.StackId != after.StackId)
-        {
-            CountChange("stack");
-        }
-
-        if (before.ReleaseId != after.ReleaseId)
-        {
-            CountChange(after.ReleaseId is null ? "leave" : "target");
-        }
-
-        if (before.Included != after.Included)
-        {
-            CountChange(after.Included ? "include" : "exclude");
-        }
-    }
-
-    private static void CountChange(string change) =>
-        TrackerTelemetry.IssuePlacementsChanged.Add(1, new KeyValuePair<string, object?>("change", change));
+    private static void CountPlacement(IssuePlacement before, IssuePlacement after) => PlacementHistory.Count(before, after);
 
     private async Task<string?> KeyOfParentAsync(IssueRow issue, CancellationToken cancellationToken) =>
         issue.ParentId is { } parentId

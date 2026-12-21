@@ -12,6 +12,7 @@ namespace Tcms.IntegrationTests.Tracker;
 public sealed class BoardMoveServiceTests : InProcessTest
 {
     private Guid company;
+    private Guid project;
     private BoardFlow boards = null!;
     private IssueRows issues = null!;
     private TrackerProbe rows = null!;
@@ -20,7 +21,7 @@ public sealed class BoardMoveServiceTests : InProcessTest
     public async Task SeedTheProject()
     {
         company = await Seed.TrackerCompanyAsync(Cancellation);
-        var project = await Seed.TrackerProjectAsync(company, "MOVE", "Board Move Project", Cancellation);
+        project = await Seed.TrackerProjectAsync(company, "MOVE", "Board Move Project", Cancellation);
         var manager = await Seed.TrackerMemberAsync(company, "Paula Manager", RoleIds.Manager, [project], Cancellation);
         boards = new BoardFlow(new TrackerServices(App, company), manager, project, Cancellation);
         issues = new IssueRows(Seed, company, project, "MOVE", Cancellation);
@@ -37,15 +38,15 @@ public sealed class BoardMoveServiceTests : InProcessTest
     {
         var board = await boards.CoarseBoardAsync();
         var key = await issues.StoryAsync("a story to fly");
-        await boards.WalkToAsync(key, "Ready to develop");
+        await boards.WalkToAsync(key, "To do");
 
         var result = await boards.MovedAsync(board, key, await boards.ColumnIdAsync(board, "In flight"));
 
         var stored = await StatusOfAsync(key);
         Assert.Multiple(() =>
         {
-            Assert.That(result.Card.Status.Name, Is.EqualTo("In progress"));
-            Assert.That(stored, Is.EqualTo("In progress"));
+            Assert.That(result.Card.Status.Name, Is.EqualTo("Working"));
+            Assert.That(stored, Is.EqualTo("Working"));
         });
     }
 
@@ -110,10 +111,11 @@ public sealed class BoardMoveServiceTests : InProcessTest
     [Test]
     public async Task Should_RefuseTheDrop_When_TheWorkflowForbidsTheMove()
     {
-        var board = await boards.FirstBoardIdAsync();
+        var board = await boards.BoardIdAsync("Board");
         var key = await issues.StoryAsync("a backlog story");
+        await Seed.RemoveIssueMoveAsync(company, project, "New", "Done", Cancellation);
 
-        var gate = await boards.MoveAsync(board, key, await boards.ColumnIdAsync(board, "Done"));
+        var gate = await boards.MoveAsync(board, key, await boards.ColumnIdAsync(board, "In release"));
 
         var refused = TrackerAnswers.Arm<BoardMoveOutcome.NotAllowed, BoardMoveOutcome>(gate);
         var stored = await StatusOfAsync(key);
@@ -131,7 +133,7 @@ public sealed class BoardMoveServiceTests : InProcessTest
         var fine = await boards.PerStatusBoardAsync("Fine");
         var coarse = await boards.CoarseBoardAsync();
         var key = await issues.StoryAsync("a story on two boards");
-        await boards.WalkToAsync(key, "In progress");
+        await boards.WalkToAsync(key, "Working");
 
         await boards.MovedAsync(fine, key, await boards.ColumnIdAsync(fine, "In review"));
 

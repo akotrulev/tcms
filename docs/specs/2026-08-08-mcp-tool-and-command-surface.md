@@ -520,7 +520,25 @@ Arms, and the header each one's `kind` implies (§4.2/§4.3):
 | `update` | `edit` | `issue:write` | `PATCH /issues/{key}` — carries **no** `If-Match`; see below |
 | `move` | `state` | `issue:write` | `POST /issues/{key}/transitions` |
 | `attach-pr` | `edit` | `issue:write` | `PATCH /issues/{key}` — carries **no** `If-Match`, the same wall as `update` |
+| `block` | `state` | `issue:write` | `POST /issues/{key}/block` — body `{reason}` (plan 037 T1) |
+| `unblock` | `state` | `issue:write` | `POST /issues/{key}/unblock` — no body (plan 037 T1) |
 | `comment` | `state` | `issue:write` | `POST /issues/{key}/comments` |
+
+**Blocked and the stack on a move (plan 037 T1).** Blocked is a mark on the card, not a status, so
+`block` and `unblock` are arms of this tool (one key, one permission) and neither is a catalogue
+action: `reason` is a property of `BlockInput`, not of `IssueInput`. `reason` is required, 1–500
+characters, and refused before any request when it is not (`minLength`/`maxLength` in the schema,
+`blockReasonOf` in `@tcms/client`). `unblock` on an issue that is not blocked is the server's no-op
+and answers the issue with `blocked: null`. `move-card` gains `stack` (a stack NAME): it reaches the
+server as `stackId` and means something only on the column whose default status holds the `DONE`
+role (**In release**), so on any other column, with an unknown or archived stack, or with null, it
+is refused before the move (`stackForMove`; OQ20). A move that ends done with no stack — several or
+no active stacks and none named — is a **success** the contract has no field for (OQ2), so the answer
+carries `notice`: *"ACME-124 is done but in no release…"*, with the call that fixes it. `tcms_read_issue`
+and `tcms_read_board` show `blocked` (reason, since, by, or null), `stack`, `release` and
+`releaseState`; the board also shows `kind`, `openReleases` and each card's `epicTitle`; both take
+`blocked` as a filter (the board's only for a board, never the backlog). No tool was added: the surface
+is still 51.
 
 **`comment` is a `state` arm, not a `create`.** `POST …/comments` declares no `Idempotency-Key`, and
 `review comment` is declared the same way for the same reason: a `create` kind would send a header the
@@ -1580,7 +1598,7 @@ needing a separate decision. A bulk generation therefore decomposes per item.
 ## 6. The CLI surface
 
 `tcms <noun> <verb>`, one command per operation the `Agent` role can reach — approximately ~~45~~ ~~53~~ 61,
-against the MCP surface's ~~21~~ ~~28~~ ~~30~~ ~~34~~ ~~37~~ 45. **The registry holds ~~43~~ ~~53~~ ~~55~~ ~~58~~ ~~64~~ ~~68~~ ~~94~~ ~~100~~ 103** (`COMMANDS`, plan 036 T1 added seven — `stack list` and five stack writes and `issue edit` — and removed four: `release create`, `publish`, `delete` and `issue release`; six of them 035's (§3.13), the rest measured
+against the MCP surface's ~~21~~ ~~28~~ ~~30~~ ~~34~~ ~~37~~ 45. **The registry holds ~~43~~ ~~53~~ ~~55~~ ~~58~~ ~~64~~ ~~68~~ ~~94~~ ~~100~~ ~~103~~ 105** (plan 037 T1 added `issue block` and `issue unblock`) (`COMMANDS`, plan 036 T1 added seven — `stack list` and five stack writes and `issue edit` — and removed four: `release create`, `publish`, `delete` and `issue release`; six of them 035's (§3.13), the rest measured
 022 T3b, eight of them 012's board verbs, ten 013's release verbs, two 014's import reads, three
 015's issue verbs, six 016's time verbs, four 017's staffing verbs and three this slice's — `doc
 adopt`, `process` and `spec import`),
@@ -1648,11 +1666,13 @@ Six things there are decisions rather than spellings:
 
 | Command | Kind | Permission | Reaches |
 |---|---|---|---|
-| `tcms issue list [--level L] [--epic K] [--parent K] [--unparented] [--sort F]` | read | `project:read` | `GET /issues` |
+| `tcms issue list [--level L] [--epic K] [--parent K] [--unparented] [--blocked] [--sort F]` | read | `project:read` | `GET /issues` (`--blocked` sends `blocked=true`; plan 037 T1) |
 | `tcms issue show ACME-124` | read | `project:read` | `GET /issues/{key}` + comments + doc-links |
 | `tcms issue create --type Story --title T [...]` | `create` | `issue:write` | `POST /issues` |
 | `tcms issue move ACME-124 --status "In Review"` | `state` | `issue:write` | `POST …/transitions` |
 | `tcms issue comment ACME-124 --body TEXT` | `state` | `issue:write` | `POST …/comments` |
+| `tcms issue block ACME-124 --reason TEXT` | `state` | `issue:write` | `POST /issues/{key}/block` (plan 037 T1) |
+| `tcms issue unblock ACME-124` | `state` | `issue:write` | `POST /issues/{key}/unblock` — reads the issue first only to say *Unchanged* when nothing was blocked |
 
 `--type` and `--status` take **names**, not UUIDs, for §3.4's reason — and at a terminal the reason is
 sharper still, because nobody has a `issue_status` UUID to paste. `issue create`'s option list is
@@ -1705,7 +1725,7 @@ third noun the CLI gains, and unlike `work-item` it arrives delivered rather tha
 |---|---|---|---|
 | `tcms board list` | read | `project:read` | `GET /projects/{projectId}/boards` |
 | `tcms board show "Team board"` | read | `project:read` | `GET /boards/{boardId}` + `…/cards` |
-| `tcms board move ACME-124 --column "In test" [--board "QA board"]` | `state` | `issue:write` | `POST /boards/{boardId}/cards/{key}/move` |
+| `tcms board move ACME-124 --column "In test" [--board "QA board"] [--stack NAME]` | `state` | `issue:write` | `POST /boards/{boardId}/cards/{key}/move` — `--stack` is sent as `stackId`, only for the done column (plan 037 T1; a move that ends done in no release prints the sentence on stderr and exits 0) |
 | `tcms backlog [--label L] [--assignee A] [--epic K] [--level L] [--unparented]` | read | `project:read` | `GET /projects/{projectId}/backlog` |
 | `tcms rank ACME-124 --after ACME-99` · `--before ACME-98` | `state` | `project:contribute` | `PUT /issues/{key}/rank` |
 | `tcms label list` | read | `project:read` | `GET /projects/{projectId}/labels` |

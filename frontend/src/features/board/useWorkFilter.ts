@@ -111,12 +111,20 @@ export function useWorkFilter(): WorkFilter {
     const unscheduled =
       releaseId === undefined && params.get('unscheduled') === 'true' ? true : undefined;
 
-    const board: BoardFilters = { level, epicKey, labelId, assigneeId, priority, unparented };
+    /*
+      Only `true` is a filter: `blocked=false` is a valid answer of the endpoints and no chip or
+      picker asks for it, so a hand-written `?blocked=false` reads as absent rather than as a narrowing
+      nothing on screen shows.
+    */
+    const blocked = params.get('blocked') === 'true' ? true : undefined;
+
+    const backlogShare = { level, epicKey, labelId, assigneeId, priority, unparented };
 
     return {
-      issue: { level, epicKey, parentKey, statusId, assigneeId, unparented },
-      board,
-      backlog: { ...board, releaseId, unscheduled },
+      issue: { level, epicKey, parentKey, statusId, assigneeId, unparented, blocked },
+      board: { ...backlogShare, blocked },
+      /* The backlog's endpoint declares no `blocked`, so it never sees one (037). */
+      backlog: { ...backlogShare, releaseId, unscheduled },
     };
   }, [params]);
 
@@ -185,7 +193,7 @@ export function useWorkFilter(): WorkFilter {
  */
 export function useBoardFilterChips(
   projectId: string,
-  filters: BacklogFilters,
+  filters: BacklogFilters & Pick<BoardFilters, 'blocked'>,
   { setParam, dropOne }: Pick<WorkFilter, 'setParam' | 'dropOne'>,
 ): AppliedFilter[] {
   const labels = useLabels(projectId);
@@ -216,6 +224,15 @@ export function useBoardFilterChips(
             key: 'unscheduled',
             label: 'No release',
             onRemove: () => setParam((next) => next.delete('unscheduled')),
+          },
+        ]
+      : []),
+    ...(filters.blocked
+      ? [
+          {
+            key: 'blocked',
+            label: 'Blocked',
+            onRemove: () => setParam((next) => next.delete('blocked')),
           },
         ]
       : []),
@@ -286,6 +303,15 @@ export function useIssueFilterChips(
   const members = useProjectMembers(projectId, true);
 
   return [
+    ...(filters.blocked
+      ? [
+          {
+            key: 'blocked',
+            label: 'Blocked',
+            onRemove: () => setParam((next) => next.delete('blocked')),
+          },
+        ]
+      : []),
     ...(filters.level
       ? [
           {

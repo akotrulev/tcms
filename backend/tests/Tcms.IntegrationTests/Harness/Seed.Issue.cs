@@ -87,7 +87,22 @@ public sealed partial class Seed
             ("from", from),
             ("to", to));
 
-    /// <summary>A status written onto the issue's row, for the one step the seeded workflow has no move for (nothing leaves Done).</summary>
+    /// <summary>Takes one move out of the project's workflow, so the allow-list refuses it: the seed allows every move between two statuses.</summary>
+    public Task RemoveIssueMoveAsync(Guid companyId, Guid projectId, string from, string to, CancellationToken cancellationToken) =>
+        InCompanyAsync(
+            companyId,
+            """
+            DELETE FROM issue_transition
+             WHERE project_id = @project
+               AND from_status_id = (SELECT id FROM issue_status WHERE project_id = @project AND name = @from)
+               AND to_status_id = (SELECT id FROM issue_status WHERE project_id = @project AND name = @to)
+            """,
+            cancellationToken,
+            ("project", projectId),
+            ("from", from),
+            ("to", to));
+
+    /// <summary>A status written onto the issue's row, for a step that needs no move: the issue starts a test already in it.</summary>
     public Task PutIssueInStatusAsync(
         Guid companyId, Guid projectId, string key, string statusName, CancellationToken cancellationToken) =>
         InCompanyAsync(

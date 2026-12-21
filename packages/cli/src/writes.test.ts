@@ -46,6 +46,7 @@ import {
   executionSummary,
   issue,
   issueComment,
+  issueStatus,
   issueTestCase,
   releaseRef,
   plan,
@@ -2368,5 +2369,284 @@ describe('files and comments at a terminal — AC15', () => {
     expect(await mainWith(argv, out, stub.fetch)).toBe(EXIT.denied);
     expect(out.stderr).toContain(said);
     expect(out.stderr).not.toContain('does not hold');
+  });
+});
+
+/*
+  Plan 037 T1 — Blocked is a mark on the card, and a drop on the done column can name a stack.
+  Test plan rows TP-104 and TP-131 – TP-140.
+*/
+describe('Blocked, and the stack on a column move (037)', () => {
+  const BLOCKED = {
+    reason: 'Waiting on the sandbox keys',
+    since: '2026-12-21T09:30:00Z',
+    by: userRef({ displayName: 'Dana Ops' }),
+  };
+
+  /** The seeded shape: the column whose default status holds the DONE role is "In release". */
+  const RELEASE_BOARD = board({
+    columns: [
+      boardColumn({ id: 'bc-1', name: 'To do', position: 0 }),
+      boardColumn({
+        id: 'bc-4',
+        name: 'In release',
+        position: 1,
+        statuses: [issueStatus({ id: 'is-4', name: 'Done', kind: 'DONE', position: 3, role: 'DONE' })],
+        defaultStatusId: 'is-4',
+      }),
+    ],
+  });
+
+  const DONE_CARD = (overrides: Parameters<typeof boardIssueCard>[0] = {}) => boardIssueCard({
+    columnId: 'bc-4',
+    status: issueStatus({ id: 'is-4', name: 'Done', kind: 'DONE', position: 3, role: 'DONE' }),
+    ...overrides,
+  });
+
+  const MOVES = (card: ReturnType<typeof DONE_CARD>) => ({
+    ...scaffolding(),
+    'GET /boards/bd-1': { status: 200, body: RELEASE_BOARD },
+    'POST /cards/ACME-124/move': { status: 200, body: cardMoveResult({ card }) },
+  });
+
+  describe('issue block and unblock', () => {
+    it('posts the reason, and prints it', async () => {
+      const out = recorder();
+      const stub = api({
+        ...scaffolding(),
+        'POST /issues/ACME-124/block': { status: 200, body: issue({ blocked: BLOCKED }) },
+      });
+
+      expect(await mainWith(
+        ['issue', 'block', 'ACME-124', '--reason', 'Waiting on the sandbox keys'], out, stub.fetch,
+      )).toBe(EXIT.ok);
+
+      expect(JSON.parse(stub.write('/issues/ACME-124/block').body ?? '{}'))
+        .toEqual({ reason: 'Waiting on the sandbox keys' });
+      expect(out.stdout).toContain('Waiting on the sandbox keys');
+    });
+
+    it('is a usage error with no --reason, and sends nothing', async () => {
+      const out = recorder();
+      const stub = api(scaffolding());
+
+      expect(await mainWith(['issue', 'block', 'ACME-124'], out, stub.fetch)).toBe(EXIT.usage);
+      expect(out.stderr).toContain('--reason is required');
+      expect(stub.sent.some((request) => request.method === 'POST')).toBe(false);
+    });
+
+    it.each([
+      ['a blank reason', '   '],
+      ['501 characters', 'x'.repeat(501)],
+    ])('refuses %s before any request', async (_name, reason) => {
+      const out = recorder();
+      const stub = api(scaffolding());
+
+      expect(await mainWith(['issue', 'block', 'ACME-124', '--reason', reason], out, stub.fetch))
+        .not.toBe(EXIT.ok);
+      expect(stub.sent.some((request) => request.method === 'POST')).toBe(false);
+    });
+
+    it('sends 500 characters, the most a reason takes', async () => {
+      const out = recorder();
+      const reason = 'x'.repeat(500);
+      const stub = api({
+        ...scaffolding(),
+        'POST /issues/ACME-124/block': {
+          status: 200, body: issue({ blocked: { ...BLOCKED, reason } }),
+        },
+      });
+
+      expect(await mainWith(['issue', 'block', 'ACME-124', '--reason', reason], out, stub.fetch))
+        .toBe(EXIT.ok);
+      expect(JSON.parse(stub.write('/issues/ACME-124/block').body ?? '{}')).toEqual({ reason });
+    });
+
+    it('unblock posts no body, and says what it cleared', async () => {
+      const out = recorder();
+      const stub = api({
+        ...scaffolding(),
+        'GET /issues/ACME-124': { status: 200, body: issue({ blocked: BLOCKED }) },
+        'POST /issues/ACME-124/unblock': { status: 200, body: issue() },
+      });
+
+      expect(await mainWith(['issue', 'unblock', 'ACME-124'], out, stub.fetch)).toBe(EXIT.ok);
+
+      expect(stub.write('/issues/ACME-124/unblock').body).toBeNull();
+      expect(out.stdout).toContain('Unblocked');
+      expect(out.stdout).toContain('Waiting on the sandbox keys');
+    });
+
+    it('unblock on an issue that is not blocked says nothing changed, and exits 0', async () => {
+      const out = recorder();
+      const stub = api({
+        ...scaffolding(),
+        'GET /issues/ACME-124': { status: 200, body: issue() },
+        'POST /issues/ACME-124/unblock': { status: 200, body: issue() },
+      });
+
+      expect(await mainWith(['issue', 'unblock', 'ACME-124'], out, stub.fetch)).toBe(EXIT.ok);
+      expect(out.stdout).toContain('Unchanged');
+      expect(out.stdout).toContain('nothing changed');
+    });
+  });
+
+  describe('board move --stack', () => {
+    it('resolves the stack NAME and sends its id with the column', async () => {
+      const out = recorder();
+      const stub = api(MOVES(DONE_CARD({ stack: stackRef(), releaseState: 'IN', releaseVersion: '2.4' })));
+
+      expect(await mainWith(
+        ['board', 'move', 'ACME-124', '--column', 'In release', '--stack', 'backend'], out, stub.fetch,
+      )).toBe(EXIT.ok);
+
+      expect(JSON.parse(stub.write('/move').body ?? '{}'))
+        .toEqual({ toColumnId: 'bc-4', stackId: 'st-1' });
+      expect(out.stderr).not.toContain('no release');
+    });
+
+    it('sends only the column when no stack is named', async () => {
+      const out = recorder();
+      const stub = api(MOVES(DONE_CARD({ stack: stackRef(), releaseState: 'IN', releaseVersion: '2.4' })));
+
+      await mainWith(['board', 'move', 'ACME-124', '--column', 'In release'], out, stub.fetch);
+      expect(JSON.parse(stub.write('/move').body ?? '{}')).toEqual({ toColumnId: 'bc-4' });
+    });
+
+    it('refuses an unknown stack before the move, naming the project\'s', async () => {
+      const out = recorder();
+      const stub = api(MOVES(DONE_CARD()));
+
+      expect(await mainWith(
+        ['board', 'move', 'ACME-124', '--column', 'In release', '--stack', 'Mobile'], out, stub.fetch,
+      )).not.toBe(EXIT.ok);
+      expect(out.stderr).toContain("No stack 'Mobile'");
+      expect(out.stderr).toContain('Backend');
+      expect(stub.sent.some((request) => request.path.endsWith('/move'))).toBe(false);
+    });
+
+    it('refuses an archived stack before the move', async () => {
+      const out = recorder();
+      const stub = api({
+        ...MOVES(DONE_CARD()),
+        'GET /stacks': {
+          status: 200,
+          body: [
+            stackFixture(),
+            stackFixture({ id: 'st-2', name: 'Legacy', archivedAt: '2026-01-01T00:00:00Z', openRelease: null }),
+          ],
+        },
+      });
+
+      expect(await mainWith(
+        ['board', 'move', 'ACME-124', '--column', 'In release', '--stack', 'Legacy'], out, stub.fetch,
+      )).not.toBe(EXIT.ok);
+      expect(out.stderr).toContain("'Legacy' is archived");
+      expect(stub.sent.some((request) => request.path.endsWith('/move'))).toBe(false);
+    });
+
+    it('refuses --stack on a column that is not the done one, before any move (OQ20)', async () => {
+      const out = recorder();
+      const stub = api(MOVES(DONE_CARD()));
+
+      expect(await mainWith(
+        ['board', 'move', 'ACME-124', '--column', 'To do', '--stack', 'Backend'], out, stub.fetch,
+      )).not.toBe(EXIT.ok);
+      expect(out.stderr).toContain("'To do' is not that column");
+      expect(stub.sent.some((request) => request.path.endsWith('/move'))).toBe(false);
+    });
+
+    it('refuses `none`: a move cannot clear a stack', async () => {
+      const out = recorder();
+      const stub = api(MOVES(DONE_CARD()));
+
+      expect(await mainWith(
+        ['board', 'move', 'ACME-124', '--column', 'In release', '--stack', 'none'], out, stub.fetch,
+      )).not.toBe(EXIT.ok);
+      expect(out.stderr).toContain('cannot clear a stack');
+      expect(stub.sent.some((request) => request.path.endsWith('/move'))).toBe(false);
+    });
+
+    it('still moves by column and by status name with the new seed (TP-133)', async () => {
+      const out = recorder();
+      const stub = api({
+        ...MOVES(DONE_CARD()),
+        'POST /issues/ACME-124/transitions': { status: 200, body: issue() },
+      });
+
+      expect(await mainWith(['issue', 'move', 'ACME-124', '--status', 'in progress'], out, stub.fetch))
+        .toBe(EXIT.ok);
+      expect(await mainWith(['board', 'move', 'ACME-124', '--column', 'to do'], out, stub.fetch))
+        .toBe(EXIT.ok);
+    });
+  });
+
+  describe('done with no release', () => {
+    it('says the card is in no release, and exits 0 (TP-134, OQ2)', async () => {
+      const out = recorder();
+      const stub = api(MOVES(DONE_CARD()));
+
+      expect(await mainWith(
+        ['board', 'move', 'ACME-124', '--column', 'In release'], out, stub.fetch,
+      )).toBe(EXIT.ok);
+
+      expect(out.stderr).toContain('ACME-124 is done but in no release');
+      // The remedy is a command that exists, typed as written.
+      expect(out.stderr).toContain('tcms issue edit ACME-124 --stack NAME --release in');
+      // On stderr, so a `--json | jq` pipeline is not poisoned by it.
+      expect(out.stdout).not.toContain('in no release');
+    });
+
+    it('keeps stdout clean as JSON', async () => {
+      const out = recorder();
+      const stub = api(MOVES(DONE_CARD()));
+
+      expect(await mainWith(
+        ['board', 'move', 'ACME-124', '--column', 'In release', '--json'], out, stub.fetch,
+      )).toBe(EXIT.ok);
+      expect(JSON.parse(out.stdout)).toMatchObject({ card: { key: 'ACME-124' } });
+      expect(out.stderr).toContain('in no release');
+    });
+
+    it('says nothing for a card that landed in a release, nor for one that is not done', async () => {
+      const joined = recorder();
+      await mainWith(
+        ['board', 'move', 'ACME-124', '--column', 'In release'],
+        joined,
+        api(MOVES(DONE_CARD({ stack: stackRef(), releaseState: 'IN', releaseVersion: '2.4' }))).fetch,
+      );
+      expect(joined.stderr).not.toContain('no release');
+
+      const working = recorder();
+      await mainWith(
+        ['board', 'move', 'ACME-124', '--column', 'In flight'],
+        working,
+        api(MOVES(boardIssueCard({ columnId: 'bc-2' }))).fetch,
+      );
+      expect(working.stderr).not.toContain('no release');
+    });
+  });
+
+  it('prints the server\'s refusal of a move and exits non-zero, with no retry (TP-104)', async () => {
+    const out = recorder();
+    const stub = api({
+      ...scaffolding(),
+      'GET /boards/bd-1': { status: 200, body: RELEASE_BOARD },
+      'POST /cards/ACME-124/move': {
+        status: 409,
+        body: {
+          type: 'transition-not-allowed',
+          title: 'Move not allowed',
+          status: 409,
+          detail: 'ACME-124 cannot go from To do to Done. From To do it can go to In progress.',
+        },
+      },
+    });
+
+    expect(await mainWith(
+      ['board', 'move', 'ACME-124', '--column', 'In release'], out, stub.fetch,
+    )).toBe(EXIT.conflict);
+    expect(out.stderr).toContain('From To do it can go to In progress.');
+    expect(stub.sent.filter((request) => request.path.endsWith('/move'))).toHaveLength(1);
   });
 });

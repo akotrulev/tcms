@@ -811,11 +811,14 @@ tcms result record     # record a verdict against one case in a run
 tcms doc create | doc edit | doc link | doc unlink | doc adopt
 tcms spec import bundle.json   # a page, its proposed cases and its plan, from one file
 tcms issue create | issue move | issue comment
+tcms issue block ACME-1 --reason TEXT        # a mark on the card, not a column; the reason is required
+tcms issue unblock ACME-1                    # clear it (entering the done status clears it too)
 tcms issue attach ACME-1 shot.png            # or: issue comment ACME-1 --body TEXT --file shot.png
 tcms issue file-remove ACME-1 <fileId>       # yours, or anybody's for a Manager
 tcms comment edit ACME-1 <commentId> --body TEXT # your own comment only
 tcms comment delete ACME-1 <commentId>       # takes its files with it
 tcms board move ACME-1 --column "In flight"  # a card to a column; a WIP breach prints and exits 0
+tcms board move ACME-1 --column "In release" --stack Backend  # the stack whose release an unstacked card joins
 tcms rank ACME-1 --after ACME-9              # exactly one of --after or --before
 tcms label add | label set
 tcms stack add | stack rename | stack archive | stack unarchive | stack delete   # a Manager's

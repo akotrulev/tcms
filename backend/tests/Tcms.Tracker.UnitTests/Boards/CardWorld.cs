@@ -34,6 +34,8 @@ internal sealed class CardWorld
     private readonly List<(Guid IssueId, Label Label)> labels = [];
     private readonly Dictionary<Guid, UserRef> people = [];
     private readonly Dictionary<Guid, ReleaseRef> releases = [];
+    private readonly Dictionary<Guid, StackRef> stacks = [];
+    private readonly List<BoardOpenRelease> openReleases = [];
     private readonly List<(Guid IssueId, Guid CaseId)> links = [];
     private readonly Dictionary<Guid, string> lastKinds = [];
 
@@ -51,15 +53,23 @@ internal sealed class CardWorld
         double? estimate = null,
         Guid? release = null,
         decimal? rank = null,
-        string? criteria = null)
+        string? criteria = null,
+        Guid? stack = null,
+        bool included = false,
+        DateTimeOffset? enteredStatus = null)
     {
         var n = issues.Count + 1;
         IReadOnlyList<AcceptanceCriteria> agreed = criteria is null ? [] : [new(false, Id(900 + n), 0, criteria)];
         var edit = new IssueEdit($"issue {n}", null, agreed, priority, estimate, null, null, due, assignee);
         var issue = IssueRow.Create(
-            Id(100 + n), default, default, $"ACME-{n}", n, type, status ?? New, parent?.Id, edit, new IssuePlacement(null, release, false),
+            Id(100 + n), default, default, $"ACME-{n}", n, type, status ?? New, parent?.Id, edit, new IssuePlacement(stack, release, included),
             false, default, null, Filed);
         issue.RankAt(rank ?? n * 1024);
+        if (enteredStatus is { } entered)
+        {
+            issue.MoveTo(issue.StatusId, false, IssuePlacement.Of(issue), Reader, entered);
+        }
+
         issues.Add(issue);
         return issue;
     }
@@ -68,7 +78,14 @@ internal sealed class CardWorld
 
     public void Person(Guid id, string name) => people[id] = new UserRef(null, name, "someone@example.test", id);
 
-    public void Release(Guid id, string version) => releases[id] = new ReleaseRef(id, ReleaseStatus.OPEN, null, version);
+    public void Release(Guid id, string version, ReleaseStatus status = ReleaseStatus.OPEN) =>
+        releases[id] = new ReleaseRef(id, status, null, version);
+
+    public void Stack(Guid id, string name) => stacks[id] = new StackRef(id, name);
+
+    /// <summary>An active stack's open release, in the order added.</summary>
+    public void Offer(Guid stackId, string stackName, Guid releaseId, string version) =>
+        openReleases.Add(new BoardOpenRelease(releaseId, stackId, stackName, version));
 
     public void Tag(IssueRow issue, Guid labelId, string name) => labels.Add((issue.Id, new Label("label-1", labelId, name)));
 
@@ -93,13 +110,13 @@ internal sealed class CardWorld
             }.ToDictionary(type => type.Id),
             new[]
             {
-                IssueStatusRow.Create(New, default, default, "New", IssueStatusKind.NOT_STARTED, 0, false),
-                IssueStatusRow.Create(Doing, default, default, "Doing", IssueStatusKind.IN_PROGRESS, 1, false),
-                IssueStatusRow.Create(Blocked, default, default, "Blocked", IssueStatusKind.IN_PROGRESS, 2, true),
-                IssueStatusRow.Create(Done, default, default, "Done", IssueStatusKind.DONE, 3, false),
+                IssueStatusRow.Create(New, default, default, "New", IssueStatusKind.NOT_STARTED, 0),
+                IssueStatusRow.Create(Doing, default, default, "Doing", IssueStatusKind.IN_PROGRESS, 1),
+                IssueStatusRow.Create(Blocked, default, default, "Blocked", IssueStatusKind.IN_PROGRESS, 2),
+                IssueStatusRow.Create(Done, default, default, "Done", IssueStatusKind.DONE, 3),
             }.ToDictionary(status => status.Id));
         var linked = new LinkedCases(links.ToLookup(link => link.IssueId, link => link.CaseId), lastKinds);
-        var rows = new ProjectRows(issues, catalogue, transitions, labels, people, releases, linked, Policy);
+        var rows = new ProjectRows(issues, catalogue, transitions, labels, people, releases, linked, Policy, stacks, openReleases);
         return new ProjectCards(rows, userId ?? Reader, Today);
     }
 

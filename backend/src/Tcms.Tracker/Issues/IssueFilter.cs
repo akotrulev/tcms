@@ -12,4 +12,5 @@ internal sealed record IssueFilter(
     bool Unparented,
     bool? AgentEligible,
     string? Sort,
-    Guid? ReleaseId);
+    Guid? ReleaseId,
+    bool? Blocked);

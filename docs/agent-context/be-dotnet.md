@@ -1,8 +1,8 @@
 <!-- orientation-cache v1 -->
 # be-dotnet — orientation cache
 
-**Last verified:** 2026-12-20 (036 B4 built; uncommitted at the time, the queue commits)
-**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change), + 033 Q1 (`c02569c3`) and B1 (`8f25c5a6`) and B2 (`50aa21a6`) and B3 and B4 (both queue-committed), + 033 O1 (`e92d449a`), C1 (`5863c6e0`) and C2 (queue-committed), + 033 P1, Q2, I1, S1, S2, I2, I3 (`4a9b5703`) and G1 (queue-committed after it), + 034 C1 (`0910397e`), S1 (`595164a4`) and B1 (queue-committed after it), + 034 TD1, TD2, Q1 (`0fbb0622`) and B2 (`06058464`) and B3 (`711117cc`) and B4 (queue-committed after it), + 035 C1 (`41c579f9`), I1 (`10fe48bd`) and B1 (queue-committed after it) and B2 (queue-committed after it) and B3 (queue-committed after it) and B4 (queue-committed after it), + 036 C1 (`df84cf22`), B1, B2 (`8a73ca55`), B3 (`ad13d594`) and B4 (queue-committed after it). Plans 025–032 are filed under `docs/plans/implemented/`.
+**Last verified:** 2026-12-21 (037 B4 built; uncommitted at the time, the queue commits)
+**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change), + 033 Q1 (`c02569c3`) and B1 (`8f25c5a6`) and B2 (`50aa21a6`) and B3 and B4 (both queue-committed), + 033 O1 (`e92d449a`), C1 (`5863c6e0`) and C2 (queue-committed), + 033 P1, Q2, I1, S1, S2, I2, I3 (`4a9b5703`) and G1 (queue-committed after it), + 034 C1 (`0910397e`), S1 (`595164a4`) and B1 (queue-committed after it), + 034 TD1, TD2, Q1 (`0fbb0622`) and B2 (`06058464`) and B3 (`711117cc`) and B4 (queue-committed after it), + 035 C1 (`41c579f9`), I1 (`10fe48bd`) and B1 (queue-committed after it) and B2 (queue-committed after it) and B3 (queue-committed after it) and B4 (queue-committed after it), + 036 C1 (`df84cf22`), B1, B2 (`8a73ca55`), B3 (`ad13d594`) and B4 (queue-committed after it), + 037 C1 (`d573ad6b`), B1, Q1 (`c85bfbb3`) and B2 (`8cd152f5`) and B3 (`343b604b`) and B4 (queue-committed after it). Plans 025–032 are filed under `docs/plans/implemented/`.
 **Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c ·
 `backend/Directory.Build.props` dcd495929003 · `backend/Directory.Packages.props` 70bbcec95f01
 
@@ -47,7 +47,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `EnterInstance` once), `CompanyContextMissingException`, `IOutbox`/`IDisplayKeys` (B5 implemented, see below),
   `AddTcmsTenancy()`, `services.RegisterModule(Assembly)`; `Persistence/`: `TcmsDbContext`, `TcmsMigrator`,
   `MigrationScriptOrder`, `CompanyConnectionInterceptor`, `TcmsConnectionStrings` + `ConnectionStringValidator`,
-  `TcmsModelCacheKeyFactory`. `backend/db/migrations/V1…V15` = the Java Flyway files verbatim; V16 (034 B1) is the first written here; V17 and V18 are 035's.
+  `TcmsModelCacheKeyFactory`. `backend/db/migrations/V1…V15` = the Java Flyway files verbatim; V16 (034 B1) is the first written here; V17 and V18 are 035's; V19/V20 are 036's, V21/V22 are 037's (22 migrations).
 - Tenancy B5 (plan D36): references `Tcms.Http` + the ASP.NET shared framework (Http must never reference back).
   `Outbox/` types are in namespace `Tcms.Tenancy` (`Outbox`, `OutboxLedger`, `OutboxDispatcher`,
   `OutboxDispatcherService` hosted, `OutboxOptions` ← `Tcms:Outbox` + `OutboxOptionsValidator` ValidateOnStart,
@@ -722,6 +722,59 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - **Legacy test harness**: `ReleaseFlow.DoneStoryAsync` also includes the story (`Seed.IncludeIssueRowAsync`); `DeliveryIssueRow.ReleaseIncludedAt`. `Seed.TargetIssueRowAsync` only sets `release_id` (no stack, not "in").
 - **Test seams**: `Seed.StackedReleaseAsync`, `Seed.Stack*`, `Harness/Clients/StackClient.cs`, `StackProbe`; every seeded project already holds Main/1.0.0.
 
+## Three-column board marks (037; after B4)
+- **Schema**: `V21__board_marks.sql` adds `issue_status.role` (`TO_DO|WORKING|IN_REVIEW|DONE`, partial unique `uq_issue_status_role`),
+  `issue.blocked_at/blocked_reason/blocked_by` (`ck_issue_blocked_pair`, `ck_issue_blocked_reason_length`), `issue_type.needs_refinement`,
+  `board.kind`. `V22__board_seed.sql` restates `tcms_seed_project_defaults` (six statuses `New, Refining, To do, Working, In review, Done`,
+  all 30 moves, boards `Board` BUILDING + `Refinement` REFINEMENT), converts every existing project in a per-company loop (forced RLS), and
+  drops `issue_status.blocking`, `uq_issue_status_one_blocking` and `issue.blocked_from_status_id`. 22 migrations; pinned counts:
+  `MigrateVerbTests` (`Has.Length`), `TcmsMigratorTests` (`Range(1, 22)`).
+- **Blocking is gone from code**: no `Blocking`/`BlockedFromStatusId` on the entities, `IssueStatusRow.Create(…, position)`,
+  `Issue.MoveTo(targetStatusId, targetIsDone, actorId, now)`, `TransitionRules.Refusal(current, target, allowedTargets)` (`NotAllowed` only),
+  no `BlockingFromDone`, `SubmittedStatus(Id, Name, Kind, Position)`. Nothing writes the Blocked mark except `IDemoStore.MarkBlockedAsync`
+  (`ExecuteUpdateAsync`, used by `DemoBoardSeeder` only); B3's block service replaces it.
+- **Role/kind on the wire**: `ContractEnum.ParseOrNull<T>(string?)` (`Tcms.Http`) for nullable columns; `IssueCatalogue.Ref`,
+  `ScopeRow` (`CountedSet.cs` SQL selects `s.role`), `LegalMove.ToRole` (`Tcms.Work/BoardFacts.cs`), `BoardViews.KindOf`.
+  `Board.Create` sets `BUILDING`.
+- **No 501 guards remain** (B4 removed the last two: `stackId` on a card move, `blocked` on board cards). The contract stub table is empty (`ContractRouteTableTests`
+  expects `Is.Empty`). `WorkflowStatusBody` carries `Role`, not `Blocking`.
+- **The mover (B3)**: `Releases/ReleaseMembership` (pure: `Enters`, `Leaves`, `StackToRead`, `Effect`) + `ReleaseMembershipQueries` (`ActiveStackIdsAsync`,
+  `StackForEntryAsync`, share-locks the stack). `TransitionService` is registered concrete and forwarded as `ITransitionService`; `MoveAsync` retries a stale write
+  twice when it owns its transaction (D22), `MoveGatedAsync(userId, project, issue, targetStatusId)` is the ungated body that include/exclude join. `Issue.MoveTo(
+  targetStatusId, targetIsDone, placement, actorId, now)` writes status, placement and clears the Blocked mark on a DONE-kind target; the history rows of a placement
+  are `Issues/PlacementHistory.Entries` (shared with `IssueWriteService`). Include = placement refusal (422) → mover (409 via `IssueWrite.NotMoved`; the close guard's
+  history row is committed) → placement again; exclude likewise into the `WORKING` role. `IssueCatalogue.RoleOf/StatusIn/Start`.
+- **Block (B3)**: `Issues/IssueBlockService` (+ public `IIssueBlockService`, which `DemoBoardSeeder` calls), mark written by a conditional `ExecuteUpdate` held to the
+  judged status, not through `lock_version` (two blockers both win); `IssueViews.Blocked` renders `blocked` on `Issue` and `IssueSummary`; a board card's `blocked` is the same call (B4).
+  `ProblemResults.IssueDone/StatusNotAllowed/StatusHasRole` (422), `IssueWrite.Refused` types `issue-done` and `IssueWriteService.StatusNotAllowedType`. Span
+  `tracker.issue.block`, counter `tcms.tracker.issues.blocked{change}`. `Tcms.Server.UnitTests` hosts that build `DemoBoardSeeder` substitute `IIssueBlockService`.
+- **Roles (B3)**: `SubmittedStatus(Id, Name, Kind, Position, Role)`; `WorkflowRules.Refusal(submitted, IReadOnlyList<StatusRoleFact>)` asks the role first (400 changed,
+  dropped or claimed; 422 `status-has-role` left out); `deleteWorkflowStatus` answers the same 422 before the destination check. A unit test cannot set a stored
+  status's `Role` or a type's `NeedsRefinement` (no writer, and the rules forbid reflection): rules take `StatusRoleFact`/plain facts instead.
+- **Test seams (B2)**: the seed allows every move, so a refusal test removes one first: `Seed.RemoveIssueMoveAsync(company, project, from, to, ct)`.
+  `BoardFlow.IntakeBoardIdAsync()` = the `Refinement` board (the one that shows a New issue; the first board `Board` does not claim New);
+  `BoardFlow.Line` = `Refining, To do, Working, In review, Done`; `IssueFlow.WalkToInReviewAsync` / `ToInReview`, `CloseGuardFlow.InReviewAsync`
+  (the old Ready-to-deploy names are gone); `BoardInputs.Coarse` folds six statuses into three columns. `BoardFlow.BlockingStatusName` is gone.
+  `Tracker/BoardUpgradeTests` (V22 on a scratch DB migrated to V21 then to latest) and `Schema/BoardMarksSchemaTests` are the migration's proofs.
+- **Boards (B4)**, `Tracker/Boards/`: pure `BoardListing` (`Lists(kind, level, needsRefinement, statusKind, release, enteredOn, today)`: BUILDING = no epic, REFINEMENT =
+  `needs_refinement`; a DONE-kind card is listed iff its release is open, else (no release) iff `status_entered_at`'s UTC date >= today − 14 days; `OpenReleases(claimsDone, active)`),
+  `ProjectCards.IsListedOn(issue, kind)` / `OpenReleasesFor(claimedStatusIds)` / `BreachOf(column, claims, kind)` (the WIP count covers only listed cards). `ProjectRows` carries
+  `Stacks` and `OpenReleases` (built in `ProjectCardsReader`, which also resolves `BlockedBy`); `CardOf` fills `stack`/`releaseState`/`releaseVersion`/`epicTitle`/`blocked`
+  (`IssueViews.Blocked` is `internal`). `BoardCardFilter.Blocked` (`bool?`, trailing default) is set by the endpoint; the backlog never sets it.
+- **`stackId` on a move (B4)**: `IBoardMoveService.MoveAsync(…, toColumnId, stackId, ct)` → `ITransitionService.MoveAsync(userId, key, statusId, stackId, ct)` (an overload; the
+  4-arg one remains) → `TransitionService.ReleaseEffectAsync`, only when the move enters the DONE role. Pure `Boards/StackDrop.Decide(isEpic, placement, requestedFacts)` →
+  `Ignored | Unknown | Refused(type, detail) | Use(placement, stack)`; outcomes `TransitionOutcome`/`BoardMoveOutcome` `UnknownStack` (400 `stackId`) and `PlacementRefused`
+  (422 `release-wrong-stack` / `stack-archived`). A refused move writes nothing. `NotAllowed` carries `Legal` (D24): the 409 ends "From X it can go to A, B."
+- A unit test cannot set `Issue.BlockedAt` (the mark is written by `ExecuteUpdate`): the card's `blocked` and the filter's true arm are integration-only. `CardWorld.Add`
+  takes `stack`, `included`, `enteredStatus`; `Stack(...)`, `Offer(...)` and `Release(id, version, status)` stage the new row members.
+- Dates: a `date` field is on the wire as `yyyy-MM-dd`; the integration client parses it as a **local** midnight, so a `DateTimeOffset` comparison fails on a non-UTC Mac (EET) and
+  passes in CI. `TZ=UTC dotnet test …` reproduces CI.
+- Integration runs on this Mac need `TESTCONTAINERS_RYUK_DISABLED=true` (the reaper container would not start). A first run can fail every
+  test with `SocketException: Invalid argument` in `PostgresFixture.StartAsync` (the container's port not ready); rerun once.
+- Still red by design after B4 (both Q1 test defects, left for G1): `ColumnConfigTests` TP-150 `Should_SaveAndReadBackAnAddedColumn…` (plan D21) and
+  `BoardListingTests` TP-044 `Should_CarryTheCardFields_When_AStagedStoryIsListed` (D25: a date-time `dueDate` in a `date` field, and a local-clock parse). Every other
+  `Acceptance.Board` test is green. The Operator `SeedDemoDataTests` census reads demo tasks in `To do` (the start status by type).
+
 ## Known unknowns
 - Counts "on Java", `BothBackends` and `DotnetOnly` below record gates run before 033 I1 and Q2; there is one target now.
 - `ModuleStructureTests`' undeclared-module example is `Tcms.Unlisted` (032 D27): a module of that name would redden it.
@@ -857,6 +910,8 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `host.Time` a minute at a time and waiting on a real `PeriodicTimer`; `OutboxFlow.CoalesceAsync` records the event.
 
 ## Session log
+- 2026-12-21 · BUILD (037 B2) · V22 seed + conversion + drop of blocking, blocking code removed, DemoStore.MarkBlockedAsync, ~25 earlier tests rewritten to the six-status seed; 573 gate integration, 730 tracker unit, 26 work unit, 145 server seeding unit, 153 architecture, 47 contract, 131 tenancy; BoardUpgradeTests 10, BoardMarksSchemaTests 12.
+- 2026-12-20 · BUILD (037 B1) · V21 board marks, 4 entities re-scaffolded, role/kind returned, 501 guards on 5 request members, block/unblock stubbed; 184 Schema+Tenancy integration, 742 tracker unit, 47 contract; 3 workflow tests ignored until B2 (D14, D15).
 - 2026-12-20 · BUILD (036 B2) · seven stack operations, release list/update re-based, NextVersion, repository stackId, imports into "Imported"; 662 tracker unit, 241 gate integration (6 Q1 classes 127); 83.9% branches over the four files; D23–D25.
 - 2026-12-20 · BUILD (036 B1) · V19/V20, stack + issue_fact entities scaffolded, create/delete/publish of releases removed, 9 stubs; 180 Schema+Tenancy integration, 602 tracker unit; 100% branches over Release.Behaviour.cs.
 - 2026-12-20 · BUILD (035 B4) · comment edit and delete, one-time upload links, the one anonymous write; 604 tracker, 292 auth unit, 47 contract, 623 gate integration; 87.2% branches; D34–D38.

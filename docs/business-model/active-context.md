@@ -2,6 +2,16 @@
 
 ## Session log (newest first)
 
+- **2026-12-21 · `documenter` · plan 037 DOC1 (the three-column board) @ `8de907bc`.** New guide
+  [boards](areas/boards.md) (AREA-011), split from [work](areas/work.md) to hold the length limit; work
+  points at it. Glossary rows *Building board*, *Refinement board*, *In release*, *Blocked* and *Status
+  role* named in code. features.md: *Three boards over one workflow* struck through and replaced by *Two
+  boards over six statuses*; command-line and assistant lists gain block and unblock. Screenshots
+  pending. Stale, outside the KB: the in-app help's board paragraphs (`help/sections.tsx:515`–`525`) and a
+  comment at `packages/cli/src/reads.ts:1131`. Open for the owner: the 22 assumptions of the test plan (§12),
+  none yet answered; and whether a move by command line or assistant should refuse a different stack as the
+  web app does not (the guide holds its questions). No defect found while tracing.
+
 - **2026-12-20 · `documenter` · plan 036 DOC1 (stacks, each with one open release) @ `20ebedc7`.** New guides
   [releases](areas/releases.md) (AREA-009) and [stacks-setup](areas/stacks-setup.md) (AREA-010), split by person
   to hold the length limit; glossary *Stack*, *Open release*, *Target release* and *In the release* named in
