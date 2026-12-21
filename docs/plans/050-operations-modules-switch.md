@@ -5,8 +5,10 @@ With one off, nobody there sees an entry, a panel or a field of it, its API, com
 refuse it, nothing is deleted, and switching it on shows everything again.
 Spec: `docs/specs/2026-12-20-operations-modules-design.md` (system plan 024, F15).
 
-**Status:** Nothing built. **Waits for plans 036–049 to be built** (D1). Next after that: C1. Every
+**Status:** Nothing built. **Runs after plan 039** (D6): Plan Queue starts it when that plan merges, beside plans 040–048, whichever are running. Next after that: C1. Every
 acceptance test is unwritten.
+
+**Runs after:** 039
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC18. UI journeys J1–J3 are proven by
 Vitest + RTL journey tests in FE1 and walked by hand on the local stack in G1, not by a browser e2e suite
@@ -61,7 +63,7 @@ Build:
 Not in C1: server code (B1, B2), tools and commands (T1), screens (FE1, FE2).
 
 Traps:
-- Without `backend/db/migrations/V34__home.sql`, stop with `PLAN_QUEUE: BLOCKED plan 049 is not built`.
+- Without `backend/db/migrations/V*__assist.sql`, stop with `PLAN_QUEUE: BLOCKED plan 039 is not built`.
 - `contractBodies.ts` has a marked region byte-identical in both copies: edit one, edit both.
 - Fixtures default to all four on, so no existing test changes meaning.
 
@@ -98,7 +100,7 @@ Build:
 Not in B1: enforcing anything, saving a switch (B2).
 
 Traps:
-- Without `backend/db/migrations/V34__home.sql`, stop with `PLAN_QUEUE: BLOCKED plan 049 is not built`.
+- Without `backend/db/migrations/V*__assist.sql`, stop with `PLAN_QUEUE: BLOCKED plan 039 is not built`.
 - Entities are scaffolded, never edited by hand.
 - `provision-company` gets no flag: the column default is what a new company gets.
 
@@ -346,7 +348,7 @@ Not in FE2: navigation, routes, the Modules page (FE1); estimate fields (they st
 
 Traps:
 - While the switches are unknown draw neither the panel nor a gap that shifts later.
-- Plans 036–049 moved My work and the project overview: find each surface by the sweep, not by the file name alone.
+- My work and the project overview may have moved since this plan was written: find each surface by the sweep, not by the file name alone. Plan 049 moves them again after this plan lands and keeps your gates (D6, 049 D10).
 
 Gate: own tests — `(cd frontend && npm ci && npm run build && npm run lint && npx vitest run src/app src/auth src/lib src/features/admin src/features/account src/features/board src/features/tracker src/features/analytics src/features/settings src/features/projects src/features/clients src/features/staffing src/features/time)`, then ≥ 80% branch coverage over the files you changed.
 
@@ -364,6 +366,10 @@ You are `be-dotnet`. Task G1 of docs/plans/050-operations-modules-switch.md: the
 
 Deliverable: Locally these are green: the .NET solution's build with warnings as errors and every test project (Q1 included), the frontend build, lint and full Vitest run, the packages build, lint, tests and release pack. Branch coverage ≥ 80% over the plan's changed files in each stack. The telemetry smoke finds the span and the counter. TD1's Definition of Done is checked line by line. J1–J3 are walked on the local stack, or listed as unverified in `Status:`.
 
+First (D7): `scripts/plan-integrate.sh 050 start`. It records this plan's own diff as refs/plan-queue/050/base..head, takes the machine-wide whole-set lock (it may wait for another plan's G1), merges `master` into this branch and renumbers this plan's migration past `master`'s highest, listing the references to fix. Exit 3 means conflicts wait: resolve them as it prints — the contract by hand keeping both sides, then regenerate the three copies (never hand-merge a generated file); code keeps both sides' behaviour — and run it again. A conflict you cannot resolve keeping both: run `scripts/plan-integrate.sh 050 done`, then stop with `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
+Every coverage filter diffs refs/plan-queue/050/base against refs/plan-queue/050/head, never against HEAD: after the merge HEAD holds other plans' files.
+Last, after your commit: `scripts/plan-integrate.sh 050 done`, which releases the lock.
+
 Read, in this order:
 1. CLAUDE.md.
 2. The plan: §2, §4, D1–D5, every task's As built, task G1.
@@ -376,7 +382,7 @@ Gate (this is the last runnable task, so it runs the whole set once across the p
   each test project under backend/tests, one `dotnet test <project>` per call
   cd frontend && npm ci && npm run build && npm run lint && npm run test:run
   cd packages && npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out /tmp/rel-050
-  coverage ≥ 80% of branches over the files `git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- docs/plans/050-operations-modules-switch.md)" HEAD` lists, per stack (plan §4)
+  coverage ≥ 80% of branches over the files `git diff --name-only refs/plan-queue/050/base refs/plan-queue/050/head` lists, per stack (plan §4)
   the telemetry smoke: the span `identity.company.set_modules` and the counter `tcms.identity.module.refusals`
 Fix what it finds by the fix loop: reproduce each failure with its narrowest command, fix, rerun only what failed, then the whole set once more. A test you believe wrong stays red, recorded as a dated D<n> with both readings.
 
@@ -401,6 +407,8 @@ Agent: documenter · Stack: docs
 You are `documenter`. Task DOC1 of docs/plans/050-operations-modules-switch.md: the documentation and the delivery note.
 
 Deliverable: `docs/features.md` and the guides in `docs/business-model/` describe the four switches, their defaults, the Billing rule and what each hides, as the code at HEAD does; `docs/deliveries/050-operations-modules-switch.md` states what people can do now, what works differently and which acceptance criteria were not delivered.
+
+First (D7): `git merge --no-edit master`. Resolve a conflict in `docs/` keeping both sides; a conflict outside `docs/` → `PLAN_QUEUE: BLOCKED integration conflict in <files>`. Document only this plan's feature, as HEAD holds it after the merge.
 
 Read, in this order:
 1. CLAUDE.md.
@@ -498,10 +506,10 @@ not a state to release. Entries disappear from screens after FE1, panels after F
 
 ## Decisions
 
-**D1 — Plans 036–049 are prerequisites.** The system plan builds F15 last: it takes migration `V35` after
+~~**D1 — Plans 036–049 are prerequisites.** The system plan builds F15 last: it takes migration `V35` after
 049's `V34`, and it hides what those plans put on screens. C1 and B1 stop with
-`PLAN_QUEUE: BLOCKED plan 049 is not built` when `backend/db/migrations/V34__home.sql` is missing. Cost: the
-queue runs them first.
+`PLAN_QUEUE: BLOCKED plan 049 is not built` when `backend/db/migrations/V*__home.sql` is missing. Cost: the
+queue runs them first.~~ → superseded 2026-12-21 by D6.
 
 **D2 — A switch is a company fact, not a permission.** Rejected: removing the modules' permission keys when
 off, which would mangle `time:approve` (timesheet approval and staffing allocation) and tell people they
@@ -516,6 +524,10 @@ Cost: a browser-only fault is found by G1's walk or not at all.
 **D5 — Route coverage is computed.** A test reads the running host's endpoints, so a route added to one of
 the four modules without the filter fails it. Cost: a module route declared outside those four assemblies
 is not seen.
+
+**D6 — Runs after 039 (2026-12-21).** Nothing in 040–048 shows Time, Staffing, Clients or Billing: none of their plans names those modules' trees (checked 2026-12-21). Plan 049 moves My work, the overview and the projects list, so it now runs after this plan and keeps its gates (049 D10). It waits for 039 only because 039 has no integration step: a 039 merging after this plan would land `V24` below this plan's migration. Plan Queue starts this plan when it merges (`**Runs after:**` above), and it runs beside plans 040–048, whichever are running, each in its own worktree. C1 and B1 look for that plan' migrations by name, `V*__<name>.sql`, since a number can change at integration (D7). Cost: none; the order stays the system plan's (024 §5) wherever a dependency is real.
+
+**D7 — G1 integrates `master` first; the migration number is provisional (2026-12-21).** Plans run beside each other, so G1 opens with `scripts/plan-integrate.sh 050 start`: it records this plan's own diff as `refs/plan-queue/050/base..head`, takes the machine-wide whole-set lock, merges `master` into the plan branch, and renumbers this plan's migration past the highest `master` holds (D2's number is the pre-assigned one). Conflicts: the contract is resolved keeping both sides and the three copies regenerated, never hand-merged; code keeps both sides' behaviour, proven by the whole set that follows, which runs every merged plan's tests. Coverage diffs the recorded refs, not `HEAD`. G1 ends with `scripts/plan-integrate.sh 050 done`; DOC1 merges `master` again before it writes. Rules: `docs/specs/parallel-work-rules.md`, "Plans in parallel". Cost: G1 may resolve another plan's conflicts, and fixes the references to a renumbered migration.
 
 ## Answered questions
 
@@ -635,6 +647,7 @@ None.
 **Gate: own tests** — the whole set, as the prompt lists it.
 
 - **Not in G1:** feature work, documentation.
+- **First (D7):** `scripts/plan-integrate.sh 050 start` — records this plan's own diff, takes the whole-set lock, merges `master` (contract resolved, the three copies regenerated), renumbers this plan's migration past `master`'s and lists the references to fix; exit 3 means conflicts wait. The coverage filters diff `refs/plan-queue/050/base` against `refs/plan-queue/050/head`. **Last:** `scripts/plan-integrate.sh 050 done`, also before stopping BLOCKED.
 
 ### DOC1 — the documentation and the delivery note
 
@@ -645,6 +658,7 @@ None.
 **Gate: own tests** — the documenter's doc lint over the documents it touched and over `docs/deliveries/`.
 
 - **Not in DOC1:** code, the in-app guide.
+- **First (D7):** `git merge --no-edit master`; a conflict in `docs/` keeps both sides, one outside it stops `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
 
 ## Close-out — every task
 

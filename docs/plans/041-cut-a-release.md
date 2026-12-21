@@ -5,8 +5,9 @@ moment, and testers get one page of the cut release grouped by audience and area
 plain summary and each area with an owner, large areas split into parts. Spec:
 `docs/specs/2026-12-20-cut-a-release-design.md` (system plan 024, F8).
 
-**Status:** Nothing built. **Waits for plans 036 (stacks), 037 (the board), 038 (pull requests) and 040
-(issue sorting) to be built** (D1). Next after that: C1. Every acceptance test is unwritten.
+**Status:** Nothing built. **Runs after plan 040** (D7): Plan Queue starts it when that plan merges, beside plan 050. Next after that: C1. Every acceptance test is unwritten.
+
+**Runs after:** 040
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC18. UI journeys J1–J3 are proven by
 Vitest + RTL journey tests in FE1 and FE2 and walked by hand on the local stack in G1, not by a browser
@@ -136,7 +137,7 @@ of a cut release can still be deleted, until B3. No screen cuts or shows a cut r
 **D1 — Plans 036, 037, 038 and 040 are prerequisites.** Stacks and releases, the board's release groups
 and `ReleaseMembership`, the waiting mark, and the issue's area, audience and summary are theirs. B1 stops
 with `PLAN_QUEUE: BLOCKED plans 036, 037, 038 and 040 are not built` when
-`backend/db/migrations/V25__issue_sorting.sql` is missing. Cost: the queue must run them first.
+`backend/db/migrations/V*__issue_sorting.sql` is missing. Cost: the queue must run them first.
 
 **D2 — Migration `V26`, additive.** `V19`–`V25` are those plans'. Cost: none.
 
@@ -151,6 +152,10 @@ traps.
 `backend/src/` is on the wrong base and stops.
 
 **D6 — The spec file is dated, not numbered**, as plan 036 D1. Cost: none.
+
+**D7 — Runs after 040 (2026-12-21).** D1 stands: the cut reads 040's area, audience and summary. Plan Queue starts this plan when it merges (`**Runs after:**` above), and it runs beside plan 050, each in its own worktree. C1 and B1 look for that plan' migrations by name, `V*__<name>.sql`, since a number can change at integration (D8). Cost: none; the order stays the system plan's (024 §5) wherever a dependency is real.
+
+**D8 — G1 integrates `master` first; the migration number is provisional (2026-12-21).** Plans run beside each other, so G1 opens with `scripts/plan-integrate.sh 041 start`: it records this plan's own diff as `refs/plan-queue/041/base..head`, takes the machine-wide whole-set lock, merges `master` into the plan branch, and renumbers this plan's migration past the highest `master` holds (D2's number is the pre-assigned one). Conflicts: the contract is resolved keeping both sides and the three copies regenerated, never hand-merged; code keeps both sides' behaviour, proven by the whole set that follows, which runs every merged plan's tests. Coverage diffs the recorded refs, not `HEAD`. G1 ends with `scripts/plan-integrate.sh 041 done`; DOC1 merges `master` again before it writes. Rules: `docs/specs/parallel-work-rules.md`, "Plans in parallel". Cost: G1 may resolve another plan's conflicts, and fixes the references to a renumbered migration.
 
 ## Answered questions
 
@@ -202,7 +207,7 @@ read-back 10k; churn ×1.2.
 `dotnet test tests/Tcms.ArchitectureTests`,
 `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Schema.|FullyQualifiedName~.Tenancy."`.
 
-- First: without `backend/db/migrations/V25__issue_sorting.sql`, stop with D1's `BLOCKED` line.
+- First: without `backend/db/migrations/V*__issue_sorting.sql`, stop with D1's `BLOCKED` line.
 - Entities through `tools/scaffold.sh`, never by hand.
 - `ProjectSettingsBody` gains a member: update its callers (`Tcms.Server/Seeding/`) so the solution
   builds.
@@ -382,15 +387,15 @@ Definition of Done 3k. Gate output and the fix loop (12k + 2k × 11) 34k; fixes 
 **Gate (this is the last runnable task: the whole set once more across the plan, in run order):**
 
 ```bash
-export BASE="$(git log --diff-filter=A --format=%h -1 -- docs/plans/041-cut-a-release.md)"
+export BASE=refs/plan-queue/041/base PLAN_HEAD=refs/plan-queue/041/head
 (cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes)
 (cd backend && for p in tests/*/; do dotnet test "$p" --collect:"XPlat Code Coverage" --results-directory TestResults || break; done)
 (cd backend && dotnet tool run reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:TestResults/coverage -reporttypes:"TextSummary;Html" \
-  -filefilters:"$(git diff --relative --name-only "$BASE" HEAD -- src | grep '\.cs$' | grep -v 'Contract' | sed 's#.*/#+*#' | paste -sd';' -)")
+  -filefilters:"$(git diff --relative --name-only "$BASE" "$PLAN_HEAD" -- src | grep '\.cs$' | grep -v 'Contract' | sed 's#.*/#+*#' | paste -sd';' -)")
 (cd packages && npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out /tmp/rel041)
 (cd frontend && npm ci && npm run build && npm run lint && npm run test:run)
 for d in frontend packages/cli packages/mcp; do
-  (cd "$d" && npx vitest run --coverage --coverage.reporter=text $(git diff --relative --name-only "$BASE" HEAD -- src | grep -E '\.tsx?$' | grep -vE 'test|fixtures|schema\.d' | sed 's#^#--coverage.include=#'))
+  (cd "$d" && npx vitest run --coverage --coverage.reporter=text $(git diff --relative --name-only "$BASE" "$PLAN_HEAD" -- src | grep -E '\.tsx?$' | grep -vE 'test|fixtures|schema\.d' | sed 's#^#--coverage.include=#'))
 done
 ```
 
@@ -404,6 +409,7 @@ close. A Q1 test you believe wrong stays red as a dated `D<n>`.
 - The walk: `docker compose up --build`, `docker compose run --rm backend seed-demo-data`, then J1–J3 as a
   Manager and as a Member.
 - **Not in G1:** feature work, product documentation (DOC1).
+- **First (D8):** `scripts/plan-integrate.sh 041 start` — records this plan's own diff, takes the whole-set lock, merges `master` (contract resolved, the three copies regenerated), renumbers this plan's migration past `master`'s and lists the references to fix; exit 3 means conflicts wait. The coverage filters diff `refs/plan-queue/041/base` against `refs/plan-queue/041/head`. **Last:** `scripts/plan-integrate.sh 041 done`, also before stopping BLOCKED.
 
 ### DOC1 — the documentation and the delivery note
 
@@ -422,6 +428,7 @@ HEAD ~14k; changes 8k; read-back 6k; churn ×1.2.
 - Glossary rows *Release area*, *Part*, *Area owner* and *Held back* (2026-12-20) gain their "Called in
   code".
 - This task deletes the last prompt block, so it files the plan (Close-out step 8).
+- **First (D8):** `git merge --no-edit master`; a conflict in `docs/` keeps both sides, one outside it stops `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
 
 ## Close-out — every task
 
@@ -540,7 +547,7 @@ Read, in this order:
 5. The plan: "Close-out — every task".
 
 Traps:
-- Without backend/db/migrations/V25__issue_sorting.sql, stop with
+- Without backend/db/migrations/V*__issue_sorting.sql, stop with
   "PLAN_QUEUE: BLOCKED plans 036, 037, 038 and 040 are not built".
 - The unique index is NULLS NOT DISTINCT, or "No area" gets two part 1 rows.
 - Entities through tools/scaffold.sh, never by hand.
@@ -857,6 +864,10 @@ Branch coverage ≥ 80% over the plan's changed files in each stack. The telemet
 tracker.release.cut, its log line and the counter tcms.tracker.releases.cut. TD1's Definition of Done is checked line by line. J1–J3 are walked on the local
 stack, or listed as unverified in Status.
 
+First (D8): `scripts/plan-integrate.sh 041 start`. It records this plan's own diff as refs/plan-queue/041/base..head, takes the machine-wide whole-set lock (it may wait for another plan's G1), merges `master` into this branch and renumbers this plan's migration past `master`'s highest, listing the references to fix. Exit 3 means conflicts wait: resolve them as it prints — the contract by hand keeping both sides, then regenerate the three copies (never hand-merge a generated file); code keeps both sides' behaviour — and run it again. A conflict you cannot resolve keeping both: run `scripts/plan-integrate.sh 041 done`, then stop with `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
+Every coverage filter diffs refs/plan-queue/041/base against refs/plan-queue/041/head, never against HEAD: after the merge HEAD holds other plans' files.
+Last, after your commit: `scripts/plan-integrate.sh 041 done`, which releases the lock.
+
 Read, in this order:
 1. CLAUDE.md.
 2. The plan: §2, §4, D3–D5, task G1 (its gate commands).
@@ -891,6 +902,8 @@ back, the cut release's page, area owners and parts, the limit, and the CLI and 
 at HEAD does; docs/deliveries/041-cut-a-release.md states what people can do now, what works differently
 (a cut release's issues cannot be deleted; a cut is not undone) and which acceptance criteria were not
 delivered.
+
+First (D8): `git merge --no-edit master`. Resolve a conflict in `docs/` keeping both sides; a conflict outside `docs/` → `PLAN_QUEUE: BLOCKED integration conflict in <files>`. Document only this plan's feature, as HEAD holds it after the merge.
 
 Read, in this order:
 1. CLAUDE.md.

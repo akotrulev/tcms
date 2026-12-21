@@ -4,9 +4,11 @@
 people finished, a short AI-written digest per project, and the share of issue changes AI made.
 Spec: `docs/specs/2026-12-20-what-happened-design.md` (system plan 024, F14).
 
-**Status:** Nothing built. **Waits for plans 036–048 to be built** (D1). Next after that: C1. Every
+**Status:** Nothing built. **Runs after plans 046, 047, 048 and 050** (D8): Plan Queue starts it when the last of them merges, beside nothing: every other plan of 040–050 lands before it. Next after that: C1. Every
 acceptance test is unwritten. The only metered work is the evaluation and one real run, both the owner's
 (`## Go-live checks`).
+
+**Runs after:** 046, 047, 048 and 050
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC26. UI journeys J1–J3 are proven by
 Vitest + RTL journey tests in FE1 and FE2 and walked by hand on the local stack in G1, not by a browser e2e
@@ -67,7 +69,7 @@ Build:
 Not in C1: server code (B1–B6), tools and commands (T1), screens (FE1, FE2).
 
 Traps:
-- Without `backend/db/migrations/V33__refinement.sql`, stop with `PLAN_QUEUE: BLOCKED plan 048 is not built`.
+- Without any of `V*__findings.sql` (046), `V*__case_suggestions.sql` (047), `V*__refinement.sql` (048) and `V*__company_modules.sql` (050) in `backend/db/migrations/`, stop with `PLAN_QUEUE: BLOCKED plan <the first missing> is not built`.
 - `contractBodies.ts` has a marked region byte-identical in both copies: edit one, edit both.
 - `ServerAgent` already exists (plan 039): add `dailyDigest`, do not declare a second schema. `UserRef` exists too.
 
@@ -91,11 +93,11 @@ Read, in this order:
 1. CLAUDE.md.
 2. `docs/specs/2026-12-20-what-happened-design.md`: `## Data model`, `## API surface` (endpoint map).
 3. The plan: §2, D1, D2, task B1.
-4. `backend/db/migrations/V33__refinement.sql` (RLS block, grants); `ContractStubEndpointsTests.cs`; `Tcms.Assist`'s server-agent view.
+4. `backend/db/migrations/V*__refinement.sql` (RLS block, grants); `ContractStubEndpointsTests.cs`; `Tcms.Assist`'s server-agent view.
 5. The plan's "Close-out — every task".
 
 Build:
-- First: without `backend/db/migrations/V33__refinement.sql`, stop with `PLAN_QUEUE: BLOCKED plan 048 is not built`.
+- First: without any of `V*__findings.sql` (046), `V*__case_suggestions.sql` (047), `V*__refinement.sql` (048) and `V*__company_modules.sql` (050) in `backend/db/migrations/`, stop with `PLAN_QUEUE: BLOCKED plan <the first missing> is not built`.
 - The migration: `project_digest` (RLS, grants, unique (`company_id`, `project_id`)), `server_agent.daily_digest`, `project.ai_share_from date NOT NULL DEFAULT CURRENT_DATE`, index `audit_event_project_idx` (`company_id`, `project_id`, `occurred_at` DESC).
 - Entities through `tools/scaffold.sh` (`Work project_digest`; re-scaffold `server_agent`, `project`), never by hand. The ERD (`docs/specs/2026-07-30-tcms-erd.md`) gains them.
 - `public interface IDigestQueue { Task<int> RunAsync(CancellationToken cancellationToken); }` in `Tcms.Assist`, registered to a class that throws not-implemented.
@@ -510,6 +512,7 @@ Build:
 Not in FE1: the digest, AI share and the switch (FE2); server code.
 
 Traps:
+- Plan 050's module gates are on My work, the overview and the projects list (D10): a surface you move keeps its gate, and Home shows nothing of a module switched off — My work's Timesheet approvals link takes Time's switch.
 - `routeMeta.test.ts` compares the router's paths with the route titles both ways.
 - Three requests, three regions: one failing must not blank the page.
 - `DashboardPage.tsx` is the project overview's regions and is cited by name in comments: do not rename it.
@@ -546,6 +549,7 @@ Build:
 Not in FE2: server code.
 
 Traps:
+- Plan 050's module gates are on My work, the overview and the projects list (D10): a surface you move keeps its gate, and Home shows nothing of a module switched off — My work's Timesheet approvals link takes Time's switch.
 - With AI off (`getAssist`) no Summarise; an existing digest still shows.
 - A null percent is "no changes", never 0%.
 
@@ -565,6 +569,10 @@ You are `be-dotnet`. Task G1 of docs/plans/049-what-happened-and-what-needs-you.
 
 Deliverable: Locally these are green: the .NET solution's build with warnings as errors and every test project (Q1, Q2 included), the frontend build, lint and full Vitest run, the packages build, lint, tests and release pack, and the evaluation's validate. Branch coverage ≥ 80% over the plan's changed files in each stack. The telemetry smoke finds the three spans and two counters. TD1's Definition of Done is checked line by line. J1–J3 are walked on the local stack, or listed as unverified in `Status:`.
 
+First (D9): `scripts/plan-integrate.sh 049 start`. It records this plan's own diff as refs/plan-queue/049/base..head, takes the machine-wide whole-set lock (it may wait for another plan's G1), merges `master` into this branch and renumbers this plan's migration past `master`'s highest, listing the references to fix. Exit 3 means conflicts wait: resolve them as it prints — the contract by hand keeping both sides, then regenerate the three copies (never hand-merge a generated file); code keeps both sides' behaviour — and run it again. A conflict you cannot resolve keeping both: run `scripts/plan-integrate.sh 049 done`, then stop with `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
+Every coverage filter diffs refs/plan-queue/049/base against refs/plan-queue/049/head, never against HEAD: after the merge HEAD holds other plans' files.
+Last, after your commit: `scripts/plan-integrate.sh 049 done`, which releases the lock.
+
 Read, in this order:
 1. CLAUDE.md.
 2. The plan: §2, §4, D1–D7, every task's As built, task G1.
@@ -578,7 +586,7 @@ Gate (this is the last runnable task, so it runs the whole set once across the p
   cd frontend && npm ci && npm run build && npm run lint && npm run test:run
   cd packages && npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out /tmp/rel-049
   cd backend/evals/digest && npx promptfoo validate
-  coverage ≥ 80% of branches over the files `git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- docs/plans/049-what-happened-and-what-needs-you.md)" HEAD` lists, per stack (plan §4)
+  coverage ≥ 80% of branches over the files `git diff --name-only refs/plan-queue/049/base refs/plan-queue/049/head` lists, per stack (plan §4)
   the telemetry smoke: the spans `work.home.needs_you`, `work.home.activity`, `work.home.ai_share` and the counters `tcms.work.digests_written`, `tcms.assist.digest_jobs_queued`
 Fix what it finds by the fix loop: reproduce each failure with its narrowest command, fix, rerun only what failed, then the whole set once more. A test you believe wrong stays red, recorded as a dated D<n> with both readings.
 
@@ -602,6 +610,8 @@ Agent: documenter · Stack: docs
 You are `documenter`. Task DOC1 of docs/plans/049-what-happened-and-what-needs-you.md: the documentation and the delivery note.
 
 Deliverable: `docs/features.md` and the guides in `docs/business-model/` describe Home, what waits on whom, the digest, the AI share and the MCP and CLI additions, as the code at HEAD does; `docs/deliveries/049-what-happened-and-what-needs-you.md` states what people can do now, what works differently and which acceptance criteria were not delivered.
+
+First (D9): `git merge --no-edit master`. Resolve a conflict in `docs/` keeping both sides; a conflict outside `docs/` → `PLAN_QUEUE: BLOCKED integration conflict in <files>`. Document only this plan's feature, as HEAD holds it after the merge.
 
 Read, in this order:
 1. CLAUDE.md.
@@ -747,9 +757,9 @@ asked for. No screen changes until FE1.
 
 ## Decisions
 
-**D1 — Plans 036–048 are prerequisites.** Home reads what they store. C1 and B1 stop with
-`PLAN_QUEUE: BLOCKED plan 048 is not built` when `backend/db/migrations/V33__refinement.sql` is missing.
-Cost: the queue runs them first.
+~~**D1 — Plans 036–048 are prerequisites.** Home reads what they store. C1 and B1 stop with
+`PLAN_QUEUE: BLOCKED plan 048 is not built` when `backend/db/migrations/V*__refinement.sql` is missing.
+Cost: the queue runs them first.~~ → superseded 2026-12-21 by D8.
 
 **D2 — Migration `V34`, additive.** `V33` is plan 048's. Cost: none.
 
@@ -768,6 +778,12 @@ those rules has two places.
 
 **D7 — Tables and columns are read as they landed.** The specs name them; where a landed migration differs,
 the landed one wins and the task records it. Cost: B2–B5 read the migrations `V19`–`V33` first.
+
+**D8 — Runs after 046, 047, 048 and 050 (2026-12-21).** Home reads what 040–048 store (verdicts, runs, findings, suggestions, proposals), and the surfaces it moves carry 050's module gates (D10). Plan Queue starts this plan when the last of them merges (`**Runs after:**` above), and it runs beside nothing: every other plan of 040–050 lands before it, each in its own worktree. C1 and B1 look for those plans' migrations by name, `V*__<name>.sql`, since a number can change at integration (D9). Cost: none; the order stays the system plan's (024 §5) wherever a dependency is real.
+
+**D9 — G1 integrates `master` first; the migration number is provisional (2026-12-21).** Plans run beside each other, so G1 opens with `scripts/plan-integrate.sh 049 start`: it records this plan's own diff as `refs/plan-queue/049/base..head`, takes the machine-wide whole-set lock, merges `master` into the plan branch, and renumbers this plan's migration past the highest `master` holds (D2's number is the pre-assigned one). Conflicts: the contract is resolved keeping both sides and the three copies regenerated, never hand-merged; code keeps both sides' behaviour, proven by the whole set that follows, which runs every merged plan's tests. Coverage diffs the recorded refs, not `HEAD`. G1 ends with `scripts/plan-integrate.sh 049 done`; DOC1 merges `master` again before it writes. Rules: `docs/specs/parallel-work-rules.md`, "Plans in parallel". Cost: G1 may resolve another plan's conflicts, and fixes the references to a renumbered migration.
+
+**D10 — Plan 050's module switches land first (2026-12-21).** Plan 050 now runs beside 040–048 and before this plan. My work, the project overview and the projects list carry its gates when this plan moves them: a moved surface keeps its gate, and Home shows nothing of a module switched off — My work's Timesheet approvals link takes Time's switch. Cost: FE1 and FE2 read 050's gates before moving a surface.
 
 ## Answered questions
 
@@ -808,7 +824,7 @@ project and read the digest. **Q2:** after 30 days, name the AI-share target fro
 **Budget:** ~100k — CLAUDE.md 15k, spec and plan sections 14k, the last migration and the stub table 20k, the server-agent entity and view 12k, writes 20k, build and test output 19k.
 **Gate: own tests** — `cd backend && dotnet run --project tools/Tcms.ContractGen && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes`, `dotnet test tests/Tcms.ContractGen.Tests`, `dotnet test tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~ContractStub|FullyQualifiedName~ContractDocument"`, `dotnet test tests/Tcms.ArchitectureTests`, `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Schema."`.
 
-- First: without `backend/db/migrations/V33__refinement.sql`, stop with D1's `BLOCKED` line.
+- First: without any of `V*__findings.sql` (046), `V*__case_suggestions.sql` (047), `V*__refinement.sql` (048) and `V*__company_modules.sql` (050) in `backend/db/migrations/`, stop with `PLAN_QUEUE: BLOCKED plan <the first missing> is not built`.
 - Entities through `tools/scaffold.sh` (`Work project_digest`, and re-scaffold `server_agent`, `project`), never by hand. The ERD (`docs/specs/2026-07-30-tcms-erd.md`) gains the table and the columns.
 - `public interface IDigestQueue { Task<int> RunAsync(CancellationToken cancellationToken); }` in `Tcms.Assist`, registered to a class that throws not-implemented.
 - **Not in B1:** behaviour (B2–B6).
@@ -982,6 +998,7 @@ project and read the digest. **Q2:** after 30 days, name the AI-share target fro
 
 - Runs the whole set once, fixes what it finds by the fix loop, checks TD1's Definition of Done, walks J1–J3, records in `Status:` what is unverified.
 - **Not in G1:** feature work, product documentation (DOC1), the vendor evaluation.
+- **First (D9):** `scripts/plan-integrate.sh 049 start` — records this plan's own diff, takes the whole-set lock, merges `master` (contract resolved, the three copies regenerated), renumbers this plan's migration past `master`'s and lists the references to fix; exit 3 means conflicts wait. The coverage filters diff `refs/plan-queue/049/base` against `refs/plan-queue/049/head`. **Last:** `scripts/plan-integrate.sh 049 done`, also before stopping BLOCKED.
 
 ### DOC1 — the documentation and the delivery note
 
@@ -993,6 +1010,7 @@ project and read the digest. **Q2:** after 30 days, name the AI-share target fro
 
 - Glossary rows *Home*, *Needs you*, *Change*, *AI share*, *Baseline* and *Digest* gain their "Called in code".
 - **Not in DOC1:** code.
+- **First (D9):** `git merge --no-edit master`; a conflict in `docs/` keeps both sides, one outside it stops `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
 
 ## Close-out — every task
 

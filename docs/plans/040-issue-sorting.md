@@ -5,9 +5,10 @@ what changed without anyone typing them; a person or their assistant sets or cor
 person confirms what they have checked. Spec: `docs/specs/2026-12-20-issue-sorting-design.md` (system
 plan 024, F7).
 
-**Status:** Nothing built. **Waits for plans 036 (stacks), 038 (pull requests) and 039 B1–B3 (`Tcms.Assist`
-and its jobs) to be built** (D1). Next after that: C1. A real sorting run also needs plan 039's gateway;
+**Status:** Nothing built. **Runs after plan 039** (D7): Plan Queue starts it when that plan merges, beside plan 050. Next after that: C1. A real sorting run also needs plan 039's gateway;
 no task here does. The evaluation (AC21) is the owner's run and stays unverified until it is made.
+
+**Runs after:** 039
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC21. UI journeys J1–J3 are proven by
 Vitest + RTL journey tests in FE1 and FE2 and walked by hand in G1, not by a browser e2e suite (D3).
@@ -110,6 +111,10 @@ until the owner runs it.
 
 **D6 — Cited paths are `master`'s.** This plan was written on a branch behind it; a task that finds no
 `backend/src/` is on the wrong base and stops.
+
+**D7 — Runs after 039 (2026-12-21).** Plan 039's `Tcms.Assist` jobs are what sorting runs on (D1); 036 and 038 are merged. Plan Queue starts this plan when it merges (`**Runs after:**` above), and it runs beside plan 050, each in its own worktree. C1 and B1 look for that plan' migrations by name, `V*__<name>.sql`, since a number can change at integration (D8). Cost: none; the order stays the system plan's (024 §5) wherever a dependency is real.
+
+**D8 — G1 integrates `master` first; the migration number is provisional (2026-12-21).** Plans run beside each other, so G1 opens with `scripts/plan-integrate.sh 040 start`: it records this plan's own diff as `refs/plan-queue/040/base..head`, takes the machine-wide whole-set lock, merges `master` into the plan branch, and renumbers this plan's migration past the highest `master` holds (D2's number is the pre-assigned one). Conflicts: the contract is resolved keeping both sides and the three copies regenerated, never hand-merged; code keeps both sides' behaviour, proven by the whole set that follows, which runs every merged plan's tests. Coverage diffs the recorded refs, not `HEAD`. G1 ends with `scripts/plan-integrate.sh 040 done`; DOC1 merges `master` again before it writes. Rules: `docs/specs/parallel-work-rules.md`, "Plans in parallel". Cost: G1 may resolve another plan's conflicts, and fixes the references to a renumbered migration.
 
 ## Answered questions
 
@@ -391,11 +396,11 @@ Definition of Done 3k; gate output and fix loop 46k; fixes ~25k; churn ×1.2.
 cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
 for p in tests/*/; do dotnet test "$p" --collect:"XPlat Code Coverage" --results-directory TestResults || break; done
 dotnet tool run reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:TestResults/coverage -reporttypes:"TextSummary" \
-  -filefilters:"$(git diff --name-only "$(git log --diff-filter=A --format=%h -1 -- ../docs/plans/040-issue-sorting.md)" HEAD -- src | sed 's#.*/#+*#' | paste -sd';' -)"
+  -filefilters:"$(git diff --name-only refs/plan-queue/040/base refs/plan-queue/040/head -- src | sed 's#.*/#+*#' | paste -sd';' -)"
 cd ..
 (cd packages && npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out /tmp/rel040)
 (cd frontend && npm ci && npm run build && npm run lint && npm run test:run)
-(cd frontend && npx vitest run --coverage --coverage.reporter=text $(git diff --relative --name-only "$(git log --diff-filter=A --format=%h -1 -- ../docs/plans/040-issue-sorting.md)" HEAD -- 'src/**/*.ts' 'src/**/*.tsx' | grep -v test | sed 's#^#--coverage.include=#'))
+(cd frontend && npx vitest run --coverage --coverage.reporter=text $(git diff --relative --name-only refs/plan-queue/040/base refs/plan-queue/040/head -- 'src/**/*.ts' 'src/**/*.tsx' | grep -v test | sed 's#^#--coverage.include=#'))
 ```
 
 Then read "Branch coverage" in `backend/TestResults/coverage/Summary.txt`, and run the telemetry smoke:
@@ -406,6 +411,7 @@ once to close. A Q1 test you believe wrong stays red as a dated `D<n>`. If `pack
 `NODE_AUTH_TOKEN` is set, also `(cd packages/gateway && npm ci && npx vitest run)`.
 
 - **Not in G1:** feature work, documentation (DOC1), the evaluation run.
+- **First (D8):** `scripts/plan-integrate.sh 040 start` — records this plan's own diff, takes the whole-set lock, merges `master` (contract resolved, the three copies regenerated), renumbers this plan's migration past `master`'s and lists the references to fix; exit 3 means conflicts wait. The coverage filters diff `refs/plan-queue/040/base` against `refs/plan-queue/040/head`. **Last:** `scripts/plan-integrate.sh 040 done`, also before stopping BLOCKED.
 
 ### DOC1 — the documentation and the delivery note
 
@@ -420,6 +426,7 @@ what people can do now, what works differently and which criteria were not deliv
 
 - Screenshots from the local stack with AI off; without it, `**Screenshots:** pending`.
 - Add the go-live checks' state, the evaluation first, to the delivery note.
+- **First (D8):** `git merge --no-edit master`; a conflict in `docs/` keeps both sides, one outside it stops `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
 
 ## Close-out — every task
 
@@ -868,6 +875,10 @@ frontend builds, lints and tests; ≥ 80% branch coverage over the plan's change
 telemetry smoke; TD1's Definition of Done checked line by line; J1–J3 walked on the local stack with AI
 off, or listed as unverified in `Status:`.
 
+First (D8): `scripts/plan-integrate.sh 040 start`. It records this plan's own diff as refs/plan-queue/040/base..head, takes the machine-wide whole-set lock (it may wait for another plan's G1), merges `master` into this branch and renumbers this plan's migration past `master`'s highest, listing the references to fix. Exit 3 means conflicts wait: resolve them as it prints — the contract by hand keeping both sides, then regenerate the three copies (never hand-merge a generated file); code keeps both sides' behaviour — and run it again. A conflict you cannot resolve keeping both: run `scripts/plan-integrate.sh 040 done`, then stop with `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
+Every coverage filter diffs refs/plan-queue/040/base against refs/plan-queue/040/head, never against HEAD: after the merge HEAD holds other plans' files.
+Last, after your commit: `scripts/plan-integrate.sh 040 done`, which releases the lock.
+
 Read, in this order:
 1. CLAUDE.md.
 2. The plan: §4, D1–D6, task G1 (its commands, the smoke and the fix loop).
@@ -894,6 +905,8 @@ You are `documenter`. Task DOC1 of docs/plans/040-issue-sorting.md.
 Deliverable: docs/business-model/ describes areas, audiences and sorting as the code at HEAD does them,
 docs/features.md says Area where it said Feature, and docs/deliveries/040-issue-sorting.md says what people
 can do now, what works differently and which criteria were not delivered.
+
+First (D8): `git merge --no-edit master`. Resolve a conflict in `docs/` keeping both sides; a conflict outside `docs/` → `PLAN_QUEUE: BLOCKED integration conflict in <files>`. Document only this plan's feature, as HEAD holds it after the merge.
 
 Read, in this order:
 1. CLAUDE.md.

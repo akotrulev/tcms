@@ -5,9 +5,11 @@ fits, a person decides, and in a cut release the linked cases' results stand bes
 in and can be run from there.
 Spec: `docs/specs/2026-12-20-test-cases-by-area-design.md` (system plan 024, F12).
 
-**Status:** Nothing built. **Waits for plans 036–046 to be built** (D1). Next after that: C1. Every acceptance
+**Status:** Nothing built. **Runs after plan 044** (D8): Plan Queue starts it when that plan merges, beside plans 045, 046 and 048. Next after that: C1. Every acceptance
 test is unwritten. The only metered work is the evaluation and one real run, both the owner's
 (`## Go-live checks`).
+
+**Runs after:** 044
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC18. UI journeys J1–J4 are proven by
 Vitest + RTL journey tests in FE1 and FE2 and walked by hand on the local stack in G1, not by a browser e2e
@@ -136,11 +138,11 @@ release answers its cases and results; after B5 a person can ask. No screen chan
 
 ## Decisions
 
-**D1 — Plans 036–046 are prerequisites.** This feature writes on the areas, the cut, the verdicts, the AI
+~~**D1 — Plans 036–046 are prerequisites.** This feature writes on the areas, the cut, the verdicts, the AI
 jobs and the drawer they build. C1 and B1 stop with `PLAN_QUEUE: BLOCKED plan 046 is not built` when
-`backend/db/migrations/V31__findings.sql` is missing. Cost: the queue runs them first.
+`backend/db/migrations/V*__findings.sql` is missing. Cost: the queue runs them first.~~ → superseded 2026-12-21 by D8.
 
-**D2 — Migration `V32`, additive.** `V31` is plan 046's. Cost: none.
+**D2 — Migration `V32`, additive.** ~~`V31` is plan 046's.~~ Pre-assigned; G1 renumbers it at integration (D9). Cost: none.
 
 **D3 — No browser e2e suite; J1–J4 are RTL journey tests in FE1 and FE2 plus a manual walk in G1.** The
 repository has no Playwright harness. Cost: none beyond the walk.
@@ -156,6 +158,10 @@ link of an accepted proposal crosses by the outbox event; the web app also adds 
 with no web app sees the link one outbox dispatch later.
 
 **D7 — The spec file is dated, not numbered**, as plan 036 D1. Cost: none.
+
+**D8 — Runs after 044 (2026-12-21).** It needs 040's area, 041's cut, 043's verdicts and `VerdictDrawer.tsx`, and 044's job subject (`ai_job.subject_id`), all merged once 044 is; nothing of 045's runs or 046's findings. 045 and 046 also change `VerdictDrawer.tsx`: whichever lands second resolves it in its G1 (D9). Plan Queue starts this plan when it merges (`**Runs after:**` above), and it runs beside plans 045, 046 and 048, each in its own worktree. C1 and B1 look for that plan' migrations by name, `V*__<name>.sql`, since a number can change at integration (D9). Cost: none; the order stays the system plan's (024 §5) wherever a dependency is real.
+
+**D9 — G1 integrates `master` first; the migration number is provisional (2026-12-21).** Plans run beside each other, so G1 opens with `scripts/plan-integrate.sh 047 start`: it records this plan's own diff as `refs/plan-queue/047/base..head`, takes the machine-wide whole-set lock, merges `master` into the plan branch, and renumbers this plan's migration past the highest `master` holds (D2's number is the pre-assigned one). Conflicts: the contract is resolved keeping both sides and the three copies regenerated, never hand-merged; code keeps both sides' behaviour, proven by the whole set that follows, which runs every merged plan's tests. Coverage diffs the recorded refs, not `HEAD`. G1 ends with `scripts/plan-integrate.sh 047 done`; DOC1 merges `master` again before it writes. Rules: `docs/specs/parallel-work-rules.md`, "Plans in parallel". Cost: G1 may resolve another plan's conflicts, and fixes the references to a renumbered migration.
 
 ## Answered questions
 
@@ -196,7 +202,7 @@ suggestions on a real issue and read what comes back.
 **Budget:** ~115k. Floor 25k; skills `be-dotnet` 8k, `data:data-migrations` 8k. Spec `## Data model`, plan §2 6k. `V31`'s RLS block and grants, `ContractStubEndpointsTests.cs`, `SchemaConventionTests` ~14k; the view builders that gain members ~12k. Migration, scaffold, stubs, one test 10k; read-back 10k; churn ×1.2.
 **Gate: own tests** — `cd backend && dotnet run --project tools/Tcms.ContractGen && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes`, `dotnet test tests/Tcms.ContractGen.Tests`, `dotnet test tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~ContractStub|FullyQualifiedName~ContractDocument"`, `dotnet test tests/Tcms.ArchitectureTests`, `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Schema."`.
 
-- First: without `backend/db/migrations/V31__findings.sql`, stop with D1’s `BLOCKED` line.
+- First: without `backend/db/migrations/V*__release_packs.sql`, stop with `PLAN_QUEUE: BLOCKED plan 044 is not built`.
 - Entities through `tools/scaffold.sh` (`Tracker issue_case_suggestion`, `Repository ai_proposal`), never by hand. The ERD (`docs/specs/2026-07-30-tcms-erd.md`) gains the table and the two columns.
 - **Not in B1:** behaviour (B2–B5).
 
@@ -350,20 +356,21 @@ suggestions on a real issue and read what comes back.
 **Gate (this is the last runnable task: the whole set once more across the plan, in run order):**
 
 ```bash
-export BASE="$(git log --diff-filter=A --format=%h -1 -- docs/plans/047-test-cases-by-area.md)"
+export BASE=refs/plan-queue/047/base PLAN_HEAD=refs/plan-queue/047/head
 (cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes)
 (cd backend && for p in tests/*/; do dotnet test "$p" --collect:"XPlat Code Coverage" --results-directory TestResults || break; done)
-(cd backend && dotnet tool run reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:TestResults/coverage -reporttypes:"TextSummary;Html" -filefilters:"$(git diff --relative --name-only "$BASE" HEAD -- src | grep '\.cs$' | grep -v 'Contract' | sed 's#.*/#+*#' | paste -sd';' -)")
+(cd backend && dotnet tool run reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:TestResults/coverage -reporttypes:"TextSummary;Html" -filefilters:"$(git diff --relative --name-only "$BASE" "$PLAN_HEAD" -- src | grep '\.cs$' | grep -v 'Contract' | sed 's#.*/#+*#' | paste -sd';' -)")
 (cd packages && npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out /tmp/rel047)
 (cd frontend && npm ci && npm run build && npm run lint && npm run test:run)
 (cd backend/evals/case-suggest && npx promptfoo validate)
-for d in frontend packages/cli packages/mcp; do (cd "$d" && npx vitest run --coverage --coverage.reporter=text $(git diff --relative --name-only "$BASE" HEAD -- src | grep -E '\.tsx?$' | grep -vE 'test|fixtures|schema\.d' | sed 's#^#--coverage.include=#')); done
+for d in frontend packages/cli packages/mcp; do (cd "$d" && npx vitest run --coverage --coverage.reporter=text $(git diff --relative --name-only "$BASE" "$PLAN_HEAD" -- src | grep -E '\.tsx?$' | grep -vE 'test|fixtures|schema\.d' | sed 's#^#--coverage.include=#')); done
 ```
 
 `BASE` is the commit that added this plan, so the diff also lists files that plans run since then changed; hold the floor to this plan’s files (§3). Then read “Branch coverage” in `backend/TestResults/coverage/Summary.txt`, and run the telemetry smoke: the local stack up, `tests/Tcms.IntegrationTests` filtered to `.Acceptance.CaseMapping.` with `OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317`, then `deploy/local/smoke.sh`; confirm the spans `tracker.cases.suggest`, `tracker.cases.release_read` and the counter `tcms.tracker.case_suggestions`, and record a trace id and the three queries. The fix loop: reproduce each failure with the narrowest filter, fix it there, rerun only what failed, then the whole set once to close. A Q1 test you believe wrong stays red as a dated `D<n>`.
 
 - The walk: `docker compose up --build`, `docker compose run --rm backend seed-demo-data`, then J1–J4 as a Member with AI off (suggestions filed through MCP or the API); with AI on only if a key is at hand, else list it as unverified.
 - **Not in G1:** feature work, product documentation (DOC1), the vendor evaluation.
+- **First (D9):** `scripts/plan-integrate.sh 047 start` — records this plan's own diff, takes the whole-set lock, merges `master` (contract resolved, the three copies regenerated), renumbers this plan's migration past `master`'s and lists the references to fix; exit 3 means conflicts wait. The coverage filters diff `refs/plan-queue/047/base` against `refs/plan-queue/047/head`. **Last:** `scripts/plan-integrate.sh 047 done`, also before stopping BLOCKED.
 
 ### DOC1 — the documentation and the delivery note
 
@@ -375,6 +382,7 @@ for d in frontend packages/cli packages/mcp; do (cd "$d" && npx vitest run --cov
 
 - Glossary rows *Linked case*, *Case suggestion*, *Proposed case*, *Result for a release* and *Before the last change* gain their “Called in code”.
 - **Not in DOC1:** code.
+- **First (D9):** `git merge --no-edit master`; a conflict in `docs/` keeps both sides, one outside it stops `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
 
 ## Close-out — every task
 
@@ -461,7 +469,7 @@ Build:
 Not in C1: server code (B1–B5), tools and commands (T1), screens (FE1, FE2).
 
 Traps:
-- Without `backend/db/migrations/V31__findings.sql`, stop with `PLAN_QUEUE: BLOCKED plan 046 is not built`.
+- Without `backend/db/migrations/V*__release_packs.sql`, stop with `PLAN_QUEUE: BLOCKED plan 044 is not built`.
 - `contractBodies.ts` has a marked region byte-identical in both copies: edit one, edit both.
 - The `acceptAiProposal` body is optional: today’s callers send none.
 
@@ -484,17 +492,17 @@ Deliverable: `backend/db/migrations/V32__case_suggestions.sql` creates the spec'
 Read, in this order:
 1. `docs/specs/2026-12-20-test-cases-by-area-design.md`: `## Data model`, `## API surface` (endpoint map).
 2. The plan: §2, D1, D2, task B1.
-3. `backend/db/migrations/V31__findings.sql` (RLS block, grants); `ContractStubEndpointsTests.cs`.
+3. `backend/db/migrations/V*__release_packs.sql` (RLS block, grants); `ContractStubEndpointsTests.cs`.
 4. The plan’s “Close-out — every task”.
 
 Build:
-- First: without `backend/db/migrations/V31__findings.sql`, stop with D1’s `BLOCKED` line.
+- First: without `backend/db/migrations/V*__release_packs.sql`, stop with `PLAN_QUEUE: BLOCKED plan 044 is not built`.
 - Entities through `tools/scaffold.sh` (`Tracker issue_case_suggestion`, `Repository ai_proposal`), never by hand. The ERD (`docs/specs/2026-07-30-tcms-erd.md`) gains the table and the two columns.
 
 Not in B1: behaviour (B2–B5).
 
 Traps:
-- Without `V31__findings.sql`, stop with `PLAN_QUEUE: BLOCKED plan 046 is not built`.
+- Without `backend/db/migrations/V*__release_packs.sql`, stop with `PLAN_QUEUE: BLOCKED plan 044 is not built`.
 - A rescaffold of `ai_proposal` must keep the hand-written members of its mapping; diff before keeping it.
 
 Gate: own tests — `cd backend && dotnet run --project tools/Tcms.ContractGen && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes`, `dotnet test tests/Tcms.ContractGen.Tests`, `dotnet test tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~ContractStub|FullyQualifiedName~ContractDocument"`, `dotnet test tests/Tcms.ArchitectureTests`, `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Schema."`.
@@ -888,6 +896,10 @@ You are `be-dotnet`. Task G1 of docs/plans/047-test-cases-by-area.md: the whole 
 
 Deliverable: Locally these are green: the .NET solution's build with warnings as errors and every test project (Q1 included), the frontend build, lint and full Vitest run, the packages build, lint, tests and release pack, and the evaluation's validate. Branch coverage ≥ 80% over the plan's changed files in each stack. The telemetry smoke finds the two spans and the counter. TD1's Definition of Done is checked line by line. J1–J4 are walked on the local stack, or listed as unverified in `Status:`.
 
+First (D9): `scripts/plan-integrate.sh 047 start`. It records this plan's own diff as refs/plan-queue/047/base..head, takes the machine-wide whole-set lock (it may wait for another plan's G1), merges `master` into this branch and renumbers this plan's migration past `master`'s highest, listing the references to fix. Exit 3 means conflicts wait: resolve them as it prints — the contract by hand keeping both sides, then regenerate the three copies (never hand-merge a generated file); code keeps both sides' behaviour — and run it again. A conflict you cannot resolve keeping both: run `scripts/plan-integrate.sh 047 done`, then stop with `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
+Every coverage filter diffs refs/plan-queue/047/base against refs/plan-queue/047/head, never against HEAD: after the merge HEAD holds other plans' files.
+Last, after your commit: `scripts/plan-integrate.sh 047 done`, which releases the lock.
+
 Read, in this order:
 1. The plan: §2, §3, §4, D3–D6, task G1, every task’s As built.
 2. `docs/test-plans/047-test-cases-by-area.md`: Definition of Done.
@@ -900,14 +912,14 @@ Traps:
 - `citedFiles.test.ts` reddens the packages job for a stale path in a `frontend/` or `backend/` comment.
 
 Gate (the whole set once more across the plan, in run order):
-  export BASE="$(git log --diff-filter=A --format=%h -1 -- docs/plans/047-test-cases-by-area.md)"
+  export BASE=refs/plan-queue/047/base PLAN_HEAD=refs/plan-queue/047/head
   (cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes)
   (cd backend && for p in tests/*/; do dotnet test "$p" --collect:"XPlat Code Coverage" --results-directory TestResults || break; done)
-  (cd backend && dotnet tool run reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:TestResults/coverage -reporttypes:"TextSummary;Html" -filefilters:"$(git diff --relative --name-only "$BASE" HEAD -- src | grep '\.cs$' | grep -v 'Contract' | sed 's#.*/#+*#' | paste -sd';' -)")
+  (cd backend && dotnet tool run reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:TestResults/coverage -reporttypes:"TextSummary;Html" -filefilters:"$(git diff --relative --name-only "$BASE" "$PLAN_HEAD" -- src | grep '\.cs$' | grep -v 'Contract' | sed 's#.*/#+*#' | paste -sd';' -)")
   (cd packages && npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out /tmp/rel047)
   (cd frontend && npm ci && npm run build && npm run lint && npm run test:run)
   (cd backend/evals/case-suggest && npx promptfoo validate)
-  for d in frontend packages/cli packages/mcp; do (cd "$d" && npx vitest run --coverage --coverage.reporter=text $(git diff --relative --name-only "$BASE" HEAD -- src | grep -E '\.tsx?$' | grep -vE 'test|fixtures|schema\.d' | sed 's#^#--coverage.include=#')); done
+  for d in frontend packages/cli packages/mcp; do (cd "$d" && npx vitest run --coverage --coverage.reporter=text $(git diff --relative --name-only "$BASE" "$PLAN_HEAD" -- src | grep -E '\.tsx?$' | grep -vE 'test|fixtures|schema\.d' | sed 's#^#--coverage.include=#')); done
 Then the telemetry smoke: the local stack up, `tests/Tcms.IntegrationTests` filtered to `.Acceptance.CaseMapping.` with `OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317`, then `deploy/local/smoke.sh`; confirm the spans `tracker.cases.suggest`, `tracker.cases.release_read` and the counter `tcms.tracker.case_suggestions`, and record a trace id and the three queries.
 The walk: `docker compose up --build`, `docker compose run --rm backend seed-demo-data`, then J1–J4 as a Member with AI off (suggestions filed through MCP or the API); with AI on only if a key is at hand, else list it as unverified.
 Fix what you find: reproduce each failure with the narrowest filter, fix it there, rerun only what failed, then the whole set once to close. A Q1 test you believe wrong stays red as a dated `D<n>`.
@@ -925,6 +937,8 @@ Agent: documenter · Stack: docs
 You are `documenter`. Task DOC1 of docs/plans/047-test-cases-by-area.md: the documentation and the delivery note.
 
 Deliverable: `docs/features.md` and the release and test-case guides in `docs/business-model/` describe suggestions, proposed cases, who decides, which result counts for a release, filling a verdict, running from the release and the MCP and CLI additions, as the code at HEAD does; `docs/deliveries/047-test-cases-by-area.md` states what people can do now, what works differently and which acceptance criteria were not delivered.
+
+First (D9): `git merge --no-edit master`. Resolve a conflict in `docs/` keeping both sides; a conflict outside `docs/` → `PLAN_QUEUE: BLOCKED integration conflict in <files>`. Document only this plan's feature, as HEAD holds it after the merge.
 
 Read, in this order:
 1. `docs/business-model/INDEX.md` and the guides; `docs/features.md`.
