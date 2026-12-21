@@ -13,6 +13,9 @@ public sealed class AuthSurfaceTests
     [TestCase("/actuator/health", true)]
     [TestCase("/actuator/health/ready", true)]
     [TestCase("/actuator/env", false)]
+    [TestCase("/api/v1/hooks/github/3f2c", true)]
+    [TestCase("/api/v1/hooks/githubx", false)]
+    [TestCase("/api/v1/hooks", false)]
     [TestCase("/api/v1/authority", false)]
     [TestCase("/api/v1/me", false)]
     public void Should_OpenOnlyTheAuthRoutesAndHealth_When_ARequestIsAnonymous(string path, bool open)

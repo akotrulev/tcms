@@ -48,6 +48,7 @@ public sealed class TcmsModelTests
             "client", "client_contact", "timesheet_period", "time_entry", "issue_time_rollup", "person_profile", "skill",
             "person_skill", "allocation", "absence", "rate_card", "rate_card_entry", "budget", "expense", "invoice",
             "invoice_line", "invoice_line_entry", "upload_link", "upload_link_lookup",
+            "github_connection", "github_hook_lookup", "issue_pull_request",
         }));
     }
 
@@ -84,6 +85,7 @@ public sealed class TcmsModelTests
             "client", "client_contact", "timesheet_period", "time_entry", "issue_time_rollup", "person_profile", "skill",
             "person_skill", "allocation", "absence", "rate_card", "rate_card_entry", "budget", "expense", "invoice",
             "invoice_line", "invoice_line_entry", "upload_link",
+            "github_connection", "issue_pull_request",
         }));
     }
 }

@@ -20,6 +20,7 @@ internal static class ExportTables
         ["api_token_lookup"] = ExportExclusion.CredentialOnly,
         ["sso_login_attempt"] = ExportExclusion.CredentialOnly,
         ["upload_link_lookup"] = ExportExclusion.CredentialOnly,
+        ["github_hook_lookup"] = ExportExclusion.CredentialOnly,
         ["social_login_attempt"] = ExportExclusion.CredentialOnly,
         ["user_social_identity"] = ExportExclusion.CrossCompany,
         ["instance_setting"] = ExportExclusion.InstanceInfrastructure,

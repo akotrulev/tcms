@@ -6,11 +6,11 @@ shows its pull requests and a branch name to copy; a merge that cannot reach a r
 marked for a person. Spec: `docs/specs/2026-12-20-cards-follow-pull-requests-design.md` (system plan
 024, F5).
 
-**Status:** C1 built and gated: `openapi.yaml`, both generated TypeScript copies and both fixture
-files carry the GitHub connections, the delivery route and the pull-request fields; nothing serves
-them yet. Next: B1 (once plan 037 (F4) has landed, D6). Every acceptance test is unwritten. No real
-GitHub delivery has reached the product (H1). Built but unverified: the contract against a server
-(B1's 501 stubs are the first).
+**Status:** C1 and B1 built and gated: the contract, `V23`, the scaffolded entities and the 501 stubs.
+Nothing serves a connection, a delivery or a pull request yet; issues carry `pullRequests` [] and
+`mergeWaiting` null. Next: TD1. Every acceptance test is unwritten. No real GitHub delivery has reached
+the product (H1). Built but unverified: the contract against a server beyond the stubs (B2 is the first
+to serve it).
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC21. UI journeys J1–J3 are proven by
 Vitest + RTL journey tests in FE1 and walked by hand on the local stack in G1 with a sample-payload
@@ -177,6 +177,11 @@ frontend fixtures import from) and `frontend/src/features/board/cardMove.test.ts
 Built reading: `tsc -b` is the frontend gate and fails without both. FE1 imports the aliases rather than re-adding them.
 Cost: none.
 
+**D13 — B1 (2026-12-21): entity names are `Github*`, not `GitHub*`.** Plan reading (§3): `GitHubConnection*.cs`,
+`GitHubHookLookup*.cs`. Built reading: `tools/scaffold.sh` derives the class from the table name, so the types are
+`GithubConnection` and `GithubHookLookup` (the contract's schemas are `GithubConnection*` too). B2's service, endpoint and
+receiver files keep the `GitHub` prefix §3 gives them. Cost: two spellings in one module.
+
 ## Answered questions (2026-12-20)
 
 No direction question was asked; the spec's `## Defaults taken` and `## Engineering calls` record the
@@ -245,6 +250,25 @@ No new branching, so no floor here. Do not run the unfiltered suite.
   `PLAN_QUEUE: BLOCKED plan 037 not landed` (D6).
 - Entities through `tools/scaffold.sh`, never by hand.
 - **Not in B1:** behaviour (B2, B3).
+- **As built (2026-12-21):** `V23__pull_requests.sql` adds `github_connection`, `github_hook_lookup` (no RLS),
+  `issue_pull_request` (both forced `company_isolation`, byte-identical predicate) and `issue.merge_waiting`; no
+  `GRANT`, `ALTER DEFAULT PRIVILEGES` gives `tcms_app` its rights. Scaffolded with `tools/scaffold.sh`: `Tcms.Integration/Persistence/`
+  `GithubConnection*.cs`, `GithubHookLookup*.cs` (the scaffold's casing is `Github`, not §3's `GitHub`: B2 uses
+  `Persistence.GithubConnection`, `GithubHookLookup`; its own folder `GitHub/` is unaffected, D13), `Tcms.Tracker/Persistence/IssuePullRequest*.cs`;
+  `Issue` gained `MergeWaiting { get; private set; }` and **no behaviour partial exists yet** for any of the three new
+  entities: B2/B3 add `*.Behaviour.cs` factories. Contract models regenerated. Four operations answer `501` through the
+  automatic `ContractStubEndpoints`, no code per stub. `Tcms.Auth/PublicRoutes.cs` gained `GithubHooks = "/api/v1/hooks/github"`
+  (`StartsWithSegments`: `/hooks/githubx` stays closed); `Tcms.Auth.UnitTests/AuthSurfaceTests` covers it. Export: `github_hook_lookup`
+  excluded `CREDENTIAL_ONLY`, `github_connection` walked with `secret` dropped (`ExportRedactions`), `issue_pull_request` walked by catalogue.
+  ERD §0.1 row for `github_hook_lookup` added. Counts that moved on purpose: `SchemaConventionTests` policies 111 → 113, instance-level
+  tables 15 → 16; the table lists of `TcmsModelTests`, `TrackerRegistrationTests` and `IntegrationRegistrationTests`. Served empty
+  by `IssueViews` and `ProjectCards`: `pullRequests` `[]`, `mergeWaiting` null, `branchName` the key lower-cased (no title yet):
+  **B3 fills all three** and the branch-name rule. Gate: ContractGen run, `dotnet build Tcms.slnx` 0 warnings, `dotnet format --verify-no-changes`
+  clean, `Tcms.ContractGen.Tests` 23 passed, `Tcms.Server.UnitTests` ContractStub|ContractDocument 4 passed, `Tcms.IntegrationTests`
+  Schema|Tenancy|Provisioning.Export 218 passed. Outside the gate: `Tcms.ContractTests` is **red on 3 tests**
+  (`Should_ServeTheOperation…`, `Should_AccountForEveryOperation…`, `Should_NameTheSameMembers…`) because the four operations are
+  stubs: expected, green when B2 serves them (the last also needs `DivergenceByDecision` to hold nothing new). Built but unverified:
+  no test of the stub's `501` on the hook route without a bearer; the ContractStub tests cover stubs generally. Orientation cache updated.
 
 ### TD1 — the test plan
 
@@ -492,56 +516,9 @@ or deploy, and only H1's person touches GitHub.
 | DOC1 | `docs` | `documenter` | G1 | — | ~100k |
 | H1 | `human` | **Aleksandar** | DOC1 | — | ~15 min |
 
-C1 has landed and its prompt is deleted; every other prompt is live.
+C1 and B1 have landed and their prompts are deleted; every other prompt is live.
 
 ---
-
-### B1 — V23, scaffold, contract models, 501 stubs (be-dotnet, be)
-
-````
-Depends on: C1
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B1 of docs/plans/038-cards-follow-pull-requests.md.
-Deliverable: `backend/db/migrations/V23__pull_requests.sql` applies after `V22` and adds
-`github_connection` and `issue_pull_request` (company first, forced RLS), `github_hook_lookup`
-(instance-level, on the ERD §0.1 list) and `issue.merge_waiting`. `Tcms.slnx` builds with the
-regenerated models; the four new operations answer `501`; the export tests pass with the secret dropped.
-
-First: if `backend/db/migrations/V22__board_seed.sql` does not exist, stop with
-`PLAN_QUEUE: BLOCKED plan 037 not landed`.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The spec docs/specs/2026-12-20-cards-follow-pull-requests-design.md: `## Data model`.
-3. The plan: §2, §3, D6–D8, task B1, "Close-out — every task".
-4. `V1__initial_schema.sql`: the RLS policy block and `api_token_lookup`; `V22`'s grants;
-   `docs/specs/2026-07-30-tcms-erd.md` §0.1; `Tcms.Provisioning/ExportTables.cs` and its redactions;
-   `Tcms.Auth/PublicRoutes.cs`.
-
-Traps:
-- `SchemaConventionTests` reads the exception list from the ERD: add `github_hook_lookup` there, with
-  the reason, in the same change. Its predicate text on the two RLS tables must match the others'.
-- Grant `tcms_app` what it needs on all three tables; `tcms_owner` owns them.
-- Company export fails on an unclassified table: connection walked with `secret` dropped, lookup
-  excluded, links walked.
-- `/api/v1/hooks/github` becomes public here, exactly that prefix, so the stub answers `501`, not `401`.
-- Entities through `tools/scaffold.sh`, never by hand. Serve the new issue fields empty (`pullRequests`
-  [], `mergeWaiting` null, `branchName` the key in lower case) and say in As built that B3 fills them.
-- C1's contract calls (plan C1 As built): `disconnectGithub` is an idempotent `204`; `connectGithub` is `201` then
-  `200`, both bodies `GithubConnectionSecret`; the delivery's `401` is bodiless, `413`/`415` carry `Problem`;
-  `GithubConnection.fullName`, `lastDeliveryAt` and `lastRefusedAt` are nullable and required;
-  `BoardIssueCard.mergeWaiting` and `Issue.mergeWaiting` are required and nullable, `branchName` never null.
-
-Gate:
-  cd backend && dotnet run --project tools/Tcms.ContractGen && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test tests/Tcms.ContractGen.Tests
-  dotnet test tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~ContractStub|FullyQualifiedName~ContractDocument"
-  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Schema.|FullyQualifiedName~.Tenancy.|FullyQualifiedName~.Provisioning.Export"
-Do not run the unfiltered suite.
-Commit: `feat(dotnet): V23, pull request tables and stubs (038 B1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### TD1 — the test plan (qa-test-planner, qa)
 

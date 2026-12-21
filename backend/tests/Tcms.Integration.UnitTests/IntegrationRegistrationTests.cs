@@ -20,7 +20,7 @@ public sealed class IntegrationRegistrationTests
 
         Assert.That(tables, Is.EquivalentTo(new[]
         {
-            "notification_channel", "notification_delivery", "notification_subscription", "tracker_binding", "tracker_identity", "tracker_issue_creation",
+            "github_connection", "github_hook_lookup", "notification_channel", "notification_delivery", "notification_subscription", "tracker_binding", "tracker_identity", "tracker_issue_creation",
         }));
     }
 }
