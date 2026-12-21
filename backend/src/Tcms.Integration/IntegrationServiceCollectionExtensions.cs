@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Tcms.Integration.GitHub;
 using Tcms.Integration.Notifications;
 using Tcms.Integration.Tracker;
 using Tcms.Project;
@@ -15,7 +16,7 @@ public static class IntegrationServiceCollectionExtensions
     /// <summary>
     /// Adds the Java <c>integration</c> module: its six mappings, the credential cipher under <c>Tcms:Integration:SecretKey</c>
     /// (required, validated on start), the outbound guard and its two named clients, the tracker integration, which answers
-    /// <c>Tcms.Project</c>'s <see cref="ITrackerBindingDirectory"/>, and the notification channels with their outbox notifiers.
+    /// <c>Tcms.Project</c>'s <see cref="ITrackerBindingDirectory"/>, the notification channels with their outbox notifiers, and GitHub's webhooks.
     /// </summary>
     /// <param name="services">The host's services.</param>
     /// <param name="configuration">Read once, now, for <c>Tcms:Integration:Tracker:Fake</c> (plan 029 D4): on, the fault-driving
@@ -31,6 +32,7 @@ public static class IntegrationServiceCollectionExtensions
         AddOutboundClients(services);
         AddTracker(services, configuration?.GetValue<bool>(FakeTracker) == true);
         services.AddNotifications();
+        AddGitHub(services);
         return services;
     }
 
@@ -54,6 +56,13 @@ public static class IntegrationServiceCollectionExtensions
             })
             .ConfigurePrimaryHttpMessageHandler(OutboundHttp.WebhookHandler)
             .RemoveAllLoggers();
+    }
+
+    /// <summary>GitHub's webhooks (plan 038): the Manager's connection service, and the receiver the public delivery route calls.</summary>
+    private static void AddGitHub(IServiceCollection services)
+    {
+        services.AddScoped<GitHubConnectionService>();
+        services.AddSingleton<GitHubDeliveryReceiver>();
     }
 
     private static void AddTracker(IServiceCollection services, bool fake)

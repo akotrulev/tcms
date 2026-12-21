@@ -24,6 +24,7 @@ using Tcms.Http;
 using Tcms.Http.Telemetry;
 using Tcms.Identity;
 using Tcms.Integration;
+using Tcms.Integration.GitHub;
 using Tcms.Integration.Notifications;
 using Tcms.Integration.Tracker;
 using Tcms.Project;
@@ -160,6 +161,8 @@ public static class TcmsApp
             .MapArtifactFileEndpoints(app.Services.GetRequiredService<IOptions<StorageOptions>>().Value)
             .MapDocPageAttachmentEndpoints(app.Services.GetRequiredService<IOptions<StorageOptions>>().Value)
             .MapTrackerBindingEndpoints()
+            .MapGitHubConnectionEndpoints()
+            .MapGitHubHookEndpoints()
             .MapTrackerIdentityEndpoints()
             .MapTrackerIssueEndpoints()
             .MapNotificationChannelEndpoints()

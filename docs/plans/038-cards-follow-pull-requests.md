@@ -6,13 +6,11 @@ shows its pull requests and a branch name to copy; a merge that cannot reach a r
 marked for a person. Spec: `docs/specs/2026-12-20-cards-follow-pull-requests-design.md` (system plan
 024, F5).
 
-**Status:** C1, B1, TD1 and TD2 built: the contract, `V23`, the scaffolded entities and the 501 stubs, the
-test plan (`docs/test-plans/038-cards-follow-pull-requests.md`, 161 rows, AC1–AC21 traced; D14 fixed T1's gate) and the
-test cases (`docs/test-cases/038-cards-follow-pull-requests.md`, 100 cases, AC1–AC21 and J1–J3 each covered; D15).
-Nothing serves a connection, a delivery or a pull request yet; issues carry `pullRequests` [] and
-`mergeWaiting` null. Next: Q1. Every acceptance test is unwritten; the cases' expected results are from the documents only. No real GitHub delivery has reached
-the product (H1). Built but unverified: the contract against a server beyond the stubs (B2 is the first
-to serve it).
+**Status:** C1, B1, TD1, TD2, Q1 and B2 built: the contract, `V23`, the scaffolded entities, the test plan and cases, the 580 acceptance tests
+(`Acceptance/PullRequests/`) and now the connection endpoints and the signed-delivery receiver, which records `integration.pull_request_changed`
+(B2's As built; D17–D19). Nothing applies a delivery yet: no card, link or move follows it, and the dispatcher parks each event `DEAD` until B3
+registers the Tracker's handler. Next: B3. Twelve Q1 tests in B2's filter are red: six are B3's (links and moves), six are D17's (W7 rows for
+`ManagerAssistant` and `Ci`, left as Q1 wrote them). Built but unverified: `send.py` against a live stack; no real GitHub delivery has reached the product (H1).
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC21. UI journeys J1–J3 are proven by
 Vitest + RTL journey tests in FE1 and walked by hand on the local stack in G1 with a sample-payload
@@ -205,6 +203,31 @@ same dispatcher's per-company pass until a pass delivers nothing, because `RunOn
 drained together (the AC21 twin). S4 is staged as Yard with Frontend archived and the repository's own stack the archived Main, so the one active stack is Backend and the
 literal `Core 1.0.0` is `Backend 1.1.0`; S2 is a Solo project with extra stacks Alpha (archived under the issue) and Beta, so that Main and Beta stay active and no stack is
 named. Cost: B3 must serve the per-company pass (it is the same dispatcher) and the two staged cells read the same rule as the table.
+
+**D17 — B2 (2026-12-21): six Q1 tests in `GitHubConnectionTests` expect what the platform refuses; they stay red.** Plan reading (Q1's
+W7 table, TP-004): `ManagerAssistant` lists, connects and disconnects (`200`, `200`, `204`) and `Ci` is refused `403`. Built reading: an assistant's token carries
+the Agent role (`AssistantService` mints `Role.AgentId`), `PermissionEvaluator.CappedToTokenAsync` drops every key that role lacks, so a Manager's assistant
+holds no `project:settings` and gets `403` on all three. The roles spec says the same (§A3 notes: an agent cannot do what a contributor cannot, `project:settings` named) and so does the feature
+spec's AC2 ("a Member, an assistant and a CI credential are refused"). The `Ci` credential of `BoardWorld` is an Automation Service pinned to Yard, and the test connects
+a repository of the `SLO` project: a pinned token reaches no other project (`PermissionEvaluator` line 100), so the answer is `404`, not `403`; on Yard it would
+be `403` (reasoned, not run). The six: `Should_AnswerTheStatusOfW7_When_AnActorTriesAnOperationOnAConnectedRepository` for `("ManagerAssistant", list|connect|disconnect)` and
+`("Ci", list|connect|disconnect)`. Left red and read-only. Fix for G1 or a test task: `ManagerAssistant` → `403`, and stage the `Ci` rows on Yard (or expect `404`). Cost: six reds in the B2 filter.
+
+**D18 — B2 (2026-12-21): one new row in `ContractConventionTests.Pairing.cs`'s `DivergenceByDecision`.** Plan reading (B1's As built): `Tcms.ContractTests`'
+`Should_NameTheSameMembers…` goes green when B2 serves the operations, with `DivergenceByDecision` holding nothing new. Built reading: the contract declares a JSON body for
+`receiveGithubDelivery` and the handler reads the raw bytes, not a type, so the test reported "declares a JSON body and the handler reads no type". Binding a
+type would parse the body before the signature is checked, which the receiver must not do; so `["POST /hooks/github/{hookId} (request)"]` is recorded with its reason. Cost: one row.
+
+**D19 — B2 (2026-12-21): files outside §3's B2 row.** Plan reading (§3): the six `GitHub/` files, `IntegrationOptions.cs`, `IntegrationTelemetry.cs`, the registration and
+`OutboxEvents.cs`, plus unit tests and `send.py`. Built reading, each for a reason a test or a rule forced: (1) **`IntegrationOptions.cs` is untouched**: the public base URL is read from
+`IOptions<InvitationOptions>` (`Tcms.Identity`, the way `UploadLinkService` reads it), because a second setting for the same origin would be an unset knob; (2) **`Tcms.Auth`**:
+`TcmsAuthenticationMiddleware` no longer authenticates a request under `PublicRoutes.GithubHooks` (`PublicRoutes.IsGithubHook`), because a presented session that fails is `401` on any
+route and Q1's TP-025 test sends a garbage bearer to a signed delivery and expects it judged by the signature alone; `PublicRoute.Of` and `PublicRouteLimitMiddleware` template the
+span's `url.path` to `/api/v1/hooks/github/{hookId}`, so the hook id stays out of the request span (the TP-157 no-leak test); (3) the event's `state` is the contract's
+`PullRequestState` enum, because `ContractEnumTests` refuses a second server spelling of a contract enum; (4) extra types `PullRequestPayload`, `PullRequestChanged`, `DeliveryRequest`,
+`DeliveryOutcome`, `GitHubConnectionWrite`, and the two entity behaviour partials; (5) stale pins moved: `Tcms.Server.UnitTests/MigrateVerbTests` (22 → 23 scripts) and
+`Tcms.Tenancy.UnitTests/TcmsMigratorTests` (V1–V22 → V1–V23), which B1's migration left red, and `Tcms.IntegrationTests/Auth/EndpointAccessTests`' `DeliberatelyPublic` gains `/hooks/github/{}`
+with its reason; (6) `Tcms.Auth.UnitTests` rows for the templated route and `IsGithubHook`. Cost: a change to the authentication middleware in a module the plan did not name.
 
 ## Answered questions (2026-12-20)
 
@@ -408,6 +431,31 @@ then the floor over `GitHubDeliveryReceiver.cs`, `GitHubSignature.cs`, `PullRequ
   documented example, a missing header, a wrong length).
 - The hook address is `<Tcms:Invitation:BaseUrl>/api/v1/hooks/github/{id}`.
 - **Not in B2:** anything in `Tcms.Tracker` (B3).
+- **As built (2026-12-21):** `Tcms.Integration/GitHub/` holds `GitHubConnectionService` (connect, new secret, disconnect, list; audit
+  `repository.github_connected|_secret_rotated|_disconnected`, never the secret; the secret is 32 random bytes as 64 lower-case hex characters,
+  sealed with `SecretCipher`), `GitHubConnectionEndpoints`, `GitHubHookEndpoints` (`PublicPath` = `/api/v1/hooks/github`), `GitHubDeliveryReceiver`
+  (singleton; instance-scope lookup of the hook id, then `ChildScopes.InCompanyAsync`; answers `DeliveryOutcome`), `GitHubSignature`,
+  `PullRequestReferences`, and the helpers `PullRequestPayload` (the fields read), `PullRequestChanged` (the event record), `DeliveryRequest`,
+  `DeliveryOutcome`, `GitHubConnectionWrite`; behaviour partials `Persistence/GithubConnection.Behaviour.cs`, `GithubHookLookup.Behaviour.cs`.
+  `OutboxEvents.PullRequestChanged` is added; `IntegrationTelemetry` has span `integration.github_delivery` and counter
+  `tcms.integration.github_deliveries{outcome}` (queued, ignored, ping, refused, unknown, too_large, unsupported, bad_request, failed); the
+  registration is `AddGitHub` in `IntegrationServiceCollectionExtensions`; both route groups are mapped in `TcmsApp`. Refusal order `404`, `413`,
+  `415`, `401`, `400`; a `ping` is `200` and stamps `last_delivery_at` and the repository's name; any other event or action is `202`, stamps
+  `last_delivery_at` and reads nothing of the body; an archived project is `202` and stamps nothing. **Every accepted action is queued, even when
+  it names no issue**, because B3 needs the empty `references` of an edit to remove a link. `intoDefaultBranch` is the base branch against the
+  repository's `default_branch` in the product (never the payload's), `fromFork` is a head repository that is null, absent or another name, the title
+  is cut to 500 characters, the description is read for keys and dropped. Until B3 registers a handler the dispatcher parks each queued event
+  `DEAD`: that is the stop-state the plan names, and B3 registers `AddOutboxHandler<…>(OutboxEvents.PullRequestChanged)`. `scripts/github-hook/send.py`
+  (stdlib, `uv run scripts/github-hook/send.py --url … --secret … [--event ping] [--action …] [--merged] [--dry-run]`) signs and posts the same payload
+  shape; **not run against a live stack** (only `--dry-run` and a refused-connection run). Gate, in order: `dotnet build Tcms.slnx` 0 warnings,
+  `dotnet format Tcms.slnx --verify-no-changes` clean, `Tcms.Integration.UnitTests` 366 passed, `Tcms.ArchitectureTests` 153 passed, the
+  `GitHubConnection|DeliverySignature` filter **97 passed, 12 failed** (below), branch coverage over the three files **85.1% (69 of 81)** from the
+  unit run and that integration run merged as OpenCover (`GitHubDeliveryReceiver` 82.6%, the other two 100%). The 12 reds: six are the ones
+  the task names for B3 (deleted repository, fork from a deleted head, renamed repository, and three of the four AC21 tests); six are Q1 tests
+  that disagree with the platform and stay red (D17). Also run, green: `Tcms.ContractTests` 47 (the three B1 reds are gone, with one new decision row,
+  D18), `Tcms.Auth.UnitTests` 303, `Tcms.Server.UnitTests` 293, `Tcms.Tenancy.UnitTests` 131, `Tcms.Tracker.UnitTests` 841, and the integration
+  filter `EndpointAccess|.Schema.|.Tenancy.|.Provisioning.Export` 220. Files outside §3's B2 row: D19. Built but unverified: no request from a real GitHub (H1);
+  `send.py` against a live stack; the Ci rows of D17 on Yard.
 
 ### B3 — the tracker applies it: links, moves, the mark
 
@@ -581,57 +629,9 @@ or deploy, and only H1's person touches GitHub.
 | DOC1 | `docs` | `documenter` | G1 | — | ~100k |
 | H1 | `human` | **Aleksandar** | DOC1 | — | ~15 min |
 
-C1, B1, TD1, TD2 and Q1 have landed and their prompts are deleted; every other prompt is live.
+C1, B1, TD1, TD2, Q1 and B2 have landed and their prompts are deleted; every other prompt is live.
 
 ---
-
-### B2 — connections and the delivery receiver (be-dotnet, be)
-
-````
-Depends on: Q1
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B2 of docs/plans/038-cards-follow-pull-requests.md.
-Deliverable: A Manager connects, rotates and disconnects a repository; a signed delivery is verified and
-recorded as `integration.pull_request_changed` per plan §2; a bad one changes nothing.
-`scripts/github-hook/send.py` posts signed sample deliveries. `GitHubConnectionTests` and
-`DeliverySignatureTests` are green where they need no card to move.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The spec docs/specs/2026-12-20-cards-follow-pull-requests-design.md: `## Integrations`, `## API
-   surface`, `## Error handling`.
-3. The plan: §2, §3, §4, D8, D9, task B2, "Close-out — every task".
-4. `Tcms.Integration/SecretCipher.cs`, `Tracker/TrackerBindingService.cs` and its endpoints as the
-   pattern, `Tcms.Project/ProjectRepoService.cs`; how `Tcms.Auth/Social/` uses `ChildScopes` for a read
-   before authentication; Q1's two classes.
-
-Files: `Tcms.Integration/GitHub/GitHubConnectionService.cs`, `GitHubConnectionEndpoints.cs`,
-`GitHubHookEndpoints.cs`, `GitHubDeliveryReceiver.cs`, `GitHubSignature.cs`, `PullRequestReferences.cs`;
-`IntegrationOptions.cs` (public base URL from `Tcms:Invitation:BaseUrl`), `IntegrationTelemetry.cs`,
-registration; `Tcms.Tenancy/Outbox/OutboxEvents.cs`.
-
-Traps:
-- Verify over the raw bytes before parsing anything; compare in constant time.
-- The request has no company: look the hook up in the instance scope, then open a company scope through
-  `ChildScopes`. Never take a company from the request.
-- `Tcms.Integration` may not reference `Tcms.Tracker` (ArchitectureTests): publish the event.
-- A lost outbox write must fail the delivery (500), so GitHub shows it red.
-- No secret, hook id, title, branch or login in a log line, span or audit row.
-- `send.py` is stdlib only, run with `uv run`; every path it is cited by must exist.
-
-Gate:
-  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test tests/Tcms.Integration.UnitTests
-  dotnet test tests/Tcms.ArchitectureTests
-  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.PullRequests.GitHubConnection|FullyQualifiedName~.Acceptance.PullRequests.DeliverySignature"
-  then the ≥ 80% branch floor over GitHubDeliveryReceiver.cs, GitHubSignature.cs, PullRequestReferences.cs (plan §4).
-Q1's tests that need B3 (a link served, a card moved) stay red after B2 and are not yours: `DeliverySignatureTests` deleted-repository, fork-from-a-deleted-head and the
-four AC21 isolation tests, and `GitHubConnectionTests`' renamed-repository test. Q1's drain is the per-company pass (D16).
-The acceptance tests are read-only; one you believe wrong stays red as a dated D<n>.
-Commit: `feat(dotnet): connect GitHub repositories and receive deliveries (038 B2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B3 — the tracker applies it: links, moves, the mark (be-dotnet, be)
 
@@ -651,6 +651,8 @@ Read, in this order:
    `Releases/ReleaseMembership.cs`, `TrackerAudit.cs`, `Issues/IssueViews.cs`, `Boards/ProjectCards.cs`,
    `BoardViews.cs`, `Facts/IssueFactOnIssuesChanged.cs` as the handler pattern.
 4. Q1's classes under `Acceptance/PullRequests/`.
+5. B2's receiver and event: `Tcms.Integration/GitHub/PullRequestChanged.cs`, `PullRequestPayload.cs`, `GitHubDeliveryReceiver.cs` (the Tracker declares its own record of the
+   event; `Tcms.Integration.UnitTests/GitHub/PullRequestChangedTests.cs` pins the wire names).
 
 Files: `Tcms.Tracker/PullRequests/PullRequestHandler.cs`, `PullRequestRules.cs`, `BranchName.cs`; the
 mover, audit, telemetry, registration and view files above; `Tcms.Server/Seeding/DemoBoardSeeder.cs`.
@@ -663,6 +665,10 @@ Traps:
 - The handler is at-least-once: applying an event twice changes nothing.
 - A move records the `IssuesChanged` outbox event as a person's move does.
 - Clear `merge_waiting` in the mover, not in each caller.
+- Register the handler with `AddOutboxHandler<…>(OutboxEvents.PullRequestChanged)`: until you do, the dispatcher parks B2's events `DEAD`. The event arrives for every
+  accepted action, **also with empty `references`** (an edit that removed the key), and its `state` is the contract's `PullRequestState` written by name (`DRAFT|OPEN|CLOSED|MERGED`).
+  `intoDefaultBranch`, `fromFork` and the title cut (500) are already decided by B2; the description is not in the event.
+- Six Q1 reds are not yours and stay red (D17: `GitHubConnectionTests` W7 rows for `ManagerAssistant` and `Ci`).
 
 Gate:
   cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes

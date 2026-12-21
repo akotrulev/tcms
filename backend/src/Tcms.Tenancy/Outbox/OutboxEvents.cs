@@ -19,4 +19,5 @@ public static class OutboxEvents
     public const string TrackerIssueCreated = "integration.tracker_issue_created";
     public const string IssuesChanged = "tracker.issues_changed";
     public const string ProposalAccepted = "repository.proposal_accepted";
+    public const string PullRequestChanged = "integration.pull_request_changed";
 }

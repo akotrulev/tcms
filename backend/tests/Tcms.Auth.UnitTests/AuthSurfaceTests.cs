@@ -23,6 +23,16 @@ public sealed class AuthSurfaceTests
         Assert.That(PublicRoutes.IsPublic(new PathString(path)), Is.EqualTo(open));
     }
 
+    [TestCase("/api/v1/hooks/github/3f2c", true)]
+    [TestCase("/api/v1/hooks/githubx", false)]
+    [TestCase("/api/v1/hooks", false)]
+    [TestCase("/API/v1/hooks/github/3f2c", false)]
+    [TestCase("/api/v1/auth/login", false)]
+    public void Should_SkipAuthenticationOnlyForAGithubDelivery(string path, bool skipped)
+    {
+        Assert.That(PublicRoutes.IsGithubHook(new PathString(path)), Is.EqualTo(skipped));
+    }
+
     [TestCase("PUT", "/api/v1/upload-links/secret", true)]
     [TestCase("PUT", "/api/v1/upload-links/secret/", true)]
     [TestCase("PUT", "/api/v1/upload-links", false)]

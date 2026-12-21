@@ -28,8 +28,11 @@ internal static class PublicRoutes
 
     public static bool IsPublic(PathString path) =>
         path.StartsWithSegments(AuthPrefix, StringComparison.Ordinal)
-        || path.StartsWithSegments(GithubHooks, StringComparison.Ordinal)
+        || IsGithubHook(path)
         || path.StartsWithSegments(Health, StringComparison.Ordinal);
+
+    /// <summary>A GitHub delivery's path: the one public route whose request is never authenticated, whatever it carries.</summary>
+    public static bool IsGithubHook(PathString path) => path.StartsWithSegments(GithubHooks, StringComparison.Ordinal);
 
     private static bool IsUploadLink(PathString path) =>
         path.StartsWithSegments(UploadLinks, StringComparison.Ordinal, out var rest)

@@ -20,7 +20,8 @@ namespace Tcms.Auth.Limits;
 /// <para>The 429 is written before dispatch: nothing ran, and the call may be retried as-is after <c>Retry-After</c>. A 404
 /// on an invitation route — this surface's failed authentication — is logged on the way out, with the token templated.</para>
 /// <para>An upload link is not bounded here: its token is 256 random bits and an unknown one costs one indexed read. Its
-/// path is templated in the request span all the same.</para>
+/// path is templated in the request span all the same, as is a GitHub delivery's (plan 038): its signature is the credential and
+/// the receiver is bounded by its body cap.</para>
 /// </remarks>
 internal sealed class PublicRouteLimitMiddleware : IMiddleware
 {
@@ -59,7 +60,7 @@ internal sealed class PublicRouteLimitMiddleware : IMiddleware
         ArgumentNullException.ThrowIfNull(next);
         if (!Covers(context.Request.Path))
         {
-            if (PublicRoute.CarriesAnUploadToken(context.Request.Path))
+            if (PublicRoute.CarriesAnUploadToken(context.Request.Path) || PublicRoute.CarriesAHookId(context.Request.Path))
             {
                 TemplateTheRequestSpan(context, PublicRoute.Of(context.Request));
             }

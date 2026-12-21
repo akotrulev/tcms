@@ -13,6 +13,8 @@ internal sealed record PublicRoute(string Route, string? Token)
 
     private const string UploadLink = PublicRoutes.UploadLinks + "/{token}";
 
+    private const string GithubHook = PublicRoutes.GithubHooks + "/{hookId}";
+
     /// <summary>Longer than any token this API issues; a longer value is bounded, never trusted.</summary>
     private const int MaxTokenKey = 128;
 
@@ -23,6 +25,11 @@ internal sealed record PublicRoute(string Route, string? Token)
         if (CarriesAnUploadToken(request.Path))
         {
             return new PublicRoute(UploadLink, null);
+        }
+
+        if (CarriesAHookId(request.Path))
+        {
+            return new PublicRoute(GithubHook, null);
         }
 
         if (path.StartsWith(Invitations, StringComparison.Ordinal))
@@ -42,6 +49,10 @@ internal sealed record PublicRoute(string Route, string? Token)
     /// <summary>Anything under the upload links, in whatever case routing would still match it.</summary>
     public static bool CarriesAnUploadToken(PathString path) =>
         path.StartsWithSegments(PublicRoutes.UploadLinks, StringComparison.OrdinalIgnoreCase, out var rest) && rest.HasValue;
+
+    /// <summary>Anything under the GitHub hooks: the hook id names a connection, so it stays out of the span and the log.</summary>
+    public static bool CarriesAHookId(PathString path) =>
+        path.StartsWithSegments(PublicRoutes.GithubHooks, StringComparison.OrdinalIgnoreCase, out var rest) && rest.HasValue;
 
     private static string? Bounded(string? value) =>
         string.IsNullOrEmpty(value) ? null : value.Length > MaxTokenKey ? value[..MaxTokenKey] : value;

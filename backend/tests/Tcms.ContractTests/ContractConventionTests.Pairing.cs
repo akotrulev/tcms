@@ -51,6 +51,7 @@ public sealed partial class ContractConventionTests
         ["Problem.line (PlanHasDocumentProblem)"] = OmittedWhenNull,
         ["Problem.permission (PlanHasDocumentProblem)"] = OmittedWhenNull,
         ["Problem.scope (PlanHasDocumentProblem)"] = OmittedWhenNull,
+        ["POST /hooks/github/{hookId} (request)"] = "GitHub's payload is not modelled: the receiver checks the signature over the raw bytes before it parses any (plan 038 D18)",
     };
 
     /// <summary>

@@ -21,6 +21,9 @@ internal static class IntegrationTelemetry
     /// <summary>One channel told of one occurrence.</summary>
     public const string NotificationDeliverSpan = "integration.notification.deliver";
 
+    /// <summary>One signed or refused GitHub delivery, from the address to the answer. Its only attribute is <c>outcome</c> (plan 038).</summary>
+    public const string GitHubDeliverySpan = "integration.github_delivery";
+
     public const string ChannelKindTag = "channel_kind";
 
     public const string EventTypeTag = "event_type";
@@ -48,4 +51,11 @@ internal static class IntegrationTelemetry
     /// <summary>Delivery attempts by <c>channel_kind</c>, <c>event_type</c> and <c>outcome</c> (<c>sent</c>, <c>failed</c>).</summary>
     public static readonly Counter<long> NotificationDeliveries = Module.Meter.CreateCounter<long>(
         "tcms.integration.notification.deliveries", "{delivery}", "Notification delivery attempts.");
+
+    /// <summary>
+    /// GitHub deliveries by <c>outcome</c>: <c>queued</c>, <c>ignored</c>, <c>ping</c>, <c>refused</c> (signature), <c>unknown</c> (hook),
+    /// <c>too_large</c>, <c>unsupported</c> (content type), <c>bad_request</c> and <c>failed</c>. Nothing of the delivery is a tag.
+    /// </summary>
+    public static readonly Counter<long> GitHubDeliveries = Module.Meter.CreateCounter<long>(
+        "tcms.integration.github_deliveries", "{delivery}", "GitHub webhook deliveries received.");
 }
