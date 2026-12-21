@@ -1,7 +1,7 @@
 # Test Plan — Cards follow pull requests (038)
 
 **Covers:** `docs/specs/2026-12-20-cards-follow-pull-requests-design.md` AC1–AC21 and journeys J1–J3
-**Plan version:** 1 · 2026-12-21 (task TD1 of `docs/plans/038-cards-follow-pull-requests.md`)
+**Plan version:** 1 · 2026-12-21 (task TD1 of `docs/plans/implemented/038-cards-follow-pull-requests.md`)
 
 ## 1. Overview & references
 

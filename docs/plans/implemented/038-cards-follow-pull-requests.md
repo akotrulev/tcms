@@ -6,7 +6,7 @@ shows its pull requests and a branch name to copy; a merge that cannot reach a r
 marked for a person. Spec: `docs/specs/2026-12-20-cards-follow-pull-requests-design.md` (system plan
 024, F5).
 
-**Status:** C1, B1, TD1, TD2, Q1, B2, B3, T1, FE1, G1 and DOC1 built: the contract, `V23`, the entities, the test plan and cases, the 580 acceptance tests, the connection endpoints and signed-delivery receiver, the Tracker's handler (links, moves, the waiting mark), the CLI and MCP reads, the screens, the whole-set run (G1; D27) and the documents (DOC1; D28: the new guide `areas/pull-requests.md` (AREA-012), the `docs/features.md` section, the KB's index, overview, glossary and active context, and `docs/deliveries/038-cards-follow-pull-requests.md`). The integration suite is **5355 passed, 8 failed**: the eight Q1 tests of D17, D20 and D27 stay red and are listed in the delivery note as tests awaiting a rewrite. Backend and frontend branch coverage 92.3% and 88.1%; the telemetry smoke finds both spans and both counters. **Built but unverified:** no real GitHub delivery has reached the product (H1); an epic's page and a story's page in a browser (RTL only); the `NEEDS_STACK` and `MOVE_NOT_ALLOWED` banners in a browser; dark theme; the Copy buttons on a real clipboard; the guide's screenshots (pending, the lab serves `master`). Next: H1, which files the plan.
+**Status:** Delivered (2026-12-21). C1, B1, TD1, TD2, Q1, B2, B3, T1, FE1, G1, DOC1 and H1 are done: the contract, `V23`, the entities, the test plan and cases, the 580 acceptance tests, the connection endpoints and signed-delivery receiver, the Tracker's handler (links, moves, the waiting mark), the CLI and MCP reads, the screens, the whole-set run (G1; D27), the documents (DOC1; D28) and the real-delivery check (H1: Aleksandar confirmed a real pull request moved a real card to In review and into the open release; the repository name was not given and is not recorded). The integration suite is **5355 passed, 8 failed**: the eight Q1 tests of D17, D20 and D27 stay red and are listed in `docs/deliveries/038-cards-follow-pull-requests.md` as tests awaiting a rewrite. **Still unverified:** an epic's page and a story's page in a browser (RTL only); the `NEEDS_STACK` and `MOVE_NOT_ALLOWED` banners in a browser; dark theme; the Copy buttons on a real clipboard; the guide's screenshots (pending).
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC21. UI journeys J1–J3 are proven by
 Vitest + RTL journey tests in FE1 and walked by hand on the local stack in G1 with a sample-payload
@@ -714,6 +714,12 @@ and anything that differed are recorded in this block's `As built`.
 - An instance on a LAN only receives nothing; that is a deployment matter, not a defect.
 - This task deletes the last prompt block, so it files the plan (Close-out step 8).
 
+**As built (2026-12-21):**
+- Aleksandar confirmed to the session that H1's check was done and worked: a real repository was connected on an HTTPS-reachable instance, and a real pull request moved its issue to In review and then into the open release. Evidence is his statement; the session saw no delivery.
+- **Not recorded:** the repository (`owner/name`) and the date the card moved. He was asked for both and replied "mark as done and merge the plan" without giving them; the date above is the day of the confirmation. Differences from the plan or the guide: none reported.
+- Built but unverified: nothing that H1 covered remains; the items listed under Status as browser-only checks (banners, dark theme, clipboard, screenshots) are untouched by it.
+- Filed per Close-out step 8: the prompt is deleted and the plan moved to `docs/plans/implemented/` (that folder has no README, so no row).
+
 ## Close-out — every task
 
 Before you stop, in this order, in this file. Another task may be running in this working tree:
@@ -768,36 +774,6 @@ or deploy, and only H1's person touches GitHub.
 | DOC1 | `docs` | `documenter` | G1 | — | ~100k |
 | H1 | `human` | **Aleksandar** | DOC1 | — | ~15 min |
 
-C1, B1, TD1, TD2, Q1, B2, B3, T1, FE1, G1 and DOC1 have landed and their prompts are deleted; every other prompt is live.
+Every task has landed and every prompt is deleted.
 
 ---
-
-### H1 — a real repository moves a real card (human, human)
-
-````
-Depends on: DOC1
-Agent: human · Stack: human
-
-This is Aleksandar's step, not a session's work. A session given this block asks the person with
-AskUserQuestion whether the check below has been done and what happened, records it, and changes no
-code.
-
-Deliverable: On an instance GitHub can reach over HTTPS, one real repository is connected and one real
-pull request moved its issue to In review and then into the open release. The repository, the date and
-anything that differed are recorded in H1's As built in docs/plans/038-cards-follow-pull-requests.md.
-
-The steps:
-1. Settings → Code repositories → Connect on the repository's row.
-2. In GitHub: Settings → Webhooks → Add webhook: the shown address, content type application/json, the
-   secret, "Let me select individual events" → Pull requests only.
-3. Copy an issue's branch name, push it, open a pull request: the card goes to In review.
-4. Merge it: the card goes into the stack's open release.
-
-Read, in this order: the plan's task H1 and "Close-out — every task".
-
-Trap: an instance reachable only on a LAN receives nothing; that is deployment, not a defect. GitHub has to reach the address over HTTPS. The steps and the rules are in docs/business-model/areas/pull-requests.md.
-
-Gate: none — the check is the card moving.
-Close out per the plan's "Close-out — every task" before you stop: this is the last block, so file the
-plan into docs/plans/implemented/.
-````

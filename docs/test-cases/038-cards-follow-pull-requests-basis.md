@@ -1,6 +1,6 @@
 # Test basis — Cards follow pull requests (038)
 
-**Spec:** `docs/specs/2026-12-20-cards-follow-pull-requests-design.md` (sha256 `ad4370b510a9`) · **Test plan:** `docs/test-plans/038-cards-follow-pull-requests.md` v1 (sha256 `7353756fccf4`) · **Plan:** `docs/plans/038-cards-follow-pull-requests.md` §2, D1–D14 · **Suite:** `docs/test-cases/038-cards-follow-pull-requests.md`
+**Spec:** `docs/specs/2026-12-20-cards-follow-pull-requests-design.md` (sha256 `ad4370b510a9`) · **Test plan:** `docs/test-plans/038-cards-follow-pull-requests.md` v1 (sha256 `7353756fccf4`) · **Plan:** `docs/plans/implemented/038-cards-follow-pull-requests.md` §2, D1–D14 · **Suite:** `docs/test-cases/038-cards-follow-pull-requests.md`
 **Derived:** 2026-12-21 at `510ab4f3`. Documents only; no live page or code was read for the rules (`#observed` is limited to the test plan's cited harness lines).
 
 ## 1. Journeys
