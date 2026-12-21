@@ -155,6 +155,13 @@ members. Reading B (taken): one exclusion line, so a new package folder is still
 (`edgesOut` crash). Reading A: `--legacy-peer-deps`, which leaves `npm ci` out of sync with the declared peers.
 Reading B (taken): generate the lock with `npx npm@11 install`; `npm ci` under npm 10.9.9 (the gate) installs it.
 
+**D13 (2026-12-21, TD1) — Q1's prompt gained rows the plan's AC list leaves out.** Q1's deliverable names AC4, AC5,
+AC7–AC20, AC23 and AC24 and seven classes. The test plan binds three more API-observable things to Q1: the revoke
+half of AC22 (`DELETE /me/assistants/current`, then the next call refused; in `CurrentAssistantTests`), the span and
+counter names (`TP-224`, in `AiJobResultTests`) and the `V24` migration and index rows (`TP-236`–`TP-237`, a new
+`AssistMigrationTests`). Reading A: keep the plan's list, and leave those three unautomated or unowned. Reading B
+(taken): Q1's prompt names them; the deliverable's AC list stays as written (test plan OQ5, OQ26).
+
 ## Answered questions
 
 None: the interview asked no direction question.
@@ -393,6 +400,21 @@ churn ×1.2.
 **Gate: none** — a document; the agent's own review is the check.
 
 - **Not in TD1:** cases (TD2), tests (Q1). No scenario calls a real vendor.
+
+**As built (2026-12-21):** `docs/test-plans/039-connect-ai.md`, 238 rows (`TP-001`–`TP-238`), AC1–AC25 and J1–J4 each
+traced (the matrix is generated from the rows' own trace column, none left untraced), 27 open questions (OQ1–OQ27,
+OQ25 answered by T1), Definition of Ready and Done, versions detected from the manifests, the harness looked up in
+the repo. Stamps: new 191, extend 37, existing 10; field rows 3 %. Row ranges by task: Q1 `TP-001`–`TP-108`,
+`TP-224`, `TP-236`–`TP-237`; B2 `TP-116`–`TP-117`; B3 `TP-112`–`TP-115`, `TP-118`–`TP-119`, `TP-231`; T2
+`TP-121`–`TP-148`; T3 `TP-149`–`TP-163`; F1 `TP-164`–`TP-181`; F2 `TP-182`–`TP-205`; S1 `TP-206`–`TP-215`; G1
+`TP-216`–`TP-223`, `TP-225`–`TP-226`; human (H2, go-live) `TP-227`–`TP-229`. Found while planning, for the plan
+owner: (1) Q1's AC list omits AC22's revoke half, which is API-observable (OQ5), and its class list has no home for
+the spans row and two `V24` rows (OQ26); (2) T1's `vitest.config.ts` runs `src/**/*.test.ts` and `lint` covers
+`src scripts`, but T2 and T3 name `packages/gateway/test/` (OQ27); (3) no task before G1 asserts the edge rules
+(gateway routes `404` at the proxy, `/healthz` hidden, `mcp` without `TCMS_PROJECT`) (OQ17); (4) AC25 reads against the
+stored job `summary` and `input` (OQ18); (5) "read only" is a gateway property, the assistant token itself writes
+over REST (OQ22). Built but unverified: nothing runs; every `existing` stamp was read this session, none re-run (B1's
+gate is the evidence). T1 and H1 landed while this task ran; §2, §6, §7 of the test plan were re-read after.
 
 ### TD2 — the test cases
 
@@ -722,7 +744,7 @@ deploy or call a model vendor; only H2's person uses a real key.
 | G1 | `be` | `be-dotnet` | S1 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~100k |
 
-C1, B1, H1 and T1 have landed (2026-12-21) and their prompts are deleted. All other prompts are live.
+C1, B1, H1, T1 and TD1 have landed (2026-12-21) and their prompts are deleted. All other prompts are live.
 
 ---
 
@@ -741,31 +763,6 @@ Deliverable: the result of both checks is written under task H2 with the date, v
    (also `openai` `gpt-6.2-sol`, `google` `gemini-4-neon`, `openrouter` `openrouter/auto`; exit 0 is a pass)
 3. A failure is fixed and released in Anvil first; T2 stays blocked.
 
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### TD1 — the test plan (qa-test-planner, qa)
-
-````
-Depends on: B1
-Agent: qa-test-planner · Stack: qa
-
-You are `qa-test-planner`. Task TD1 of docs/plans/039-connect-ai.md.
-Deliverable: `docs/test-plans/039-connect-ai.md`: versions under test, AC1–AC25 each with a `TP-`
-scenario and the task that carries it out (Q1, T2, T3, F1, F2, S1, G1), the harness looked up from the
-repo, Definition of Ready and Done.
-
-Read, in this order:
-1. CLAUDE.md ("Test-harness rules the suites enforce").
-2. The spec docs/specs/2026-12-20-connect-ai-design.md, all of it.
-3. The plan: §2, §4, D2–D5, tasks Q1, T2, T3, F1, F2, S1, G1.
-4. The plan: "Close-out — every task".
-
-Traps:
-- No scenario calls a real model vendor; a stub answers.
-- No browser e2e suite (D2).
-
-Gate: none — a document; your own review is the check.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
@@ -816,6 +813,24 @@ Read, in this order:
 Classes: `ServerAgentSettingsTests` (AC8, AC9, AC17, AC24); `AssistantSessionTests` (AC4, AC5, AC7);
 `ServerAgentReachTests` (AC5, AC11, AC7); `CurrentAssistantTests` (AC23); `AiJobListTests` (AC12, AC19,
 AC20); `AiJobClaimTests` (AC10, AC13, AC14); `AiJobResultTests` (AC15, AC16, AC17, AC18).
+
+The rows you automate (`docs/test-plans/039-connect-ai.md` §10; each test carries `Category("AC<k>")` and
+`Category("TP-nnn")` for its row, one test per row or per listed case):
+- `ServerAgentSettingsTests`: `TP-001`–`TP-019` (AC8, AC9, AC17), and AC24's `TP-106`–`TP-108` (the real host,
+  all operations `404` off, the rest of the product working, `GET /assist` on).
+- `AssistantSessionTests`: `TP-020`–`TP-035` (AC4, AC5, AC7).
+- `ServerAgentReachTests`: `TP-036`–`TP-045` (AC5, AC7, AC11).
+- `CurrentAssistantTests`: `TP-046`–`TP-050` (AC23, and the revoke half of AC22: `TP-048`, `TP-032`).
+- `AiJobListTests`: `TP-051`–`TP-065` (AC12, AC19, AC20).
+- `AiJobClaimTests`: `TP-066`–`TP-083` (AC10, AC13, AC14).
+- `AiJobResultTests`: `TP-084`–`TP-105` (AC15, AC16, AC17, AC18) and the spans row `TP-224`.
+- `AssistMigrationTests` (new class, same folder): `TP-236`–`TP-237` (`V24` over `V23` data; the two partial unique
+  indexes).
+- Not yours although they sit in the same section: `TP-109`–`TP-111`, `TP-120` (existing), `TP-112`–`TP-119` (B2 and
+  B3's units), `TP-230`–`TP-235`, `TP-238` (existing or B3's).
+- The plan's AC list above omits AC22 and AC1's `GET /assist`; the test plan's OQ5 and OQ26 record why you
+  automate them. Rows with an open question (OQ1–OQ12, OQ20) are planned on the stated assumption: write it in a
+  comment beside the test and keep the test.
 
 Traps:
 - One helper plays the gateway (secret, claim, report); the host registers a job kind `test.work`.
@@ -966,6 +981,10 @@ Traps:
   cannot write at all.
 - Anvil is a client that cannot confirm; do not declare elicitation, or deletes would go through.
 - `resolveOwnModel` never falls back to the operator plug; keep it that way.
+- The test plan binds your tests: `docs/test-plans/039-connect-ai.md` §10.9, rows `TP-121`–`TP-148` (cite the
+  `AC<k>` and `TP-nnn` in each test title). T1's `vitest.config.ts` includes only `src/**/*.test.ts` and
+  `lint` covers `src scripts`: put the tests under `src/`, or widen both and keep `test/fixtures/chat-frames.json`
+  (test plan OQ27). T1's `src/stub.ts` (`startStub`, both wire shapes) is the loopback vendor to extend.
 
 Gate:
   (cd packages && npm ci && npm run build && npx vitest run --root mcp src/toolScopes.test.ts)
@@ -999,6 +1018,9 @@ Traps:
   `RETRY`; a limit → `FAILED`.
 - Answer `202` before the run; the key lives only in that run's memory.
 - A result refused with `409` (cancelled) is logged by code and dropped.
+- The test plan binds your tests: `docs/test-plans/039-connect-ai.md` §10.10, rows `TP-149`–`TP-163` (cite the
+  `AC<k>` and `TP-nnn` in each test title); its OQ13 (a failed report) is planned as "retried a few times, then
+  dropped".
 
 Gate: `cd packages/gateway && npm run build && npm run lint && npx vitest run --coverage`
 Close out per the plan's "Close-out — every task" before you stop.
@@ -1031,6 +1053,9 @@ Traps:
 - Vite proxies the gateway paths before `/api`.
 - One `keys` factory; a test whose read fails says so (`drivingAFailedRead()`).
 
+- The test plan binds your tests: `docs/test-plans/039-connect-ai.md` §10.11, rows `TP-164`–`TP-181` (cite `AC<k>` and
+  `TP-nnn` in each test title; the key-never-in-an-API-request row `TP-177` inspects every `fetch` of the double).
+
 Gate: `cd frontend && npm ci && npm run build && npm run lint && npx vitest run src/features/assistant src/features/account`
 Close out per the plan's "Close-out — every task" before you stop.
 ````
@@ -1060,6 +1085,9 @@ Traps:
 - Live token names are unique per company: name it `<client> · <person> · <four random characters>`.
 - The server agent's key field loads empty.
 - Disable, don't hide, what the person cannot do (`project:contribute` actions).
+
+- The test plan binds your tests: `docs/test-plans/039-connect-ai.md` §10.12, rows `TP-182`–`TP-205` (cite `AC<k>`
+  and `TP-nnn` in each test title).
 
 Gate: `cd frontend && npm run build && npm run lint && npx vitest run src/features/assistant src/features/account src/features/settings src/app`
 Close out per the plan's "Close-out — every task" before you stop.
@@ -1125,6 +1153,9 @@ session offered as proof; keys and tokens in logs and spans; a tool reaching ano
 
 Traps: local stack and stubs only; no real vendor, no public address.
 
+- The review's questions are `docs/test-plans/039-connect-ai.md` §10.13, rows `TP-206`–`TP-215`; its OQ17, OQ19 and
+  OQ22 (the edge rules, what tells an AI row apart, read-only being a gateway property) are yours to answer.
+
 Gate: the tests you add, filtered by their file or class, in the suite they join.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
@@ -1153,6 +1184,8 @@ Traps:
 - Never rerun the whole set to check one fix.
 - A Q1 test you believe wrong stays red as a dated `D<n>`.
 - No feature work and no product documentation here.
+- Your walk rows are `docs/test-plans/039-connect-ai.md` §10.14: `TP-216`–`TP-223` and `TP-225`–`TP-226`. Its OQ16
+  (what plays the outside client in J4) and OQ17 (the edge rules, nobody's test before you) are yours.
 
 Close out per the plan's "Close-out — every task" before you stop.
 ````
