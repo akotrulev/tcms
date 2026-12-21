@@ -34,18 +34,11 @@ public sealed partial class ContractConventionTests
         ["Tcms.Repository.Proposals.AiProposalView"] = "serves the proposed case as filed, which is not validated",
     };
 
-    private const string StubbedUntilPlan039 = "stubbed until plan 039 B2 and B3 map it";
+    private const string StubbedUntilPlan039 = "stubbed until plan 039 B3 maps it";
 
     /// <summary>Members that disagree with their schema on purpose. Pinned both ways: a closed gap fails the build.</summary>
     private static readonly IReadOnlyDictionary<string, string> DivergenceByDecision = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["GET /assist (200)"] = StubbedUntilPlan039,
-        ["POST /assist/sessions (request)"] = StubbedUntilPlan039,
-        ["POST /assist/sessions (200)"] = StubbedUntilPlan039,
-        ["GET /me/assistants/current (200)"] = StubbedUntilPlan039,
-        ["GET /projects/{projectId}/server-agent (200)"] = StubbedUntilPlan039,
-        ["PUT /projects/{projectId}/server-agent (request)"] = StubbedUntilPlan039,
-        ["PUT /projects/{projectId}/server-agent (200)"] = StubbedUntilPlan039,
         ["POST /projects/{projectId}/server-agent/check (202)"] = StubbedUntilPlan039,
         ["GET /projects/{projectId}/ai-jobs (200)"] = StubbedUntilPlan039,
         ["GET /projects/{projectId}/ai-jobs/{jobId} (200)"] = StubbedUntilPlan039,

@@ -5,10 +5,12 @@ product's own tools as that person; a Manager sets up the project's server agent
 run on waits where people can see it; an outside assistant connects by address. Spec:
 `docs/specs/2026-12-20-connect-ai-design.md` (system plan 024, F6).
 
-**Status:** Built: the token (H1), the first Anvil install (T1), the contract (C1), `V24` and the module with `501`
-stubs (B1), the test plan (TD1), the test cases (TD2) and the API acceptance tests (Q1, red). Next: B2; H2 (the
-owner's) before any gateway task. Built but unverified: no operation does anything yet, Anvil has never run against a
-real vendor, no manual test case has been run, and the later steps of most acceptance tests have never been reached.
+**Status:** Built: the token (H1), the first Anvil install (T1), the contract (C1), `V24` and the module (B1), the test
+plan (TD1), the test cases (TD2), the API acceptance tests (Q1), H2 (the owner's live checks) and the AI credentials,
+server-agent identity and settings (B2). Next: B3. Built but unverified: no job can be queued, claimed or reported
+(the job and gateway operations and a configured agent's check answer `501`; 14 acceptance tests of B2's four classes
+stay red for that, D15 d), the server agent's reach has been driven only by a temporary test, since removed, and no
+manual test case has been run.
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC25. UI journeys J1–J4 are proven by
 Vitest + RTL journey tests in F1 and F2 and walked by hand on the local stack in G1 against a stub model
@@ -176,6 +178,23 @@ outranks the test plan. Other reading: the field should be optional in the contr
 (c) Harness files sit in `Harness/`, not in `Acceptance/Assist/`.
 (d) B2's gate filter runs tests that need B3's claim, check or job read, so they stay red after B2: TP-006, 010, 012,
 014, 016, 017 (and the check calls of 007, 009), TP-036–039, 042–044, and TP-047's server-agent case.
+
+**D16 (2026-12-21, B2) — four operations are for a session only.** `POST /me/password`, `POST /me/sign-out-others`
+and linking or unlinking a social identity answer `403` to any token credential; `POST` and `DELETE /me/assistants`
+answer `403` to the in-app assistant credential. The plan did not say. Before this, an assistant token could call
+`sign-out-others` and receive a full session, and the new credential would have inherited that. Other reading: these
+stay open to whatever authenticates as the person. Still open, as before this plan: an assistant token can mint
+another assistant token.
+
+**D17 (2026-12-21, B2) — `checkServerAgent` is half mapped.** B2 maps the route with its permission and switch gate and
+`409 server-agent-not-configured`, because TP-007 and TP-009 need `403`; with an agent configured it answers `501`
+until B3 queues the job. It left the stub lists (8 remain), with one row for its `202` in
+`ContractConventionTests.Pairing.cs`. Other reading: leave the whole operation to B3.
+
+**D18 (2026-12-21, B2) — the reserved account is refused by operator verbs too.** `provision-company` refuses
+`server-agent@system.invalid` as an admin address and `grant-instance-admin` answers no-such-user for it. §2 names
+sign-in, invitation, reset, grant and pickers; this puts two `Tcms.Provisioning` files in B2, which §3 does not list.
+Other reading: an operator is trusted and needs no guard.
 
 ## Answered questions
 
@@ -519,6 +538,26 @@ then the floor over the files touched.
 - `SecretCipher` moves to `Tcms.Tenancy`, public, keyed by its caller; `Tcms.Integration` keeps its key
   and its stored values readable.
 
+- **As built (2026-12-21):** `GET /assist`, `POST /assist/sessions`, `GET` and `DELETE /me/assistants/current` and
+  `GET`/`PUT`/`DELETE /projects/{projectId}/server-agent` are served (`Tcms.Assist/AssistEndpoints.cs`); the check is
+  D17's. `IAssistantCredentials` (`Tcms.Identity`, implemented by `Tcms.Auth/AssistTokens.cs`) and the scheme
+  `TcmsAssistant` (`AssistBearerHandler.cs`), claim `asst`; `IAiTokens` / `AiTokens.cs` owns the two secretless rows;
+  `ApiToken.ForInAppAssistant` and `ForServerAgent`, prefix `ai`; the server-agent user is
+  `10000000-0000-4000-8000-0000000000a1` (`ServerAgentAccount.cs`). `.RequireSession()` and
+  `.RefuseAssistantCredential()` are in `CredentialEndpoints.cs`. `SecretCipher` is `Tcms.Tenancy/SecretCipher.cs`;
+  `Tcms.Integration` registers it with its own key, `Tcms.Assist` seals through `ServerAgentKeys`. New counters
+  `tcms.assist.sessions` and `tcms.assist.server_agent.changes`; audit actions `server_agent.saved` and
+  `server_agent.removed`. Evidence: build 0 warnings, `format --verify-no-changes` clean; Auth 314, Identity 393,
+  Integration 371, Assist 67, Provisioning 100, Tenancy 131, Architecture 153, Contract 47, ContractStub 2 all pass.
+  The gate's integration filter plus `.Auth.SessionOnly` and `.Operator`: 554 pass, 14 red, all D15 d's (TP-006, 010,
+  012, 014, 016, 017, 036–039, 042–044, 047). The whole integration suite, run before D18: 135 red, 127 in
+  `Acceptance/Assist/` and 8 plan 038's (`Should_AnswerTheStatusOfW7_…` 6, the WS8 fork case,
+  `Should_ServeThePullRequest_…`). Branch coverage over the touched files (without D18's two) 85.4% (427/500),
+  `PermissionEvaluator` 91%, `ApiTokenAuthenticator` 91.6%; `ChannelConfig` 79.1%, where B2 added only a `using`.
+  Unverified: TP-036–039's claim path (a temporary copy of `ServerAgentReachTests` that issued the credential directly
+  passed 9 of 10; the tenth claims a job), and a `SecretCipher` value sealed by the old build opening in the new one
+  rests on the code being unchanged.
+
 ### B3 — AI jobs
 
 **Stack:** `be` · **Agent:** `be-dotnet`
@@ -784,63 +823,9 @@ deploy or call a model vendor; only H2's person uses a real key.
 | G1 | `be` | `be-dotnet` | S1 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~100k |
 
-C1, B1, H1, T1, H2, TD1, TD2 and Q1 have landed (2026-12-21) and their prompts are deleted. All other prompts are live.
+C1, B1, H1, T1, H2, TD1, TD2, Q1 and B2 have landed (2026-12-21) and their prompts are deleted. All other prompts are live.
 
 ---
-
-### B2 — AI credentials, the server agent's identity and its settings (be-dotnet, be)
-
-````
-Depends on: Q1, B1
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B2 of docs/plans/039-connect-ai.md.
-Deliverable: a session gets a 15-minute Member-reach credential that the API treats as a token and
-audits; a Manager sets up, changes and removes a server agent whose identity acts in its own project
-only; an assistant token can read and revoke itself. `ServerAgentSettings`, `AssistantSession`,
-`ServerAgentReach` and `CurrentAssistant` tests are green.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: §2, task B2.
-3. The spec docs/specs/2026-12-20-connect-ai-design.md: `## Data model`, `## API surface`.
-4. `Tcms.Auth/SessionTokens.cs` and the authentication middleware; `Tcms.Identity/PermissionEvaluator.cs`,
-   `ApiTokenService.cs`, `AssistantService.cs`; `Tcms.Integration/SecretCipher.cs`; how `GET /projects`
-   filters by grant.
-5. The plan: "Close-out — every task".
-
-Traps:
-- The port `IAssistantCredentials` is Identity's, implemented in Auth (`typ` `at+assist`); a session
-  check must refuse it.
-- A server-agent row has no owner grants and no membership: the evaluator and `GET /projects` must still
-  give it its one project.
-- The server-agent user cannot sign in, be invited, reset a password, be granted or be picked.
-- AI token rows have no lookup row and appear in no token list; `AssistantService.ListAsync` filters by
-  owner and Agent role only, so add `purpose = 'API'` there and on revoke (plan §2 names the rows).
-- `SecretCipher` moves to `Tcms.Tenancy`; `Tcms.Integration`'s stored values must still open.
-- Q1's tests run on their own host with `Tcms:Assist:*` set. Red after you, because they need B3's claim, check or job
-  read (D15 d): TP-006, 010, 012, 014, 016, 017, TP-036–039, 042–044 and TP-047's server-agent case; TP-007 and 009
-  need the check route to answer `403`. Every other test of your four classes is yours to turn green.
-- Acceptance tests are read-only; one you believe wrong stays red as a dated `D<n>`.
-- B1 left `ApiToken.Purpose` and `AppUser.Kind` as scaffolded properties with no factory setting them
-  (the database defaults apply); `Tcms.Assist` has options, the three scaffolded entities and
-  `AssistSurface.GateWhenAiIsOff` (every real endpoint you map for an assist operation takes it) and no
-  services. Mapping an operation removes its stub: take it out of `StubbedUntilPlan039` in
-  `ContractParameterBindingTests.cs` and `ContractConventionTests.Pairing.cs` and lower the count 16 in
-  `ContractRouteTableTests.cs`. `GET /assist` is yours (`{enabled, models}` from `AssistOptions`).
-
-Gate:
-  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test tests/Tcms.Auth.UnitTests
-  dotnet test tests/Tcms.Identity.UnitTests
-  dotnet test tests/Tcms.Integration.UnitTests
-  dotnet test tests/Tcms.ArchitectureTests
-  dotnet test tests/Tcms.ContractTests
-  dotnet test tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~ContractStub"
-  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Acceptance.Assist.ServerAgentSettings|FullyQualifiedName~.Acceptance.Assist.AssistantSession|FullyQualifiedName~.Acceptance.Assist.ServerAgentReach|FullyQualifiedName~.Acceptance.Assist.CurrentAssistant|FullyQualifiedName~.Identity."
-  then the ≥ 80% branch floor over the files touched.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B3 — AI jobs (be-dotnet, be)
 
@@ -868,11 +853,22 @@ Traps:
 - Claim with `FOR UPDATE SKIP LOCKED`, one company at a time, rotating where it starts.
 - `IAiJobKind` and `IAiJobs.EnqueueAsync` are what later features build on; register `agent.check` only.
 - No key, token or text of a run in a log, span or metric.
-- `tests/Tcms.Assist.UnitTests` exists (B1 created it, with the options, registration and switch tests);
-  `ServerAgent`, `AiJob` and `AiJobLease` have no behaviour partial yet. The three gateway routes are
+- `tests/Tcms.Assist.UnitTests` exists, with `AssistServices.cs` for the registrations. The three gateway routes are
   still not in `PublicRoutes`, so the session middleware 401s them: open `/api/v1/assist/gateway`
-  there, with a test in `AuthSurfaceTests`. Take each operation you map out of the stub exemptions as
-  B2's block says.
+  there, with a test in `AuthSurfaceTests`.
+- Mapping an operation removes its stub: take it out of `StubbedUntilPlan039` in
+  `ContractParameterBindingTests.cs` and `ContractConventionTests.Pairing.cs` and lower the count 8 in
+  `ContractRouteTableTests.cs`. Real endpoints go in `Tcms.Assist/AssistEndpoints.cs`, each behind
+  `AssistSurface.GateWhenAiIsOff`.
+- `checkServerAgent` is already mapped there and answers `501` for a configured agent (D17): replace that
+  branch with the queued job, and remove its `(202)` row from the Pairing file.
+- A claimed run's credential: the row from `IAiTokens.ServerAgentAsync(projectId)` or `InAppAsync`, then
+  `IAssistantCredentials.Issue(userId, companyId, tokenId)`, with `ServerAgentAccount.UserId` for the
+  server agent. Its key: `ServerAgentKeys.Open`. A person's claim route takes `.RequireSession()`.
+- `ServerAgent` has `SetUp` and `Change` only (`Persistence/ServerAgent.Behaviour.cs`): the refused-key
+  writer is yours; `AiJob` and `AiJobLease` still have no behaviour partial.
+- `audit_event.actor_token_id` references `api_token` with no `ON DELETE`: check TP-043 (project
+  deleted) against it.
 
 Gate:
   cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes

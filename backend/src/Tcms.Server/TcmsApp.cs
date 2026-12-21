@@ -135,6 +135,7 @@ public static class TcmsApp
             .MapOrgChartEndpoints()
             .MapApiTokenEndpoints()
             .MapAssistantEndpoints()
+            .MapAssistEndpoints()
             .MapSuiteEndpoints()
             .MapConditionEndpoints()
             .MapCaseEndpoints()

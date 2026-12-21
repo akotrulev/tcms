@@ -35,6 +35,7 @@ internal sealed partial class ApiTokenService(
     public const string AdminSurface = "admin";
     public const string AssistantSurface = "assistant";
     public const string ProjectSurface = "project";
+    public const string ServerAgentSurface = "server_agent";
 
     private const int MaxName = 120;
     private const int MaxCiName = 100;
@@ -53,6 +54,7 @@ internal sealed partial class ApiTokenService(
 
         var roleNames = await RoleNamesAsync(cancellationToken);
         var tokens = await db.Set<TokenEntity>().AsNoTracking()
+            .Where(row => row.Purpose == ApiTokenPurpose.Api)
             .OrderByDescending(row => row.CreatedAt)
             .ThenByDescending(row => row.Id)
             .ToListAsync(cancellationToken);
@@ -251,7 +253,8 @@ internal sealed partial class ApiTokenService(
     }
 
     private Task<TokenEntity?> FindAsync(Guid tokenId, CancellationToken cancellationToken) =>
-        db.Set<TokenEntity>().SingleOrDefaultAsync(row => row.Id == tokenId, cancellationToken);
+        db.Set<TokenEntity>().SingleOrDefaultAsync(
+            row => row.Id == tokenId && row.Purpose == ApiTokenPurpose.Api, cancellationToken);
 
     private Task<bool> ProjectExistsAsync(Guid projectId, CancellationToken cancellationToken) =>
         db.Set<ProjectEntity>().AnyAsync(project => project.Id == projectId, cancellationToken);

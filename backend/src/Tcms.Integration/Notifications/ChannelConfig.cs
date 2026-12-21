@@ -1,3 +1,4 @@
+using Tcms.Tenancy;
 using System.Text.Json;
 using Tcms.Http.Contract;
 using ChannelRow = Tcms.Integration.Persistence.NotificationChannel;

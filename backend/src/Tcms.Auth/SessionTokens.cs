@@ -16,7 +16,8 @@ namespace Tcms.Auth;
 /// HS256 with the configured secret (its UTF-8 bytes, as the Java signed): one deployable issues and verifies its own
 /// tokens, so there is no second party needing a public key. Verification checks the signature, the algorithm, the
 /// issuer — a token another system signed with a leaked or shared key is refused — and expiry against the host clock,
-/// with the Java decoder's one minute of skew.
+/// with the Java decoder's one minute of skew. An assistant credential (<see cref="AssistTokens"/>), signed with the same
+/// key, is refused by its type.
 /// </remarks>
 internal sealed class SessionTokens(IOptions<JwtOptions> options, TimeProvider time, IIdGenerator ids)
 {
@@ -71,6 +72,7 @@ internal sealed class SessionTokens(IOptions<JwtOptions> options, TimeProvider t
             ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
         });
         if (!result.IsValid || result.SecurityToken is not JsonWebToken verified
+            || string.Equals(verified.Typ, AssistTokens.Type, StringComparison.Ordinal)
             || verified.ValidTo == DateTime.MinValue
             || time.GetUtcNow() >= new DateTimeOffset(verified.ValidTo, TimeSpan.Zero) + ClockSkew
             || !Guid.TryParse(verified.Subject, out var userId)

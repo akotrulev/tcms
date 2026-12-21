@@ -27,7 +27,7 @@ public static class IntegrationServiceCollectionExtensions
         services.AddOptions<IntegrationOptions>().BindConfiguration(IntegrationOptions.SectionName).ValidateOnStart();
         services.AddSingleton<IValidateOptions<IntegrationOptions>, IntegrationOptionsValidator>();
         services.AddOptions<OutboundOptions>().BindConfiguration(OutboundOptions.SectionName);
-        services.AddSingleton<SecretCipher>();
+        services.AddSingleton(provider => new SecretCipher(provider.GetRequiredService<IOptions<IntegrationOptions>>().Value.SecretKey));
         services.AddSingleton<OutboundUrlGuard>();
         AddOutboundClients(services);
         AddTracker(services, configuration?.GetValue<bool>(FakeTracker) == true);

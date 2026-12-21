@@ -20,6 +20,11 @@ public static class TcmsClaims
     /// <summary>Present only when an API token authenticated the request: the <c>api_token</c> id.</summary>
     public const string Token = "tkn";
 
+    /// <summary>
+    /// Present beside <see cref="Token"/> when the credential is a short assistant one (plan 039), not a stored secret.
+    /// </summary>
+    public const string Assistant = "asst";
+
     /// <summary>The calling user's id.</summary>
     /// <exception cref="InvalidOperationException">The principal is not authenticated: the endpoint was reached without
     /// the deny-by-default gate, which is a wiring defect, never a caller's mistake.</exception>

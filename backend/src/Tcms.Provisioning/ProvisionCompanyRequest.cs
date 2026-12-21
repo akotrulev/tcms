@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Tcms.Identity;
 
 namespace Tcms.Provisioning;
 
@@ -31,7 +32,7 @@ public sealed partial record ProvisionCompanyRequest
 
     public FirstProjectRequest? FirstProject { get; }
 
-    /// <exception cref="OperatorUsageException">The slug or the address is malformed.</exception>
+    /// <exception cref="OperatorUsageException">The slug or the address is malformed, or the address is reserved.</exception>
     public static ProvisionCompanyRequest Create(
         string slug, string displayName, string adminEmail, string adminName, FirstProjectRequest? firstProject)
     {
@@ -47,6 +48,11 @@ public sealed partial record ProvisionCompanyRequest
         if (!EmailShape().IsMatch(trimmedEmail))
         {
             throw new OperatorUsageException($"admin email is not an address: '{trimmedEmail}'");
+        }
+
+        if (string.Equals(trimmedEmail, ServerAgentAccount.Email, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new OperatorUsageException($"admin email '{trimmedEmail}' is reserved by the system.");
         }
 
         return new ProvisionCompanyRequest(trimmedSlug, displayName.Trim(), trimmedEmail, adminName.Trim(), firstProject);

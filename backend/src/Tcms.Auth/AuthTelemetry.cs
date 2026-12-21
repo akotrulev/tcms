@@ -35,6 +35,7 @@ internal static class AuthTelemetry
     public const string MethodSocial = "social";
     public const string MethodSession = "session";
     public const string MethodApiToken = "api_token";
+    public const string MethodAssistant = "assistant";
 
     public const string OutcomeSuccess = "success";
     public const string OutcomeRefused = "refused";

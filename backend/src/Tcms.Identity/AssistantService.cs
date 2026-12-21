@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Tcms.Http.Contract;
+using Tcms.Identity.Persistence;
 using Tcms.Tenancy.Persistence;
 using PersistedRole = Tcms.Identity.Persistence.Role;
 using ProjectEntity = Tcms.Project.Persistence.Project;
@@ -21,7 +22,7 @@ internal sealed class AssistantService(TcmsDbContext db, ApiTokenService tokens,
     public async Task<AssistantOutcome> ListAsync(Guid callerId, CancellationToken cancellationToken)
     {
         var owned = await db.Set<TokenEntity>().AsNoTracking()
-            .Where(row => row.OwnerId == callerId && row.RoleId == PersistedRole.AgentId)
+            .Where(row => row.OwnerId == callerId && row.RoleId == PersistedRole.AgentId && row.Purpose == ApiTokenPurpose.Api)
             .OrderByDescending(row => row.CreatedAt)
             .ThenByDescending(row => row.Id)
             .ToListAsync(cancellationToken);

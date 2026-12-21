@@ -22,8 +22,8 @@ public static class MeEndpoints
         ArgumentNullException.ThrowIfNull(api);
         api.MapGet("/me", MeAsync);
         api.MapGet("/me/permissions", PermissionsAsync);
-        api.MapPost("/me/password", ChangePasswordAsync);
-        api.MapPost("/me/sign-out-others", SignOutOthersAsync);
+        api.MapPost("/me/password", ChangePasswordAsync).RequireSession();
+        api.MapPost("/me/sign-out-others", SignOutOthersAsync).RequireSession();
         return api;
     }
 

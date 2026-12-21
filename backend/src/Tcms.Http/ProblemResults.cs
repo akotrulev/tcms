@@ -109,6 +109,11 @@ public static class ProblemResults
     public static ProblemResult StackOrderIncomplete(string detail) =>
         Create(422, "The order must name every active stack once", detail, type: "stack-order-incomplete");
 
+    /// <summary>A check of a project that has no server agent (plan 039).</summary>
+    public static ProblemResult ServerAgentNotConfigured() => Create(
+        409, "No server agent is set up", "Set up the project's server agent before checking it.",
+        type: "server-agent-not-configured");
+
     /// <summary>Another release of the same stack has this version, in any case (plan 036).</summary>
     public static ProblemResult ReleaseVersionTaken(string version) =>
         Create(409, "That release already exists",

@@ -37,6 +37,8 @@ public static class AuthServiceCollectionExtensions
         services.AddSingleton<IValidateOptions<RateLimitOptions>, RateLimitOptionsValidator>();
         services.AddSingleton<SessionTokens>();
         services.AddSingleton<SessionEpochs>();
+        services.AddSingleton<AssistTokens>();
+        services.TryAddSingleton<IAssistantCredentials>(provider => provider.GetRequiredService<AssistTokens>());
         services.AddSingleton<ApiTokenAuthenticator>();
         services.AddSingleton<AbuseLog>();
         services.AddSingleton<SignInGuard>();
@@ -49,9 +51,20 @@ public static class AuthServiceCollectionExtensions
         services.AddScoped<AccountSecurityService>();
         services.AddAuthentication(AuthSchemes.Default)
             .AddPolicyScheme(AuthSchemes.Default, displayName: null, options => options.ForwardDefaultSelector = context =>
-                ApiTokenSecrets.LooksLikeApiToken(BearerCredential.Of(context.Request)) ? AuthSchemes.ApiToken : AuthSchemes.Session)
+            {
+                var bearer = BearerCredential.Of(context.Request);
+                if (ApiTokenSecrets.LooksLikeApiToken(bearer))
+                {
+                    return AuthSchemes.ApiToken;
+                }
+
+                return context.RequestServices.GetRequiredService<AssistTokens>().Claims(bearer)
+                    ? AuthSchemes.Assistant
+                    : AuthSchemes.Session;
+            })
             .AddScheme<AuthenticationSchemeOptions, SessionBearerHandler>(AuthSchemes.Session, configureOptions: null)
-            .AddScheme<AuthenticationSchemeOptions, ApiTokenHandler>(AuthSchemes.ApiToken, configureOptions: null);
+            .AddScheme<AuthenticationSchemeOptions, ApiTokenHandler>(AuthSchemes.ApiToken, configureOptions: null)
+            .AddScheme<AuthenticationSchemeOptions, AssistBearerHandler>(AuthSchemes.Assistant, configureOptions: null);
         AddFederation(services);
         return services;
     }
