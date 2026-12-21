@@ -90,7 +90,21 @@ IPs, hostnames and private paths. `compose.yaml` and the Dockerfile ARE publishe
   `<scratch>/src/scripts/publish-public/publish.sh --out <fresh dir>`.
 - Its gitleaks line reads 16 (test fixtures and env templates) as of 2026-12-19.
 
+## Assist: `mcp` + `gateway` (keyed to: packages/gateway/Dockerfile, compose*.yaml, Caddyfile; 2026-12-21, plan 039 O1)
+
+- Profile `assist` in both compose files; also needs `TCMS_ASSIST_ENABLED=true` or the gateway never listens. Gateway
+  8787; image `packages/gateway/Dockerfile` (context: that folder; BuildKit secret `node_auth_token`, from
+  `NODE_AUTH_TOKEN` locally, in the login shell, and `ANVIL_READ_TOKEN` in CI).
+- Gate: `docker compose config -q && docker compose --profile assist config -q`; `up --build -d`; `/healthz`;
+  `npx anvil doctor http://127.0.0.1:8787` from `packages/gateway` with `TCMS_BASE_URL` set to that URL (only `site-*` fail).
+- DB role `tcms_gateway`: initdb script (NOLOGIN without `TCMS_GATEWAY_DB_PASSWORD`), schema `gateway` granted by V24.
+- Edge: Caddy `(gateway_path)`, one path matcher per `handle`; on with `TCMS_ASSIST_ROUTES=on` on the caddy service.
+- CI: `ci.yml` `gateway` (private repo only); `deploy.yml` `gateway-image`. Both gate the lab delivery.
+- New env names in prod compose use `:-`, never `:?`: a profile's services are interpolated with the profile off.
+
 ## #volatile
+
+- 2026-12-21: this Mac's Docker address pools can be exhausted; pin a subnet in a scratch override (`COMPOSE_FILE`).
 
 - Runner state on the lab box (installed SDKs, tool cache) — not read; read the run log.
 - 2026-12-19: both `tcms-lab` runners (`shanks`, `shanks-2`) offline; scheduled `tests` runs cancelled unclaimed. Probe:

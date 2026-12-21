@@ -265,6 +265,34 @@ at start only); one whose key is another vendor's is `KEY_REFUSED`, and the key 
 **D30 (2026-12-21, T3) — `@opentelemetry/api` 1.10.0 → 1.9.1.** Every released trace SDK declares `api < 1.10.0`;
 Anvil's telemetry asks `^1.9.0`. Reading A: keep 1.10.0 and override the peer. Reading B (taken).
 
+**D31 (2026-12-21, O1) — AI needs two switches, not the profile alone.** The deliverable reads as if
+`--profile assist` were enough, but a profile cannot change the API's environment and the gateway waits for
+`TCMS_ASSIST_ENABLED=true`. Reading A: `.env.example` turns AI on, so the profile alone suffices, and a stack without
+the profile offers an assistant with no gateway behind it. Reading B (taken): off as written; `.env.example` pairs
+`COMPOSE_PROFILES=assist` with `TCMS_ASSIST_ENABLED=true`.
+
+**D32 (2026-12-21, O1) — `anvil doctor` passes only with the public URL at port 8787.** It takes its argument as the
+public URL, and the development stack advertises the web app's origin (5173), so the gate as written fails three
+`oauth-*` checks. Reading A: default the gateway's public URL to 8787, which breaks the consent redirect. Reading B
+(taken): the gate runs with `TCMS_BASE_URL=http://127.0.0.1:8787` in the shell; the default is unchanged.
+
+**D33 (2026-12-21, O1) — the edge is off until told, and `/mcp` has no direct route.** Reading A: the Caddyfile always
+proxies, so a box with AI off answers `502` on these paths. Reading B (taken): `404` until the caddy service has
+`TCMS_ASSIST_ROUTES=on`. Also: `(mcp_upstream)` and `TCMS_MCP_PROJECT` are gone (a set project would bind every
+person's assistant to it), and a box running profile `mcp` alone now has it on loopback only.
+
+**D34 (2026-12-22, F1) — only the address names the project.** `/issues/:key` carries no project, so the panel
+sends `page` `issue` and no `x-tcms-project` there. Reading A: read the issue and send its project (spec AC2, "inside
+a project"). Reading B (taken): `TP-172`, the header appears only under `/projects/:id/*`.
+
+**D35 (2026-12-22, F1) — one conversation per project scope.** `TP-172` says changing project starts a new one.
+Reading A: the old one is dropped. Reading B (taken): each scope keeps its own thread for the tab, so going back
+finds it, and nothing crosses projects.
+
+**D36 (2026-12-22, F1) — with AI on, the bar's My work shortcut is hidden below 640px.** The spec adds **Ask** to the
+top bar, which at 390px then scrolled sideways by 25px. Reading A: let it scroll, or put Ask elsewhere. Reading B
+(taken): My work stays in the launcher and its shortcut gives up the room.
+
 ## Answered questions
 
 None: the interview asked no direction question.
@@ -771,6 +799,23 @@ queries, tests 36k; read-back 12k; churn ×1.2.
 - `vite.config.ts`: proxy the gateway paths to `VITE_GATEWAY_PROXY_TARGET` (default
   `http://localhost:8787`) before the `/api` rule.
 
+**As built (2026-12-22):** `frontend/src/features/assistant/` (`Assistant.tsx`, `AssistantPanel.tsx`,
+`useConversations.ts`, `gatewayClient.ts`, `keyStore.ts`, `pageContext.ts`, `testSupport.tsx`),
+`features/account/AiKeyPage.tsx` at `/account/ai`, `api/queries/assist.ts` (`useAssist`, `keys.assist`),
+`gatewayFetch` in `api/client.ts` (the fault seam and the session; refuses `/api/v1`), `describeGatewayError` in
+`lib/describeError.ts`, **Ask** in `TopBar.tsx`, **AI key** in `UserMenu.tsx`, the proxy in `vite.config.ts`
+(`VITE_GATEWAY_PROXY_TARGET`). The key is filed as `tcms.ai-key:<userId>`. Added from a panel, a saved key returns to
+that screen with the panel open. Test ids beyond the spec's: `Assistant.CloseButton`, `.NewConversationButton`,
+`.RetryButton`, `.Failure`, `.Scope`, `.NoKey`, `.Tool`, `TopBar.AiKeyLink`. `AppShell.test.tsx` and
+`StoragePage.test.tsx` gained a `/assist` arm. The key-reaches-no-API-request row is `TP-178` (the prompt said
+`TP-177`); both are tested. See D34–D36.
+Proof: `npm ci && npm run build && npm run lint` clean; `vitest run src/features/assistant src/features/account`
+93 passed; the whole frontend suite 3775 passed; branch coverage of the new files and `describeError.ts` 81 %. In a
+browser against a stub API and gateway: the panel streamed an answer, the proxy sent `/api/chat`, `/api/grants`,
+`/mcp`, `/token` and `/.well-known/oauth-*` to the gateway, and the bar fit at 390px.
+**Built but unverified:** nothing has run against the real gateway, API or a vendor; `tcmsFaults` was driven in tests
+only; no screen-reader pass; dark scheme not looked at.
+
 ### F2 — server agent, AI work, outside assistants
 
 **Stack:** `fe` · **Agent:** `fe-react`
@@ -815,6 +860,28 @@ read-back 16k; churn ×1.2.
   `deploy/README.md` gives the one-time SQL for an existing database and the four secrets.
 - CI job `gateway` runs only where `github.repository` is the private one; the public copy runs `ci.yml`
   and has no token.
+
+**As built (2026-12-21):** `packages/gateway/Dockerfile` (+ `.dockerignore`; context is that folder, user 10001,
+`tini`, `node` healthcheck on `/healthz`, 359 MB); `compose.yaml` `mcp` and `gateway` under profile `assist`
+(8787 on loopback, `mcp` unpublished), API `Tcms__Assist__*` from `TCMS_ASSIST_ENABLED`, `TCMS_GATEWAY_SECRET`,
+`TCMS_ASSIST_SECRET_KEY`; `.env.example` "AI" block; `deploy/compose.prod.yaml` the same, image
+`ghcr.io/akotrulev/tcms-gateway`, `mcp` under `[mcp, assist]`; `deploy/shanks/Caddyfile` `(gateway_path)`, routed only
+with `TCMS_ASSIST_ROUTES=on`; role `tcms_gateway` in `10-tcms-roles.sql`; a `pg_hba` line in `provision-host.sh`;
+`deploy/README.md` "Switching AI on"; `ci.yml` job `gateway` (also a `needs` of `lab` and `public`); `deploy.yml` job
+`gateway-image` (also a `needs` of both deploys) and a lab health wait for `mcp` and `gateway`. `deploy/deploy.sh` is
+unchanged: it waits for the backend only, as the Hetzner job does. See D31–D33.
+Proof, on a private compose project (ports 15432/18080, a subnet override because this machine's Docker pools were
+full): both `config -q` pass; `up --build` leaves backend, `mcp` and gateway healthy; `/healthz` `{"status":"ok"}`;
+`anvil doctor` 11 passed, 5 skipped (need `--token`), 3 failed, all `site-*`; the gateway's claim call answers `204`;
+`down` run. Filter `.Schema.` 114/114, `AssistMigrationTests` 6/6, `Tcms.Storage.UnitTests` 174/174,
+`Tcms.Server.UnitTests` 299 of 309, the 10 being D19's. `actionlint` and `shellcheck` clean; under `caddy:2.11.4` with
+stubs, every gateway path answers `404` with the switch off and reaches the gateway with it on, and
+`/api/v1/assist/gateway/*` (encoded, mixed-case and dot-segment spellings too) and `/healthz` answer `404` both ways.
+The README's SQL ran twice on a throwaway `postgres:17`.
+**Built but unverified:** no workflow has run, so `ANVIL_READ_TOKEN`'s scope is still unproven, and no `linux/amd64`
+gateway image has been built; **if that token cannot read the packages, the next push to `master` does not reach the
+lab.** Nothing was deployed: the box's env file, role, `pg_hba` line and caddy drop-in are untried. No chat, consent or
+job has run through this stack, and no span export.
 
 ### S1 — the custody and gateway review
 
@@ -939,51 +1006,9 @@ deploy or call a model vendor; only H2's person uses a real key.
 | G1 | `be` | `be-dotnet` | S1 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~100k |
 
-C1, B1, H1, T1, H2, TD1, TD2, Q1, B2, B3, T2 and T3 have landed (2026-12-21) and their prompts are deleted. All other prompts are live.
+C1, B1, H1, T1, H2, TD1, TD2, Q1, B2, B3, T2, T3, O1 and F1 have landed (2026-12-22) and their prompts are deleted. All other prompts are live.
 
 ---
-
-### F1 — the key and the panel (fe-react, fe)
-
-````
-Depends on: T3
-Agent: fe-react · Stack: fe
-
-You are `fe-react`. Task F1 of docs/plans/039-connect-ai.md.
-Deliverable: on an instance with AI on, a person adds and tests a key at `/account/ai` and asks on any
-screen from the panel (spec S1, S2, J1); with AI off nothing shows. Journey tests for J1 and every panel
-state pass.
-
-Read, in this order:
-1. CLAUDE.md ("Frontend", "Test-harness rules the suites enforce").
-2. The plan: §2, task F1.
-3. The spec docs/specs/2026-12-20-connect-ai-design.md: `## Experience` (S1, S2, J1), `## API surface`
-   (`getAssist`, the gateway's own routes), `## Error handling`.
-4. `app/TopBar.tsx`, `app/router.tsx`, `api/client.ts`, `packages/gateway/test/fixtures/chat-frames.json`.
-5. The plan: "Close-out — every task".
-
-Traps:
-- No `@akotrulev` package in `frontend/`; write `features/assistant/gatewayClient.ts` over the same fetch
-  seam, so `tcmsFaults` reaches it.
-- The key is in `sessionStorage` (or `localStorage` when remembered) and goes only as `x-model-key`; never
-  into the query cache, a URL or an error.
-- Vite proxies the gateway paths before `/api`.
-- One `keys` factory; a test whose read fails says so (`drivingAFailedRead()`).
-
-- The test plan binds your tests: `docs/test-plans/039-connect-ai.md` §10.11, rows `TP-164`–`TP-181` (cite `AC<k>` and
-  `TP-nnn` in each test title; the key-never-in-an-API-request row `TP-177` inspects every `fetch` of the double).
-- The gateway as built (T2): `POST /api/chat` takes `{text, threadId?, page?: {kind, params}}` (the client makes
-  `threadId`; `kind` is `issue`, `case`, `run` or `document`) with `authorization`, `x-model-key`, `x-model-id` and,
-  in a project, `x-tcms-project`; frames are `data: <JSON>` lines as in the fixture's `frames` and `refusedDelete`.
-  Problem codes (`{code}`): `401`, `forbidden_origin`, `invalid_project` 400, `not_found` 404 (project), `byo_key_rejected`
-  422, `byo_quota_exhausted` 402, `byo_rate_limited` 429, `rate_limited` 429 with `retry-after`,
-  `byo_model_not_allowed` 403, `byo_provider_error` 502, `tools_unavailable` / `unavailable` 503. Key test is
-  `POST /api/chat/key-test` with the same key and model headers (Anvil's `own-key.md` has its answer).
-  The gateway is same-origin only: CORS does not allow `x-tcms-project`, so use the Vite proxy.
-
-Gate: `cd frontend && npm ci && npm run build && npm run lint && npx vitest run src/features/assistant src/features/account`
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### F2 — server agent, AI work, outside assistants (fe-react, fe)
 
@@ -1011,6 +1036,14 @@ Traps:
 - The server agent's key field loads empty.
 - Disable, don't hide, what the person cannot do (`project:contribute` actions).
 
+- F1 as built: gate every AI screen and entry on `useAssist().data?.enabled === true` (`api/queries`), and answer
+  `<NotFoundPage />` when it is `false`. **Run on my key** takes the key from `useModelKey()`
+  (`features/assistant/keyStore.ts`) and sends it as `x-model-key` / `x-model-id` through `gatewayFetch`
+  (`api/client.ts`); put the call in `features/assistant/gatewayClient.ts`, never in a mutation (its variables stay in
+  the cache). Gateway refusal copy is `describeGatewayError` (`lib/describeError.ts`); add `job-not-claimable` there.
+  Link **Add your key** to `/account/ai` with no `state.from`: that returns to the panel. The Vite proxy already sends
+  `/api/assist`, `/api/authorizations` and `/api/grants` to the gateway. A shell test must answer `/assist`.
+  `features/assistant/testSupport.tsx` has the gateway double.
 - The test plan binds your tests: `docs/test-plans/039-connect-ai.md` §10.12, rows `TP-182`–`TP-205` (cite `AC<k>`
   and `TP-nnn` in each test title).
 - The gateway as built (T2): an outside client lands on `/assistant/consent?request=<id>`;
@@ -1025,53 +1058,6 @@ Traps:
   the job returns to `PENDING` (rate limit, provider error or refused key) with its code.
 
 Gate: `cd frontend && npm run build && npm run lint && npx vitest run src/features/assistant src/features/account src/features/settings src/app`
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### O1 — deployment (devops:devops-engineer, infra)
-
-````
-Depends on: T3
-Agent: devops:devops-engineer · Stack: infra
-
-You are `devops-engineer`. Task O1 of docs/plans/039-connect-ai.md.
-Deliverable: `docker compose --profile assist up --build` serves a gateway whose `/healthz` answers and on
-which `anvil doctor` passes; `deploy/compose.prod.yaml`, the Caddyfile, the images and CI carry the same;
-with the profile off nothing changes.
-
-Read, in this order:
-1. CLAUDE.md ("Commands", "What CI does").
-2. The plan: §2, task O1.
-3. The spec docs/specs/2026-12-20-connect-ai-design.md: `## Integrations`, "The gateway's own routes".
-4. `compose.yaml`, `deploy/compose.prod.yaml`, `deploy/shanks/Caddyfile`,
-   `deploy/postgres/initdb/10-tcms-roles.sql`, `.github/workflows/ci.yml`, `deploy.yml`.
-5. The plan: "Close-out — every task".
-
-Traps:
-- The read token is a BuildKit secret, never an argument or a layer.
-- `TCMS_PROJECT` unset on `mcp`, or every assistant acts in one project.
-- `/api/v1/assist/gateway/*` answers `404` at the edge; `/healthz` is not exposed.
-- The public copy runs `ci.yml` without the token: the gateway job runs on the private repository only.
-- The initdb script is also the integration tests' role script.
-- Deploy nothing.
-- The gateway as built (T2): the image needs only `packages/gateway` (`tools.generated.json` is committed), runs
-  `node dist/main.js` and needs `TCMS_GATEWAY_HOST=0.0.0.0` in a container; `TCMS_GATEWAY_PUBLIC_URL` is the web app's
-  origin (in development the Vite one), `TCMS_GATEWAY_MCP_URL` ends in `/mcp`. It does not listen until the API
-  answers the model list, so `/healthz` needs `Tcms__Assist__Enabled=true`. Its database role needs
-  `USAGE, CREATE` on schema `gateway`, which `V24` grants only if the role existed when it ran: put that grant in the
-  README's one-time SQL. Gateway paths include `/mcp`, `/register`, `/authorize`, `/token`, `/.well-known/*`,
-  `/api/chat*`, `/api/authorizations*`, `/api/grants*`.
-- The gateway as built (T3): `/api/assist/jobs/*` is a gateway path too (it goes before `/api/*`). The gateway starts
-  polling `/api/v1/assist/gateway/jobs/claim` on the API's internal address as soon as it listens. It exports spans
-  only with `OTEL_EXPORTER_OTLP_ENDPOINT` (OTLP over HTTP, `/v1/traces` appended, so port 4318);
-  `OTEL_SERVICE_NAME` defaults to `tcms-gateway`. Stopping it drops its runs unreported; the lease recovers them.
-
-Gate:
-  docker compose config -q && docker compose --profile assist config -q
-  docker compose --profile assist up --build -d && curl -fsS http://127.0.0.1:8787/healthz
-  (cd packages/gateway && npx anvil doctor http://127.0.0.1:8787)   # no failure outside the `site` group
-  docker compose --profile assist down
-  cd backend && dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Schema."
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
@@ -1098,6 +1084,11 @@ Cover: a stolen assistant credential; the gateway secret at the edge; an open re
 session offered as proof; keys and tokens in logs and spans; a tool reaching another company.
 
 Traps: local stack and stubs only; no real vendor, no public address.
+
+- The edge as built (O1, D33): `deploy/shanks/Caddyfile` `(gateway_path)`, routed only with `TCMS_ASSIST_ROUTES=on`.
+  Test it off the box with `caddy:2.11.4`, a self-signed pair, stubs on 8080 and 8787 sharing the container's network
+  and `curl --haproxy-protocol`. The role is `tcms_gateway` in `deploy/postgres/initdb/10-tcms-roles.sql`; the
+  Anvil token is a BuildKit secret (`packages/gateway/Dockerfile`, `deploy.yml` `gateway-image`).
 
 - The review's questions are `docs/test-plans/039-connect-ai.md` §10.13, rows `TP-206`–`TP-215`; its OQ17, OQ19 and
   OQ22 (the edge rules, what tells an AI row apart, read-only being a gateway property) are yours to answer.
@@ -1131,6 +1122,12 @@ Gate: the command block in task G1, in order, then the telemetry smoke it descri
 
 Traps:
 - Never rerun the whole set to check one fix.
+- The stack (O1): `.env` from `.env.example` with `COMPOSE_PROFILES=assist` and `TCMS_ASSIST_ENABLED=true`, and
+  `NODE_AUTH_TOKEN` in the shell (a login shell has it: `zsh -lic '…'`). Use your own `COMPOSE_PROJECT_NAME` and ports
+  if another stack holds 5432/8080/8081. Stub vendor: `TCMS_GATEWAY_VENDOR_URL=http://host.docker.internal:<port>`.
+  Smoke: `OTEL_EXPORTER_OTLP_ENDPOINT=http://host.docker.internal:4318` and `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf`.
+  `anvil doctor` passes only with `TCMS_BASE_URL=http://127.0.0.1:8787` (D32); walk J1–J4 with the default.
+  A `pgdata` volume older than O1 has no `tcms_gateway`: `down -v` on your own project.
 - A Q1 test you believe wrong stays red as a dated `D<n>`.
 - `Tcms.Server.UnitTests/AssistSwitchTests` is red on 10 cases that still expect the `501` stubs (D19). It is no
   acceptance test: fix it here (assert the `404` with AI off and drop the stub rows).
@@ -1163,6 +1160,9 @@ Read, in this order:
 
 Traps:
 - Trace the code; what was planned and not built goes in the delivery note's *Not delivered* table.
+- Switching AI on for an installation is `deploy/README.md`, "Switching AI on" (two switches, four secrets, one role,
+  one proxy switch; D31, D33). `CLAUDE.md`'s "Commands" and "What CI does" do not yet name profile `assist` or the
+  `gateway` CI job: add them.
 - Screenshots from the local stack with the stub vendor, else `**Screenshots:** pending`.
 
 Gate: the documenter's doc lint over the documents you touched and over `docs/deliveries`.

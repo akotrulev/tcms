@@ -6,7 +6,7 @@ import { AppShell } from '../../app/AppShell'
 import { ColorSchemeProvider } from '../../app/colorScheme'
 import { ApiError, api } from '../../api/client'
 import type { CompanyStorage, PermissionKey, SystemStorage } from '../../api/types'
-import { aCompanyStorage, aSystemStorage } from '../../test/fixtures'
+import { anAssistStatus, aCompanyStorage, aSystemStorage } from '../../test/fixtures'
 import { MEMBER_KEYS, heldPermissions } from '../../test/permissions'
 import { createTestQueryClient } from '../../test/queryClient'
 import { drivingAFailedRead } from '../../test/renderFailures'
@@ -45,6 +45,8 @@ interface Served {
 function mockReads({ keys, instance = disk, company = usage }: Served) {
   return vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) return heldPermissions(keys)
+    // The shell reads whether AI is on (plan 039).
+    if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
     if (path === '/storage-usage/instance') {
       if (instance instanceof Error) throw instance
       return instance

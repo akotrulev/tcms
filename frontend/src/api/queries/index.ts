@@ -385,6 +385,7 @@ export {
   type IssueSort,
 } from './issues';
 export { useConnectAssistant, useMyAssistants, useRevokeAssistant } from './account';
+export { useAssist } from './assist';
 export {
   useAddRepository,
   useDeleteRepository,

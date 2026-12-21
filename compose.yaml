@@ -14,6 +14,14 @@
 # volume with it — so lane B gets its own database rather than migrating lane A's. See
 # docs/plans/2026-07-31-parallel-execution-rework.md.
 #
+# AI is compose profile `assist`: `mcp` (the tools) and `gateway` (chat, outside assistants, AI jobs),
+# on 8787. Uncomment the two switch lines in .env (.env.example, "AI") and give the build a
+# `read:packages` token for Anvil, `NODE_AUTH_TOKEN`, in the shell that runs compose:
+#
+#   docker compose --profile assist up --build
+#
+# Without the profile neither is built or started, and no token is needed.
+#
 # The frontend is NOT here. `npm run dev` proxies /api to this stack's backend and therefore
 # REQUIRES it — the mock layer that once made the SPA runnable on its own was deleted on
 # 2026-08-06 along with VITE_API_MODE, so there is no mode to choose any more.
@@ -79,6 +87,8 @@ services:
       # Consumed by 10-tcms-roles.sql via psql \getenv, so no password is written into SQL.
       TCMS_OWNER_PASSWORD: ${DB_MIGRATION_PASSWORD:?set it in .env — copy .env.example}
       TCMS_APP_PASSWORD: ${DB_PASSWORD:?set it in .env — copy .env.example}
+      # The gateway's role cannot sign in while this is empty.
+      TCMS_GATEWAY_DB_PASSWORD: ${TCMS_GATEWAY_DB_PASSWORD:-}
     volumes:
       - ./deploy/postgres/initdb:/docker-entrypoint-initdb.d:ro
       - pgdata:/var/lib/postgresql/data
@@ -147,6 +157,14 @@ services:
       Tcms__Auth__Social__Google__ClientSecret: ${TCMS_SOCIAL_GOOGLE_CLIENT_SECRET:-}
       # Defaulted here because the host refuses an empty URL: unset still means gitlab.com.
       Tcms__Auth__Social__Gitlab__BaseUrl: ${TCMS_SOCIAL_GITLAB_BASE_URL:-https://gitlab.com}
+      # AI, off unless .env says so. Both secrets are checked only when it is on.
+      Tcms__Assist__Enabled: ${TCMS_ASSIST_ENABLED:-false}
+      Tcms__Assist__GatewaySecret: ${TCMS_GATEWAY_SECRET:-}
+      Tcms__Assist__SecretKey: ${TCMS_ASSIST_SECRET_KEY:-}
+      # Telemetry export, off while empty. The gateway sends OTLP over HTTP, so a collector both can
+      # use is the HTTP port: OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf.
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL:-}
     volumes:
       # The product's state that is NOT in Postgres: evidence, generated reports, and the
       # verbatim CI uploads. The host defaults all three roots under this directory.
@@ -183,6 +201,52 @@ services:
     volumes:
       # `export-company` reads the blobs it archives.
       - tcmsblobs:/var/lib/tcms
+
+  mcp:
+    # The product's tools, reached by the gateway only: no published port. It holds no credential.
+    # `TCMS_PROJECT` stays UNSET: set, every assistant of every person would act in that one project.
+    profiles: [assist]
+    image: ${COMPOSE_PROJECT_NAME:-tcms}-mcp
+    build:
+      context: ./packages
+      dockerfile: mcp/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      TCMS_URL: http://backend:8080
+
+  gateway:
+    profiles: [assist]
+    image: ${COMPOSE_PROJECT_NAME:-tcms}-gateway
+    build:
+      context: ./packages/gateway
+      secrets:
+        - node_auth_token
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      backend:
+        condition: service_started
+      mcp:
+        condition: service_started
+    environment:
+      # `:-` rather than `:?`: compose interpolates a profile's services even when the profile is off.
+      # The gateway itself refuses to start on an empty value, naming it.
+      TCMS_GATEWAY_ENVIRONMENT: development
+      # The origin the browser uses: the web app's, which in development is Vite's.
+      TCMS_GATEWAY_PUBLIC_URL: ${TCMS_BASE_URL:-http://localhost:5173}
+      TCMS_GATEWAY_API_URL: http://backend:8080
+      TCMS_GATEWAY_MCP_URL: http://mcp:8081/mcp
+      TCMS_GATEWAY_SECRET: ${TCMS_GATEWAY_SECRET:-}
+      TCMS_GATEWAY_SEALER_KEY: ${TCMS_GATEWAY_SEALER_KEY:-}
+      TCMS_GATEWAY_DATABASE_URL: postgres://tcms_gateway:${TCMS_GATEWAY_DB_PASSWORD:-}@postgres:5432/tcms
+      # A stub model vendor for a walk-through with no real key; empty means the real vendors.
+      TCMS_GATEWAY_VENDOR_URL: ${TCMS_GATEWAY_VENDOR_URL:-}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+    ports:
+      - "127.0.0.1:${GATEWAY_PORT:-8787}:8787"
 
   keycloak:
     # The reference issuer. Resolved question #37 chose Keycloak precisely so this lane's
@@ -222,6 +286,11 @@ services:
     # No healthcheck and no `depends_on` from the backend, deliberately: discovery is lazy
     # and per-provider, so nothing in the application touches this at boot. A gate here
     # would only make `docker compose up` slower for the developers who are not testing SSO.
+
+secrets:
+  # Build time only, for `npm ci` of the gateway. Read from the shell, never written to a file.
+  node_auth_token:
+    environment: NODE_AUTH_TOKEN
 
 volumes:
   pgdata:

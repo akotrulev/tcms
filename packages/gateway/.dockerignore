@@ -1,0 +1,6 @@
+# The context is this directory (see Dockerfile). The image builds its own tree and output.
+node_modules
+dist
+coverage
+.env*
+.DS_Store

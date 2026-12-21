@@ -195,6 +195,9 @@ const AssistantsPage = lazy(() =>
     default: m.AssistantsPage,
   })),
 );
+const AiKeyPage = lazy(() =>
+  import('../features/account/AiKeyPage').then((m) => ({ default: m.AiKeyPage })),
+);
 const AccessPage = lazy(() =>
   import('../features/account/AccessPage').then((m) => ({ default: m.AccessPage })),
 );
@@ -470,6 +473,16 @@ function AppRoutes() {
             element={
               <Suspense fallback={<RouteFallback />}>
                 <ConnectAssistantPage />
+              </Suspense>
+            }
+          />
+
+          {/* The caller's own model key (plan 039 S2): kept in the browser, so no project in the URL. */}
+          <Route
+            path="/account/ai"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <AiKeyPage />
               </Suspense>
             }
           />

@@ -73,6 +73,7 @@ import type {
   TimeSubjectType,
   TimesheetState,
   Role,
+  AssistModel,
 } from '../api/types';
 
 /**
@@ -1547,3 +1548,10 @@ export const projectColorLabels = {
   'project-7': 'Rust',
   'project-8': 'Plum',
 } as const satisfies Record<ProjectColor, string>;
+
+export const MODEL_VENDOR_LABELS = {
+  anthropic: 'Anthropic',
+  openai: 'OpenAI',
+  google: 'Google',
+  openrouter: 'OpenRouter',
+} satisfies Record<AssistModel['provider'], string>;

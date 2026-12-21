@@ -45,10 +45,31 @@ CREATE ROLE tcms_owner LOGIN PASSWORD :'owner_password'
 CREATE ROLE tcms_app LOGIN PASSWORD :'app_password'
     NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;
 
+-- The gateway's role (plan 039). It exists before the first migration so that V24 grants it its own
+-- schema, `gateway`, and it is granted nothing else: no right on `public`, so it reads no table of
+-- the product. NOLOGIN until a password is given: an installation with AI off sets none.
+\getenv gateway_password TCMS_GATEWAY_DB_PASSWORD
+CREATE ROLE tcms_gateway NOLOGIN
+    NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE;
+\if :{?gateway_password}
+    SELECT :'gateway_password' <> '' AS gateway_signs_in \gset
+    \if :gateway_signs_in
+        ALTER ROLE tcms_gateway LOGIN PASSWORD :'gateway_password';
+    \endif
+\endif
+
 CREATE DATABASE tcms OWNER tcms_owner;
 
 REVOKE ALL ON DATABASE tcms FROM PUBLIC;
 GRANT CONNECT ON DATABASE tcms TO tcms_app;
+-- Guarded: deploy/README.md replays this file from CREATE DATABASE onward on a box without the role.
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'tcms_gateway') THEN
+        GRANT CONNECT ON DATABASE tcms TO tcms_gateway;
+    END IF;
+END
+$$;
 
 \connect tcms
 

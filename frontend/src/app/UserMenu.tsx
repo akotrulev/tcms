@@ -1,5 +1,6 @@
-import { Bot, Bug, HelpCircle, LogOut, Shield, Stamp, Timer } from 'lucide-react';
+import { Bot, Bug, HelpCircle, KeyRound, LogOut, Shield, Stamp, Timer } from 'lucide-react';
 import { Link as RouterLink } from 'react-router-dom';
+import { useAssist } from '../api/queries';
 import { useAuth } from '../auth/useAuth';
 import { Identifier } from '../components/Identifier';
 import {
@@ -37,6 +38,7 @@ const initialsOf = (name: string | undefined) => {
 export function UserMenu() {
   const { user, logout } = useAuth();
   const name = user?.displayName;
+  const aiOn = useAssist().data?.enabled === true;
 
   return (
     <DropdownMenu>
@@ -92,6 +94,14 @@ export function UserMenu() {
             <span>AI assistants</span>
           </RouterLink>
         </DropdownMenuItem>
+        {aiOn && (
+          <DropdownMenuItem asChild>
+            <RouterLink to="/account/ai" data-testid="TopBar.AiKeyLink">
+              <KeyRound className="size-4" />
+              <span>AI key</span>
+            </RouterLink>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <RouterLink to="/account/access" data-testid="TopBar.AccessLink">

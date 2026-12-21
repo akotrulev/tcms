@@ -1,6 +1,9 @@
 # fe-react — orientation cache
 
-**Baseline commit:** `0482f25b` (038 FE1) · **Last verified:** 2026-12-21 · **Verdict this run (038 G1):** TRUST
+**Baseline commit:** `99cd5817` + 039 F1's files · **Last verified:** 2026-12-22 · **Verdict this run (039 F1):** DELTA
+(no version-lane change; `vite.config.ts` gained the gateway proxy.)
+
+~~**Baseline commit:** `0482f25b` (038 FE1) · **Last verified:** 2026-12-21 · **Verdict (038 G1):** TRUST~~
 (no frontend file, `package.json`, lockfile, `tsconfig` or `vite.config` changed; G1 ran the gates and walked the screens in a browser for the first time.)
 
 ~~**Baseline commit:** `3998993f` + 038 FE1's files · **Verdict (038 FE1):** DELTA~~
@@ -161,6 +164,8 @@ npm run gen:api    # regenerate src/api/schema.d.ts after ANY openapi.yaml chang
 
 | Seam | Where |
 |---|---|
+| The assistant gateway (039) | Not in `openapi.yaml`. `gatewayFetch` in `api/client.ts` is its fetch seam (faults + session); `features/assistant/gatewayClient.ts` the calls, `keyStore.ts` the person's model key (browser only, never the query cache or a mutation), `testSupport.tsx` the double with the gateway's shared frames; copy in `describeGatewayError`. Vite proxies its paths before `/api` |
+| Is AI on (039) | `useAssist()`; entries show only on `enabled === true`. `AppShell` reads it, so a shell test answers `/assist` |
 | Server state | **TanStack Query owns all of it.** `src/api/queries/`, one file per domain behind a barrel. **One** `keys` factory in `keys.ts` — never add a second. `tracker.ts` is the **external** Jira/ADO integration; the product's own issues are `issues.ts` |
 | The FOUR boards, and two of the files are one letter apart | `board.ts` is the **composite** board — `GET /board`, four card kinds, columns assembled from the cards by `cardMove.columnsFor` — serving the project, My Work and team boards (~~`workItems.ts`~~, renamed in 011 D-a). **`projectBoards.ts`** is 012 M2's **project** board: `GET /boards/{id}` + `/cards`, issues only, columns are `board_column` rows. ~~`boards.ts`~~ → the long name is the point of the name. `keys.workItems` → **`keys.compositeBoard`** (012 T6) |
 | The project board's key roots | `['projects', p, 'boards']` (the picker) · `['boards', id]` (**configuration**) · **`['board-cards', id, filters]`** with `keys.boardCardsRoot = ['board-cards']` · `['projects', p, 'backlog', filters]` with `backlogRoot` · `['projects', p, 'labels']`. Cards are **NOT** under `['boards', id]` and 012 D-u is why: prefix matching means a column edit would evict the cards, and sweeping every board's cards would evict every board's configuration |
@@ -432,6 +437,9 @@ npm run gen:api    # regenerate src/api/schema.d.ts after ANY openapi.yaml chang
 
 ## Session log
 
+- **2026-12-22** — 039 F1, `fe`. The assistant panel in `TopBar` (non-modal Radix sheet, `Mod+J`) and `/account/ai`.
+  A new read in the shell reddens every shell test whose double falls back to `[]`. The bar had no spare width at
+  390px: a new control there needs one to give way.
 - **2026-09-01** — 013 T5, `fe` (plan `71d7fce1`). The release list, the new-release form, the
   readiness screen, the roadmap and the calendar — and the empty roadmap, which is the module's
   acceptance criterion rather than its edge case. Five things worth carrying.

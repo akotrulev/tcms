@@ -47,6 +47,20 @@ const appVersion = process.env.VITE_APP_VERSION ?? 'dev'
  */
 const apiProxyTarget = process.env.VITE_API_PROXY_TARGET ?? 'http://localhost:8080'
 
+/**
+ * Where the dev server sends the assistant gateway's own routes (plan 039). Same origin for the browser,
+ * as in the deployment: the gateway takes no cross-origin call.
+ */
+const gatewayProxyTarget = process.env.VITE_GATEWAY_PROXY_TARGET ?? 'http://localhost:8787'
+
+/** Regular expressions, so that `/token` and its like match themselves and no screen of the SPA. */
+const GATEWAY_PATHS = [
+  '^/mcp(/|\\?|$)',
+  '^/\\.well-known/oauth-',
+  '^/(authorize|token|register|revoke)(\\?|$)',
+  '^/api/(chat|authorizations|grants|assist|config|tools)(/|\\?|$)',
+]
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss()],
@@ -67,6 +81,10 @@ export default defineConfig({
      */
     strictPort: true,
     proxy: {
+      // Before `/api`: the first rule that matches wins.
+      ...Object.fromEntries(
+        GATEWAY_PATHS.map((path) => [path, { target: gatewayProxyTarget, changeOrigin: true }]),
+      ),
       // The only path to the API in development. `npm run dev` therefore requires a running
       // backend — `docker compose up` at the repo root, plus a provisioned company to sign in as.
       '/api': {

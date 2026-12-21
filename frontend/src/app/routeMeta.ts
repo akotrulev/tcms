@@ -123,6 +123,7 @@ export const ROUTE_META: Record<string, CrumbsOf> = {
     { label: 'AI assistants', to: '/account/assistants' },
     { label: 'Connect an assistant' },
   ),
+  '/account/ai': group('Account', { label: 'AI key' }),
   '/account/access': group('Account', { label: 'Your access' }),
   /* ~~`Help & documentation`~~ → **`User guide`** (§8.1, R6) — the other half of the collision the
      project zone's `Documents` rename fixed. */

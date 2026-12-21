@@ -21,6 +21,8 @@ import type {
 
 export const keys = {
   me: ['me'] as const,
+  /** Whether AI is on, and its models. Instance configuration, identical for every caller. */
+  assist: ['assist'] as const,
   permissions: (p: string) => ['me', 'permissions', p] as const,
   /** Every answer about what the caller holds — a grant changed or revoked may be their own. */
   permissionsRoot: ['me', 'permissions'] as const,
