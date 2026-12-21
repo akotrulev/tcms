@@ -306,8 +306,6 @@ npm run gen:api    # regenerate src/api/schema.d.ts after ANY openapi.yaml chang
   rule. Do not strip these headers when porting a file.
 - **No branching:** CLAUDE.md — *"Work on the current branch. Do not create a new one."* This
   overrides the agent definition's "work on a branch, not the user's default".
-- **No parallel lanes:** one subagent at a time, ask before a second. Parallel work was tried four
-  times and reversed; two agents in one tree produced three silent losses of committed work.
 - **Stage only the files the task touched** (`git add <paths>`, never `git add -A`).
 
 ## Known unknowns
