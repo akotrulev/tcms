@@ -23,7 +23,8 @@ public sealed class EndpointAccessTests : ApiTest
     /// LDAP and social legs); discarding a token proves nothing (logout); an invitee has no account yet
     /// (invitations); the sign-in form asks before anybody holds anything (providers); a hosted assistant sends its
     /// one file with no session, the link being the credential (upload links, plan 035); GitHub signs each delivery with the
-    /// repository's secret and sends nothing else (the webhook, plan 038). Adding one is a decision
+    /// repository's secret and sends nothing else (the webhook, plan 038); the AI gateway sends its own secret, which each endpoint checks,
+    /// and with AI off they are not there at all (plan 039). Adding one is a decision
     /// about the attack surface.
     /// </summary>
     private static readonly HashSet<string> DeliberatelyPublic = new(StringComparer.Ordinal)
@@ -41,6 +42,9 @@ public sealed class EndpointAccessTests : ApiTest
         "/auth/social/callback",
         "/upload-links/{}",
         "/hooks/github/{}",
+        "/assist/gateway/models",
+        "/assist/gateway/jobs/claim",
+        "/assist/gateway/leases/{}/result",
     };
 
     private IReadOnlyList<ContractOperation> guarded = [];

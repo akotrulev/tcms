@@ -114,6 +114,11 @@ public static class ProblemResults
         409, "No server agent is set up", "Set up the project's server agent before checking it.",
         type: "server-agent-not-configured");
 
+    /// <summary>A claim of an AI job that is not waiting to be run (plan 039).</summary>
+    public static ProblemResult JobNotClaimable() => Create(
+        409, "That job cannot be claimed", "It is already running or has ended. Reload the list to see where it stands.",
+        type: "job-not-claimable");
+
     /// <summary>Another release of the same stack has this version, in any case (plan 036).</summary>
     public static ProblemResult ReleaseVersionTaken(string version) =>
         Create(409, "That release already exists",

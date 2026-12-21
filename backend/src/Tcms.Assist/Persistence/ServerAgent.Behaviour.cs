@@ -41,4 +41,22 @@ public sealed partial class ServerAgent
         KeyRefusedAt = null;
         KeyRefusedCode = null;
     }
+
+    /// <summary>
+    /// Records that the vendor refused the key a run started on <paramref name="runStartedAt"/> used. Ignored when the settings
+    /// were saved since: the key refused may no longer be the stored one, and the next run will say so if it is.
+    /// </summary>
+    /// <returns>Whether the refusal was recorded.</returns>
+    public bool RefuseKey(string code, DateTime runStartedAt, DateTimeOffset now)
+    {
+        if (UpdatedAt > runStartedAt)
+        {
+            return false;
+        }
+
+        KeyRefusedAt = now.UtcDateTime;
+        KeyRefusedCode = code;
+        LockVersion++;
+        return true;
+    }
 }

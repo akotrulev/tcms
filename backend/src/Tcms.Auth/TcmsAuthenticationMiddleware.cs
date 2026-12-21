@@ -10,9 +10,9 @@ namespace Tcms.Auth;
 /// Authenticates every request through the default scheme, then denies by default: an anonymous request to anything but
 /// <see cref="PublicRoutes"/> is answered <c>401</c> with no body, before routing — so the refusal says nothing about which
 /// paths exist (plan 025 D33). A presented session that failed is <c>401</c> on any route, as the Java resource server
-/// answered it, with <c>WWW-Authenticate</c> naming the remedy and not the cause. A GitHub delivery (plan 038) is the one exception:
-/// its signature is its credential and GitHub sends no other, so a request there is never authenticated and a session or token it
-/// carries is neither used nor refused.
+/// answered it, with <c>WWW-Authenticate</c> naming the remedy and not the cause. A GitHub delivery (plan 038) and the AI
+/// gateway's routes (plan 039) are the exceptions: each brings its own credential, so a request there is never authenticated and a
+/// session or token it carries is neither used nor refused.
 /// </summary>
 /// <remarks>
 /// No body on either: the contract's <c>Unauthorized</c> declares none, and a body would tell the four causes apart. The
@@ -25,7 +25,7 @@ internal sealed class TcmsAuthenticationMiddleware(AbuseLog abuse) : IMiddleware
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(next);
-        if (PublicRoutes.IsGithubHook(context.Request.Path))
+        if (PublicRoutes.CarriesItsOwnCredential(context.Request.Path))
         {
             await next(context);
             return;

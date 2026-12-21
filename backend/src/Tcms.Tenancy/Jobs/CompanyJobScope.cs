@@ -92,7 +92,11 @@ public sealed partial class CompanyJobScope(IServiceScopeFactory scopes, ILogger
         return new CompanyJobRun(companies.Count, failed);
     }
 
-    private async Task<IReadOnlyList<Guid>> CompanyIdsAsync(CancellationToken cancellationToken)
+    /// <summary>
+    /// Every company, oldest first: for a job that stops at the first company with work, and visits each through
+    /// <see cref="RunInCompanyAsync"/>.
+    /// </summary>
+    public async Task<IReadOnlyList<Guid>> CompanyIdsAsync(CancellationToken cancellationToken)
     {
         await using var scope = scopes.CreateAsyncScope();
         scope.ServiceProvider.GetRequiredService<CompanyContext>().EnterInstance();

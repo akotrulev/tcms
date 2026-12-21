@@ -33,6 +33,20 @@ public sealed class AuthSurfaceTests
         Assert.That(PublicRoutes.IsGithubHook(new PathString(path)), Is.EqualTo(skipped));
     }
 
+    [TestCase("/api/v1/assist/gateway/models", true)]
+    [TestCase("/api/v1/assist/gateway/leases/x/result", true)]
+    [TestCase("/api/v1/assist/gatewayx", false)]
+    [TestCase("/api/v1/assist/sessions", false)]
+    [TestCase("/api/v1/assist", false)]
+    public void Should_LeaveTheGatewaysRoutesToItsSecret(string path, bool own)
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(PublicRoutes.IsPublic(new PathString(path)), Is.EqualTo(own));
+            Assert.That(PublicRoutes.CarriesItsOwnCredential(new PathString(path)), Is.EqualTo(own));
+        });
+    }
+
     [TestCase("PUT", "/api/v1/upload-links/secret", true)]
     [TestCase("PUT", "/api/v1/upload-links/secret/", true)]
     [TestCase("PUT", "/api/v1/upload-links", false)]

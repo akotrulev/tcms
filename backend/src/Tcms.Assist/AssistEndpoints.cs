@@ -12,7 +12,7 @@ namespace Tcms.Assist;
 /// <c>/assist</c>, the server agent's settings and what an assistant token asks about itself. All but <c>GET /assist</c>
 /// answer <c>404</c> with AI off (<see cref="AssistSurface"/>).
 /// </summary>
-public static class AssistEndpoints
+public static partial class AssistEndpoints
 {
     private const string Sessions = "/assist/sessions";
     private const string Current = "/me/assistants/current";
@@ -34,17 +34,19 @@ public static class AssistEndpoints
             .GateWhenAiIsOff(HttpMethods.Delete, Agent).RequirePermission("project:settings");
         api.MapPost(AgentRoute + "/check", CheckAgentAsync)
             .GateWhenAiIsOff(HttpMethods.Post, Agent + "/check").RequirePermission("project:settings");
+        MapJobs(api);
+        MapGateway(api);
         return api;
     }
 
     internal static IResult Status(IOptions<AssistOptions> options)
     {
         var assist = options.Value;
-        IReadOnlyList<AssistModel> models = assist.Enabled
-            ? [.. assist.Models.Select(model => new AssistModel(model.Id, model.Label, ContractEnum.Parse<AssistModelProvider>(model.Provider)))]
-            : [];
-        return Results.Ok(new AssistStatus(assist.Enabled, models));
+        return Results.Ok(new AssistStatus(assist.Enabled, assist.Enabled ? ModelsOf(assist) : []));
     }
+
+    private static IReadOnlyList<AssistModel> ModelsOf(AssistOptions assist) =>
+        [.. assist.Models.Select(model => new AssistModel(model.Id, model.Label, ContractEnum.Parse<AssistModelProvider>(model.Provider)))];
 
     internal static async Task<IResult> OpenSessionAsync(
         AssistantSessionInput body, HttpContext http, AssistantSessionService sessions, CancellationToken cancellationToken) =>
@@ -84,12 +86,23 @@ public static class AssistEndpoints
         return Results.NoContent();
     }
 
-    /// <remarks>The refusals only: queueing the <c>agent.check</c> job is plan 039 B3's, with the jobs.</remarks>
     internal static async Task<IResult> CheckAgentAsync(
-        Guid projectId, ServerAgentService agents, CancellationToken cancellationToken) =>
-        await agents.IsConfiguredAsync(projectId, cancellationToken)
-            ? ProblemResults.NotImplemented("checkServerAgent")
-            : ProblemResults.ServerAgentNotConfigured();
+        Guid projectId, HttpContext http, ServerAgentService agents, IAiJobs queue, AiJobReader reader,
+        CancellationToken cancellationToken)
+    {
+        if (!await agents.IsConfiguredAsync(projectId, cancellationToken))
+        {
+            return ProblemResults.ServerAgentNotConfigured();
+        }
+
+        var jobId = await queue.EnqueueAsync(
+            new AiJobRequest(
+                projectId, AgentCheckJobKind.KindName, http.User.UserId(), Unattended: true, AgentCheckJobKind.KindName),
+            cancellationToken);
+        return await reader.FindAsync(projectId, jobId, cancellationToken) is { } job
+            ? Results.Accepted((string?)null, job)
+            : Results.NotFound();
+    }
 
     /// <summary>The assistant token that is calling; null for a session, a CI credential or an assistant credential.</summary>
     private static async Task<CurrentAssistant?> CallingAssistantAsync(

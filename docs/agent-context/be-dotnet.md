@@ -1,7 +1,7 @@
 <!-- orientation-cache v1 -->
 # be-dotnet — orientation cache
 
-**Last verified:** 2026-12-21 (039 B2 built; uncommitted at the time, the queue commits)
+**Last verified:** 2026-12-21 (039 B3 built; uncommitted at the time, the queue commits)
 **Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change), + 033 Q1 (`c02569c3`) and B1 (`8f25c5a6`) and B2 (`50aa21a6`) and B3 and B4 (both queue-committed), + 033 O1 (`e92d449a`), C1 (`5863c6e0`) and C2 (queue-committed), + 033 P1, Q2, I1, S1, S2, I2, I3 (`4a9b5703`) and G1 (queue-committed after it), + 034 C1 (`0910397e`), S1 (`595164a4`) and B1 (queue-committed after it), + 034 TD1, TD2, Q1 (`0fbb0622`) and B2 (`06058464`) and B3 (`711117cc`) and B4 (queue-committed after it), + 035 C1 (`41c579f9`), I1 (`10fe48bd`) and B1 (queue-committed after it) and B2 (queue-committed after it) and B3 (queue-committed after it) and B4 (queue-committed after it), + 036 C1 (`df84cf22`), B1, B2 (`8a73ca55`), B3 (`ad13d594`) and B4 (queue-committed after it), + 037 C1 (`d573ad6b`), B1, Q1 (`c85bfbb3`) and B2 (`8cd152f5`) and B3 (`343b604b`) and B4 (queue-committed after it). Plans 025–032 are filed under `docs/plans/implemented/`.
 **Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c ·
 `backend/Directory.Build.props` dcd495929003 · `backend/Directory.Packages.props` 70bbcec95f01
@@ -1014,3 +1014,17 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - 2026-12-21 · BUILD (038 B3) · Cache verdict TRUST. The Tracker applies a pull request delivery: links, moves by automation, hold/complete/wait, `merge_waiting` on issue and card, `branchName`, demo links; 754 of 762 gate integration (D17 six + D20 two red), 946 tracker unit, 371 integration unit, 153 architecture, 147 server seeding; 91.7% branches over the three files; D20-D24.
 - 2026-12-21 · BUILD (039 B1) · Cache verdict TRUST (fingerprints unchanged). V24, `Tcms.Assist`, `Tcms:Assist` options, 16 operations as 501 stubs (404 when AI is off), ERD §0.1 row, export redaction; see "Connect AI". Gate green: format clean, ContractGen 23, Architecture 153, Contract 47, integration subset 218, Assist unit 42, Server unit 309. `tools/Tcms.Scaffold` needed `dotnet restore` first. D9 added `required: []` to `AssistantSessionInput`.
 - 2026-12-21 (039 B2): TRUST on fingerprints; added the Connect AI seams above; build green, 0 warnings.
+
+## Connect AI jobs (039 B3)
+- `Tcms.Assist` is the one AI module: `IAiJobKind` (register scoped, `TryAddEnumerable`) + `IAiJobs.EnqueueAsync` (joins
+  the caller's transaction) are the seam for later AI work. `AiJobStates` = shown state (`WAITING` computed, never
+  stored) and its SQL twin; `AiSpend.ServerAgentTokensAsync`; `ServerAgentLock`. Endpoints in `AssistEndpoints.Jobs.cs`,
+  each `GateWhenAiIsOff`; gateway routes add `GatewaySecretGate` and are never authenticated
+  (`PublicRoutes.CarriesItsOwnCredential`).
+- A claim across companies: `CompanyJobScope.CompanyIdsAsync` + `RunInCompanyAsync` (`GatewayClaim`, `ClaimRotation`).
+- `AssistTest` (integration) deletes every `ai_job` in set-up, so `Acceptance/Assist` is `NonParallelizable`; the filter
+  `.Acceptance.Assist.|.Auth.EndpointAccess` takes about 5 minutes.
+- Known red: `Tcms.Server.UnitTests/AssistSwitchTests` expects the removed stubs (plan 039 D19). A `ContractStub` filter
+  does not run it: run the whole project when an operation gets its handler.
+- The contract stub table is empty again (`ContractRouteTableTests` asserts it).
+

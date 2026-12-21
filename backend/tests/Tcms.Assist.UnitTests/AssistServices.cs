@@ -27,6 +27,7 @@ internal static class AssistServices
         services.AddTcmsTenancy();
         services.AddScoped(_ => Substitute.For<IProjectAccess>());
         services.AddScoped(_ => Substitute.For<IAiTokens>());
+        services.AddScoped(_ => Substitute.For<IPeopleDirectory>());
         services.AddSingleton(Substitute.For<IAssistantCredentials>());
         services.AddTcmsAssist();
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });

@@ -11,7 +11,6 @@ using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 using AgentRow = Tcms.Assist.Persistence.ServerAgent;
 using AgentView = Tcms.Http.Contract.ServerAgent;
-using AiJobRow = Tcms.Assist.Persistence.AiJob;
 using AuditEventEntity = Tcms.Tenancy.Persistence.AuditEvent;
 
 namespace Tcms.Assist;
@@ -53,7 +52,7 @@ internal sealed partial class ServerAgentService(
         Guid userId, Guid projectId, ServerAgentBody body, CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await LockAsync(projectId, cancellationToken);
+        await db.LockServerAgentAsync(projectId, cancellationToken);
         var row = await db.Set<AgentRow>().SingleOrDefaultAsync(agent => agent.ProjectId == projectId, cancellationToken);
         var (edit, errors) = ServerAgentEdit.Validate(body, options.Value.Models, row?.Provider);
         if (edit is null)
@@ -89,7 +88,7 @@ internal sealed partial class ServerAgentService(
     public async Task RemoveAsync(Guid userId, Guid projectId, CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await LockAsync(projectId, cancellationToken);
+        await db.LockServerAgentAsync(projectId, cancellationToken);
         if (await db.Set<AgentRow>().SingleOrDefaultAsync(agent => agent.ProjectId == projectId, cancellationToken) is not { } row)
         {
             return;
@@ -106,20 +105,9 @@ internal sealed partial class ServerAgentService(
 
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
 
-    /// <summary>One writer a project at a time, until the transaction ends: two first saves would otherwise both insert.</summary>
-    private Task LockAsync(Guid projectId, CancellationToken cancellationToken)
-    {
-        var key = $"server_agent:{projectId:D}";
-        return db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", cancellationToken);
-    }
-
     private async Task<AgentView> ViewOfAsync(AgentRow? row, Guid projectId, bool maySeeHint, CancellationToken cancellationToken)
     {
-        var today = time.GetUtcNow().UtcDateTime;
-        var month = new DateOnly(today.Year, today.Month, 1);
-        var spent = await db.Set<AiJobRow>()
-            .Where(job => job.ProjectId == projectId && job.ServerAgentTokensMonth == month)
-            .SumAsync(job => job.InputTokens + job.OutputTokens, cancellationToken);
+        var spent = await db.ServerAgentTokensAsync(projectId, time.GetUtcNow(), cancellationToken);
         return row is null
             ? new AgentView(false, false, null, null, null, DefaultBudget, null, spent, null)
             : new AgentView(
