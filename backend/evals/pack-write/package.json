@@ -1,0 +1,7 @@
+{
+  "name": "tcms-pack-write-eval",
+  "private": true,
+  "description": "Evaluation of backend/src/Tcms.Assist/Jobs/WritePack.md (plan 044 E1, AC4 and AC20)",
+  "engines": { "node": "^22.22.2 || ^24.15.0 || >=26" },
+  "devDependencies": { "promptfoo": "0.128.0" }
+}

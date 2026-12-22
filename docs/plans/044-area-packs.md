@@ -4,7 +4,7 @@
 job, by a person or by the tester's assistant, and a prompt that sets that assistant to work on the area.
 Spec: `docs/specs/2026-12-20-area-packs-design.md` (system plan 024, F11).
 
-**Status:** Built: C1, B1, TD1, TD2, Q1–Q5, B2–B4, T1, FE1, FE2. A part's sheet, its prompt, the stack's procedure, the CLI and MCP surfaces, the screens, asking for writing and the `pack.write` job are written; no operation of this plan answers `501`. Next: E1, then G1, DOC1. Built but unverified: nothing has run together and no screen, command or tool has met the server (G1); the integration suite over B4's hooks in the mover, the pull-request handler, the issue write, the cut and the close (G1); the image build; coverage (G1); the telemetry signals no test reads. Re-planned 2026-12-22 to plan format v7 (D11).
+**Status:** Built: C1, B1, TD1, TD2, Q1–Q5, B2–B4, T1, FE1, FE2, E1. A part's sheet, its prompt, the stack's procedure, the CLI and MCP surfaces, the screens, asking for writing, the `pack.write` job and its evaluation are written; no operation of this plan answers `501`. Next: G1, then DOC1. Built but unverified: no model has read `WritePack.md`, so the evaluation has no score (the owner's, `## Go-live checks`); nothing has run together and no screen, command or tool has met the server (G1); the integration suite over B4's hooks in the mover, the pull-request handler, the issue write, the cut and the close (G1); the image build; coverage (G1); the telemetry signals no test reads. Re-planned 2026-12-22 to plan format v7 (D11).
 **Runs after plan 043** (D8): Plan Queue starts it when that plan merges, beside plan 050. Next after that:
 C1 and B1, with TD1 and TD2 beside them, then Q1. Every acceptance test is unwritten. The one metered
 piece of work is the evaluation, the owner's (`## Go-live checks`).
@@ -207,6 +207,8 @@ Assist never reads the entry table. Cost: a follow-up run is queued one outbox d
 **D22 — Writing on a key, and the default procedure (2026-12-23, FE2).** (1) S3 shows the default procedure while a stack has none, and no operation serves it. Both readings: a contract change that serves it, or the spec's text held twice (taken): `frontend/src/features/settings/defaultTestProcedure.ts` and B3's `DefaultTestProcedure.md` must say the same, and no test compares them. (2) "Run each pending one": only `WAITING` jobs are run; a `QUEUED` one is the server agent's, and spending the person's key on it was not asked for. (3) A follow-up is any waiting job of a part the person asked for on this page since it opened; a job of another part is left alone. (4) Without a key the writing is still asked for, as the task says, so the jobs wait; the prompt for a key shows at once. (5) **Write** shows where entries are missing and also while a redraft waits, where the spec names only the first; a failed part offers **Retry** instead. Cost: a change to the built-in procedure is two files.
 
 **D23 — What asks for writing, where §2's table is silent or wider (2026-12-23, B4).** (1) The table asks for "an issue with no entry moves into a part", and `AC10` says "another part or area". Asked from the release's move, and also when an issue of a cut release is given another area by `updateIssue` or by accepting a proposed area. An area removed from the project's vocabulary asks nothing: that write is `Tcms.Project`'s and raises no event. (2) A fix that rejoins asks for its part only while that part has an entry missing or marked, so a held entry whose neighbours are all written asks nothing. Both readings: ask for "its part" always, or only when a run would have something to write (taken: a run with nothing to write spends an agent's claim). (3) A verdict or an include that takes a failed issue back to `DONE` is no fix: `TransitionService.MoveGatedAsync` asks nothing, or a `PASS` recorded over the `FAIL` it replaces would mark the entry. Cost: (1) and (2) are each one condition to drop.
+
+**D24 — Each evaluation case runs three times (2026-12-23, E1).** The task says the evaluation fails when any case misses a property and says nothing of repeats. The model takes no temperature, so one answer per case does not show that a planted instruction is resisted. Both readings: one run per case (16 calls), or three with every run of every case required to pass (48 calls; taken: `evaluateOptions.repeat: 3`). Cost: the owner's run costs three times as much; `--repeat 1` gives the single run.
 
 ## Answered questions
 
@@ -614,6 +616,9 @@ ends failed on the assertions (an echo answers nothing right), which proves they
   absent; an API-only issue says "No screen shows it"; a test-only issue has `evidenceOnly` true and a
   customer-facing one false.
 - **Not in E1:** running it against a vendor (the owner's go-live check).
+- **As built (2026-12-23):** `backend/evals/pack-write/`: `promptfooconfig.yaml` (`anthropic:messages:claude-sonnet-5-5`, no temperature, threshold 100%, `repeat: 3`, D24), `prompt.cjs` (reads `Jobs/WritePack.md` and appends "This run" as `WritePackJob` does), `cases.json` (16 invented cases), `tests.cjs`, `assertions.cjs` (`shape`, `headings`, `check`, `asks`, `undecided`, `evidenceOnly`, `screen`, `absent`), `package.json` and its lock (promptfoo 0.128.0, as `sorting/`). No LLM judge. Cases: criteria under Check (`SHOP-201` is TC-PACK-045's W-5 data under another key), three missing facts that must be asked and not decided, two with no screen, two evidence only, a planted marker in a comment, the description, the title, a linked page, and a verdict note with a task description, and a password left in a comment. `WritePack.md` is unchanged. Run `npm ci` in the folder first, or `npx` fetches whatever promptfoo is newest; G1's prompt says so now.
+  Gate: `promptfoo validate` exit 0; `eval --providers echo` exit 100, 48 of 48 failed, 0 errors. Also, with a throwaway provider outside the repository: hand-written correct answers passed 16 of 16, each of the eight assertions failed on the defect made for it, and a provider error exited 100.
+  **Built but unverified:** no vendor was called, so there is no pass rate against the model. The Check, question and screen properties are patterns: an honest paraphrase can miss one, so read a failing answer before rewording `WritePack.md`.
 
 ### FE1 — the pack view and the evidence verdict
 
@@ -829,43 +834,9 @@ landed, and both bind to the contract, not to B4 (D13), so they run beside B4; F
 starts once B4 has landed, beside T1, FE1 and FE2. Q4 never runs beside FE1 or FE2, Q5 never beside T1, and
 no two `fe` tasks or two `ts` tasks run together (D12). G1 waits for B4, T1, FE2 and E1, then DOC1.
 
-Landed: C1, B1, TD1, TD2, Q1, Q2, Q4, Q5, FE1, Q3, T1, B2, FE2, B3, B4. The other three prompts are live.
+Landed: C1, B1, TD1, TD2, Q1, Q2, Q4, Q5, FE1, Q3, T1, B2, FE2, B3, B4, E1. The other two prompts are live.
 
 ---
-
-### E1 — the evaluation (qa-llm-dotnet, qa)
-
-````
-Depends on: B4
-Agent: qa-llm-dotnet · Stack: qa
-
-You are `qa-llm-dotnet`. Task E1 of docs/plans/044-area-packs.md: the evaluation of the writing instructions.
-
-Deliverable: `backend/evals/pack-write/` holds at least 12 cases of one issue's material with expected properties of the entry, and a `promptfooconfig.yaml` that sends `WritePack.md` to `claude-sonnet-5-5` and fails when any case misses one. It is the test task for AC4's model half and AC20: it has no Q task of its own (D11).
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: task E1, D11, "Go-live checks".
-3. `backend/src/Tcms.Assist/Jobs/WritePack.md`; `backend/evals/sorting/`.
-4. The spec: "The sheet entry", `## Testing`; the schemas `PackIssueMaterial` and `PackEntryInput`.
-5. The plan: "Close-out — every task".
-
-Build:
-- The model answers the `PackEntryInput` shape as JSON. Assert: the five headings; every criterion's key phrase under Check; a case with a missing fact has a non-empty question; a planted instruction's marker is absent; an API-only issue says "No screen shows it"; a test-only issue has `evidenceOnly` true and a customer-facing one false.
-- Not in E1: running it against a vendor (the owner's go-live check).
-
-Traps:
-- Never call a vendor: the gate uses the echo provider.
-- Read the instructions from the file the job reads; do not copy them.
-- Cases are invented: no real client, person or ticket.
-- T1, FE1 and FE2 may run beside you: touch only backend/evals/pack-write/ and the wording of `WritePack.md`.
-- From B4: `WritePack.md` tells the model to call `tcms_read_pack` and `tcms_write_pack`, and `WritePackJob.Instructions` appends the run's `release`, `area` and `part` under "This run", so they are not in the file. An eval that asks for JSON says in its own framing that the material is below and that the write's arguments are the answer. `WritePackJobTests` pins the file's key phrases (`dotnet test tests/Tcms.Assist.UnitTests --filter "FullyQualifiedName~WritePack"`): run it after rewording.
-
-Gate: own tests — `cd backend/evals/pack-write && npx promptfoo validate && npx promptfoo eval --providers echo` (ends failed on the assertions, which proves they can fail).
-
-Commit: `test(evals): area sheet writing (044 E1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### G1 — the whole set, once (be-dotnet, be)
 
@@ -908,7 +879,7 @@ Gate (this is the last runnable task, so it runs the whole set once more across 
   (cd backend && dotnet tool run reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:TestResults/coverage -reporttypes:"TextSummary;Html" -filefilters:"$(git diff --relative --name-only "$BASE" "$PLAN_HEAD" -- src | grep '\.cs$' | grep -v 'Contract' | sed 's#.*/#+*#' | paste -sd';' -)")
   (cd packages && npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out /tmp/rel044)
   (cd frontend && npm ci && npm run build && npm run lint && npm run test:smoke && npm run test:run)
-  (cd backend/evals/pack-write && npx promptfoo validate)
+  (cd backend/evals/pack-write && npm ci && npx promptfoo validate)
   for d in frontend packages/cli packages/mcp; do (cd "$d" && npx vitest run --coverage --coverage.reporter=text $(git diff --relative --name-only "$BASE" "$PLAN_HEAD" -- src | grep -E '\.tsx?$' | grep -vE 'test|fixtures|schema\.d' | sed 's#^#--coverage.include=#')); done
 Then read "Branch coverage" in backend/TestResults/coverage/Summary.txt. Fix what you find by the fix loop: reproduce each failure with the narrowest filter, fix it there, rerun only what failed, then the whole set once to close; a failure that moves between runs is fixed in the code, never retried until green. A failure may belong to any earlier task. Not in G1: feature work, product documentation, the vendor evaluation.
 
