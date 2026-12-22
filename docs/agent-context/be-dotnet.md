@@ -1,7 +1,7 @@
 <!-- orientation-cache v1 -->
 # be-dotnet — orientation cache
 
-**Last verified:** 2026-12-21 (039 B3 built; uncommitted at the time, the queue commits)
+**Last verified:** 2026-12-22 (039 G1; uncommitted at the time, the queue commits)
 **Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change), + 033 Q1 (`c02569c3`) and B1 (`8f25c5a6`) and B2 (`50aa21a6`) and B3 and B4 (both queue-committed), + 033 O1 (`e92d449a`), C1 (`5863c6e0`) and C2 (queue-committed), + 033 P1, Q2, I1, S1, S2, I2, I3 (`4a9b5703`) and G1 (queue-committed after it), + 034 C1 (`0910397e`), S1 (`595164a4`) and B1 (queue-committed after it), + 034 TD1, TD2, Q1 (`0fbb0622`) and B2 (`06058464`) and B3 (`711117cc`) and B4 (queue-committed after it), + 035 C1 (`41c579f9`), I1 (`10fe48bd`) and B1 (queue-committed after it) and B2 (queue-committed after it) and B3 (queue-committed after it) and B4 (queue-committed after it), + 036 C1 (`df84cf22`), B1, B2 (`8a73ca55`), B3 (`ad13d594`) and B4 (queue-committed after it), + 037 C1 (`d573ad6b`), B1, Q1 (`c85bfbb3`) and B2 (`8cd152f5`) and B3 (`343b604b`) and B4 (queue-committed after it). Plans 025–032 are filed under `docs/plans/implemented/`.
 **Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c ·
 `backend/Directory.Build.props` dcd495929003 · `backend/Directory.Packages.props` 70bbcec95f01
@@ -1024,7 +1024,15 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - A claim across companies: `CompanyJobScope.CompanyIdsAsync` + `RunInCompanyAsync` (`GatewayClaim`, `ClaimRotation`).
 - `AssistTest` (integration) deletes every `ai_job` in set-up, so `Acceptance/Assist` is `NonParallelizable`; the filter
   `.Acceptance.Assist.|.Auth.EndpointAccess` takes about 5 minutes.
-- Known red: `Tcms.Server.UnitTests/AssistSwitchTests` expects the removed stubs (plan 039 D19). A `ContractStub` filter
-  does not run it: run the whole project when an operation gets its handler.
+- ~~Known red: `Tcms.Server.UnitTests/AssistSwitchTests` expects the removed stubs (plan 039 D19).~~ Fixed in 039 G1. A
+  `ContractStub` filter does not run it: run the whole project when an operation gets its handler.
 - The contract stub table is empty again (`ContractRouteTableTests` asserts it).
 
+## Connect AI gate (039 G1, 2026-12-22)
+- `appsettings.json` seeds six models; the order is load-bearing (plan 039 D44): config overrides merge by index and
+  `AssistTest` overrides 0–3, so an entry at 4+ must not repeat one of theirs.
+- `TcmsAppFactory` filters its console logger to `Warning`: at `Information` the whole integration run overflowed NUnit's
+  result XML after the last test (D45). The run is ~36 min; `Acceptance.Assist` alone ~5 min.
+- Eight integration reds are 038's D17 (six) and D20 (two).
+- A second local stack on a machine whose Docker address pools are full needs an override file giving `networks.default`
+  its own `ipam` subnet, passed with `-f` on **every** compose command of that stack.

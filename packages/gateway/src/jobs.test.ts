@@ -490,7 +490,10 @@ describe('what is kept', () => {
 
   it('TP-163 AC9 AC25 one span a run, with the outcome and who paid and nothing else', async () => {
     rig.script.ignoreTools = true;
-    await serverRun();
+    const agent = gatewayFor();
+    await serverRun({}, agent);
+    // Its loop asks again as soon as a run ends, and would claim the person's job below.
+    await agent.jobs.stop();
     const waiting = job();
     rig.api.jobs.queue.push(waiting);
     rig.script.failWith = 429;

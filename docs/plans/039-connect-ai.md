@@ -5,13 +5,11 @@ product's own tools as that person; a Manager sets up the project's server agent
 run on waits where people can see it; an outside assistant connects by address. Spec:
 `docs/specs/2026-12-20-connect-ai-design.md` (system plan 024, F6).
 
-**Status:** Built: H1, T1, H2 (the owner's live checks), C1, B1, TD1, TD2, Q1, B2, B3, T2, T3, O1, F1, F2 and S1
-(the custody review, `docs/security/039-custody-review.md`: two high findings fixed, none open; the owner's sign-off
-pending). Next: G1, then DOC1. Red: 10 cases of `Tcms.Server.UnitTests/AssistSwitchTests` still expect the `501` stubs
-(D19; `ci.yml` runs that project, so master goes red until it is fixed). Built but unverified: the gateway and the
-screens have run only against stubs, no workflow has run and no `linux/amd64` gateway image is built (O1), the fixed
-Caddyfile is installed on no box, and no manual test case has been run. S1 also saw 8 pull-request acceptance tests red that are not this plan's work
-(S1's As built).
+**Status:** Built and gated: every task through G1 (2026-12-22). Next: DOC1. Red: 8 integration tests that are plan 038's
+(its D17 and D20), none of this plan's. **Not met: AC2 on an issue page** for a person with more than one project (D46,
+the owner's call). Built but unverified: AC1 and AC2 against a real vendor beyond H2's `anthropic` check; AC21–AC23
+against a real outside client; no workflow has run, no `linux/amd64` gateway image is built (O1) and the Caddyfile is
+installed on no box; S1's sign-off is pending. J1–J4 were walked on the local stack with the stub vendor.
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC25. UI journeys J1–J4 are proven by
 Vitest + RTL journey tests in F1 and F2 and walked by hand on the local stack in G1 against a stub model
@@ -321,6 +319,30 @@ first-party mints with a token. `DELETE /me/assistants/{id}` still takes a token
 **D42 (2026-12-22, S1) — S1 changed product files, not only the review.** `AssistantEndpoints.cs`, `openapi.yaml` and
 its copies, `deploy/shanks/Caddyfile` (a log filter for `X-Model-Key`), `deploy/README.md`. §3 lists only the document
 for S1; the deliverable says a high finding is fixed or accepted. Other reading: report and leave the fix to G1.
+
+**D43 (2026-12-22, G1) — coverage is measured from the plan's first commit.** The gate takes the base from the commit
+that added the plan file (`c0720ed0`), which predates the merges of plans 034–038, so its file list is mostly theirs
+(frontend: 78.03%). Reading A: the command as written. Reading B (taken): `d93e1045^`, the parent of C1's commit.
+
+**D44 (2026-12-22, G1) — the model list is seeded for every provider, out of §2's order.** §2 says `appsettings.json`
+holds the three Anthropic models and then one each of OpenAI, Google and OpenRouter; only the three were there, so a
+person with any other key had no model to pick (AC1). The six are now seeded as sonnet, haiku, openai, google, opus,
+openrouter: configuration overrides by index, the acceptance hosts override 0–3, and in §2's order the seeded `google`
+entry at 4 would repeat theirs and the host would refuse to start. The same holds for an operator who overrides part
+of the list. Reading A: §2's order, and edit Q1's harness. Reading B (taken). B1's unit test asserts the six.
+
+**D45 (2026-12-22, G1) — the integration test host logs `Warning` and above to the console.** The whole integration
+project passed its tests and then failed with `System.OverflowException` in NUnit's `TNode.get_OuterXml`: every host's
+`Information` lines go into one result document. `tests.yml` would have gone red the same way. Reading A: split the
+suite. Reading B (taken): one console filter in `Harness/TcmsAppFactory.cs`; no test reads that console, and no test
+was edited.
+
+**D46 (2026-12-22, G1) — AC2 is not met on an issue page; not changed here.** The walk showed what D34 costs: with no
+`x-tcms-project` on `/issues/:key`, a person with more than one project has an assistant offered `tcms_process`,
+`tcms_shape` and `tcms_whoami` only, so it cannot read the issue on screen (`read issue · refused`). Under
+`/projects/…` the same question works. Reading A: the panel reads the issue's project on that route and sends it
+(spec AC2; `TP-172` and F1's test change with it). Reading B (taken): a recorded decision is not reversed inside the
+gate task, which holds no feature work; the owner decides before AI is switched on for users.
 
 ## Answered questions
 
@@ -991,6 +1013,26 @@ set once to close. A Q1 test you believe wrong stays red as a dated `D<n>`.
 
 - **Not in G1:** feature work, documentation (DOC1).
 
+**As built (2026-12-22):** green except 8 integration tests that are plan 038's deliberate reds (its D17, six
+`GitHubConnectionTests` W7 rows and the `Ci` read; D20, the `WS8 fork` rows), the same 8 S1 saw. **Not this plan's, and
+`ci.yml` does not run them; `tests.yml` will be red on them until their owner decides.**
+- Gate: build 0 warnings, `format` clean; the 23 other .NET test projects green; `Tcms.IntegrationTests` 5591 of 5599;
+  packages build, lint, tests (296, 232, 353) and `pack:release`; gateway 166/166 with its 2 Postgres tests run once on
+  a throwaway `postgres:17`; frontend build, lint, 3866/3866; `compose config -q` clean, `mcp` renders `TCMS_URL` only.
+- Branch coverage over the plan's files: backend 88.6% (89 files), gateway 87.23%, frontend 85.07% (35 files; D43).
+- Fixed: `AssistSwitchTests` (D19); a race in the gateway's `TP-163` (the first server-agent poller could claim the
+  person's job, `jobs.test.ts`); the three missing seeded models (D44); the whole integration run dying in NUnit (D45).
+- Walked on a fresh local stack with the stub vendor, in headless Chrome: `TP-216`–`TP-223`, `TP-225`, `TP-226`.
+  `TP-216` passes as written but shows D46. OQ16: J4's outside client was a script speaking the gateway's OAuth and
+  `/mcp`, consent clicked in the app. OQ17: `deploy/shanks/Caddyfile` under `caddy:2.11.4` in front of the stack, its
+  host lines removed: gateway paths routed when `on`, `404` when `off`; `/api/v1/assist/gateway/*` and `/healthz` `404`
+  both ways. Telemetry: `smoke.sh` OK; none of the walk's key, question and answer markers in Loki, the searched Tempo
+  attributes or the `backend`, `gateway` and `mcp` container logs. `TP-218`'s job was a row inserted with SQL (Q-1).
+- Built but unverified: the three non-Anthropic models against a vendor or in the gateway; some of the plan's own web
+  and gateway test titles lack their `AC`/`TP` id (Done asks for both); 390px, dark, keyboard and screen-reader passes.
+- Not done: close-out 6, the merge of `master` (the queue commits, so this task made no commit). `master` was ahead by
+  docs, rules and scripts only.
+
 ### DOC1 — the documentation and the delivery note
 
 **Stack:** `docs` · **Agent:** `documenter`
@@ -1065,58 +1107,9 @@ deploy or call a model vendor; only H2's person uses a real key.
 | G1 | `be` | `be-dotnet` | S1 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~100k |
 
-C1, B1, H1, T1, H2, TD1, TD2, Q1, B2, B3, T2, T3, O1, F1, F2 and S1 have landed (2026-12-22) and their prompts are deleted. All other prompts are live.
+C1, B1, H1, T1, H2, TD1, TD2, Q1, B2, B3, T2, T3, O1, F1, F2, S1 and G1 have landed (2026-12-22) and their prompts are deleted. All other prompts are live.
 
 ---
-
-### G1 — the whole set, once, under the lock (be-dotnet, be)
-
-````
-Depends on: S1
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task G1 of docs/plans/039-connect-ai.md.
-Deliverable: locally green: the .NET build with warnings as errors and every test project; packages,
-gateway and frontend builds, lints and tests; ≥ 80% branch coverage over the plan's changed files per
-stack; the telemetry smoke; TD1's Definition of Done checked line by line; J1–J4 walked on the local
-stack with the stub vendor, or listed as unverified in `Status:`.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: §4, D1–D7, task G1 (its commands, the smoke and the fix loop).
-3. `docs/test-plans/039-connect-ai.md`, Definition of Done.
-4. The plan: "Close-out — every task".
-
-Gate: the command block in task G1, in order, then the telemetry smoke it describes.
-
-Traps:
-- Never rerun the whole set to check one fix.
-- The stack (O1): `.env` from `.env.example` with `COMPOSE_PROFILES=assist` and `TCMS_ASSIST_ENABLED=true`, and
-  `NODE_AUTH_TOKEN` in the shell (a login shell has it: `zsh -lic '…'`). Use your own `COMPOSE_PROJECT_NAME` and ports
-  if another stack holds 5432/8080/8081. Stub vendor: `TCMS_GATEWAY_VENDOR_URL=http://host.docker.internal:<port>`.
-  Smoke: `OTEL_EXPORTER_OTLP_ENDPOINT=http://host.docker.internal:4318` and `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf`.
-  `anvil doctor` passes only with `TCMS_BASE_URL=http://127.0.0.1:8787` (D32); walk J1–J4 with the default.
-  A `pgdata` volume older than O1 has no `tcms_gateway`: `down -v` on your own project.
-- A Q1 test you believe wrong stays red as a dated `D<n>`.
-- `Tcms.Server.UnitTests/AssistSwitchTests` is red on 10 cases that still expect the `501` stubs (D19). It is no
-  acceptance test: fix it here (assert the `404` with AI off and drop the stub rows).
-- No feature work and no product documentation here.
-- The gateway gate skips its 2 Postgres tests unless `TCMS_GATEWAY_TEST_ADMIN_URL` names a superuser. Run them once,
-  only against a throwaway `postgres:17`: they drop schema `gateway` and role `tcms_gateway`.
-- The screens (F1, F2): **Ask** and `/account/ai`; project settings → **Server agent**; More → **AI work**; Account →
-  **AI assistants** (address, connected apps); `/assistant/consent?request=<id>`. They have run only against doubles
-  and a stub; no 390px, dark, keyboard-only or screen-reader pass of F2's four. Frontend suite at F2: 3866 passed.
-- S1 found 8 integration reds that are not S1's (they fail with its API line reverted): `GitHubConnectionTests`
-  `Should_AnswerTheStatusOfW7…` for `ManagerAssistant` and `Ci`, `Should_ServeThePullRequest…("Ci")` and
-  `WS8 fork MergedElsewhere`. Cause not investigated; they look like plan 038's or 034's, not this plan's.
-- S1 landed `docs/security/039-custody-review.md`. `POST /me/assistants` is now session-only (D41): a `403` for a token
-  is intended. `packages/gateway/src/edge.test.ts` reads `deploy/shanks/Caddyfile`; S1 ran the edge under Caddy, so
-  OQ17's `404`s are answered and only the routing through the stack is left to your walk.
-- Your walk rows are `docs/test-plans/039-connect-ai.md` §10.14: `TP-216`–`TP-223` and `TP-225`–`TP-226`. Its OQ16
-  (what plays the outside client in J4) and OQ17 (the edge rules, nobody's test before you) are yours.
-
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### DOC1 — the documentation and the delivery note (documenter, docs)
 
@@ -1146,6 +1139,12 @@ Traps:
 - Screenshots from the local stack with the stub vendor, else `**Screenshots:** pending`.
 - The custody review is `docs/security/039-custody-review.md`; its open limits (F3–F7) and the pending owner sign-off
   belong in the delivery note. Only a signed-in person connects an assistant (D41).
+- G1: AC2 is **not met on an issue page** (D46): put it in *Not delivered*. Six models are seeded, one vendor each
+  beyond Anthropic (D44); only Anthropic's were run.
+- For screenshots: the stub vendor is `startStub` in `packages/gateway/dist/stub.js`, named to the stack by
+  `TCMS_GATEWAY_VENDOR_URL=http://host.docker.internal:<port>`. Another stack holds 5432/8080/8081 and Docker's address
+  pools were full: own project name and ports, and an override file giving `networks.default` an `ipam` subnet, passed
+  with `-f` on every compose command. `down -v` it when done.
 
 Gate: the documenter's doc lint over the documents you touched and over `docs/deliveries`.
 Close out per the plan's "Close-out — every task" before you stop.
