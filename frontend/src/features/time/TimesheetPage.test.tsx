@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../../api/client'
 import type { SelfCapacity, TimeEntry, TimesheetPeriod } from '../../api/types'
 import { aSelfCapacity, aTimeEntry, aTimesheetPeriod } from '../../test/fixtures'
+import { heldPermissions } from '../../test/permissions'
 import { drivingAFailedRead } from '../../test/renderFailures'
 import { TestProviders } from '../../test/TestProviders'
 import { createTestQueryClient } from '../../test/queryClient'
@@ -38,6 +39,7 @@ function mockReads(
   capacity: SelfCapacity | Error = aSelfCapacity(),
 ) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
+    if (path.startsWith('/me/permissions')) return heldPermissions(['time:log'])
     if (path.startsWith('/staffing/capacity/me')) {
       if (capacity instanceof Error) throw capacity
       return capacity

@@ -1,5 +1,10 @@
 import type { EffectivePermissions, PermissionKey } from '../api/types'
 
+/** Every module on, so a test that is not about the switches reads as it did before them. */
+export function allModules(overrides: Partial<EffectivePermissions['modules']> = {}): EffectivePermissions['modules'] {
+  return { time: true, staffing: true, clients: true, billing: true, ...overrides }
+}
+
 /**
  * A `GET /me/permissions` body, for tests that mock `api.get`.
  *
@@ -39,6 +44,7 @@ export function heldPermissions(
       key,
       qualifier: qualified[key] ?? 'ALL',
     })),
+    modules: allModules(),
   }
 }
 

@@ -14,6 +14,18 @@ public static class ProblemResults
     /// <summary>The 501 type: the operation is in the contract and this backend has not ported it yet.</summary>
     public const string NotImplementedType = "not-implemented";
 
+    /// <summary>The type of the 403 a switched-off module answers (plan 050).</summary>
+    public const string ModuleOffType = "module-off";
+
+    /// <summary>
+    /// The company has switched <paramref name="module"/> off. No <c>permission</c> and no <c>scope</c>: a switch is not a
+    /// permission, and nobody's role changes the answer.
+    /// </summary>
+    public static ProblemResult ModuleOff(string module) =>
+        Create(403, "Switched off",
+            $"{module} is switched off for this company. A company administrator can switch it on under Administration → Modules.",
+            type: ModuleOffType);
+
     /// <summary>
     /// A validation rejection (Java <c>Problem.validation</c>). The detail says where to look and the
     /// <paramref name="errors"/> say what is wrong, so the detail never repeats them.

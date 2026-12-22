@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Tcms.Http;
+using Tcms.Identity;
+using Tcms.Tenancy;
 
 namespace Tcms.Billing;
 
@@ -16,11 +18,12 @@ public static class RateCardEndpoints
     public static RouteGroupBuilder MapRateCardEndpoints(this RouteGroupBuilder api)
     {
         ArgumentNullException.ThrowIfNull(api);
-        api.MapGet(Cards, ListAsync);
-        api.MapPost(Cards, CreateAsync);
-        api.MapGet(Card, ReadAsync);
-        api.MapPut(Card, UpdateAsync);
-        api.MapDelete(Card, DeleteAsync);
+        var module = api.MapGroup(string.Empty).RequireModule(CompanyModule.Billing);
+        module.MapGet(Cards, ListAsync);
+        module.MapPost(Cards, CreateAsync);
+        module.MapGet(Card, ReadAsync);
+        module.MapPut(Card, UpdateAsync);
+        module.MapDelete(Card, DeleteAsync);
         return api;
     }
 

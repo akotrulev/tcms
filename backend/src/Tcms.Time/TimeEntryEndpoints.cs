@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Tcms.Http;
+using Tcms.Identity;
+using Tcms.Tenancy;
 
 namespace Tcms.Time;
 
@@ -17,9 +19,10 @@ public static class TimeEntryEndpoints
     public static RouteGroupBuilder MapTimeEntryEndpoints(this RouteGroupBuilder api)
     {
         ArgumentNullException.ThrowIfNull(api);
-        api.MapPost(Entries, LogAsync);
-        api.MapPatch(Entry, AmendAsync);
-        api.MapDelete(Entry, DeleteAsync);
+        var module = api.MapGroup(string.Empty).RequireModule(CompanyModule.Time);
+        module.MapPost(Entries, LogAsync);
+        module.MapPatch(Entry, AmendAsync);
+        module.MapDelete(Entry, DeleteAsync);
         return api;
     }
 

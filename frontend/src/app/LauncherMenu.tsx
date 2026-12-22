@@ -12,7 +12,7 @@ import {
   TooltipTrigger,
 } from '../components/ui';
 import { NAV, isFolder, type NavItem } from './nav';
-import { navTestId, useActiveProject, useNavGates, visibleEntries } from './shellNav';
+import { navTestId, useActiveProject, useNavGates, useOffered, visibleEntries } from './shellNav';
 
 /**
  * The launcher — the company's and the person's places, in two columns (023 §3).
@@ -29,11 +29,12 @@ import { navTestId, useActiveProject, useNavGates, visibleEntries } from './shel
 export function LauncherMenu() {
   const { activeProjectId } = useActiveProject();
   const allows = useNavGates(activeProjectId);
+  const offered = useOffered();
 
   const visible = (id: 'you' | 'company') => {
     const zone = NAV.find((candidate) => candidate.id === id);
     if (!zone || !allows(zone.needs)) return [];
-    return visibleEntries(zone, allows);
+    return visibleEntries(zone, allows, offered);
   };
 
   const you = visible('you').filter((entry): entry is NavItem => !isFolder(entry));

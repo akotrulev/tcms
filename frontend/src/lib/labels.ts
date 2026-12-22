@@ -10,6 +10,7 @@
  */
 import type { BadgeTone } from '../components/kit/Badge';
 import type {
+  CompanyModule,
   AbsenceKind,
   BudgetBasis,
   ClientStatus,
@@ -102,6 +103,13 @@ export function labelForKey(catalogue: Record<string, string>, key: string): str
  *
  * The order is the one the role reference lists them in.
  */
+export const moduleLabels = {
+  time: 'Time',
+  staffing: 'Staffing',
+  clients: 'Clients',
+  billing: 'Billing',
+} as const satisfies Record<CompanyModule, string>;
+
 export const roleLabels = {
   Manager: 'Manager',
   Member: 'Member',

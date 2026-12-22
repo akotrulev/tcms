@@ -11,7 +11,7 @@
   why, in the same words. The comparison must exist once; `dist/` deliberately does not carry it.
 */
 import { checkExchange } from '../../../client/src/test/contractExchange.js';
-import { currentUser, permissions, project } from '../../../client/src/test/fixtures.js';
+import { allModules, currentUser, permissions, project } from '../../../client/src/test/fixtures.js';
 import { agentKeys } from '../../../client/src/test/roleMatrix.js';
 import { openSession, type Reach, type Session } from '../session.js';
 
@@ -154,7 +154,7 @@ export const PROJECT = project();
 export const AGENT_KEYS = agentKeys();
 
 /** Re-exported so the test files that build one keep importing it from here. */
-export { permissions };
+export { allModules, permissions };
 
 /** The three reads every session's probe makes, answered for a well-formed `Agent` token. */
 export function agentRoutes(extra: Record<string, Answer> = {}): Record<string, Answer> {

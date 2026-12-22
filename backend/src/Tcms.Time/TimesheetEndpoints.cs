@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Tcms.Http;
+using Tcms.Identity;
+using Tcms.Tenancy;
 
 namespace Tcms.Time;
 
@@ -14,12 +16,13 @@ public static class TimesheetEndpoints
     public static RouteGroupBuilder MapTimesheetEndpoints(this RouteGroupBuilder api)
     {
         ArgumentNullException.ThrowIfNull(api);
-        api.MapGet("/timesheets/periods/current", CurrentAsync);
-        api.MapGet("/timesheets/periods", ListAsync);
-        api.MapGet(Period, ReadAsync);
-        api.MapGet("/timesheets/approvals", QueueAsync);
-        api.MapPost(Period + "/submit", SubmitAsync);
-        api.MapPost(Period + "/decision", DecideAsync);
+        var module = api.MapGroup(string.Empty).RequireModule(CompanyModule.Time);
+        module.MapGet("/timesheets/periods/current", CurrentAsync);
+        module.MapGet("/timesheets/periods", ListAsync);
+        module.MapGet(Period, ReadAsync);
+        module.MapGet("/timesheets/approvals", QueueAsync);
+        module.MapPost(Period + "/submit", SubmitAsync);
+        module.MapPost(Period + "/decision", DecideAsync);
         return api;
     }
 

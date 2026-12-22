@@ -1665,6 +1665,7 @@ const readRelease: ToolDefinition = {
  */
 const readTimesheet: ToolDefinition = {
   name: 'tcms_read_timesheet',
+  module: 'time',
   title: 'Read your timesheet, your period history, or the approvals queue',
   description:
     'Where the hours went. With nothing, the caller\'s OWN open period for today — its entries, '
@@ -1737,6 +1738,7 @@ const readTimesheet: ToolDefinition = {
  */
 const readTimeRollup: ToolDefinition = {
   name: 'tcms_read_time_rollup',
+  module: 'time',
   title: 'Estimate against approved and pending hours for an issue or an epic',
   description:
     'What an issue was estimated at and what has actually been spent on it. Name an `issue` for '
@@ -1785,6 +1787,7 @@ const readTimeRollup: ToolDefinition = {
  */
 const readStaffing: ToolDefinition = {
   name: 'tcms_read_staffing',
+  module: 'staffing',
   title: 'Who is allocated where, who has which skills, and when anybody is free',
   description:
     'Two questions, two gates. With `project`, who is allocated to THIS project and at what '
@@ -1921,6 +1924,7 @@ const CLIENT_STATUSES = ['ACTIVE', 'ARCHIVED', 'ALL'] as const;
  */
 const readClient: ToolDefinition = {
   name: 'tcms_read_client',
+  module: 'clients',
   title: "The company's clients, their contacts and the projects attached to them",
   description:
     'With nothing, every client in the company — name, location, status, how many projects name it '
@@ -1988,6 +1992,7 @@ const readClient: ToolDefinition = {
  */
 const readBilling: ToolDefinition = {
   name: 'tcms_read_billing',
+  module: 'billing',
   title: "The company's money — summary, budgets, invoices and expenses",
   description:
     'With nothing, the company summary: invoiced year to date, what is draftable now, unapproved '
@@ -2090,6 +2095,7 @@ const INVOICE_FILTERS = ['DRAFT', 'ISSUED', 'ALL'] as const;
  */
 const readRateCard: ToolDefinition = {
   name: 'tcms_read_rate_card',
+  module: 'billing',
   title: 'What each client is charged per hour',
   description:
     'With nothing, every ACTIVE client and the rate card it has — or `card: null`, which is a real '

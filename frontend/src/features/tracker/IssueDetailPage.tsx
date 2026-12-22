@@ -6,6 +6,7 @@ import {
   useProjectWorkflow,
   useSetIssueWatch,
 } from '../../api/queries';
+import { useModules } from '../../auth/useModules';
 import { useCurrentUserId } from '../../auth/useAuth';
 import { DataRegion } from '../../components/DataRegion';
 import { Identifier } from '../../components/Identifier';
@@ -83,7 +84,8 @@ function IssueBody({ issue }: { issue: ReturnType<typeof useIssue>['data'] & {} 
     the two errors.
   */
   const settings = useProjectSettings(issue.projectId);
-  const tracksTime = !settings.isPending && (settings.data?.trackTime ?? true);
+  const timeOn = useModules().isOn('time');
+  const tracksTime = timeOn && !settings.isPending && (settings.data?.trackTime ?? true);
   /*
     The same query the rail's Time panel mounts, so this costs no second request — it is read here
     only because the `Logged` row belongs in the Details list and TanStack answers both callers from
@@ -250,7 +252,7 @@ function IssueBody({ issue }: { issue: ReturnType<typeof useIssue>['data'] & {} 
                 Absent rather than zero when the rollup has not answered: the panel beside it owns
                 the failed state, and a `0h` here would be a claim nobody has made.
               */}
-              {storyRollup.data && (
+              {tracksTime && storyRollup.data && (
                 <Term label="Logged">
                   <Identifier variant="muted" testId={`${TEST_ID}.Details.Logged`}>
                     {formatHours(storyRollup.data.approvedHours)}

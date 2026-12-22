@@ -59,7 +59,8 @@ export const whoami: ToolDefinition = {
       permissions: [...reach.qualifiers.entries()]
         .sort(([left], [right]) => left.localeCompare(right))
         .map(([key, qualifier]) => ({ key, qualifier })),
-      changed: differs(before.permissions, reach.permissions),
+      changed: differs(before.permissions, reach.permissions)
+        || JSON.stringify(before.modules) !== JSON.stringify(reach.modules),
     };
   },
 };

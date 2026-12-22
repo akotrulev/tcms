@@ -1,8 +1,14 @@
 namespace Tcms.Server.Seeding;
 
-/// <summary>What the seeders ask of the database context itself: reads no module service serves, and forgetting.</summary>
+/// <summary>What the seeders ask of the database context itself: what no module service serves, and forgetting.</summary>
 public interface IDemoStore
 {
+    /// <summary>
+    /// Switches all four operations modules on for the company the scope is entered in: a new company has them off
+    /// (plan 050), and the demo fills every one.
+    /// </summary>
+    Task SwitchAllModulesOnAsync(CancellationToken cancellationToken);
+
     /// <summary>The project holding <paramref name="key"/> in the company the scope is entered in, or null.</summary>
     Task<Guid?> ProjectIdByKeyAsync(string key, CancellationToken cancellationToken);
 

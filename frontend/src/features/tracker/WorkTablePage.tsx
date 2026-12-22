@@ -9,6 +9,7 @@ import {
   useProjectSettings,
   useProjectWorkflow,
 } from '../../api/queries';
+import { useModules } from '../../auth/useModules';
 import type { IssueSummary } from '../../api/types';
 import type { IssueSort } from '../../api/queries';
 import { DataRegion, GridSkeleton } from '../../components/DataRegion';
@@ -216,7 +217,8 @@ function WorkTableBody() {
     feature to a second read's failure is the worse of the two errors.
   */
   const settings = useProjectSettings(projectId);
-  const tracksTime = !settings.isPending && (settings.data?.trackTime ?? true);
+  const timeOn = useModules().isOn('time');
+  const tracksTime = timeOn && !settings.isPending && (settings.data?.trackTime ?? true);
   const columns = useMemo(
     () => (tracksTime ? visible : visible.filter((column) => column !== 'logged')),
     [visible, tracksTime],
@@ -514,16 +516,18 @@ function WorkTableBody() {
                   note: the column is here because the project turned it on, and what an hour costs
                   is on no screen anybody can reach.
                 */}
-                <p
-                  className="mt-3 mb-0 text-[11.5px] leading-[1.55] text-ink-4"
-                  data-testid={`${TEST_ID}.MoneyBoundary`}
-                >
-                  {columns.includes('logged')
-                    ? 'Logged hours are here because this project has time tracking on, and they are '
-                      + 'the approved ones. What an hour costs is not on this screen for anyone.'
-                    : 'Time tracking is off for this project, so there is no Logged column. Hours '
-                      + 'already recorded against these issues are kept.'}
-                </p>
+                {timeOn && (
+                  <p
+                    className="mt-3 mb-0 text-[11.5px] leading-[1.55] text-ink-4"
+                    data-testid={`${TEST_ID}.MoneyBoundary`}
+                  >
+                    {columns.includes('logged')
+                      ? 'Logged hours are here because this project has time tracking on, and they are '
+                        + 'the approved ones. What an hour costs is not on this screen for anyone.'
+                      : 'Time tracking is off for this project, so there is no Logged column. Hours '
+                        + 'already recorded against these issues are kept.'}
+                  </p>
+                )}
               </>
             )}
           </DataRegion>
@@ -668,7 +672,9 @@ function IssueRow({
           ) : (
             // Not `0h`. Zero is the claim that somebody looked and nobody had logged an hour; an
             // absent row is the rollup not having answered for this key at all.
-            <span className="text-ink-4">&mdash;</span>
+            <span className="text-ink-4" data-testid={`${TEST_ID}.Row.Logged`}>
+              &mdash;
+            </span>
           )}
         </TableCell>
       )}

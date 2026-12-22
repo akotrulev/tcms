@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../api/client'
 import type { EffectivePermissions, PermissionKey } from '../api/types'
+import { allModules } from '../test/permissions'
 import { TestProviders } from '../test/TestProviders'
 import { createTestQueryClient } from '../test/queryClient'
 import { PermissionGate } from './PermissionGate'
@@ -46,6 +47,7 @@ const answer = (
 ): EffectivePermissions => ({
   projectId: PROJECT,
   permissions: permissions.map((key) => ({ key, qualifier: qualified[key] ?? 'ALL' })),
+  modules: allModules(),
 })
 
 function renderGated(ui: ReactNode) {

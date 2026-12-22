@@ -587,6 +587,37 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/company/modules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set which operations modules the company has
+         * @description Requires `company:settings`. Replaces the four switches of the caller's company; the company
+         *     comes from the session, never from the request.
+         *
+         *     A switch says whether the company has a part of the product. It grants and removes no
+         *     permission, and switching a module off deletes nothing. While one is off, every operation of
+         *     its tag answers `403` `module-off`.
+         *
+         *     Billing needs Time and Clients: `billing: true` with either of them `false` is a `400` with a
+         *     field error on `billing` (`Billing needs Time and Clients switched on.`).
+         *
+         *     A body equal to what is stored writes nothing, the audit event included. A change writes one
+         *     `company.modules_changed` audit event with what each switch was and became.
+         */
+        put: operations["setCompanyModules"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/permissions": {
         parameters: {
             query?: never;
@@ -608,6 +639,9 @@ export interface paths {
          *     An unreachable project and a non-existent one both answer with the empty set,
          *     identically, so this endpoint cannot be used to probe for projects in other
          *     companies (plan §6t).
+         *
+         *     `modules` is the open company's four switches, the same with or without `projectId`; all
+         *     `false` when no company is open.
          */
         get: {
             parameters: {
@@ -911,6 +945,9 @@ export interface paths {
          *     Feature dimension, the six execution statuses and the Default configuration — so a
          *     project created here and one created by the operator CLI are the same thing.
          *
+         *     **While Clients is off**, a non-null `clientId` answers `403` `module-off` and nothing is
+         *     created.
+         *
          *     **The create grants the project's first Manager** (plan 034), in the same transaction:
          *     `firstManagerId`, or the caller when it is absent. It must be an `ACTIVE` or `INVITED`
          *     member of this company, otherwise `400` keyed on `firstManagerId` and nothing is
@@ -946,7 +983,7 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
-                403: components["responses"]["Forbidden"];
+                403: components["responses"]["ForbiddenOrModuleOff"];
             };
         };
         delete?: never;
@@ -14745,7 +14782,8 @@ export interface components {
              */
             myRole: string | null;
             /**
-             * @description The client this project is for, or `null` for internal work (scope D1).
+             * @description The client this project is for, or `null` for internal work (scope D1). Also `null` in
+             *     every project read while Clients is switched off; the stored client is not changed.
              *
              *     **`null` is the common case and is not a deficiency.** The owner's own worked example
              *     is a company building its own products, so nothing renders a project without a client
@@ -19417,6 +19455,7 @@ export interface components {
             permissions: components["schemas"]["PermissionKey"][];
         };
         EffectivePermissions: {
+            modules: components["schemas"]["CompanyModules"];
             /**
              * Format: uuid
              * @description Echoes the query parameter. Null when the caller asked company-wide.
@@ -19440,6 +19479,16 @@ export interface components {
              *     is what would make a future qualified grant fail **open**.
              */
             permissions: components["schemas"]["HeldPermission"][];
+        };
+        /**
+         * @description The four operations modules a company has switched on. `billing` is never `true` unless
+         *     `time` and `clients` are.
+         */
+        CompanyModules: {
+            time: boolean;
+            staffing: boolean;
+            clients: boolean;
+            billing: boolean;
         };
         HeldPermission: {
             key: components["schemas"]["PermissionKey"];
@@ -22332,7 +22381,7 @@ export interface components {
             overAllocated: boolean;
             /**
              * Format: double
-             * @description APPROVED time only (016 D-d). `approvedHours` and `pendingHours` are separate on the wire and nothing in this product sums them.
+             * @description `null` while Time is switched off, as is `utilisationPercent`. APPROVED time only (016 D-d). `approvedHours` and `pendingHours` are separate on the wire and nothing in this product sums them.
              */
             approvedHours: number | null;
             /** @description `approvedHours ÷ allocatedCapacityHours`, as a percentage (017 D-i). **Null, not zero, when allocated capacity is zero** — a person nobody has allocated has no utilisation, and 0% would say they are idle when the true statement is that nobody planned their time. */
@@ -23343,6 +23392,37 @@ export interface components {
             };
         };
         /**
+         * @description Either of two refusals. **`type` is `module-off`** when the operation's module is switched off
+         *     for the company: title `Switched off`, detail `<Module> is switched off for this company. A
+         *     company administrator can switch it on under Administration → Modules.`, no `permission` and no
+         *     `scope`, nothing written. It is checked before the permission, for every caller, and an
+         *     unauthenticated request is still a `401`. On `POST /projects` it answers a non-null
+         *     `clientId` while Clients is off.
+         *
+         *     Otherwise it is the `Forbidden` response: the caller lacks the permission the operation needs.
+         */
+        ForbiddenOrModuleOff: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /**
+         * @description `type` is `module-off`: the operation's module is switched off for the company. Title
+         *     `Switched off`, detail `<Module> is switched off for this company. A company administrator can
+         *     switch it on under Administration → Modules.`, no `permission` and no `scope`.
+         */
+        ModuleOff: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /**
          * @description The file is over 100 MB, or the request over 105 MB. Refused before the file is stored.
          *     Send a smaller file.
          */
@@ -23580,6 +23660,33 @@ export interface operations {
                 };
                 content?: never;
             };
+        };
+    };
+    setCompanyModules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanyModules"];
+            };
+        };
+        responses: {
+            /** @description The four switches as stored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyModules"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     listMySocialIdentities: {
@@ -28027,7 +28134,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
         };
     };
     listTimesheetPeriods: {
@@ -28051,7 +28158,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
         };
     };
     getTimesheetPeriod: {
@@ -28075,7 +28182,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -28138,7 +28245,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             404: components["responses"]["NotFound"];
             /** @description The period this date falls in is submitted or approved. */
             409: {
@@ -28170,7 +28277,7 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             404: components["responses"]["NotFound"];
             /** @description The period is submitted or approved. */
             409: {
@@ -28209,7 +28316,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             404: components["responses"]["NotFound"];
             /** @description The period is submitted or approved. */
             409: {
@@ -28243,7 +28350,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             404: components["responses"]["NotFound"];
             /** @description Already submitted or approved. */
             409: {
@@ -28278,7 +28385,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
         };
     };
     decideTimesheet: {
@@ -28315,7 +28422,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             404: components["responses"]["NotFound"];
             /**
              * @description The period is not in a state this decision can act on — approving one nobody has
@@ -28352,7 +28459,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -28386,6 +28493,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["ModuleOff"];
         };
     };
     getEpicTimeRollup: {
@@ -28409,7 +28517,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -28438,7 +28546,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
         };
     };
     getStaffingPerson: {
@@ -28465,7 +28573,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -28495,7 +28603,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -28525,7 +28633,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -28553,7 +28661,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -28583,7 +28691,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -28607,7 +28715,7 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -28630,7 +28738,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
         };
     };
     createSkill: {
@@ -28657,7 +28765,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             409: components["responses"]["Conflict"];
         };
     };
@@ -28683,7 +28791,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
         };
     };
     getMyCapacity: {
@@ -28709,6 +28817,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["ModuleOff"];
         };
     };
     getProjectStaffing: {
@@ -28735,7 +28844,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -28789,7 +28898,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
         };
@@ -28814,7 +28923,7 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -28845,7 +28954,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
         };
@@ -30210,7 +30319,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
         };
     };
     createClient: {
@@ -30237,7 +30346,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
         };
     };
     getClient: {
@@ -30261,7 +30370,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -30291,7 +30400,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -30314,7 +30423,7 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
         };
@@ -30345,7 +30454,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -30376,7 +30485,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -30400,7 +30509,7 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -30430,7 +30539,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -30485,7 +30594,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -30511,7 +30620,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
         };
     };
     listRateCards: {
@@ -30533,7 +30642,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
         };
     };
     createRateCard: {
@@ -30560,7 +30669,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             409: components["responses"]["Conflict"];
         };
     };
@@ -30585,7 +30694,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -30615,7 +30724,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -30638,7 +30747,7 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -30664,7 +30773,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
         };
     };
     setProjectBudget: {
@@ -30693,7 +30802,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -30716,7 +30825,7 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -30741,7 +30850,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -30768,7 +30877,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
         };
     };
     draftInvoice: {
@@ -30795,7 +30904,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
         };
     };
     getInvoice: {
@@ -30819,7 +30928,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -30842,7 +30951,7 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
         };
@@ -30868,7 +30977,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
         };
@@ -30896,7 +31005,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
         };
     };
     recordExpense: {
@@ -30923,7 +31032,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
         };
     };
     deleteExpense: {
@@ -30945,7 +31054,7 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -30970,7 +31079,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrModuleOff"];
             404: components["responses"]["NotFound"];
         };
     };

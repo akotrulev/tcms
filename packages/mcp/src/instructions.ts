@@ -35,7 +35,7 @@
 import { describeReach, MANAGER_ONLY_PERMISSIONS } from '@tcms/client';
 
 import type { Reach } from './session.js';
-import { isListed, type ToolDefinition } from './tool.js';
+import { isListed, offModule, type ToolDefinition } from './tool.js';
 
 /**
  * The host's ceiling, in bytes.
@@ -69,7 +69,8 @@ export function renderInstructions(reach: Reach, tools: readonly ToolDefinition[
 
   sections.push(identity(reach));
 
-  const hidden = tools.filter((tool) => !isListed(tool, held));
+  // A switched-off module's tools are left out of this list: no permission would bring them back.
+  const hidden = tools.filter((tool) => !offModule(tool, reach.modules) && !isListed(tool, held));
   if (hidden.length > 0) {
     /*
       Sized against what the two sections above leave, and shortened rather than dropped.

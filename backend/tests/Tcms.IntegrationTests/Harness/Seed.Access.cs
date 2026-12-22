@@ -12,7 +12,10 @@ public sealed partial class Seed
     {
         var id = ids.NewId();
         await ExecuteAsync(
-            "INSERT INTO company (id, slug, display_name) VALUES (@id, @slug, @name)",
+            """
+            INSERT INTO company (id, slug, display_name, time_enabled, staffing_enabled, clients_enabled, billing_enabled)
+            VALUES (@id, @slug, @name, true, true, true, true)
+            """,
             cancellationToken,
             ("id", id),
             ("slug", $"seed-{id:N}"),

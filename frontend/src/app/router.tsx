@@ -6,6 +6,9 @@ import { AppShell } from './AppShell';
 import { useProject } from '../api/queries/projects';
 import { describeError } from '../lib/describeError';
 import { RequireAuth } from '../auth/RequireAuth';
+import { useModules } from '../auth/useModules';
+import type { CompanyModule } from '../api/types';
+import { ModuleOffPage } from '../features/modules/ModuleOffPage';
 import { SessionGate } from '../auth/SessionGate';
 import { AcceptInvitationPage } from '../features/auth/AcceptInvitationPage';
 import { LoginPage } from '../features/auth/LoginPage';
@@ -161,6 +164,9 @@ const TeamBoardPage = lazy(() =>
 );
 const StoragePage = lazy(() =>
   import('../features/admin/StoragePage').then((m) => ({ default: m.StoragePage })),
+);
+const ModulesPage = lazy(() =>
+  import('../features/admin/ModulesPage').then((m) => ({ default: m.ModulesPage })),
 );
 const TeamsPage = lazy(() => import('../features/admin/TeamsPage').then((m) => ({ default: m.TeamsPage })));
 const OrgChartPage = lazy(() =>
@@ -362,6 +368,19 @@ function ProjectGuard() {
   if (!nested && !root) return <Outlet />;
   if (project.isPending) return <RouteFallback />;
   if (project.isError && describeError(project.error).isAddressWrong) return <NotFoundPage />;
+
+  return <Outlet />;
+}
+
+/**
+ * The routes of one operations module (050). Nothing of the page is mounted, and none of its reads
+ * made, until the company's switches are known.
+ */
+function ModuleRoute({ module }: { module: CompanyModule }) {
+  const modules = useModules();
+
+  if (!modules.known) return <RouteFallback />;
+  if (!modules.isOn(module)) return <ModuleOffPage module={module} />;
 
   return <Outlet />;
 }
@@ -571,22 +590,24 @@ function AppRoutes() {
             `time:approve` and refuses a caller without it with a sentence of its own; it is routed
             for everybody, as every readable screen in this app is.
           */}
-          <Route
-            path="/timesheets"
-            element={
-              <Suspense fallback={<RouteFallback />}>
-                <TimesheetPage />
-              </Suspense>
-            }
-          />
-          <Route
-            path="/timesheets/approvals"
-            element={
-              <Suspense fallback={<RouteFallback />}>
-                <ApprovalsPage />
-              </Suspense>
-            }
-          />
+          <Route element={<ModuleRoute module="time" />}>
+            <Route
+              path="/timesheets"
+              element={
+                <Suspense fallback={<RouteFallback />}>
+                  <TimesheetPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/timesheets/approvals"
+              element={
+                <Suspense fallback={<RouteFallback />}>
+                  <ApprovalsPage />
+                </Suspense>
+              }
+            />
+          </Route>
 
           {/*
             §249's cross-project case search — the third route outside the project segment, for
@@ -933,14 +954,16 @@ function AppRoutes() {
             one has not, so `DataRegion`'s Refused state — which names the permission and offers the
             org chart — is the better refusal.
           */}
-          <Route
-            path="/projects/:projectId/staffing"
-            element={
-              <Suspense fallback={<RouteFallback />}>
-                <ProjectStaffingPage />
-              </Suspense>
-            }
-          />
+          <Route element={<ModuleRoute module="staffing" />}>
+            <Route
+              path="/projects/:projectId/staffing"
+              element={
+                <Suspense fallback={<RouteFallback />}>
+                  <ProjectStaffingPage />
+                </Suspense>
+              }
+            />
+          </Route>
 
           {/* Plan 039 S4. */}
           <Route
@@ -1383,30 +1406,32 @@ function AppRoutes() {
             contract's own: `staffing:directory`, **or the caller is that person**, which is why it
             is routed for everybody and refused by the server rather than pre-empted here.
           */}
-          <Route
-            path="/staffing"
-            element={
-              <Suspense fallback={<RouteFallback />}>
-                <StaffingPage />
-              </Suspense>
-            }
-          />
-          <Route
-            path="/directory"
-            element={
-              <Suspense fallback={<RouteFallback />}>
-                <DirectoryPage />
-              </Suspense>
-            }
-          />
-          <Route
-            path="/directory/:userId"
-            element={
-              <Suspense fallback={<RouteFallback />}>
-                <PersonPage />
-              </Suspense>
-            }
-          />
+          <Route element={<ModuleRoute module="staffing" />}>
+            <Route
+              path="/staffing"
+              element={
+                <Suspense fallback={<RouteFallback />}>
+                  <StaffingPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/directory"
+              element={
+                <Suspense fallback={<RouteFallback />}>
+                  <DirectoryPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/directory/:userId"
+              element={
+                <Suspense fallback={<RouteFallback />}>
+                  <PersonPage />
+                </Suspense>
+              }
+            />
+          </Route>
 
           {/*
             Clients (018 Mc) — company-wide, so outside the project segment: one client has many
@@ -1423,22 +1448,24 @@ function AppRoutes() {
             company ever sees; every other client surface renders nothing (scope D1 rule 3), and
             `clients-empty.html` exists so the first one can still be created.
           */}
-          <Route
-            path="/clients"
-            element={
-              <Suspense fallback={<RouteFallback />}>
-                <ClientsPage />
-              </Suspense>
-            }
-          />
-          <Route
-            path="/clients/:clientId"
-            element={
-              <Suspense fallback={<RouteFallback />}>
-                <ClientPage />
-              </Suspense>
-            }
-          />
+          <Route element={<ModuleRoute module="clients" />}>
+            <Route
+              path="/clients"
+              element={
+                <Suspense fallback={<RouteFallback />}>
+                  <ClientsPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/clients/:clientId"
+              element={
+                <Suspense fallback={<RouteFallback />}>
+                  <ClientPage />
+                </Suspense>
+              }
+            />
+          </Route>
 
           {/*
             Billing (019 M8) — company-wide, so outside the project segment for `/clients`' reason:
@@ -1456,22 +1483,24 @@ function AppRoutes() {
             the key rather than on a 404 that says the invoice does not exist — which would be a
             different and false claim about the company.
           */}
-          <Route
-            path="/billing"
-            element={
-              <Suspense fallback={<RouteFallback />}>
-                <BillingPage />
-              </Suspense>
-            }
-          />
-          <Route
-            path="/billing/invoices/:invoiceId"
-            element={
-              <Suspense fallback={<RouteFallback />}>
-                <InvoicePage />
-              </Suspense>
-            }
-          />
+          <Route element={<ModuleRoute module="billing" />}>
+            <Route
+              path="/billing"
+              element={
+                <Suspense fallback={<RouteFallback />}>
+                  <BillingPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/billing/invoices/:invoiceId"
+              element={
+                <Suspense fallback={<RouteFallback />}>
+                  <InvoicePage />
+                </Suspense>
+              }
+            />
+          </Route>
 
           {/* Administration */}
           <Route
@@ -1479,6 +1508,15 @@ function AppRoutes() {
             element={
               <Suspense fallback={<RouteFallback />}>
                 <TeamsPage />
+              </Suspense>
+            }
+          />
+
+          <Route
+            path="/admin/modules"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <ModulesPage />
               </Suspense>
             }
           />

@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Tcms.Http.Contract;
 
 namespace Tcms.IntegrationTests.Harness.Dtos;
 
@@ -10,6 +11,9 @@ public sealed record EffectivePermissionsDto
 {
     [JsonPropertyName("projectId")]
     public Guid? ProjectId { get; init; }
+
+    [JsonPropertyName("modules")]
+    public CompanyModules? Modules { get; init; }
 
     [JsonPropertyName("permissions")]
     public IReadOnlyList<HeldPermissionDto> Permissions { get; init; } = [];

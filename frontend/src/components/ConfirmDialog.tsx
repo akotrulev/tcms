@@ -13,6 +13,8 @@ export function ConfirmDialog({
   onConfirm,
   onClose,
   testId,
+  confirmTestId = `${testId}.Submit`,
+  onCloseAutoFocus,
 }: {
   open: boolean;
   title: string;
@@ -23,10 +25,13 @@ export function ConfirmDialog({
   onConfirm: () => void;
   onClose: () => void;
   testId: string;
+  confirmTestId?: string;
+  /** For a caller that opens this without a `DialogTrigger`, to put focus back itself. */
+  onCloseAutoFocus?: (event: Event) => void;
 }) {
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent data-testid={testId}>
+      <DialogContent data-testid={testId} onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{body}</DialogDescription>
@@ -40,7 +45,7 @@ export function ConfirmDialog({
           <Button onClick={onClose} data-testid={`${testId}.Cancel`}>
             Cancel
           </Button>
-          <Button variant="danger" disabled={busy} onClick={onConfirm} data-testid={`${testId}.Submit`}>
+          <Button variant="danger" disabled={busy} onClick={onConfirm} data-testid={confirmTestId}>
             {confirmLabel}
           </Button>
         </DialogFooter>

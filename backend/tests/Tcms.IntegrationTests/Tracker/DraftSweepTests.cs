@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Tcms.IntegrationTests.Acceptance.Media;
 using Tcms.IntegrationTests.Harness;
+using Tcms.Tenancy.Jobs;
 using Tcms.Tracker.Attachments;
 
 namespace Tcms.IntegrationTests.Tracker;
@@ -9,12 +10,19 @@ namespace Tcms.IntegrationTests.Tracker;
 /// Plan 035 TP-061 over the real engine: one pass, driven as the job drives it, takes every company's expired drafts, rows and
 /// bytes, and leaves the younger draft and the claimed file — one claimed while the pass runs included.
 /// </summary>
+/// <remarks>
+/// The claim is raced against one company's sweep: a whole pass visits companies one at a time, oldest first, so reaching
+/// this test's company inside the lock's deadline would depend on how many companies the shared database holds.
+/// </remarks>
 [TestFixture]
 public sealed class DraftSweepTests : MediaTest
 {
     private DateTimeOffset DaysAgo(int minutesShort) => Suite.App.Time.GetUtcNow() - TimeSpan.FromMinutes(24 * 60 - minutesShort);
 
     private Task SweepAsync() => Suite.App.Services.GetRequiredService<IDraftSweepPass>().RunAsync(Cancellation);
+
+    private Task SweepWorldCompanyAsync() => Suite.App.Services.GetRequiredService<CompanyJobScope>().RunInCompanyAsync(
+        World.Company, (services, token) => services.GetRequiredService<IssueFiles>().SweepDraftsAsync(token), Cancellation);
 
     [Test]
     public async Task Should_TakeEveryCompanysExpiredDraftsAndTheirBytes_When_ThePassRuns()
@@ -57,7 +65,7 @@ public sealed class DraftSweepTests : MediaTest
             Suite.OwnerConnectionString, World.Company, draft.Id,
             "UPDATE attachment SET owner_type = 'ISSUE', owner_id = id WHERE id = @run", Cancellation);
 
-        var sweep = SweepAsync();
+        var sweep = SweepWorldCompanyAsync();
         await claim.AwaitWaitersAsync(1, sweep, Cancellation);
         await claim.CommitAsync(Cancellation);
         await sweep;

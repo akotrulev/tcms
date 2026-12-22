@@ -13,6 +13,7 @@ import type {
   CurrentUser,
   PasswordChangeInput,
   EffectivePermissions,
+  CompanyModules,
   InvitationPreview,
   SocialIdentityList,
   SocialProvider,
@@ -290,5 +291,19 @@ export function useSignOutOtherSessions(): UseMutationResult<AuthResult, Error, 
   return useMutation({
     mutationFn: () => api.post<AuthResult>('/me/sign-out-others'),
     meta: { handled: true },
+  });
+}
+
+/**
+ * Sets the company's four module switches (050). Every permissions read carries them, so all of
+ * them are read again whether or not the save landed: after a refusal the page shows what the
+ * server holds. The Modules page says for itself that a save failed.
+ */
+export function useSetCompanyModules(): UseMutationResult<CompanyModules, Error, CompanyModules> {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (modules: CompanyModules) => api.put<CompanyModules>('/company/modules', modules),
+    meta: { handled: true },
+    onSettled: () => client.invalidateQueries({ queryKey: keys.permissionsRoot }),
   });
 }

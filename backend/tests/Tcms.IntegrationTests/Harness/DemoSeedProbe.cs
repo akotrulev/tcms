@@ -21,6 +21,15 @@ public sealed class DemoSeedProbe(string superuserConnectionString)
             "SELECT slug || ' | ' || display_name FROM company WHERE slug IN ('northwind', 'vertex') ORDER BY slug",
             cancellationToken);
 
+    /// <summary>Each company's four module switches: time, staffing, clients, billing.</summary>
+    public Task<IReadOnlyList<string>> ModuleSwitchesAsync(CancellationToken cancellationToken) =>
+        LinesAsync(
+            """
+            SELECT concat_ws(',', slug, time_enabled, staffing_enabled, clients_enabled, billing_enabled)
+              FROM company WHERE slug IN ('northwind', 'vertex') ORDER BY slug
+            """,
+            cancellationToken);
+
     /// <summary>Every fact about one company, read in one go so a later <c>--force</c> cannot change what a test sees.</summary>
     public async Task<DemoCompanyCensus> CensusAsync(string slug, CancellationToken cancellationToken) =>
         new()

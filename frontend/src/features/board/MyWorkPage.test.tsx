@@ -13,6 +13,7 @@ import {
   aStatusRef,
   aTimesheetPeriod,
 } from '../../test/fixtures'
+import { heldPermissions } from '../../test/permissions'
 import { createTestQueryClient } from '../../test/queryClient'
 import { TestProviders } from '../../test/TestProviders'
 import { Board } from './BoardPage'
@@ -108,6 +109,7 @@ function mockBoard(
   } = {},
 ) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
+    if (path.startsWith('/me/permissions')) return heldPermissions(['project:read'])
     if (path.startsWith('/timesheets/periods/current')) return period
     if (path.startsWith('/staffing/capacity/me')) {
       if (capacity instanceof Error) throw capacity

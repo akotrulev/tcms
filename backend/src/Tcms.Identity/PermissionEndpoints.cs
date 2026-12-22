@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Tcms.Tenancy;
 
 namespace Tcms.Identity;
 
@@ -21,5 +23,18 @@ public static class PermissionEndpoints
         }
 
         return builder.AddEndpointFilter(new PermissionEndpointFilter(permission));
+    }
+
+    /// <summary>
+    /// Puts every route of the group behind the company's <paramref name="module"/> switch and names it in the route's
+    /// metadata. A group filter runs before each route's own filters, so an off module answers before a permission does
+    /// (plan 050 D3).
+    /// </summary>
+    public static RouteGroupBuilder RequireModule(this RouteGroupBuilder group, CompanyModule module)
+    {
+        ArgumentNullException.ThrowIfNull(group);
+        group.AddEndpointFilter(new ModuleEndpointFilter(module));
+        group.WithMetadata(new ModuleMetadata(module));
+        return group;
     }
 }
