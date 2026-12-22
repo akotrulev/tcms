@@ -46,47 +46,9 @@ contract, not to B2 (D11), so they run beside B2; FE2 follows FE1, and T1 runs b
 never runs beside FE1 or FE2, Q3 never beside T1, and no two `fe` tasks or two `ts` tasks run together
 (D10). G1 waits for B2, T1 and FE2, then DOC1.
 
-TD1 has landed; every other task is live.
+C1, TD1 and TD2 have landed; every other task is live.
 
 ---
-
-### C1 — the contract: the switches, the new operation, the refusal (tooling-engineer, ts)
-
-````
-Depends on: none
-Agent: tooling-engineer · Stack: ts
-
-You are `tooling-engineer`. Task C1 of docs/plans/050-operations-modules-switch.md: the contract: the switches, the new operation, the refusal.
-
-Picking up from: nothing built. Blocked 2026-12-22: plan 039 is built on `plan-queue/039-connect-ai-1d39f3` (`72062e4a`) but not merged into `master`. Owner: the user, who merges it and brings `master` into this plan's branch.
-
-Deliverable: `docs/specs/openapi.yaml` carries the spec's `## API surface`: the `CompanyModules` schema, the required `modules` on `EffectivePermissions`, `PUT /company/modules`, and `403` with type `module-off` on every operation tagged `time`, `staffing`, `clients` or `billing` and on `POST /projects`. Both TypeScript copies are regenerated, both fixture factories build `modules` with all four on, and both builds pass.
-
-Read, in this order:
-1. CLAUDE.md.
-2. `docs/specs/2026-12-20-operations-modules-design.md`: `## API surface`, `## Error handling`.
-3. The plan: §2, task C1.
-4. `docs/specs/openapi.yaml`: `/me/permissions`, `EffectivePermissions`, `/company/`, the four tags.
-5. `frontend/src/test/fixtures.ts`, `packages/client/src/test/fixtures.ts`, both `contractBodies.ts`.
-6. The plan's "Close-out — every task".
-
-Build:
-- `CompanyModules` requires `time`, `staffing`, `clients`, `billing`; `EffectivePermissions.required` gains `modules`.
-- An operation that already lists `403` keeps one response and names `module-off` in its description.
-- `cd frontend && npm run gen:api`; `cd packages/client && npm run gen:api`.
-
-Not in C1: server code (B1, B2), tools and commands (T1), screens (FE1, FE2).
-
-Traps:
-- Without `backend/db/migrations/V*__assist.sql`, stop with `PLAN_QUEUE: BLOCKED plan 039 is not built`.
-- `contractBodies.ts` has a marked region byte-identical in both copies: edit one, edit both.
-- Fixtures default to all four on, so no existing test changes meaning.
-
-Gate: own tests — `(cd packages && npm ci && npm run build && npx vitest run --root client src/test/contractPairing.test.ts src/test/shapesContract.test.ts src/test/citedFiles.test.ts)`, `(cd frontend && npm ci && npm run build && npx vitest run src/app src/features/account)`. Do not run the unfiltered suites. The C# models are B1's, so `Tcms.ContractGen.Tests` is red from C1 until B1; record that under As built.
-
-Commit: `feat(contract): company modules and the module-off refusal (050 C1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B1 — V35, the module read, contract models, the 501 stub (be-dotnet, be)
 
@@ -124,38 +86,6 @@ Traps:
 Gate: own tests — `cd backend && dotnet run --project tools/Tcms.ContractGen && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes`, `dotnet test tests/Tcms.ContractGen.Tests`, `dotnet test tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~ContractStub|FullyQualifiedName~ContractDocument"`, `dotnet test tests/Tcms.ArchitectureTests`, `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Schema.|FullyQualifiedName~.Modules.|FullyQualifiedName~DemoData|FullyQualifiedName~Provisioning"`.
 
 Commit: `feat(tenancy): company module switches, stored and read (050 B1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### TD2 — the test cases (qa-test-case-designer, qa)
-
-````
-Depends on: TD1
-Agent: qa-test-case-designer · Stack: qa
-
-You are `qa-test-case-designer`. Task TD2 of docs/plans/050-operations-modules-switch.md: the test cases.
-
-Deliverable: `docs/test-cases/050-operations-modules.md` holds a journey case for J1–J3 and a case for each of AC1–AC18, with the decision table of the four switches against the Billing rule, each citing its `<spec> AC<k>` and `TP-` row.
-
-Read, in this order:
-1. CLAUDE.md.
-2. `docs/specs/2026-12-20-operations-modules-design.md`: `## Acceptance criteria`, `## Error handling`, `## Experience` (journeys and screens), `### Where each module shows itself`.
-3. The plan: §2, task TD2.
-4. `docs/test-plans/050-operations-modules.md`.
-5. The plan's "Close-out — every task".
-
-Build:
-- All sixteen combinations of the four switches, each marked stored or refused.
-- Sentences a person reads are literals in the case.
-
-Not in TD2: automation.
-
-Traps:
-- Expected values are literals, never a formula a test copies.
-
-Gate: none — a document; the agent's own review is the check.
-
-Commit: `docs(test-cases): operations module switches (050 TD2)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
@@ -271,7 +201,7 @@ Traps:
 - Your rows are TP-001–TP-014 of the test plan, one test each: TP-001 J1, TP-002 J2, TP-003 J3, TP-004 AC1, TP-005 AC3, TP-006 AC4, TP-007 AC7, TP-008 AC8, TP-009 AC9, TP-010 AC10, TP-011 AC11, TP-012 AC12, TP-013 AC13, TP-014 AC17.
 - You run beside backend tasks and T1, never beside FE1 or FE2: `tsc -b` compiles the whole tree. Touch only this one file.
 - Drive the screens through the app's router at their routes (`/admin/modules` and a module's own address) with the existing render helper; import no file FE1 or FE2 creates (`auth/useModules.ts`, `features/admin/ModulesPage.tsx`), so the file compiles before they exist. Reach the page by its test ids (`Modules.Page`, `Modules.Time.Switch`, `Modules.Confirm.Button`, `ModuleOff.Page`, `ModuleOff.Manage`).
-- Fetch doubles come from `src/test/fixtures.ts` (C1 built `modules` with all four on); build a company with one off by overriding it, and anchor path-keyed arms (`/^\/me\/permissions$/`, `/^\/company\/modules$/`).
+- Fetch doubles come from `src/test/fixtures.ts`; the `/me/permissions` body is `heldPermissions` in `src/test/permissions.ts` (all four modules on). Build a company with one off with `{ ...heldPermissions(keys), modules: allModules({ time: false }) }`, and anchor path-keyed arms (`/^\/me\/permissions$/`, `/^\/company\/modules$/`).
 - Never build your own `QueryClient`; a render that trips an error boundary needs `renderingIntoAnErrorBoundary()` and says why.
 - You run none of them: FE1 turns J1–J3, AC1, AC3, AC4, AC12 and AC17 green, FE2 AC7–AC11 and AC13. Expected values are literals of TD2's cases or the spec's sentences.
 - Assert behaviour the app has no stub for: never a placeholder's text.
@@ -305,7 +235,7 @@ Read, in this order:
 Traps:
 - Your rows are TP-026–TP-030 of the test plan, one test each: CLI TP-026, TP-027 (AC14); MCP TP-028, TP-029, TP-030 (AC15).
 - You never run beside T1: it waits for you. Build in the root script's order (`npm run build`), never `--workspaces`.
-- Drive the commands and tools through their entry points with fetch doubles from the fixtures (C1 built `modules`); import no file T1 creates. A `403` with type `module-off` comes from the contract's problem shape.
+- Drive the commands and tools through their entry points with fetch doubles from the fixtures (`permissions(...)` serves all four on; switch one off with `modules: allModules({ time: false })`, both in `packages/client/src/test/fixtures.ts`); import no file T1 creates. A `403` with type `module-off` comes from the contract's problem shape.
 - The expected sentence is the literal of the case or the spec: "<Module> is switched off for this company. A company administrator can switch it on under Administration → Modules."
 - You run none of them: T1 is their first run and repairs wiring only.
 
@@ -348,6 +278,7 @@ Not in T1: a command or tool that changes a switch; the acceptance tests (Q3); t
 
 Traps:
 - Use the root `npm run build`, not `--workspaces`: the order is client → cli → mcp.
+- `packages/gateway/src/test/stubTcms.ts` answers `/me/permissions` with no `modules`: add all four on there if the reach reads them, and run the gateway's tests (`cd packages/gateway && npm ci && npm run build && npm test`).
 - The CLI's help text stays static and lists every command.
 - Measure no coverage here: it is G1's.
 
@@ -617,6 +548,8 @@ is not seen.
 
 **D11 — Client tasks bind to the contract, not to B2 (2026-12-22).** T1, FE1 and FE2 read `openapi.yaml` and the fixtures C1 built, and their tests use fetch doubles checked against it, so none waits for the server task behind its endpoint; each shares no file and no build tree with B2. G1 waits for B2, T1 and FE2. Cost: until G1 nothing shows the web app or the CLI working against the real server; `Tcms.ContractTests` and the whole set in G1 are what catch a drift between the contract and the server.
 
+**D12 — Where C1 differs from its text (2026-12-22).** (a) The plan says an operation that already lists `403` "keeps one response and names `module-off` in its description". Those operations referenced the shared `Forbidden` response, which has no per-operation description, so each still has one `403`, now a reference to a second shared response, `ForbiddenOrModuleOff`, which names `module-off`. (b) The plan and §3 name both `fixtures.ts` and both `contractBodies.ts`. The web's permissions builder is `frontend/src/test/permissions.ts`, and neither `contractBodies.ts` holds a permissions body, so those two and the web `fixtures.ts` are unchanged.
+
 ## Answered questions
 
 None: the interview asked no direction question; the spec's `## Defaults taken` and `## Engineering calls`
@@ -640,6 +573,14 @@ None.
 - `PUT /company/modules`, and `403` `module-off` on the four tags and `POST /projects`.
 - **Not in C1:** server code (B1, B2), tools (T1), screens (FE1, FE2).
 - **As built (2026-12-22):** nothing built; blocked. `git ls-files | grep __assist.sql` finds nothing on this branch (`2662f2e1`, same as `master`). `V24__assist.sql` is in `4e18e0bd`, on `plan-queue/039-connect-ai-1d39f3` only, which is not merged into `master`. The contract, both TypeScript copies and the fixtures are unchanged, and the gate was not run.
+- **As built (2026-12-22):** built, after the user merged 039 into `master` and this branch was fast-forwarded to `7f3ad2c1` (`V24__assist.sql` present).
+  - Contract (`docs/specs/openapi.yaml`): schema `CompanyModules`; `EffectivePermissions.required` has `modules`; `PUT /company/modules` (`setCompanyModules`, tag `admin`). 57 operations are in scope (the four tags and `POST /projects`): 55 point at the new response `ForbiddenOrModuleOff`, and `GET /time/rollup/issues` and `GET /staffing/capacity/me`, which had no `403`, at `ModuleOff`. Descriptions also say the null `approvedHours`/`utilisationPercent` and `client: null` (D12).
+  - Both `schema.d.ts`/`schema.ts` regenerated with `npm run gen:api`.
+  - Builders: `allModules(overrides)` and `modules` on `heldPermissions` in `frontend/src/test/permissions.ts`; the same on `permissions` in `packages/client/src/test/fixtures.ts`, re-exported by `packages/mcp/src/test/harness.ts`. Hand-built bodies fixed in `useCan.test.tsx`, `PermissionGate.test.tsx` and `packages/mcp/src/session.test.ts`.
+  - Gate: both builds and both lints exit 0; client `contractPairing`, `shapesContract`, `citedFiles` 13/13; frontend `src/app src/features/account` plus `src/auth` and `PermissionGate` 334/334; `packages/mcp` `session.test.ts` 18/18. No other suite was run.
+  - Red until B1, not run: `Tcms.ContractGen.Tests` (the C# models are B1's).
+  - Committed by the queue inside `a8b02510` (`plan-queue: TD1 — the test plan`), which ran beside this task: the contract, TypeScript and test files of C1 are in that commit, not in one of their own.
+  - Built but unverified: the .NET tests that read the contract (`Tcms.ContractTests`, the contract stub tests) against this change; `packages/gateway` (its stub serves no `modules`, see T1).
 
 ### B1 — V35, the module read, contract models, the 501 stub
 
@@ -673,6 +614,7 @@ None.
 **Gate: none** — a document; the agent's own review is the check.
 
 - **Not in TD2:** automation.
+- **As built (2026-12-22):** `docs/test-cases/050-operations-modules.md`, 49 cases `TC-MOD-001`–`049` (P1 28, P2 18, P3 3): journeys 001–006, the 16-row Billing decision table DT-1 with 007–011, the 56 operations in OP-1 (018), every AC1–AC18, J1–J3 and `TP-001`–`TP-056` traced by script (none missing). Also `050-operations-modules-basis.md` (rules BR-1–BR-8, connections, questions Q-1–Q-9), which the plan did not name. Open for the owner: Q-1–Q-9, and whether a re-run of `seed-demo-data` switches an existing demo company back on (TC-MOD-040). Q-8: with Time off and Staffing on, My work and the timesheet lose the capacity figure too. Nothing was run; no gate.
 
 ### Q1 — API acceptance tests for the switches
 

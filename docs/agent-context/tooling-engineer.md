@@ -1,5 +1,7 @@
 # tooling-engineer — orientation cache
 
+2026-12-22, 050 C1 (on `7f3ad2c1`): `openapi.yaml` carries the module switches (`CompanyModules`, `modules` on `/me/permissions`, `PUT /company/modules`; `403` `module-off` via responses `ForbiddenOrModuleOff`/`ModuleOff`; no CLI or MCP command yet, T1 adds the hiding). Test builders: `permissions` + `allModules` in `packages/client/src/test/fixtures.ts`.
+
 Baseline: `fe9ce407` + 039 T3, 2026-12-21 (the job runner, see "Assistant gateway"). Before it: `5560277d` + 039 T2 (the gateway, see "Assistant gateway"; `packages/mcp` gained `toolScopes.ts`, 51 tools / 24 write). Earlier: `e09de225` + 039 C1 (`openapi.yaml` carries the AI surface: tag `assist`, 16 operations, 14 schemas, scheme `gatewaySecret` (operation-level `security`) for `/assist/gateway/**`; no CLI or MCP command, so the surface document and the counts below are unchanged; `packages/gateway` is T1's, built 2026-12-21). Earlier: `07798581` + 038 T1 (CLI and MCP issue reads serve `branchName`, `pullRequests`, `mergeWaiting`; board cards serve `mergeWaiting`; connections are not on the surface). Earlier: `f0bf2e63` + 038 C1 (GitHub connections and pull requests on an issue in `openapi.yaml`). Earlier: `036975c9` + 037 T1 (CLI, MCP and the core are on stacks, open releases, Blocked and the three-column board; `frontend/` is not). Keys, gates and refusal date from
 034 T1; other sections from `e784e811`, 2026-09-07.
 Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
