@@ -1616,8 +1616,7 @@ function contentsAnswer(
             key: issue.key,
             title: issue.title,
             type: issue.type.name,
-            // The contract leaves `ReleaseIssue.needs` out of `required` (plan 042 D17).
-            needs: (issue.needs ?? []).map(needRow),
+            needs: issue.needs.map(needRow),
             priority: issue.priority,
             summary: issue.summary,
             assignee: issue.assignee?.displayName ?? null,

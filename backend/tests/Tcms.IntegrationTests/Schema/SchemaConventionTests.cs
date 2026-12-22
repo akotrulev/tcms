@@ -106,7 +106,7 @@ public sealed class SchemaConventionTests : InProcessTest
             Assert.That(divergent, Is.Empty,
                 "policies that are not company_isolation with the exact predicate and no explicit WITH CHECK");
             Assert.That(policies, Has.Count.EqualTo(117),
-                "109 of the port's schema, V17's upload_link, V19's stack, V23's github_connection and issue_pull_request, V24's server_agent and ai_job, V26's release_area and V27's issue_dependency: a new company-owned table moves it deliberately");
+                "109 of the port's schema, V17's upload_link, V19's stack, V23's github_connection and issue_pull_request, V24's server_agent and ai_job, V26's release_area and V37's issue_dependency: a new company-owned table moves it deliberately");
         });
     }
 

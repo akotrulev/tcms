@@ -23174,7 +23174,7 @@ components:
       type: object
       required:
         [key, title, type, priority, summary, assignee, areaId, audienceId, part, suggested,
-         proposedArea, sortingPending, tasks]
+         proposedArea, sortingPending, tasks, needs]
       properties:
         key: { type: string, example: ACME-124 }
         title: { type: string }

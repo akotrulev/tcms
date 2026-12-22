@@ -60,7 +60,7 @@ export function ReleaseContentsRow({ issue, move }: { issue: ReleaseIssue; move?
       {issue.summary !== null && (
         <p className="m-0 mt-0.5 text-[12px] text-ink-3">{issue.summary}</p>
       )}
-      <NeedMarks needs={issue.needs ?? []} />
+      <NeedMarks needs={issue.needs} />
       {issue.tasks.length > 0 && (
         <div className="mt-0.5">
           <button

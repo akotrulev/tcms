@@ -1,5 +1,5 @@
 -- =============================================================================
--- V27 — issues that ship together: which issue needs which (plan 042 B1)
+-- V37 — issues that ship together: which issue needs which (plan 042 B1)
 --
 -- Schema only, and additive: nothing could say this before, so there is nothing to back-fill. It depends on V1 and V3
 -- alone, so the numbers it sits between do not matter to it.

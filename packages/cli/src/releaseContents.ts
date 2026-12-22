@@ -47,8 +47,7 @@ export function printContents(
 
 /** `Needs ACME-125 — in Backend 2.5 — behind`, one line for each. */
 function printNeedMarks(out: Output, indent: string, links: ReleaseIssue['needs']): void {
-  // The contract leaves `ReleaseIssue.needs` out of `required` (plan 042 D17), unlike a task's.
-  for (const link of links ?? []) {
+  for (const link of links) {
     out.line(`${indent}Needs ${link.key} — ${whereItStands(link)}${link.behind ? ' — behind' : ''}`);
   }
 }

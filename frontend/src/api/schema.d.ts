@@ -21703,7 +21703,7 @@ export interface components {
              * @description Plan 042. The issues this one needs, ordered by issue number; empty when none. Read live,
              *     so a `behind` need of a cut release stops being behind when the needed issue catches up.
              */
-            needs?: components["schemas"]["NeedLink"][];
+            needs: components["schemas"]["NeedLink"][];
         };
         CutPreview: {
             contents: components["schemas"]["ReleaseContents"];

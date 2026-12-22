@@ -15251,7 +15251,7 @@ namespace Tcms.Http.Contract
     public partial record ReleaseIssue
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public ReleaseIssue(System.Guid? @areaId, UserRef? @assignee, System.Guid? @audienceId, string @key, System.Collections.Generic.IReadOnlyList<NeedLink>? @needs, int @part, Priority @priority, string? @proposedArea, bool @sortingPending, System.Collections.Generic.IReadOnlyList<SortingField> @suggested, string? @summary, System.Collections.Generic.IReadOnlyList<Tasks> @tasks, string @title, IssueTypeRef @type)
+        public ReleaseIssue(System.Guid? @areaId, UserRef? @assignee, System.Guid? @audienceId, string @key, System.Collections.Generic.IReadOnlyList<NeedLink> @needs, int @part, Priority @priority, string? @proposedArea, bool @sortingPending, System.Collections.Generic.IReadOnlyList<SortingField> @suggested, string? @summary, System.Collections.Generic.IReadOnlyList<Tasks> @tasks, string @title, IssueTypeRef @type)
         {
             this.Key = @key;
             this.Title = @title;
@@ -15334,7 +15334,7 @@ namespace Tcms.Http.Contract
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("needs")]
-        public System.Collections.Generic.IReadOnlyList<NeedLink>? Needs { get; init; }
+        public System.Collections.Generic.IReadOnlyList<NeedLink> Needs { get; init; }
 
     }
 
