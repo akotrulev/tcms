@@ -402,6 +402,60 @@ describe('GenerateReportDialog', () => {
    * the run gate and been **unreachable in every project with documentation and no runs**. That is
    * the defect R6 itself fixed, arriving a second time through the shape of the fix.
    */
+  describe('the Areas field (plan 040)', () => {
+    const area = {
+      id: 'd-area',
+      key: 'area',
+      name: 'Area',
+      cardinality: 'MULTI',
+      hierarchical: false,
+      locked: false,
+      appliesTo: 'BOTH',
+      values: [{ id: 'a-ref', parentId: null, name: 'Payments › Refunds', path: 'a_ref', color: null }],
+    }
+
+    async function openAggregate(dimensions: unknown[]) {
+      mockReads(runs)
+      const reads = vi.mocked(api.get).getMockImplementation()!
+      vi.mocked(api.get).mockImplementation((async (path: string) =>
+        path.endsWith('/classification') ? dimensions : reads(path)) as never)
+      render(
+        <TestProviders client={createTestQueryClient()}>
+          <GenerateReportDialog projectId={PROJECT} open onClose={() => {}} onQueued={() => {}} />
+        </TestProviders>,
+      )
+      await screen.findByTestId('Reports.Generate.Type')
+      await chooseType('aggregate_execution')
+    }
+
+    it('is called Areas, and the dialog says feature nowhere', async () => {
+      await openAggregate([area])
+
+      expect(screen.getByText('Areas')).toBeInTheDocument()
+      expect(await screen.findByText(/Every area when none is chosen/)).toBeInTheDocument()
+      expect(screen.getByRole('dialog')).not.toHaveTextContent(/feature/i)
+    })
+
+    it('sends the chosen area as areaIds', async () => {
+      await openAggregate([area])
+      const post = vi.spyOn(api, 'post').mockResolvedValue(queued('aggregate_execution'))
+
+      await userEvent.click(await screen.findByRole('combobox', { name: 'Areas' }))
+      await userEvent.click(await screen.findByRole('option', { name: 'Payments › Refunds' }))
+      await userEvent.click(screen.getByTestId('Reports.Generate.Submit'))
+
+      await waitFor(() => expect(post).toHaveBeenCalled())
+      expect(post.mock.calls[0][1]).toMatchObject({ parameters: { areaIds: ['a-ref'] } })
+    })
+
+    it('says so when the project has no areas, and takes no choice', async () => {
+      await openAggregate([{ ...area, values: [] }])
+
+      expect(await screen.findByText('This project has no areas yet.')).toBeInTheDocument()
+      expect(screen.getByRole('combobox', { name: 'Areas' })).toBeDisabled()
+    })
+  })
+
   describe('the coverage matrix (§115)', () => {
     it('sends docPageId inside parameters, and nothing else', async () => {
       mockReads(runs)

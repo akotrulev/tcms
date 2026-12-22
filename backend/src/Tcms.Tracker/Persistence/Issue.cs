@@ -148,4 +148,39 @@ public sealed partial class Issue : ICompanyOwned
     /// Set when a merged pull request could not complete the issue; cleared on entering any DONE-kind status, on include, and when a delivering pull request opens.
     /// </summary>
     public string? MergeWaiting { get; private set; }
+
+    public Guid? AreaId { get; private set; }
+
+    public Guid? AudienceId { get; private set; }
+
+    /// <summary>
+    /// One plain line saying what changes, written by sorting or by hand (plan 040).
+    /// </summary>
+    public string? Summary { get; private set; }
+
+    /// <summary>
+    /// A name sorting offers that is not yet in the Area list. Not an entity: a Manager accepts or dismisses the name.
+    /// </summary>
+    public string? ProposedArea { get; private set; }
+
+    /// <summary>
+    /// A signed-in person set or confirmed the value, an empty one included; sorting never changes it then. The same holds for audience_confirmed, stack_confirmed and summary_confirmed.
+    /// </summary>
+    public bool AreaConfirmed { get; private set; }
+
+    public bool AudienceConfirmed { get; private set; }
+
+    public bool StackConfirmed { get; private set; }
+
+    public bool SummaryConfirmed { get; private set; }
+
+    /// <summary>
+    /// Set while the issue waits to be sorted; also the revision an apply echoes.
+    /// </summary>
+    public DateTime? SortRequestedAt { get; private set; }
+
+    /// <summary>
+    /// Runs that took the issue without answering; reset by a new request.
+    /// </summary>
+    public short SortAttempts { get; private set; }
 }

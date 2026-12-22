@@ -154,6 +154,9 @@ export {
 } from './core/paging.js';
 export type { Page, PageMeta } from './core/paging.js';
 
+export { sortingValueToSet } from './core/sorting.js';
+export type { SortingList } from './core/sorting.js';
+
 export { resolveId } from './core/resolve.js';
 export type { ResolveOptions } from './core/resolve.js';
 

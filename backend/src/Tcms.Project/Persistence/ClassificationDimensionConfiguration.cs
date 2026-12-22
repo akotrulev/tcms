@@ -45,6 +45,10 @@ internal sealed class ClassificationDimensionConfiguration : IEntityTypeConfigur
         builder.Property(e => e.Position)
             .HasColumnName("position");
 
+        builder.Property(e => e.AppliesTo)
+            .HasColumnName("applies_to")
+            .HasDefaultValueSql("'CASE'::text");
+
         builder.HasOne<Project>().WithMany()
             .HasForeignKey(d => d.ProjectId)
             .OnDelete(DeleteBehavior.Cascade)

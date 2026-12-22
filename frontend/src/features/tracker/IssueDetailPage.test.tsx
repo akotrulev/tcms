@@ -111,6 +111,7 @@ function mockReads(arms: Arms) {
       return arms.issue
     }
     if (/^\/projects\/[^/]+\/stacks(\?.*)?$/.test(path)) return [aStack()]
+    if (/^\/projects\/[^/]+\/classification$/.test(path)) return []
     throw new Error(`unmocked read: ${path}`)
   }) as never)
 }

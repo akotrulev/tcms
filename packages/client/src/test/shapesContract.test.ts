@@ -157,14 +157,6 @@ const UNOFFERED: Readonly<Record<string, string>> = {
   // ~~'IssueInput.agentEligible' — offered by neither adapter until 015 T4.~~ → CLOSED by T4: it is
   // `issue.agentEligible` in the catalogue, on `create` and `update`, so both adapters spell it.
 
-  // Plan 040 C1 added these with the contract and no adapter; T1 offers them by NAME and drops these lines.
-  'IssueInput.areaId': 'Offered by plan 040 T1, as an area name.',
-  'IssueInput.audienceId': 'Offered by plan 040 T1, as an audience name.',
-  'IssueInput.summary': 'Offered by plan 040 T1.',
-  'IssueUpdate.areaId': 'Offered by plan 040 T1, as an area name.',
-  'IssueUpdate.audienceId': 'Offered by plan 040 T1, as an audience name.',
-  'IssueUpdate.summary': 'Offered by plan 040 T1.',
-
   /* ---- doc page ---- */
   'DocBlockInput.id':
     'Block identity on a rewrite. The edit arm sends the whole body, so an id would be the '

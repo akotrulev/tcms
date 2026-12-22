@@ -1,7 +1,7 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-21 (039 Q1)
+**Last verified:** 2026-12-21 (039 Q1) · 040 Q2 (2026-12-22, baseline `bfbe75da` with the plan 040 tree uncommitted on it; build and list only)
 **Baseline commit:** `a1921ddd` (039 TD1; 039 Q1's work sits uncommitted on top; the queue commits it). Fingerprints below unchanged: Q1 touched no `.csproj` or props file.
 **Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c ·
 `backend/Directory.Build.props` dcd495929003 · `backend/Directory.Packages.props` 70bbcec95f01 (taken 2026-12-19, 033 DOC1) ·
@@ -42,6 +42,9 @@ superseded 2026-12-19: the Java is deleted.
   `compose.yaml` names the project `tcms` whatever the directory, so a worktree shares volumes with the main checkout.
 
 ## Seams (tests/Tcms.IntegrationTests)
+- 040 Q2, a temporary `Q` project (`backend/tests/Tcms.Acceptance.040Q2/`, folded into `Acceptance/Sorting/` by G1): build with
+  `--no-dependencies`, list with `--no-build --list-tests`; `Guid.NewGuid()` is banned there too (use `Ids`). `AssistTest` and
+  `AssistProbe.ExecuteAsync/RowsAsync` (superuser SQL) are public and reusable from such a project.
 - 036 Q1, `Acceptance/Stacks/` (ten classes, 227 tests): `StacksTest : ApiTest` seeds a `StacksWorld` per test (Acme projects `STK` and `STO`, an
   Umbra `STK`; Manager, Member, a manager's and a member's assistant, a CI token, a no-grant user, an Umbra manager; Main stacks and their `1.0.0`
   read back by SQL); `StackFlow` makes stacks with a chosen name, version and date, archived stacks, issues **through the API** (`IssueRows` numbers its own
@@ -458,3 +461,7 @@ superseded 2026-12-19: the Java is deleted.
   `AssistProbe` (superuser rows); `AssistCapture` (logs, spans, `tcms.assist.*` meters; process-wide, so dispose it).
   Date job rows from the host clock, never the column default. No person's role holds `project:read` without
   `project:contribute`. 222 tests, about 4 min, red on `501` until B2/B3.
+- 040 Q1: `backend/tests/Tcms.Acceptance.040Q1/` (temporary, outside `Tcms.slnx`; G1 folds it in). A `Q` project builds
+  with `--no-dependencies` in seconds and can subclass the harness's `AssistTest` / `PullRequestTest` for an AI host, a
+  server-agent credential or a merged pull request. `Seed.FeatureValueAsync` writes an Area value; audiences are seeded
+  with the project. 44 tests, never run.

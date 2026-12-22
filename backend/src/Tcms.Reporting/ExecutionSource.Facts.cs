@@ -18,12 +18,12 @@ internal sealed partial class ExecutionSource
                     suite_id, suite_path, plan_id, run_id, configuration_id,
                     release_version, release_sort_key, status_kind, counts_as_pass,
                     automation_status, source, executed_by, executed_at, duration_ms,
-                    test_type_id, test_level_id, feature_ids)
+                    test_type_id, test_level_id, area_ids)
             SELECT e.id, e.company_id, e.project_id, e.case_id, e.case_version_id,
                    c.suite_id, ('s' || s.key_seq)::ltree, r.plan_id, e.run_id, r.configuration_id,
                    e.release_version, e.release_sort_key, st.kind, st.counts_as_pass,
                    c.automation_status, r.source, e.executed_by, e.executed_at, e.duration_ms,
-                   cls.test_type_id, cls.test_level_id, cls.feature_ids
+                   cls.test_type_id, cls.test_level_id, cls.area_ids
               FROM test_execution e
               JOIN test_run     r  ON r.id  = e.run_id
               JOIN test_case    c  ON c.id  = e.case_id
@@ -36,8 +36,8 @@ internal sealed partial class ExecutionSource
                                    FILTER (WHERE d.key = 'test_level'))[1] AS test_level_id,
                               COALESCE(
                                   array_agg(cc.value_id ORDER BY cc.value_id)
-                                      FILTER (WHERE d.key = 'feature'),
-                                  '{}'::uuid[]) AS feature_ids
+                                      FILTER (WHERE d.key = 'area'),
+                                  '{}'::uuid[]) AS area_ids
                          FROM case_classification cc
                          JOIN classification_dimension d ON d.id = cc.dimension_id
                         WHERE cc.case_id = c.id

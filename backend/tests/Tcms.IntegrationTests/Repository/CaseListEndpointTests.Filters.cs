@@ -169,7 +169,7 @@ public sealed partial class CaseListEndpointTests
     [Test]
     public async Task Filters_Should_IncludeDescendantFeatures_When_TheParentIsPicked()
     {
-        var page = await Api.Cases(lead).ListAsync(world.Banking, CaseQuery.Of(("featureId", world.FeaturePayments.ToString())), HttpStatusCode.OK, Cancellation);
+        var page = await Api.Cases(lead).ListAsync(world.Banking, CaseQuery.Of(("areaId", world.FeaturePayments.ToString())), HttpStatusCode.OK, Cancellation);
 
         Assert.That(
             page.Items.Select(item => item.Key),
@@ -180,7 +180,7 @@ public sealed partial class CaseListEndpointTests
     [Test]
     public async Task Filters_Should_ReturnTheChildsCasesOnly_When_TheChildIsPicked()
     {
-        var page = await Api.Cases(lead).ListAsync(world.Banking, CaseQuery.Of(("featureId", world.FeatureRefunds.ToString())), HttpStatusCode.OK, Cancellation);
+        var page = await Api.Cases(lead).ListAsync(world.Banking, CaseQuery.Of(("areaId", world.FeatureRefunds.ToString())), HttpStatusCode.OK, Cancellation);
 
         Assert.That(page.Items.Select(item => item.Key), Is.EqualTo(new[] { "TC-1", "TC-3" }));
     }
@@ -188,7 +188,7 @@ public sealed partial class CaseListEndpointTests
     [Test]
     public async Task Filters_Should_ServeACaseOnce_When_ItCarriesThreeFeatures()
     {
-        var page = await Api.Cases(lead).ListAsync(world.Banking, CaseQuery.Of(("featureId", world.FeaturePayments.ToString())), HttpStatusCode.OK, Cancellation);
+        var page = await Api.Cases(lead).ListAsync(world.Banking, CaseQuery.Of(("areaId", world.FeaturePayments.ToString())), HttpStatusCode.OK, Cancellation);
 
         Assert.Multiple(() =>
         {
@@ -200,7 +200,7 @@ public sealed partial class CaseListEndpointTests
     [Test]
     public async Task Filters_Should_MatchNothing_When_TheFeatureValueIsRetired()
     {
-        var page = await Api.Cases(lead).ListAsync(world.Banking, CaseQuery.Of(("featureId", world.FeatureRetired.ToString())), HttpStatusCode.OK, Cancellation);
+        var page = await Api.Cases(lead).ListAsync(world.Banking, CaseQuery.Of(("areaId", world.FeatureRetired.ToString())), HttpStatusCode.OK, Cancellation);
 
         Assert.That(page.Items, Is.Empty);
     }

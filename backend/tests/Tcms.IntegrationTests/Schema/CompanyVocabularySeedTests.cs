@@ -60,7 +60,7 @@ public sealed class CompanyVocabularySeedTests : InProcessTest
     }
 
     [Test]
-    public async Task Should_SeedAnEmptyHierarchicalFeatureDimension_When_AProjectIsProvisioned()
+    public async Task Should_SeedAnEmptyAreaListAndThreeAudiences_When_AProjectIsProvisioned()
     {
         var dimensions = await AcmeSession.StringsAsync(
             """
@@ -69,13 +69,17 @@ public sealed class CompanyVocabularySeedTests : InProcessTest
               FROM classification_dimension d
               LEFT JOIN classification_value v ON v.dimension_id = d.id
              WHERE d.project_id = @project
-             GROUP BY d.key, d.cardinality, d.locked, d.hierarchical
+             GROUP BY d.key, d.cardinality, d.locked, d.hierarchical, d.position
+             ORDER BY d.position
             """,
             Cancellation,
             ("project", acmeProject));
 
-        Assert.That(dimensions, Is.EqualTo(new[] { "feature MULTI locked=false hierarchical=true values=0" }),
-            "Feature is per-project, hierarchical, editable and seeded empty");
+        Assert.That(dimensions, Is.EqualTo(new[]
+        {
+            "area MULTI locked=false hierarchical=false values=0",
+            "audience SINGLE locked=false hierarchical=false values=3",
+        }), "Area and Audience are per-project, flat and editable; Area is seeded empty");
     }
 
     [Test]

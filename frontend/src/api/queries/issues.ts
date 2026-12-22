@@ -23,6 +23,7 @@ import type {
   IssueSummary,
   IssueUpdate,
   ProjectWorkflow,
+  SortingRequestResult,
   UserRef,
 } from '../types';
 import { keys } from './keys';
@@ -669,5 +670,28 @@ export function useRemoveWorkflowStatus(projectId: string) {
       void client.invalidateQueries({ queryKey: keys.issueRoot });
       void client.invalidateQueries({ queryKey: keys.workItemRoot });
     },
+  });
+}
+
+/** Plan 040: marks every suggested value confirmed. Only a signed-in person's session may. */
+export function useConfirmIssueSorting(key: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.post<Issue>(`/issues/${encodeURIComponent(key)}/sorting/confirm`),
+    onSuccess: (issue) => {
+      client.setQueryData(keys.issue(key), issue);
+      void client.invalidateQueries({ queryKey: keys.issueRoot });
+      void client.invalidateQueries({ queryKey: keys.issuesRoot(issue.projectId) });
+    },
+  });
+}
+
+/** Plan 040: queues every issue of the project that is missing a value a sorting run may fill. */
+export function useRequestSorting(projectId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      api.post<SortingRequestResult>(`/projects/${encodeURIComponent(projectId)}/sorting/request`),
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.aiJobsRoot(projectId) }),
   });
 }

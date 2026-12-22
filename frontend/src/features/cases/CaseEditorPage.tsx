@@ -30,6 +30,7 @@ import { CaseDraftStatus } from './CaseDraftStatus';
 import { useNewCaseDraft } from './useNewCaseDraft';
 import type { CaseDraft } from '../../api/types';
 import { ClassificationPicker } from './ClassificationPicker';
+import { caseDimensions } from '../../lib/classification';
 import { ConditionEditDialog } from './ConditionEditDialog';
 import { ConditionsPanel } from './ConditionsPanel';
 import {
@@ -1705,7 +1706,7 @@ function CaseEditorForm({
               render={({ field }) => (
                 <DataRegion state={dimensions} testId={`${TestIdPrefix}.ClassificationRegion`}>
                   {(loaded) =>
-                    loaded.length === 0 || loaded.every((dimension) => dimension.values.length === 0) ? (
+                    caseDimensions(loaded).every((dimension) => dimension.values.length === 0) ? (
                       <p
                         className="m-0 text-[12px] leading-[1.55] text-ink-4"
                         data-testid={`${TestIdPrefix}.Classification.Absent`}

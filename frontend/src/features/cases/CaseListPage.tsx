@@ -28,7 +28,7 @@ import { useAnnouncedResults } from '../../a11y/useAnnouncedResults';
  * below a filter bar that is outside either region and therefore survives both.
  *
  * The classification lookup is an *optional* call: the grid is meaningful without the
- * feature/type dropdowns, so its failure degrades those selects rather than the page.
+ * area/type dropdowns, so its failure degrades those selects rather than the page.
  *
  * ~~Both regions sat in a `Panel`.~~ → **superseded** by design language rule 1, *the subject of
  * the page is the page*: `renders/01-index-tables.html` draws the table with nothing around it,

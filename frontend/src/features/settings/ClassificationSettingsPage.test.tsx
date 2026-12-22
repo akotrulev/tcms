@@ -16,7 +16,7 @@ import { drivingAFailedWrite } from '../../test/renderFailures'
  * controls ask for.**
  *
  * A page that gated everything on `project:settings` renders identically to this one for a Company
- * Admin, passes every "the Feature tree is editable" assertion, and hands a Manager an enabled
+ * Admin, passes every "the Area list is editable" assertion, and hands a Manager an enabled
  * "Add value" on the company's Test Type axis — a control whose submit the server answers 403 to.
  * §31's disable-don't-hide is unfollowable by a page that asks the wrong question, so the tests
  * that matter here are the ones that render the *same* page for two callers.
@@ -30,9 +30,9 @@ const PROJECT = 'p1'
 
 const dimensions: ClassificationDimension[] = [
   {
-    id: 'dim-feature',
-    key: 'feature',
-    name: 'Feature',
+    id: 'dim-area',
+    key: 'area',
+    name: 'Area',
     cardinality: 'MULTI',
     hierarchical: true,
     locked: false, appliesTo: 'CASE',
@@ -76,6 +76,7 @@ function mockApi(onProject: PermissionKey[], inCompany: PermissionKey[]) {
     if (path.startsWith('/me/permissions?')) return heldPermissions(onProject, {}, PROJECT)
     if (path.startsWith('/me/permissions')) return heldPermissions(inCompany, {}, null)
     if (path.endsWith('/classification')) return dimensions
+    if (path.endsWith('/area-proposals')) return []
     return aProject({ id: PROJECT, key: 'OLB', name: 'Online Banking' })
   }) as never)
 }
@@ -104,12 +105,12 @@ function renderPage() {
  * passes for the wrong reason.**
  *
  * `useCan` is fail-closed while pending, so every control is disabled on the first render even for
- * a caller who is about to be allowed. The Feature Add button is the barrier: it is enabled for
+ * a caller who is about to be allowed. The Area Add button is the barrier: it is enabled for
  * both personas these tests use, so it flips exactly once the project answer resolves. §66's
  * lesson, which was found by running the mutation rather than by reading the test.
  */
 async function permissionsResolved() {
-  await waitFor(() => expect(screen.getByTestId('Classification.feature.Add')).toBeEnabled())
+  await waitFor(() => expect(screen.getByTestId('Classification.area.Add')).toBeEnabled())
 }
 
 describe('ClassificationSettingsPage — the gate each dimension asks for', () => {
@@ -117,11 +118,11 @@ describe('ClassificationSettingsPage — the gate each dimension asks for', () =
     vi.restoreAllMocks()
   })
 
-  it('lets a Manager edit the project’s Feature tree', async () => {
+  it('lets a Manager edit the project’s Area list', async () => {
     mockApi(['project:settings'], ['company:read'])
     renderPage()
 
-    await waitFor(() => expect(screen.getByTestId('Classification.feature.Add')).toBeEnabled())
+    await waitFor(() => expect(screen.getByTestId('Classification.area.Add')).toBeEnabled())
     expect(screen.getByRole('button', { name: 'Rename Payments' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Retire Payments' })).toBeEnabled()
   })
@@ -157,7 +158,7 @@ describe('ClassificationSettingsPage — the gate each dimension asks for', () =
     mockApi(['project:read'], ['company:read'])
     renderPage()
 
-    await waitFor(() => expect(screen.getByTestId('Classification.feature.Add')).toBeDisabled())
+    await waitFor(() => expect(screen.getByTestId('Classification.area.Add')).toBeDisabled())
     expect(screen.getByRole('button', { name: 'Rename Payments' })).toBeDisabled()
     expect(screen.getByText('Payments')).toBeInTheDocument()
   })

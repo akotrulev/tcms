@@ -5,6 +5,7 @@ import { Link as RouterLink, useNavigate, useParams, useSearchParams } from 'rea
 import { z } from 'zod';
 import { ApiError } from '../../api/client';
 import {
+  useClassification,
   useCreateIssue,
   useIssues,
   useProject,
@@ -71,6 +72,8 @@ const IssueSchema = z.object({
   dueDate: z.string().optional(),
   acceptanceCriteria: z.string().optional(),
   stackId: z.string().optional(),
+  areaId: z.string().optional(),
+  audienceId: z.string().optional(),
   release: z.enum(['TARGET', 'NONE']).optional(),
 });
 
@@ -176,6 +179,7 @@ function IssueForm({
 
   const create = useCreateIssue(projectId);
   const stacks = useStacks(projectId);
+  const lists = useClassification(projectId);
   const [quickTitle, setQuickTitle] = useState('');
   const [quickError, setQuickError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -236,6 +240,8 @@ function IssueForm({
         assigneeId: values.assigneeId || null,
         estimateHours: values.estimateHours ? Number(values.estimateHours) : null,
         dueDate: values.dueDate || null,
+        ...(values.areaId ? { areaId: values.areaId } : {}),
+        ...(values.audienceId ? { audienceId: values.audienceId } : {}),
         ...(chosen?.level !== 'EPIC' && values.stackId ?
           { stackId: values.stackId, release: values.release ?? 'NONE' }
         : {}),
@@ -506,6 +512,30 @@ function IssueForm({
                   />
                 </Field>
               </div>
+            )}
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              {(['area', 'audience'] as const).map((list) => (
+                <Field key={list} label={list === 'area' ? 'Area' : 'Audience'} htmlFor={`${TEST_ID}-${list}`}>
+                  <NativeSelect
+                    id={`${TEST_ID}-${list}`}
+                    data-testid={`${TEST_ID}.${list === 'area' ? 'Area' : 'Audience'}`}
+                    {...form.register(`${list}Id`)}
+                  >
+                    <option value="">— none —</option>
+                    {lists.data?.find((entry) => entry.key === list)?.values.map((value) => (
+                      <option key={value.id} value={value.id}>
+                        {value.name}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </Field>
+              ))}
+            </div>
+            {lists.isError && (
+              <Banner tone="warn" data-testid={`${TEST_ID}.ListsFailed`}>
+                <span>The area and audience lists did not load. The issue can be created without them.</span>
+              </Banner>
             )}
 
             <div className="grid gap-4 sm:grid-cols-2">

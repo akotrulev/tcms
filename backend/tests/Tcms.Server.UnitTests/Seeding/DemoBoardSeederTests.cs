@@ -1,4 +1,5 @@
 using NSubstitute;
+using Tcms.Project;
 using Tcms.Http.Contract;
 using Tcms.Server.Seeding;
 using Tcms.Tracker;
@@ -27,7 +28,7 @@ public sealed class DemoBoardSeederTests
         blocks = Substitute.For<IIssueBlockService>();
         pullRequests = Substitute.For<IPullRequestSeed>();
         report = new DemoSeedReport();
-        seeder = new DemoBoardSeeder(workflows, issues, transitions, blocks, pullRequests, Fixed.MidDecember);
+        seeder = new DemoBoardSeeder(workflows, issues, transitions, blocks, pullRequests, Substitute.For<IProjectClassification>(), Fixed.MidDecember);
         Workflow("Task");
         issues.CreateAsync(default, default!, default, default).ReturnsForAnyArgs(call =>
             new IssueWrite.Created(Views.Of<Issue>(new { key = call.Arg<IssueBody>()?.Title })));

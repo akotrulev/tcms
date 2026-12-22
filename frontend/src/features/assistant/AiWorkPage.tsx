@@ -15,6 +15,7 @@ import {
   useAiJobAction,
   useAiJobs,
   useAssist,
+  useRequestSorting,
   useServerAgent,
 } from '../../api/queries';
 import type { AiJob, AiJobPage } from '../../api/types';
@@ -34,6 +35,7 @@ import { runJob } from './gatewayClient';
 import { useModelKey } from './keyStore';
 
 const TEST_ID = 'AiWork';
+const AWAIT_REQUESTED_JOB_MS = 30_000;
 
 const TONES = {
   QUEUED: 'steel',
@@ -66,11 +68,13 @@ export function AiWorkPage() {
 function Work({ projectId }: { projectId: string }) {
   const [params, setParams] = useSearchParams();
   const page = Math.max(0, Number(params.get('page') ?? 0) || 0);
-  const jobs = useAiJobs(projectId, page);
+  const request = useRequestSorting(projectId);
+  const jobs = useAiJobs(projectId, page, request.data?.queued ? request.submittedAt + AWAIT_REQUESTED_JOB_MS : 0);
 
   return (
     <>
       <AgentLine projectId={projectId} />
+      <SortUnsorted projectId={projectId} request={request} />
       <DataRegion
         testId={`${TEST_ID}.Region`}
         state={{ ...jobs, refetch: () => void jobs.refetch() }}
@@ -85,6 +89,31 @@ function Work({ projectId }: { projectId: string }) {
         {(data) => <Jobs projectId={projectId} data={data} onPage={(next) => setParams(next ? { page: String(next) } : {})} />}
       </DataRegion>
     </>
+  );
+}
+
+const queuedText = (queued: number) =>
+  queued === 0 ? 'None needed it.' : `Queued ${formatCount(queued)} ${queued === 1 ? 'issue' : 'issues'}.`;
+
+function SortUnsorted({ projectId, request }: { projectId: string; request: ReturnType<typeof useRequestSorting> }) {
+  return (
+    <div className="mb-3 flex flex-wrap items-center gap-2">
+      <PermissionGate projectId={projectId} permission="project:contribute">
+        {({ allowed }) => (
+          <Button
+            size="sm"
+            disabled={!allowed || request.isPending}
+            onClick={() => request.mutate()}
+            data-testid={`${TEST_ID}.SortUnsortedButton`}
+          >
+            Sort unsorted issues
+          </Button>
+        )}
+      </PermissionGate>
+      <span role="status" className="text-[12.5px] text-ink-3">
+        {request.data && !request.isPending ? queuedText(request.data.queued) : ''}
+      </span>
+    </div>
   );
 }
 

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
+using Tcms.Project;
 using Tcms.Billing;
 using Tcms.Crm;
 using Tcms.Documentation.Artifacts;
@@ -52,7 +53,7 @@ public sealed class DemoWorkspaceSeederTests
         services.AddSingleton(Substitute.For<IIssueWriteService>()).AddSingleton(Substitute.For<ITransitionService>())
             .AddSingleton(Substitute.For<IIssueBlockService>())
             .AddSingleton(Substitute.For<IPullRequestSeed>());
-        services.AddSingleton(Substitute.For<IDemoStore>());
+        services.AddSingleton(Substitute.For<IDemoStore>()).AddSingleton(Substitute.For<IProjectClassification>());
         services.AddSingleton(Substitute.For<IAbsenceService>()).AddSingleton(Substitute.For<IAllocationService>());
         services.AddSingleton(Substitute.For<IProjectClientService>()).AddSingleton(Substitute.For<IIssueFactProjection>());
         services.AddSingleton(Substitute.For<ITimeEntryService>()).AddSingleton(Substitute.For<ITimesheetService>());

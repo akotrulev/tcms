@@ -1,4 +1,4 @@
-import type { ClassificationValue } from '../api/types';
+import type { ClassificationDimension, ClassificationValue } from '../api/types';
 
 /**
  * Shaping a classification dimension's values for display — the shared layer's copy of the one
@@ -10,6 +10,11 @@ import type { ClassificationValue } from '../api/types';
  * it under test is exactly the trade that left `CaseSchema`'s four refinements untested through
  * Phase 4 — so the function moves instead.
  */
+
+/** The dimensions a test case can be classified on; a case write naming any other is refused. */
+export function caseDimensions(dimensions: ClassificationDimension[]): ClassificationDimension[] {
+  return dimensions.filter((dimension) => dimension.appliesTo !== 'ISSUE');
+}
 
 export interface ClassificationValueNode {
   value: ClassificationValue;

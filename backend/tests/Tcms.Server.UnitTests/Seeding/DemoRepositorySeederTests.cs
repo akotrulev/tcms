@@ -53,7 +53,7 @@ public sealed class DemoRepositorySeederTests
     }
 
     [Test]
-    public async Task Should_HangEachFeatureUnderItsParent_When_TheProjectIsFull()
+    public async Task Should_CreateAFlatListOfAreas_When_TheProjectIsFull()
     {
         var values = new List<ClassificationValueBody>();
         world.Values.WhenForAnyArgs(service => service.CreateAsync(default, default, default!, default))
@@ -64,15 +64,15 @@ public sealed class DemoRepositorySeederTests
         Assert.Multiple(() =>
         {
             Assert.That(values, Has.Count.EqualTo(8));
-            Assert.That(values[1], Is.EqualTo(new ClassificationValueBody(Ids.Of("feature"), "Cart", Ids.Of("Storefront"), null)));
-            Assert.That(values[^1], Is.EqualTo(new ClassificationValueBody(Ids.Of("feature"), "Fulfilment", null, null)));
+            Assert.That(values[1], Is.EqualTo(new ClassificationValueBody(Ids.Of("area"), "Cart", null, null)));
+            Assert.That(values[^1], Is.EqualTo(new ClassificationValueBody(Ids.Of("area"), "Fulfilment", null, null)));
             Assert.That(cases[0].Request.ClassificationValueIds, Is.EqualTo(new Guid?[] { Ids.Of("Storefront") }));
             Assert.That(cases[9].Request.ClassificationValueIds, Is.Empty, "the Gherkin case is unclassified");
         });
     }
 
     [Test]
-    public async Task Should_LeaveCasesUnclassified_When_NoFeatureDimensionExists()
+    public async Task Should_LeaveCasesUnclassified_When_NoAreaDimensionExists()
     {
         world.Classification.VocabularyAsync(default, default).ReturnsForAnyArgs([]);
 

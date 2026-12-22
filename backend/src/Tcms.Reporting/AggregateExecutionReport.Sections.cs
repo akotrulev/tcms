@@ -157,13 +157,13 @@ internal sealed partial class AggregateExecutionReport
     }
 
     /// <summary>
-    /// Failures by feature. A case with two features counts under both, so this is the one table that does not add up to the
-    /// headline; a retired feature still names what failed under it, and a deleted one prints its id.
+    /// Failures by area. A case with two areas counts under both, so this is the one table that does not add up to the
+    /// headline; a retired area still names what failed under it, and a deleted one prints its id.
     /// </summary>
     private async Task<ReportModel.Section> FeatureSectionAsync(
         Guid projectId, AggregateSelection selection, CancellationToken cancellationToken)
     {
-        const string Heading = "Failures by feature";
+        const string Heading = "Failures by area";
         var features = await FeatureGroupsAsync(projectId, selection, cancellationToken);
         if (features.Count == 0)
         {
@@ -177,9 +177,9 @@ internal sealed partial class AggregateExecutionReport
 
         return ReportModel.Section.Of(
             Heading,
-            "A case classified under several features is counted under each, so these "
+            "A case classified under several areas is counted under each, so these "
                 + "executions add up to more than the headline. Worst failure rate first.",
-            FailureTable("Feature", features.Select(row => new GroupRow(
+            FailureTable("Area", features.Select(row => new GroupRow(
                 row.FeatureId is { } id ? names.GetValueOrDefault(id, id.ToString()) : Unclassified,
                 row.Executions,
                 row.Failed))));

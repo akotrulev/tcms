@@ -35,9 +35,20 @@ public sealed partial class ContractConventionTests
     };
 
 
+    private const string StubbedUntilPlan040 = "stubbed until plan 040 B3 maps it";
+
     /// <summary>Members that disagree with their schema on purpose. Pinned both ways: a closed gap fails the build.</summary>
     private static readonly IReadOnlyDictionary<string, string> DivergenceByDecision = new Dictionary<string, string>(StringComparer.Ordinal)
     {
+        ["GET /projects/{projectId}/area-proposals (200)"] = StubbedUntilPlan040,
+        ["POST /projects/{projectId}/area-proposals/accept (200)"] = StubbedUntilPlan040,
+        ["POST /projects/{projectId}/area-proposals/accept (request)"] = StubbedUntilPlan040,
+        ["POST /projects/{projectId}/area-proposals/dismiss (request)"] = StubbedUntilPlan040,
+        ["POST /projects/{projectId}/sorting/apply (200)"] = StubbedUntilPlan040,
+        ["POST /projects/{projectId}/sorting/apply (request)"] = StubbedUntilPlan040,
+        ["POST /projects/{projectId}/sorting/request (202)"] = StubbedUntilPlan040,
+        ["POST /projects/{projectId}/sorting/take (200)"] = StubbedUntilPlan040,
+        ["POST /projects/{projectId}/sorting/take (request)"] = StubbedUntilPlan040,
         ["AiProposal.testCase (JsonNode)"] = "the case an agent filed is stored and served unvalidated",
         ["CaseDraft.content (JsonNode)"] = "a draft is served as stored, and need not be a whole case yet",
         ["IssueStatusRef.position (WorkflowStatusBody)"] = "a submitted list's order is the position; the Java binds and ignores it",

@@ -50,7 +50,7 @@ internal sealed class CaseSummaries(TcmsDbContext db, CaseOwners owners)
             return new TestCaseSummary(
                 automationStatus: ContractEnum.Parse<AutomationStatus>(row.AutomationStatus),
                 createdBy: people[row.CreatedBy],
-                features: classified.All(row.Id, DimensionKeys.Feature),
+                features: classified.All(row.Id, DimensionKeys.Area),
                 healthSignals: health?.Signals() ?? [],
                 id: row.Id,
                 key: row.Key,

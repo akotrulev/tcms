@@ -928,7 +928,7 @@ tcms review comment    # a remark on an open review`}</Terminal>
     id: 'mcp',
     title: 'AI agent access (MCP)',
     summary:
-      'Connecting an AI assistant, the 51 tools, the five processes, and the limits that make it safe.',
+      'Connecting an AI assistant, the 52 tools, the five processes, and the limits that make it safe.',
     body: (
       <>
         <P>
@@ -968,14 +968,14 @@ tcms review comment    # a remark on an open review`}</Terminal>
                 'tcms_search_cases · tcms_open_case · tcms_list_suites · tcms_list_library · tcms_list_artifacts · tcms_doc_tree · tcms_open_doc_page · tcms_list_plans · tcms_open_run · tcms_read_issue · tcms_issue_files · tcms_issue_file_read · tcms_read_board · tcms_read_release · tcms_read_timesheet · tcms_read_time_rollup · tcms_read_staffing · tcms_read_client · tcms_read_billing · tcms_read_rate_card · tcms_read_analytics · tcms_list_proposals · tcms_triage',
             },
             {
-              term: 'Writing — 24',
+              term: 'Writing — 25',
               detail:
-                'tcms_write_case · tcms_write_suite · tcms_write_doc_page · tcms_write_plan · tcms_write_run · tcms_record_result · tcms_review_comment · tcms_review_verdict · tcms_write_issue · tcms_issue_attach · tcms_issue_file_remove · tcms_comment_edit · tcms_comment_delete · tcms_write_backlog · tcms_write_release · tcms_write_artifact · tcms_write_timesheet · tcms_approve_timesheet · tcms_write_allocation · tcms_write_absence · tcms_write_client · tcms_write_billing · tcms_write_rate_card · tcms_report',
+                'tcms_write_case · tcms_write_suite · tcms_write_doc_page · tcms_write_plan · tcms_write_run · tcms_record_result · tcms_review_comment · tcms_review_verdict · tcms_write_issue · tcms_issue_attach · tcms_issue_file_remove · tcms_comment_edit · tcms_comment_delete · tcms_write_backlog · tcms_write_release · tcms_write_artifact · tcms_write_timesheet · tcms_approve_timesheet · tcms_write_allocation · tcms_write_absence · tcms_write_client · tcms_write_billing · tcms_write_rate_card · tcms_write_sorting · tcms_report',
             },
           ]}
         />
         <P>
-          The list is workflow-shaped rather than one tool per endpoint: 51 tools over roughly 110 API
+          The list is workflow-shaped rather than one tool per endpoint: 52 tools over roughly 110 API
           paths. Tool definitions cost the model context, so a mirror of the API would be a surface
           only the largest hosts could afford to load.
         </P>

@@ -40,6 +40,7 @@ export const keys = {
   projects: ['projects'] as const,
   project: (id: string) => ['projects', id] as const,
   classification: (p: string) => ['projects', p, 'classification'] as const,
+  areaProposals: (p: string) => ['projects', p, 'area-proposals'] as const,
   projectSettings: (p: string) => ['projects', p, 'settings'] as const,
   /**
    * What changing the review policy would land on (005 S7).

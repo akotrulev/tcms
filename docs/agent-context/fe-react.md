@@ -1,5 +1,16 @@
 # fe-react — orientation cache
 
+**040 FE2 seams (2026-12-22, DELTA):** `features/tracker/SortingPanel.tsx` + `IssueSummaryLine.tsx` on every issue page,
+so a test drawing it needs a `/classification` arm (and `/assist` when `sortingPending`). `useConfirmIssueSorting`,
+`useRequestSorting` in `api/queries/issues.ts`; `useAiJobs(projectId, page, pollUntil)`. A `PermissionGate` button is a
+new node once permissions arrive: re-query it in `waitFor`. No version-lane change.
+
+**040 FE1 seams (2026-12-22, DELTA):** `features/settings/ClassificationProposals.tsx` on
+`settings/classification`; so a test drawing that page needs an `/area-proposals` arm when it mocks every read.
+`useAreaProposals` / `useAcceptAreaProposal` / `useDismissAreaProposal` in `api/queries/projects.ts`
+(`keys.areaProposals`). `caseDimensions()` in `lib/classification.ts` drops `ISSUE` lists. The case dimension
+`feature` is now `area`, flat. `FilterStrip` pickers sit in a popover: tests open it with `test/filters.openFilters`.
+
 **Baseline commit:** `7bc465c0` + 039 F2's files · **Last verified:** 2026-12-22 · **Verdict this run (039 F2):** DELTA
 (no version-lane change.)
 

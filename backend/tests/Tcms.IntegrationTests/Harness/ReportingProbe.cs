@@ -17,7 +17,7 @@ public sealed class ReportingProbe(string ownerConnectionString)
             companyId,
             """
             SELECT project_id, run_id, plan_id, suite_id, suite_path::text, configuration_id, status_kind, counts_as_pass,
-                   automation_status, source, duration_ms, executed_at, test_type_id, test_level_id, feature_ids
+                   automation_status, source, duration_ms, executed_at, test_type_id, test_level_id, area_ids
               FROM execution_fact WHERE case_id = @case
             """,
             reader => new FactRow(

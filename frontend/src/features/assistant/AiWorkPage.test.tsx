@@ -314,3 +314,32 @@ describe('AI work', () => {
     await waitFor(() => expect(reads()).toBeGreaterThan(1))
   })
 })
+
+describe('Sort unsorted issues (plan 040)', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it.each([
+    [1, 'Queued 1 issue.'],
+    [0, 'None needed it.'],
+  ])('says what queueing %i came to', async (queued, sentence) => {
+    mockReads({ jobs: [] })
+    const post = vi.spyOn(api, 'post').mockResolvedValue({ queued })
+    renderPage()
+    // Re-queried each time: the permission read replaces the disabled button's wrapper.
+    await waitFor(() => expect(screen.getByTestId('AiWork.SortUnsortedButton')).toBeEnabled())
+
+    await userEvent.click(screen.getByTestId('AiWork.SortUnsortedButton'))
+
+    expect(await screen.findByText(sentence)).toBeInTheDocument()
+    expect(post).toHaveBeenCalledWith('/projects/p1/sorting/request')
+  })
+
+  it('is disabled, not hidden, without project:contribute', async () => {
+    mockReads({ keys: ['project:read'] })
+    renderPage()
+
+    expect(await screen.findByTestId('AiWork.SortUnsortedButton')).toBeDisabled()
+  })
+})

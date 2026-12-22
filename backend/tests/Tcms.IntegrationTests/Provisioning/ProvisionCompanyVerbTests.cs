@@ -169,7 +169,7 @@ public sealed class ProvisionCompanyVerbTests : OperatorVerbTest
     }
 
     [Test]
-    public async Task Should_SeedStatusesFeatureAndADefaultConfiguration_When_AFirstProjectIsAsked()
+    public async Task Should_SeedStatusesAreaAndADefaultConfiguration_When_AFirstProjectIsAsked()
     {
         var draft = CompanyDraft.For("prov-project", Ids).WithFirstProject("OLB", "Prov Online Banking");
 
@@ -183,7 +183,7 @@ public sealed class ProvisionCompanyVerbTests : OperatorVerbTest
         {
             Assert.That(provisioned.PartOutcome("first project"), Is.EqualTo("created"), provisioned.Run.ToString());
             Assert.That(statuses, Is.EquivalentTo(new[] { "Passed", "Failed", "Blocked", "Skipped", "Retest", "Untested", "WIP" }));
-            Assert.That(dimensions, Is.EqualTo(new[] { "feature" }), "Feature is the one project-level dimension, seeded empty");
+            Assert.That(dimensions, Is.EqualTo(new[] { "area", "audience" }), "Area and Audience are the project-level dimensions, seeded empty");
             Assert.That(configurations, Is.EqualTo(1L), "a project without a default configuration cannot record a run");
         });
     }

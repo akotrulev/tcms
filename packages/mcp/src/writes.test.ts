@@ -1423,7 +1423,7 @@ describe('registry declarations', () => {
 });
 
 describe('the surface as a whole — surface spec §2 and §4.1', () => {
-  it('is 51 tools', () => {
+  it('is 52 tools', () => {
     // The count is an OUTCOME of "a tool never spans two permissions on its write path", not a
     // target. It is asserted so that a merge or a split has to be a decision somebody records.
     // ~~21~~ → 23 with audit C10: `tcms_list_artifacts` and `tcms_write_artifact`, which arrived
@@ -1508,7 +1508,8 @@ describe('the surface as a whole — surface spec §2 and §4.1', () => {
     // two: those are optional client capabilities and `tools/list` is not.
     // 45 -> 51 with plan 035: two file reads, `attach`, and three deletes-or-edits that each cost a
     // different key or need their own consent.
-    expect(TOOLS).toHaveLength(51);
+    // 51 -> 52 with plan 040: `tcms_write_sorting`, `take` and `apply` on one key.
+    expect(TOOLS).toHaveLength(52);
   });
 
   it('names every tool in the tcms_ namespace', () => {

@@ -7,6 +7,7 @@ import type { ClassificationDimension, ClassificationValue, PermissionKey } from
 import { DataRegion } from '../../components/DataRegion';
 import { PageHeader } from '../../components/PageHeader';
 import { SettingsSubnav } from './SettingsSubnav';
+import { ClassificationProposals } from './ClassificationProposals';
 import { PermissionGate } from '../../components/PermissionGate';
 import { Badge, Banner } from '../../components/kit';
 import {
@@ -22,13 +23,10 @@ import { buildValueTree, type ClassificationValueNode } from '../../lib/classifi
 import { ClassificationValueDialog } from './ClassificationValueDialog';
 
 /**
- * The classification vocabulary editor — **the screen that makes a provisioned project's Feature
- * tree fillable.**
+ * The classification vocabulary editor, and the proposed areas waiting for a decision.
  *
- * `tcms_seed_project_defaults` creates the Feature dimension with no values in it on purpose
- * ("inventing a client's feature taxonomy for them is how a controlled vocabulary gets worked
- * around"), and until this page existed there was no way to put any in: handoff §68 built the case
- * editor's tree picker against a dimension nothing could fill, and said so on its way out.
+ * `tcms_seed_project_defaults` creates the Area list with no values in it on purpose: inventing a
+ * client's areas for them is how a controlled vocabulary gets worked around.
  *
  * ## One page, two permissions, and the flag that decides which
  *
@@ -36,14 +34,14 @@ import { ClassificationValueDialog } from './ClassificationValueDialog';
  * `locked` is what tells them apart. It is **not** "read-only" — that reading made
  * `company:vocabulary` a permission covering nothing — it means the dimension belongs to the
  * company, so its values are edited by a Company Admin at company scope while the project's own
- * Feature tree is edited by a Manager here. So every gated control on this page reads the
+ * Area list is edited by a Manager here. So every gated control on this page reads the
  * dimension's flag to choose which question to ask, and both branches are ordinary
  * disable-don't-hide (§31): a Manager sees the company's axes with their controls greyed and a
  * tooltip saying why, rather than not seeing that the axes exist.
  *
- * ## Why the whole vocabulary and not just Feature
+ * ## Why the whole vocabulary and not just Area
  *
- * Feature is the only dimension anyone needs to fill today, and a page that showed only Feature
+ * Area is the list a project has to fill itself, and a page that showed only Area
  * would be a page that quietly disagrees with the picker beside it — the case editor offers four
  * axes, and a settings screen listing one implies the other three are not configurable rather than
  * not *yours*. Showing all four with the right control state says the true thing.
@@ -52,7 +50,7 @@ import { ClassificationValueDialog } from './ClassificationValueDialog';
  *
  * The render draws this as a left rail of dimensions and one pane (`07-settings-admin.html`, frame
  * B). It is not ported that way, and the reason is the paragraph above: the point of this screen is
- * that **one caller sees two different answers on one page** — a Manager's own Feature tree
+ * that **one caller sees two different answers on one page** — a Manager's own Area list
  * editable beside the company's axes greyed. A rail that shows one dimension at a time hides the
  * comparison the screen exists to make. What the render's frame is really about is its empty
  * state, and that is ported exactly, typical values and all.
@@ -82,7 +80,12 @@ export function ClassificationSettingsPage() {
         documentTitle={
           project.data ? `Classification · ${project.data.name}` : 'Classification'
         }
-        subtitle="The axes a test case is classified on. Feature belongs to this project; Test Type, Test Level and Execution Phase are shared by every project in the company."
+        subtitle="The lists test cases and issues are classified on. Area and Audience belong to this project; Test Type, Test Level and Execution Phase are shared by every project in the company."
+      />
+
+      <ClassificationProposals
+        projectId={projectId}
+        areas={classification.data?.find((dimension) => dimension.key === 'area')?.values ?? []}
       />
 
       <DataRegion
@@ -212,9 +215,7 @@ function DimensionPanel({
       {dimension.values.length === 0 ? (
         <div className="max-w-[60ch] py-4" data-testid={`Classification.${dimension.key}.Empty`}>
           <p className="text-[13px] leading-[1.6] text-ink-3">
-            {dimension.hierarchical
-              ? 'No features yet. Add the top level of your product’s taxonomy, then add underneath it.'
-              : 'No values yet.'}{' '}
+            No values yet.{' '}
             {/*
               The sentence the render's frame B is about: a dimension with no values is not offered
               anywhere — the case editor shows no control for it and the case detail shows no row.
@@ -222,9 +223,8 @@ function DimensionPanel({
               well as in the editor deliberately, and it is the only sentence in the product that
               appears twice on purpose.
             */}
-            A dimension with no values is not offered anywhere — the case editor shows no control
-            for it and a case detail page shows no row. Nothing is broken; there is nothing to
-            choose from yet.
+            A dimension with no values is not offered anywhere. Nothing is broken; there is nothing
+            to choose from yet.
           </p>
         </div>
       ) : (
@@ -413,8 +413,8 @@ function RetireValueDialog({
           <DialogTitle>Retire {value.name}?</DialogTitle>
           {!blocked && !retire.error && (
             <DialogDescription>
-              It stops being offered when classifying a case. Cases already classified with it keep
-              it, and past runs still resolve it — nothing is deleted.
+              It stops being offered. Cases already classified with it keep it and past runs still
+              resolve it; an issue holding it shows no value. Nothing is deleted.
             </DialogDescription>
           )}
         </DialogHeader>

@@ -94,7 +94,7 @@ public sealed partial class Seed
             SELECT @id, @company, d.id, CAST(@parent AS uuid), CAST(@path AS ltree), @name, CAST(@color AS text), @position,
                    CASE WHEN @retired THEN TIMESTAMPTZ '2026-01-01T00:00:00Z' END
               FROM classification_dimension d
-             WHERE d.project_id = @project AND d.key = 'feature'
+             WHERE d.project_id = @project AND d.key = 'area'
             """,
             cancellationToken,
             ("id", id),

@@ -43,9 +43,12 @@ export {
   useUnlinkSocialIdentity,
 } from './identity';
 export {
+  useAcceptAreaProposal,
+  useAreaProposals,
   useClassification,
   useCreateClassificationValue,
   useCreateProject,
+  useDismissAreaProposal,
   useProject,
   useProjectMembers,
   useProjects,
@@ -362,6 +365,7 @@ export {
   useAgentTaskContext,
   useBlockIssue,
   useBulkUpdateIssues,
+  useConfirmIssueSorting,
   useCreateIssue,
   useCreateIssueComment,
   useDeleteIssue,
@@ -375,6 +379,7 @@ export {
   useProjectWorkflow,
   useRemoveWorkflowStatus,
   useReplaceWorkflow,
+  useRequestSorting,
   useSetIssueWatch,
   useTransitionIssue,
   useUnblockIssue,

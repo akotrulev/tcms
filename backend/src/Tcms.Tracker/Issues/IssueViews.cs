@@ -23,8 +23,15 @@ namespace Tcms.Tracker.Issues;
 /// <c>WatcherService.watchersOf</c>. Ungated: the caller has passed the project gate.
 /// </summary>
 internal sealed class IssueViews(
-    TcmsDbContext db, IssueFiles files, IPeopleDirectory people, ICompanyContext companyContext, TimeProvider time)
+    TcmsDbContext db, IssueFiles files,
+    IPeopleDirectory people,
+    IProjectClassification classification,
+    ICompanyContext companyContext,
+    TimeProvider time)
 {
+    /// <summary>Runs that may take an issue for one request before it stops waiting (plan 040).</summary>
+    private const int MaxSortAttempts = 3;
+
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
 
     private DateOnly Today => DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
@@ -49,6 +56,7 @@ internal sealed class IssueViews(
             cancellationToken);
         var releases = await ReleasesAsync(children.Append(issue), cancellationToken);
         var stacks = await StacksAsync(children.Append(issue), cancellationToken);
+        var vocabulary = SortingVocabulary.Of(await classification.VocabularyAsync(project.Id, cancellationToken));
         var today = Today;
         var completion = IssueCatalogue.LevelOf(type) == IssueLevel.EPIC
             ? Completion.Of(children
@@ -63,8 +71,10 @@ internal sealed class IssueViews(
             acceptanceCriteria: CriteriaColumn.Parse(issue.AcceptanceCriteria),
             agentEligible: issue.AgentEligible,
             allowedTransitions: await AllowedTransitionsAsync(userId, issue, catalogue, cancellationToken),
+            area: SortingValue(vocabulary.Areas, issue.AreaId),
             assignee: Person(everyone, issue.AssigneeId),
             attachments: await files.OfIssueAsync(issue.Id, issue.IssueKey, cancellationToken),
+            audience: SortingValue(vocabulary.Audiences, issue.AudienceId),
             blocked: Blocked(everyone, issue),
             branchName: BranchName.Of(issue.IssueKey, issue.Title),
             children: children.Select(child => Summary(child, project, catalogue, everyone, releases, stacks, issue, epic, today)).ToList(),
@@ -84,17 +94,21 @@ internal sealed class IssueViews(
             priority: Enum.Parse<Priority>(issue.Priority),
             projectId: project.Id,
             projectKey: project.Key,
+            proposedArea: issue.ProposedArea,
             prUrl: issue.PrUrl,
             pullRequests: await PullRequestsOfAsync(issue.Id, cancellationToken),
             release: Release(releases, issue.ReleaseId),
             releaseState: ReleaseStateOf(issue),
             reporter: Person(everyone, issue.ReporterId),
             seq: issue.KeySeq,
+            sortingPending: issue.SortRequestedAt is not null && issue.SortAttempts < MaxSortAttempts,
             stack: Stack(stacks, issue.StackId),
             stackId: issue.StackId,
             startDate: Instant.Day(issue.StartDate),
             status: IssueCatalogue.Ref(status),
             statusEnteredAt: Instant.Of(issue.StatusEnteredAt),
+            suggested: SortingMarks.Suggested(SortingState.Of(issue), vocabulary),
+            summary: issue.Summary,
             targetDate: Instant.Day(issue.TargetDate),
             title: issue.Title,
             type: IssueCatalogue.Ref(type),
@@ -298,6 +312,9 @@ internal sealed class IssueViews(
 
     private static UserRef? Person(IReadOnlyDictionary<Guid, UserRef> everyone, Guid? userId) =>
         userId is { } id ? everyone.GetValueOrDefault(id) : null;
+
+    private static IssueSortingValue? SortingValue(IReadOnlyDictionary<Guid, string> names, Guid? id) =>
+        id is { } value && names.TryGetValue(value, out var name) ? new IssueSortingValue(value, name) : null;
 
     private static ReleaseRef? Release(IReadOnlyDictionary<Guid, ReleaseRef> releases, Guid? releaseId) =>
         releaseId is { } id ? releases.GetValueOrDefault(id) : null;

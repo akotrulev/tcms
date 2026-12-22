@@ -245,6 +245,11 @@
     "deletes": false
   },
   {
+    "name": "tcms_write_sorting",
+    "write": true,
+    "deletes": false
+  },
+  {
     "name": "tcms_write_suite",
     "write": true,
     "deletes": true

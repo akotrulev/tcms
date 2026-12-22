@@ -18,7 +18,7 @@ internal sealed partial class CaseQuery
         string? q,
         IEnumerable<Guid>? ids,
         Guid? suiteId,
-        Guid? featureId,
+        Guid? areaId,
         Guid? testTypeId,
         Guid? testLevelId,
         Guid? ownerId,
@@ -36,7 +36,7 @@ internal sealed partial class CaseQuery
         Q = BlankToNull(q);
         Ids = [.. (ids ?? []).Distinct().Take(MaxSize)];
         SuiteId = suiteId;
-        FeatureId = featureId;
+        AreaId = areaId;
         TestTypeId = testTypeId;
         TestLevelId = testLevelId;
         OwnerId = ownerId;
@@ -58,7 +58,7 @@ internal sealed partial class CaseQuery
 
     public Guid? SuiteId { get; }
 
-    public Guid? FeatureId { get; }
+    public Guid? AreaId { get; }
 
     public Guid? TestTypeId { get; }
 

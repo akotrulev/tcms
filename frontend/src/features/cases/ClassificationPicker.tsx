@@ -2,34 +2,22 @@ import { ChevronDown } from 'lucide-react';
 import { useMemo, useRef, type ReactNode } from 'react';
 
 import type { ClassificationDimension, ClassificationValue } from '../../api/types';
-import { buildValueTree, type ClassificationValueNode } from '../../lib/classification';
+import { caseDimensions } from '../../lib/classification';
 import { cn } from '../../lib/cn';
 
 /**
- * Choosing a case's classification — all four dimensions, one control shape per dimension.
+ * Choosing a case's classification — every dimension that applies to cases, one control each.
  *
  * ## The shape is derived from the dimension, not hard-coded per key
  *
- * A project's dimensions are data: `cardinality` and `hierarchical` come off the wire, and a client
- * may add a fifth dimension tomorrow. So this renders from those two flags rather than from a
- * `switch` on `test_type` / `feature`, and a new dimension gets a sensible control without anyone
- * editing this file:
+ * A project's dimensions are data: `cardinality` and `appliesTo` come off the wire, and a client
+ * may add a fifth dimension tomorrow. So this renders from those flags rather than from a `switch`
+ * on `test_type` / `area`, and a new dimension gets a sensible control without anyone editing this
+ * file: SINGLE is a rail row that opens a listbox with
+ * a "None" option, MULTI a flat list of checkboxes. A dimension whose `appliesTo` is `ISSUE` is not
+ * offered at all.
  *
- * | cardinality | hierarchical | control |
- * |---|---|---|
- * | SINGLE | either | a rail row that opens a listbox, with a "None" option — a case need not be classified |
- * | MULTI | either | a flat list of checkboxes, indented where the vocabulary has depth |
- *
- * ~~`SINGLE + hierarchical` is rendered as a tree of **radios**.~~ → superseded by 007 T13: the
- * two hierarchical shapes collapse into the flat ones, because **a classification vocabulary is a
- * flat list per dimension with one level of parentage**, not a tree — which is all the `SimpleTreeView`
- * this file used to import was ever carrying. Depth survives as an indent, so parentage is still
- * legible; what goes is a whole tree widget, its expansion state and its keyboard model, for one
- * level of nesting. The MUI tree-view package is imported by no file in the app as of that task.
- *
- * The hierarchical SINGLE case also loses its one genuinely awkward affordance with it: a radio
- * group cannot be un-chosen by clicking the chosen one, so it was wired as a toggle. The listbox
- * has a "None" option, which is the same escape hatch the flat SINGLE control always had.
+ * Every list is flat (plan 040): a flattened area carries its path in its name.
  *
  * ## Cardinality is enforced by the control, not by validation
  *
@@ -41,7 +29,7 @@ import { cn } from '../../lib/cn';
  *
  * ## An empty vocabulary renders NO control (003 Phase 1, finding 3)
  *
- * ~~An empty Feature tree renders its name and *"Nothing to choose from yet — this vocabulary is
+ * ~~An empty hierarchy renders its name and *"Nothing to choose from yet — this vocabulary is
  * empty"*.~~ → **superseded by 003 Phase 1.** A freshly provisioned project has four dimensions and
  * no values in any of them, so the old treatment drew four labelled controls that could not be
  * used, one caption each, in a 320px rail — four copies of one fact, and four affordances for
@@ -52,13 +40,6 @@ import { cn } from '../../lib/cn';
  * The slot rather than the sentence: the picker is a control and does not know the route to
  * project settings, and a link rendered from here would be the second place this app decides where
  * Classification lives. It reports the fact; the page says what to do about it.
- *
- * ## Parents are selectable
- *
- * The Feature list offers a parent exactly as it offers a leaf. The editor previously rendered
- * features read-only on the stated grounds that a flat select "would let someone set a parent where
- * a leaf is required" — **no such rule exists** in the plan, the ERD, the roles spec or `V1`, and
- * §6q's rule that a feature filter includes descendants is about reading.
  */
 
 export function ClassificationPicker({
@@ -93,8 +74,9 @@ export function ClassificationPicker({
     the render site instead would put the same `values.length === 0` test in two files, and the
     copy that drifts is whichever is edited second.
   */
-  const usable = dimensions.filter((dimension) => dimension.values.length > 0);
-  const empty = dimensions.filter((dimension) => dimension.values.length === 0);
+  const offered = caseDimensions(dimensions);
+  const usable = offered.filter((dimension) => dimension.values.length > 0);
+  const empty = offered.filter((dimension) => dimension.values.length === 0);
 
   /**
    * Replaces this dimension's selection while leaving every other dimension's alone.
@@ -113,7 +95,7 @@ export function ClassificationPicker({
     replaceWithin(dimension, on ? [...mine, valueId] : mine.filter((id) => id !== valueId));
   };
 
-  if (dimensions.length === 0) {
+  if (offered.length === 0) {
     return <p className="m-0 text-[13px] text-ink-3">This project has no classification dimensions yet.</p>;
   }
 
@@ -137,16 +119,6 @@ export function ClassificationPicker({
   );
 }
 
-/** One dimension's values, depth-first, carrying the indent a hierarchy earns. */
-interface FlatValue {
-  value: ClassificationValue;
-  depth: number;
-}
-
-function flatten(nodes: ClassificationValueNode[], depth = 0): FlatValue[] {
-  return nodes.flatMap((node) => [{ value: node.value, depth }, ...flatten(node.children, depth + 1)]);
-}
-
 function DimensionControl({
   dimension,
   chosen,
@@ -162,7 +134,7 @@ function DimensionControl({
   onSelectOne: (valueId: string | null) => void;
   onToggle: (valueId: string, on: boolean) => void;
 }) {
-  const values = useMemo(() => flatten(buildValueTree(dimension.values)), [dimension.values]);
+  const { values } = dimension;
 
   /*
     The dimension is the named parent region, keyed on its stable slug; every value under it shares
@@ -196,10 +168,9 @@ function DimensionControl({
         {dimension.name}
       </legend>
       <div className="flex flex-col">
-        {values.map(({ value, depth }) => (
+        {values.map((value) => (
           <label
             key={value.id}
-            style={depth > 0 ? { paddingLeft: depth * 16 } : undefined}
             className="flex cursor-pointer items-center gap-2 rounded-md py-1 text-[13px] text-ink-2 hover:bg-wash-1"
           >
             {/*
@@ -250,14 +221,14 @@ function SingleValue({
   onSelectOne,
 }: {
   dimension: ClassificationDimension;
-  values: FlatValue[];
+  values: ClassificationValue[];
   chosen: Set<string>;
   disabled?: boolean;
   testId: string;
   onSelectOne: (valueId: string | null) => void;
 }) {
   const details = useRef<HTMLDetailsElement>(null);
-  const current = values.find(({ value }) => chosen.has(value.id));
+  const current = values.find((value) => chosen.has(value.id));
 
   const choose = (valueId: string | null) => {
     onSelectOne(valueId);
@@ -271,7 +242,7 @@ function SingleValue({
     return (
       <div className={cn(ROW, 'opacity-[.72]')} data-testid={testId}>
         <span className="shrink-0 text-ink-3">{dimension.name}</span>
-        <span className="text-right text-ink">{current?.value.name ?? 'None'}</span>
+        <span className="text-right text-ink">{current?.name ?? 'None'}</span>
       </div>
     );
   }
@@ -290,7 +261,7 @@ function SingleValue({
       >
         <span className="shrink-0 text-ink-3">{dimension.name}</span>
         <span className="flex items-center gap-1.5 text-right text-ink">
-          {current?.value.name ?? 'None'}
+          {current?.name ?? 'None'}
           <ChevronDown aria-hidden className="size-3 shrink-0 text-ink-4" />
         </span>
       </summary>
@@ -305,11 +276,10 @@ function SingleValue({
         <Option selected={!current} onChoose={() => choose(null)} testId={`${testId}.None`}>
           <em className="not-italic text-ink-4">None</em>
         </Option>
-        {values.map(({ value, depth }) => (
+        {values.map((value) => (
           <Option
             key={value.id}
             selected={chosen.has(value.id)}
-            depth={depth}
             onChoose={() => choose(value.id)}
             testId={`${testId}.Value`}
           >
@@ -323,13 +293,11 @@ function SingleValue({
 
 function Option({
   selected,
-  depth = 0,
   onChoose,
   testId,
   children,
 }: {
   selected: boolean;
-  depth?: number;
   onChoose: () => void;
   testId: string;
   children: ReactNode;
@@ -341,7 +309,6 @@ function Option({
       aria-selected={selected}
       onClick={onChoose}
       data-testid={testId}
-      style={depth > 0 ? { paddingLeft: 8 + depth * 16 } : undefined}
       className={cn(
         'cursor-pointer rounded-sm border-0 bg-transparent px-2 py-1 text-left text-[13px]',
         'hover:bg-wash-2 focus-visible:outline-2 focus-visible:outline-offset-[-2px]',

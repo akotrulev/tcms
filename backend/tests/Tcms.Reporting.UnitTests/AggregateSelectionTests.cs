@@ -9,7 +9,7 @@ public sealed class AggregateSelectionTests
     private const string Id = "00000000-0000-7000-8000-000000000001";
 
     private const string Everything = $$"""
-        {"policy":" worst ","planIds":["{{Id}}"],"configurationIds":["{{Id}}"],"featureIds":["{{Id}}"],
+        {"policy":" worst ","planIds":["{{Id}}"],"configurationIds":["{{Id}}"],"areaIds":["{{Id}}"],
          "suitePaths":["s1","s2"],"automationStatuses":["MANUAL","AUTOMATED"],"sources":["INGESTED"],
          "from":"2026-03-01T00:00:00Z","to":"2026-04-01T00:00:00Z"}
         """;
@@ -52,7 +52,7 @@ public sealed class AggregateSelectionTests
             Assert.That(selection.IsWholeProject, Is.False);
             Assert.That(names, Is.EquivalentTo(new[]
             {
-                "planIds", "configurationIds", "featureIds", "automationStatuses", "sources", "suitePath0", "suitePath1",
+                "planIds", "configurationIds", "areaIds", "automationStatuses", "sources", "suitePath0", "suitePath1",
                 "from", "to",
             }));
             Assert.That(names, Has.All.Matches<string>(name => sql.Contains($"@{name}", StringComparison.Ordinal)));
@@ -68,7 +68,7 @@ public sealed class AggregateSelectionTests
             new("Aggregation policy", "WORST"),
             new("Plans", "1 selected"),
             new("Configurations", "1 selected"),
-            new("Features", "1 selected"),
+            new("Areas", "1 selected"),
             new("Suites", "s1, s2"),
             new("Automation status", "MANUAL, AUTOMATED"),
             new("Source", "INGESTED"),

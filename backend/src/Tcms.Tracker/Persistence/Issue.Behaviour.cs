@@ -114,6 +114,55 @@ public sealed partial class Issue
     }
 
     /// <summary>
+    /// The area, audience and summary a create or PATCH sent, each marked <paramref name="confirmed"/> or not. An area given
+    /// by hand answers any proposed one. Part of the write it accompanies, so it bumps nothing of its own.
+    /// </summary>
+    internal void WriteSorting(SortingWrite write, bool confirmed)
+    {
+        ArgumentNullException.ThrowIfNull(write);
+        if (write.AreaSent)
+        {
+            AreaId = write.AreaId;
+            AreaConfirmed = confirmed;
+            ProposedArea = write.AreaId is null ? ProposedArea : null;
+        }
+
+        if (write.AudienceSent)
+        {
+            AudienceId = write.AudienceId;
+            AudienceConfirmed = confirmed;
+        }
+
+        if (write.SummarySent)
+        {
+            Summary = write.Summary;
+            SummaryConfirmed = confirmed;
+        }
+    }
+
+    /// <summary>The mark of a stack somebody named. A change of stack by any other route leaves it unconfirmed.</summary>
+    internal void MarkStack(bool confirmed) => StackConfirmed = confirmed;
+
+    /// <summary>A person confirms the <paramref name="suggested"/> values as they stand; with none, nothing changes.</summary>
+    internal bool ConfirmSorting(IReadOnlyList<SortingField> suggested, Guid actorId, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(suggested);
+        if (suggested.Count == 0)
+        {
+            return false;
+        }
+
+        AreaConfirmed |= suggested.Contains(SortingField.AREA);
+        AudienceConfirmed |= suggested.Contains(SortingField.AUDIENCE);
+        StackConfirmed |= suggested.Contains(SortingField.STACK);
+        SummaryConfirmed |= suggested.Contains(SortingField.SUMMARY);
+        UpdatedBy = actorId;
+        UpdatedAt = now.UtcDateTime;
+        LockVersion++;
+        return true;
+    }
+
+    /// <summary>
     /// The move of stack, target release and "in the release" on its own, which <c>include</c> and <c>exclude</c> are. A row that is
     /// already in the same release keeps the moment it went in; one moved to another release is in it from now.
     /// </summary>
@@ -220,6 +269,7 @@ public sealed partial class Issue
     private void Apply(IssuePlacement placement, DateTimeOffset now)
     {
         var sameRelease = placement.ReleaseId == ReleaseId;
+        StackConfirmed &= placement.StackId == StackId;
         StackId = placement.StackId;
         ReleaseId = placement.ReleaseId;
         ReleaseIncludedAt = placement.ReleaseId is null || !placement.Included

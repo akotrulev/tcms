@@ -26,6 +26,8 @@ import { AiEligibleMarker } from './AiEligibleMarker';
 import { MergeWaitingBanner, PullRequestsPanel } from './PullRequestsPanel';
 import { ReleaseField } from './ReleaseField';
 import { StackField } from './StackField';
+import { IssueSummaryLine } from './IssueSummaryLine';
+import { SortingPanel } from './SortingPanel';
 import { TypeIcon } from './TypeIcon';
 
 /**
@@ -155,6 +157,8 @@ function IssueBody({ issue }: { issue: ReturnType<typeof useIssue>['data'] & {} 
         }
       />
 
+      <IssueSummaryLine key={issue.key} issue={issue} />
+
       <BlockedBanner issue={issue} testId={`${TEST_ID}.Blocked`} />
       <MergeWaitingBanner issue={issue} />
 
@@ -179,6 +183,8 @@ function IssueBody({ issue }: { issue: ReturnType<typeof useIssue>['data'] & {} 
           <Panel title={issue.type.level === 'EPIC' ? 'Status' : 'Where it can go'} testId={`${TEST_ID}.Moves`}>
             <TransitionMenu issue={issue} workflow={workflow.data} testId={`${TEST_ID}.Transitions`} />
           </Panel>
+
+          <SortingPanel key={issue.key} issue={issue} />
 
           {/*
             Plan 036: an epic carries neither a stack nor a release, and the level — never the

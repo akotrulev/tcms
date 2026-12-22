@@ -82,6 +82,7 @@ function mockReads() {
     if (/^\/projects\/[^/]+$/.test(path)) return aProject({ id: 'p1', name: 'Acme Storefront' })
     if (path.startsWith('/issues')) return []
     if (/^\/projects\/[^/]+\/stacks(\?.*)?$/.test(path)) return [aStack()]
+    if (/^\/projects\/[^/]+\/classification$/.test(path)) return []
     throw new Error(`unmocked read: ${path}`)
   }) as never)
 }
@@ -394,5 +395,35 @@ describe('The stack and release fields (plan 036)', () => {
 
     await waitFor(() => expect(post).toHaveBeenCalled())
     expect(post.mock.calls[0][1]).not.toHaveProperty('stackId')
+  })
+})
+
+describe('Area and audience on the full form (plan 040)', () => {
+  it('sends the two chosen values', async () => {
+    mockReads()
+    const reads = vi.mocked(api.get).getMockImplementation()!
+    const list = (key: string, id: string) => ({
+      id: key,
+      key,
+      name: key,
+      cardinality: 'SINGLE',
+      hierarchical: false,
+      locked: false,
+      appliesTo: 'BOTH',
+      values: [{ id, parentId: null, name: id, path: id, color: null }],
+    })
+    vi.mocked(api.get).mockImplementation((async (path: string) =>
+      /\/classification$/.test(path) ? [list('area', 'a-pay'), list('audience', 'u-int')] : reads(path)) as never)
+    const post = vi.spyOn(api, 'post').mockResolvedValue(anIssue({ key: 'ACME-150' }) as never)
+
+    renderPage()
+    await userEvent.type(await screen.findByTestId('IssueNew.Title'), 'Export is slow')
+    await screen.findByRole('option', { name: 'a-pay' })
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Area' }), 'a-pay')
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Audience' }), 'u-int')
+    await userEvent.click(screen.getByTestId('IssueNew.Create'))
+
+    await waitFor(() => expect(post).toHaveBeenCalled())
+    expect(post.mock.calls[0]?.[1]).toMatchObject({ areaId: 'a-pay', audienceId: 'u-int' })
   })
 })

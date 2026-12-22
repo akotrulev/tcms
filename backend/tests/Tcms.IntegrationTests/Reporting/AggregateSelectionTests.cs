@@ -50,7 +50,7 @@ public static class AggregateSelectionTests
             var unnarrowed = await Reports.AggregateAsync(Whole);
 
             var empties = await Reports.AggregateAsync(
-                """{"policy":"ALL","planIds":[],"featureIds":[],"configurationIds":[],"suitePaths":[]}""");
+                """{"policy":"ALL","planIds":[],"areaIds":[],"configurationIds":[],"suitePaths":[]}""");
 
             Assert.Multiple(() =>
             {
@@ -90,9 +90,9 @@ public static class AggregateSelectionTests
         [Test]
         public async Task Should_UnionTheFeatures_When_TwoAreNamed()
         {
-            var payments = await Reports.AggregateAsync($$"""{"policy":"ALL","featureIds":["{{World.Payments}}"]}""");
+            var payments = await Reports.AggregateAsync($$"""{"policy":"ALL","areaIds":["{{World.Payments}}"]}""");
             var either = await Reports.AggregateAsync(
-                $$"""{"policy":"ALL","featureIds":["{{World.Payments}}","{{World.Refunds}}"]}""");
+                $$"""{"policy":"ALL","areaIds":["{{World.Payments}}","{{World.Refunds}}"]}""");
             var whole = await Reports.AggregateAsync(Whole);
 
             Assert.Multiple(() =>

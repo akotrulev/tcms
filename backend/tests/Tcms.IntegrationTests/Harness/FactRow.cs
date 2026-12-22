@@ -16,4 +16,4 @@ public sealed record FactRow(
     DateTimeOffset? ExecutedAt,
     Guid? TestTypeId,
     Guid? TestLevelId,
-    IReadOnlyList<Guid> FeatureIds);
+    IReadOnlyList<Guid> AreaIds);

@@ -18,6 +18,7 @@ internal static class TrackerTelemetry
 
     /// <summary>One field edit, from the gate to the save; tagged with its outcome.</summary>
     public const string IssueUpdateSpan = "tracker.issue.update";
+    public const string SortingConfirmSpan = "tracker.sorting.confirm";
 
     /// <summary>One <c>include</c> in the stack's open release, from the gate to the commit; tagged with its outcome.</summary>
     public const string IssueIncludeSpan = "tracker.issue.include";

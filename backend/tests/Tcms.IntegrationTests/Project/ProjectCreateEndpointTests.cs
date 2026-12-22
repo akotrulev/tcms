@@ -387,7 +387,7 @@ public sealed class ProjectCreateEndpointTests : ApiTest
 
         Assert.That(
             dimensions.Select(dimension => dimension.Key),
-            Is.SupersetOf(new[] { "feature", "test_type", "test_level", "execution_phase" }));
+            Is.SupersetOf(new[] { "area", "audience", "test_type", "test_level", "execution_phase" }));
     }
 
     [Test]

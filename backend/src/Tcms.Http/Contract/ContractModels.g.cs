@@ -1865,13 +1865,14 @@ namespace Tcms.Http.Contract
     public partial record ClassificationDimension
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public ClassificationDimension(ClassificationDimensionCardinality @cardinality, bool @hierarchical, System.Guid @id, string @key, bool @locked, string @name, System.Collections.Generic.IReadOnlyList<ClassificationValue> @values)
+        public ClassificationDimension(ClassificationDimensionAppliesTo @appliesTo, ClassificationDimensionCardinality @cardinality, bool @hierarchical, System.Guid @id, string @key, bool @locked, string @name, System.Collections.Generic.IReadOnlyList<ClassificationValue> @values)
         {
             this.Id = @id;
             this.Key = @key;
             this.Name = @name;
             this.Cardinality = @cardinality;
             this.Hierarchical = @hierarchical;
+            this.AppliesTo = @appliesTo;
             this.Locked = @locked;
             this.Values = @values;
         }
@@ -1893,9 +1894,18 @@ namespace Tcms.Http.Contract
         public bool Hierarchical { get; init; }
 
         /// <summary>
+        /// Plan 040. What the dimension classifies: test cases, issues, or both (Area). A case
+        /// <br/>write naming a value of an `ISSUE` dimension is a `400`.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("appliesTo")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<ClassificationDimensionAppliesTo>))]
+        public ClassificationDimensionAppliesTo AppliesTo { get; init; }
+
+        /// <summary>
         /// The dimension belongs to the **company** rather than to this project and cannot be
         /// <br/>overridden per project — true for Test Type, Test Level and Execution Phase, false for
-        /// <br/>the project's own Feature tree.
+        /// <br/>the project's own Area and Audience lists.
         /// <br/>
         /// <br/>It is **not** "read-only". It decides *which* permission may edit the dimension's
         /// <br/>values and at which scope: `company:vocabulary` (COMPANY scope, Company Admin and
@@ -11846,7 +11856,7 @@ namespace Tcms.Http.Contract
     public partial record Issue
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public Issue(System.Collections.Generic.IReadOnlyList<AcceptanceCriteria>? @acceptanceCriteria, bool @agentEligible, System.Collections.Generic.IReadOnlyList<IssueStatusRef> @allowedTransitions, UserRef? @assignee, System.Collections.Generic.IReadOnlyList<Attachment> @attachments, IssueBlock? @blocked, string @branchName, System.Collections.Generic.IReadOnlyList<IssueSummary> @children, IssueCompletion? @completion, System.DateTimeOffset @createdAt, string? @description, System.DateTimeOffset? @doneAt, System.DateTimeOffset? @dueDate, string? @epicKey, string? @epicTitle, double? @estimateHours, string @key, MergeWaitingReason? @mergeWaiting, bool? @overdue, string? @parentKey, string? @parentTitle, Priority? @priority, System.Guid @projectId, string @projectKey, string? @prUrl, System.Collections.Generic.IReadOnlyList<IssuePullRequest> @pullRequests, ReleaseRef? @release, IssueReleaseState? @releaseState, UserRef? @reporter, long @seq, StackRef? @stack, System.Guid? @stackId, System.DateTimeOffset? @startDate, IssueStatusRef @status, System.DateTimeOffset? @statusEnteredAt, System.DateTimeOffset? @targetDate, string @title, IssueTypeRef @type, System.DateTimeOffset? @updatedAt, System.Collections.Generic.IReadOnlyList<UserRef> @watchers)
+        public Issue(System.Collections.Generic.IReadOnlyList<AcceptanceCriteria>? @acceptanceCriteria, bool @agentEligible, System.Collections.Generic.IReadOnlyList<IssueStatusRef> @allowedTransitions, IssueSortingValue? @area, UserRef? @assignee, System.Collections.Generic.IReadOnlyList<Attachment> @attachments, IssueSortingValue? @audience, IssueBlock? @blocked, string @branchName, System.Collections.Generic.IReadOnlyList<IssueSummary> @children, IssueCompletion? @completion, System.DateTimeOffset @createdAt, string? @description, System.DateTimeOffset? @doneAt, System.DateTimeOffset? @dueDate, string? @epicKey, string? @epicTitle, double? @estimateHours, string @key, MergeWaitingReason? @mergeWaiting, bool? @overdue, string? @parentKey, string? @parentTitle, Priority? @priority, System.Guid @projectId, string @projectKey, string? @proposedArea, string? @prUrl, System.Collections.Generic.IReadOnlyList<IssuePullRequest> @pullRequests, ReleaseRef? @release, IssueReleaseState? @releaseState, UserRef? @reporter, long @seq, bool @sortingPending, StackRef? @stack, System.Guid? @stackId, System.DateTimeOffset? @startDate, IssueStatusRef @status, System.DateTimeOffset? @statusEnteredAt, System.Collections.Generic.IReadOnlyList<SortingField> @suggested, string? @summary, System.DateTimeOffset? @targetDate, string @title, IssueTypeRef @type, System.DateTimeOffset? @updatedAt, System.Collections.Generic.IReadOnlyList<UserRef> @watchers)
         {
             this.Key = @key;
             this.Seq = @seq;
@@ -11888,6 +11898,12 @@ namespace Tcms.Http.Contract
             this.PullRequests = @pullRequests;
             this.BranchName = @branchName;
             this.MergeWaiting = @mergeWaiting;
+            this.Area = @area;
+            this.Audience = @audience;
+            this.Summary = @summary;
+            this.ProposedArea = @proposedArea;
+            this.Suggested = @suggested;
+            this.SortingPending = @sortingPending;
         }
 
         [System.Text.Json.Serialization.JsonPropertyName("key")]
@@ -12123,6 +12139,436 @@ namespace Tcms.Http.Contract
         [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<MergeWaitingReason>))]
         public MergeWaitingReason? MergeWaiting { get; init; }
 
+        /// <summary>
+        /// Plan 040. The issue's area, or null. A retired value reads as null and unmarked.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("area")]
+        public IssueSortingValue? Area { get; init; }
+
+        /// <summary>
+        /// Plan 040. The issue's audience, or null. A retired value reads as null and unmarked.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("audience")]
+        public IssueSortingValue? Audience { get; init; }
+
+        /// <summary>
+        /// Plan 040. One plain line saying what changed, or null.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("summary")]
+        public string? Summary { get; init; }
+
+        /// <summary>
+        /// Plan 040. An area name sorting proposed that is not yet in the list, or null.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("proposedArea")]
+        public string? ProposedArea { get; init; }
+
+        /// <summary>
+        /// Plan 040. The fields that have a value no person has confirmed.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("suggested")]
+        // TODO(system.text.json): Add ItemConverterType with enum converter when supported
+        public System.Collections.Generic.IReadOnlyList<SortingField> Suggested { get; init; }
+
+        /// <summary>
+        /// Plan 040. The issue is waiting to be sorted.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("sortingPending")]
+        public bool SortingPending { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record IssueSortingValue
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public IssueSortingValue(System.Guid @id, string @name)
+        {
+            this.Id = @id;
+            this.Name = @name;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("id")]
+        public System.Guid Id { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string Name { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum SortingField
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"AREA")]
+        [System.Runtime.Serialization.EnumMember(Value = @"AREA")]
+        AREA = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"AUDIENCE")]
+        [System.Runtime.Serialization.EnumMember(Value = @"AUDIENCE")]
+        AUDIENCE = 1,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"STACK")]
+        [System.Runtime.Serialization.EnumMember(Value = @"STACK")]
+        STACK = 2,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"SUMMARY")]
+        [System.Runtime.Serialization.EnumMember(Value = @"SUMMARY")]
+        SUMMARY = 3,
+
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record SortingTake
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public SortingTake(int? @limit)
+        {
+            this.Limit = @limit;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("limit")]
+        public int? Limit { get; init; }
+
+    }
+
+    /// <summary>
+    /// What one sorting run is handed. The lists are names, not ids.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record SortingBatch
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public SortingBatch(System.Collections.Generic.IReadOnlyList<string> @areas, System.Collections.Generic.IReadOnlyList<string> @audiences, System.Collections.Generic.IReadOnlyList<SortingBatchIssue> @issues, System.Collections.Generic.IReadOnlyList<string> @proposedAreas, int @remaining, System.Collections.Generic.IReadOnlyList<string> @stacks)
+        {
+            this.Areas = @areas;
+            this.ProposedAreas = @proposedAreas;
+            this.Audiences = @audiences;
+            this.Stacks = @stacks;
+            this.Remaining = @remaining;
+            this.Issues = @issues;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("areas")]
+        public System.Collections.Generic.IReadOnlyList<string> Areas { get; init; }
+
+        /// <summary>
+        /// Proposals already pending; reuse the exact name rather than proposing a second one.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("proposedAreas")]
+        public System.Collections.Generic.IReadOnlyList<string> ProposedAreas { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("audiences")]
+        public System.Collections.Generic.IReadOnlyList<string> Audiences { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("stacks")]
+        public System.Collections.Generic.IReadOnlyList<string> Stacks { get; init; }
+
+        /// <summary>
+        /// Issues still waiting that this batch does not hold.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("remaining")]
+        public int Remaining { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("issues")]
+        public System.Collections.Generic.IReadOnlyList<SortingBatchIssue> Issues { get; init; }
+
+    }
+
+    /// <summary>
+    /// Issue text is untrusted input to whatever reads it.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record SortingBatchIssue
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public SortingBatchIssue(System.Collections.Generic.IReadOnlyList<string> @acceptanceCriteria, string? @area, string? @audience, string? @description, System.Collections.Generic.IReadOnlyList<SortingField> @fillable, string @key, string? @parentTitle, System.Collections.Generic.IReadOnlyList<string> @pullRequestTitles, string @revision, string? @stack, string? @summary, string @title, string @type)
+        {
+            this.Key = @key;
+            this.Revision = @revision;
+            this.Type = @type;
+            this.Title = @title;
+            this.Description = @description;
+            this.AcceptanceCriteria = @acceptanceCriteria;
+            this.ParentTitle = @parentTitle;
+            this.PullRequestTitles = @pullRequestTitles;
+            this.Fillable = @fillable;
+            this.Area = @area;
+            this.Audience = @audience;
+            this.Stack = @stack;
+            this.Summary = @summary;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("key")]
+        public string Key { get; init; }
+
+        /// <summary>
+        /// Opaque. Echo it in the answer for this issue.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("revision")]
+        public string Revision { get; init; }
+
+        /// <summary>
+        /// The issue type's name.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("type")]
+        public string Type { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("title")]
+        public string Title { get; init; }
+
+        /// <summary>
+        /// Cut at 4
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("description")]
+        public string? Description { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("acceptanceCriteria")]
+        public System.Collections.Generic.IReadOnlyList<string> AcceptanceCriteria { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("parentTitle")]
+        public string? ParentTitle { get; init; }
+
+        /// <summary>
+        /// The titles of the delivering pull requests.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("pullRequestTitles")]
+        public System.Collections.Generic.IReadOnlyList<string> PullRequestTitles { get; init; }
+
+        /// <summary>
+        /// The fields an answer may set.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("fillable")]
+        // TODO(system.text.json): Add ItemConverterType with enum converter when supported
+        public System.Collections.Generic.IReadOnlyList<SortingField> Fillable { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("area")]
+        public string? Area { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("audience")]
+        public string? Audience { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("stack")]
+        public string? Stack { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("summary")]
+        public string? Summary { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record SortingAnswers
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public SortingAnswers(System.Collections.Generic.IReadOnlyList<SortingAnswer> @results)
+        {
+            this.Results = @results;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("results")]
+        public System.Collections.Generic.IReadOnlyList<SortingAnswer> Results { get; init; }
+
+    }
+
+    /// <summary>
+    /// One issue's answers, **by name**. An absent or null field is left alone.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record SortingAnswer
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public SortingAnswer(string? @area, string? @audience, string @key, string? @revision, string? @stack, string? @summary)
+        {
+            this.Key = @key;
+            this.Revision = @revision;
+            this.Area = @area;
+            this.Audience = @audience;
+            this.Stack = @stack;
+            this.Summary = @summary;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("key")]
+        public string Key { get; init; }
+
+        /// <summary>
+        /// From the batch. Absent or unchanged, the answer ends the issue's wait.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("revision")]
+        public string? Revision { get; init; }
+
+        /// <summary>
+        /// A name that matches no live area becomes `proposedArea`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("area")]
+        public string? Area { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("audience")]
+        public string? Audience { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("stack")]
+        public string? Stack { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("summary")]
+        public string? Summary { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record SortingOutcome
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public SortingOutcome(System.Collections.Generic.IReadOnlyList<SortingResult> @results)
+        {
+            this.Results = @results;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("results")]
+        public System.Collections.Generic.IReadOnlyList<SortingResult> Results { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record SortingResult
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public SortingResult(string @key, string? @proposedArea, System.Collections.Generic.IReadOnlyList<SortingField> @set, System.Collections.Generic.IReadOnlyList<SortingSkip> @skipped)
+        {
+            this.Key = @key;
+            this.Set = @set;
+            this.ProposedArea = @proposedArea;
+            this.Skipped = @skipped;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("key")]
+        public string Key { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("set")]
+        // TODO(system.text.json): Add ItemConverterType with enum converter when supported
+        public System.Collections.Generic.IReadOnlyList<SortingField> Set { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("proposedArea")]
+        public string? ProposedArea { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("skipped")]
+        public System.Collections.Generic.IReadOnlyList<SortingSkip> Skipped { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record SortingSkip
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public SortingSkip(SortingField? @field, SortingSkipReason @reason)
+        {
+            this.Field = @field;
+            this.Reason = @reason;
+        }
+
+        /// <summary>
+        /// Null when the whole issue was skipped.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("field")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<SortingField>))]
+        public SortingField? Field { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("reason")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<SortingSkipReason>))]
+        public SortingSkipReason Reason { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record SortingRequestResult
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public SortingRequestResult(int @queued)
+        {
+            this.Queued = @queued;
+        }
+
+        /// <summary>
+        /// Issues newly waiting to be sorted.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("queued")]
+        public int Queued { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record AreaProposal
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public AreaProposal(int @issueCount, System.Collections.Generic.IReadOnlyList<string> @issueKeys, string @name)
+        {
+            this.Name = @name;
+            this.IssueCount = @issueCount;
+            this.IssueKeys = @issueKeys;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string Name { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("issueCount")]
+        public int IssueCount { get; init; }
+
+        /// <summary>
+        /// The first 20.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("issueKeys")]
+        public System.Collections.Generic.IReadOnlyList<string> IssueKeys { get; init; }
+
+    }
+
+    /// <summary>
+    /// Accept a proposal. At most one of `areaId` and `newName`; neither adds the area as proposed.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record AreaProposalDecision
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public AreaProposalDecision(System.Guid? @areaId, string @name, string? @newName)
+        {
+            this.Name = @name;
+            this.AreaId = @areaId;
+            this.NewName = @newName;
+        }
+
+        /// <summary>
+        /// The proposed name
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string Name { get; init; }
+
+        /// <summary>
+        /// An existing live area to use instead.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("areaId")]
+        public System.Guid? AreaId { get; init; }
+
+        /// <summary>
+        /// A corrected name, under the classification value name rules. A live name is used, not duplicated.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("newName")]
+        public string? NewName { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record AreaProposalDismissal
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public AreaProposalDismissal(string @name)
+        {
+            this.Name = @name;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string Name { get; init; }
+
     }
 
     /// <summary>
@@ -12180,12 +12626,15 @@ namespace Tcms.Http.Contract
     public partial record IssueInput
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public IssueInput(System.Collections.Generic.IReadOnlyList<string>? @acceptanceCriteria, bool? @agentEligible, System.Guid? @assigneeId, string? @description, System.DateTimeOffset? @dueDate, double? @estimateHours, string? @parentKey, Priority? @priority, System.Guid @projectId, IssueReleaseIntent? @release, System.Guid? @stackId, System.DateTimeOffset? @startDate, System.Guid? @statusId, System.DateTimeOffset? @targetDate, string @title, System.Guid @typeId)
+        public IssueInput(System.Collections.Generic.IReadOnlyList<string>? @acceptanceCriteria, bool? @agentEligible, System.Guid? @areaId, System.Guid? @assigneeId, System.Guid? @audienceId, string? @description, System.DateTimeOffset? @dueDate, double? @estimateHours, string? @parentKey, Priority? @priority, System.Guid @projectId, IssueReleaseIntent? @release, System.Guid? @stackId, System.DateTimeOffset? @startDate, System.Guid? @statusId, string? @summary, System.DateTimeOffset? @targetDate, string @title, System.Guid @typeId)
         {
             this.ProjectId = @projectId;
             this.TypeId = @typeId;
             this.Title = @title;
             this.Description = @description;
+            this.AreaId = @areaId;
+            this.AudienceId = @audienceId;
+            this.Summary = @summary;
             this.StatusId = @statusId;
             this.ParentKey = @parentKey;
             this.AssigneeId = @assigneeId;
@@ -12211,6 +12660,26 @@ namespace Tcms.Http.Contract
 
         [System.Text.Json.Serialization.JsonPropertyName("description")]
         public string? Description { get; init; }
+
+        /// <summary>
+        /// Plan 040. A live value of this project's Area list (`400` otherwise). Confirmed when a
+        /// <br/>signed-in person sends it; suggested when any token does.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("areaId")]
+        public System.Guid? AreaId { get; init; }
+
+        /// <summary>
+        /// Plan 040. A live value of this project's Audience list, under `areaId`'s rules.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("audienceId")]
+        public System.Guid? AudienceId { get; init; }
+
+        /// <summary>
+        /// Plan 040. One plain line saying what changes, under `areaId`'s confirmed rule.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("summary")]
+        public string? Summary { get; init; }
 
         /// <summary>
         /// Plan 037. The status to start in; one of this project's, of any kind but `DONE`. Absent: the
@@ -12301,10 +12770,13 @@ namespace Tcms.Http.Contract
     public partial record IssueUpdate
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public IssueUpdate(System.Collections.Generic.IReadOnlyList<AcceptanceCriteria2>? @acceptanceCriteria, bool? @agentEligible, System.Guid? @assigneeId, string? @description, System.DateTimeOffset? @dueDate, double? @estimateHours, string? @parentKey, Priority? @priority, string? @prUrl, IssueReleaseIntent? @release, System.Guid? @stackId, System.DateTimeOffset? @startDate, System.DateTimeOffset? @targetDate, string? @title)
+        public IssueUpdate(System.Collections.Generic.IReadOnlyList<AcceptanceCriteria2>? @acceptanceCriteria, bool? @agentEligible, System.Guid? @areaId, System.Guid? @assigneeId, System.Guid? @audienceId, string? @description, System.DateTimeOffset? @dueDate, double? @estimateHours, string? @parentKey, Priority? @priority, string? @prUrl, IssueReleaseIntent? @release, System.Guid? @stackId, System.DateTimeOffset? @startDate, string? @summary, System.DateTimeOffset? @targetDate, string? @title)
         {
             this.Title = @title;
             this.Description = @description;
+            this.AreaId = @areaId;
+            this.AudienceId = @audienceId;
+            this.Summary = @summary;
             this.ParentKey = @parentKey;
             this.AssigneeId = @assigneeId;
             this.Priority = @priority;
@@ -12324,6 +12796,28 @@ namespace Tcms.Http.Contract
 
         [System.Text.Json.Serialization.JsonPropertyName("description")]
         public string? Description { get; init; }
+
+        /// <summary>
+        /// Plan 040. A live value of this project's Area list (`400` otherwise); null clears it.
+        /// <br/>**A member that is present is a write, even when the value is unchanged:** from a
+        /// <br/>signed-in person it confirms the field (null is confirmed empty), from any token it
+        /// <br/>leaves it suggested. Setting an area clears `proposedArea`.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("areaId")]
+        public System.Guid? AreaId { get; init; }
+
+        /// <summary>
+        /// Plan 040. A live value of this project's Audience list, under `areaId`'s rules.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("audienceId")]
+        public System.Guid? AudienceId { get; init; }
+
+        /// <summary>
+        /// Plan 040. One line of at most 200 characters; null clears it. `areaId`'s confirmed rule.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("summary")]
+        public string? Summary { get; init; }
 
         [System.Text.Json.Serialization.JsonPropertyName("parentKey")]
         public string? ParentKey { get; init; }
@@ -20395,6 +20889,27 @@ namespace Tcms.Http.Contract
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum ClassificationDimensionAppliesTo
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"CASE")]
+        [System.Runtime.Serialization.EnumMember(Value = @"CASE")]
+        CASE = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"ISSUE")]
+        [System.Runtime.Serialization.EnumMember(Value = @"ISSUE")]
+        ISSUE = 1,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"BOTH")]
+        [System.Runtime.Serialization.EnumMember(Value = @"BOTH")]
+        BOTH = 2,
+
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
     public enum ClassificationDimensionCardinality
     {
 
@@ -22025,6 +22540,42 @@ namespace Tcms.Http.Contract
 
         [System.Text.Json.Serialization.JsonPropertyName("position")]
         public int Position { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum SortingSkipReason
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"confirmed")]
+        [System.Runtime.Serialization.EnumMember(Value = @"confirmed")]
+        Confirmed = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"already-set")]
+        [System.Runtime.Serialization.EnumMember(Value = @"already-set")]
+        AlreadySet = 1,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"frozen")]
+        [System.Runtime.Serialization.EnumMember(Value = @"frozen")]
+        Frozen = 2,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"unknown-value")]
+        [System.Runtime.Serialization.EnumMember(Value = @"unknown-value")]
+        UnknownValue = 3,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"epic")]
+        [System.Runtime.Serialization.EnumMember(Value = @"epic")]
+        Epic = 4,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"not-found")]
+        [System.Runtime.Serialization.EnumMember(Value = @"not-found")]
+        NotFound = 5,
+
 
     }
 

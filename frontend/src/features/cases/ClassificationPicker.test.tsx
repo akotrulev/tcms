@@ -26,16 +26,16 @@ const TEST_TYPE: ClassificationDimension = {
   ],
 }
 
-const FEATURE: ClassificationDimension = {
-  id: 'd-feature',
-  key: 'feature',
-  name: 'Feature',
+const AREA: ClassificationDimension = {
+  id: 'd-area',
+  key: 'area',
+  name: 'Area',
   cardinality: 'MULTI',
-  hierarchical: true,
-  locked: false, appliesTo: 'CASE',
+  hierarchical: false,
+  locked: false, appliesTo: 'BOTH',
   values: [
     { id: 'v-payments', parentId: null, name: 'Payments', path: 'Payments', color: null },
-    { id: 'v-refunds', parentId: 'v-payments', name: 'Refunds', path: 'Payments.Refunds', color: null },
+    { id: 'v-refunds', parentId: null, name: 'Payments › Refunds', path: 'Refunds', color: null },
   ],
 }
 
@@ -54,7 +54,7 @@ const PHASE: ClassificationDimension = {
 
 function renderPicker(
   selected: string[],
-  dimensions = [TEST_TYPE, FEATURE, PHASE],
+  dimensions = [TEST_TYPE, AREA, PHASE],
   emptyNotice?: (empty: ClassificationDimension[]) => React.ReactNode,
 ) {
   const onChange = vi.fn()
@@ -82,13 +82,13 @@ describe('ClassificationPicker', () => {
     renderPicker([])
 
     expect(screen.getByTestId('Editor.Dimension.test_type')).toBeInTheDocument()
-    expect(screen.getByTestId('Editor.Dimension.feature')).toBeInTheDocument()
+    expect(screen.getByTestId('Editor.Dimension.area')).toBeInTheDocument()
     expect(screen.getByTestId('Editor.Dimension.execution_phase')).toBeInTheDocument()
   })
 
   it('ticks a MULTI value and keeps every other dimension selected', async () => {
     // The whole-array property. A control that returned only its own dimension's values would pass
-    // an assertion on 'v-smoke' alone and silently clear the Test Type and the Feature.
+    // an assertion on 'v-smoke' alone and silently clear the Test Type and the Area.
     const onChange = renderPicker(['v-functional', 'v-refunds'])
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Smoke' }))
@@ -127,26 +127,33 @@ describe('ClassificationPicker', () => {
     expect(onChange.mock.calls[onChange.mock.calls.length - 1][0]).toEqual([])
   })
 
-  it('lets a PARENT feature be selected, not only a leaf', async () => {
-    // No leaf-only rule exists in the plan, the ERD, the roles spec or V1 — the editor asserted one
-    // for two milestones and used it to justify keeping the whole field read-only.
-    const onChange = renderPicker([])
+  it('offers no list that applies only to issues, and does not report it as empty', () => {
+    const audience: ClassificationDimension = {
+      ...AREA,
+      id: 'd-audience',
+      key: 'audience',
+      name: 'Audience',
+      appliesTo: 'ISSUE',
+    }
+    renderPicker([], [TEST_TYPE, audience, { ...audience, id: 'd-empty', key: 'other', values: [] }], () => (
+      <span>should not appear</span>
+    ))
 
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Payments' }))
-
-    expect(lastSelection(onChange)).toEqual(['v-payments'])
+    expect(screen.getByTestId('Editor.Dimension.test_type')).toBeInTheDocument()
+    expect(screen.queryByTestId('Editor.Dimension.audience')).not.toBeInTheDocument()
+    expect(screen.queryByText('should not appear')).not.toBeInTheDocument()
   })
 
-  it('shows a nested feature under its parent', () => {
-    renderPicker([])
+  it('says there is nothing to classify on when every list is for issues', () => {
+    renderPicker([], [{ ...AREA, appliesTo: 'ISSUE' }])
 
-    expect(screen.getByRole('checkbox', { name: 'Refunds' })).toBeInTheDocument()
+    expect(screen.getByText('This project has no classification dimensions yet.')).toBeInTheDocument()
   })
 
   it('reflects what the case already carries', () => {
     renderPicker(['v-refunds', 'v-smoke'])
 
-    expect(screen.getByRole('checkbox', { name: 'Refunds' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Payments › Refunds' })).toBeChecked()
     expect(screen.getByRole('checkbox', { name: 'Smoke' })).toBeChecked()
     expect(screen.getByRole('checkbox', { name: 'Regression' })).not.toBeChecked()
   })
@@ -158,8 +165,8 @@ describe('ClassificationPicker', () => {
     empty dimension now renders nothing, and the page says the one thing worth saying.
   */
   it('renders NO control for an empty vocabulary', () => {
-    renderPicker([], [{ ...FEATURE, values: [] }])
-    expect(screen.queryByTestId('Editor.Dimension.feature')).not.toBeInTheDocument()
+    renderPicker([], [{ ...AREA, values: [] }])
+    expect(screen.queryByTestId('Editor.Dimension.area')).not.toBeInTheDocument()
   })
 
   it('renders nothing at all when EVERY dimension is empty, and hands them to the notice together', () => {
@@ -168,7 +175,7 @@ describe('ClassificationPicker', () => {
       [],
       [
         { ...TEST_TYPE, values: [] },
-        { ...FEATURE, values: [] },
+        { ...AREA, values: [] },
         { ...PHASE, values: [] },
       ],
       (empty) => {
@@ -178,13 +185,13 @@ describe('ClassificationPicker', () => {
     )
 
     expect(screen.queryByTestId('Editor.Dimension.test_type')).not.toBeInTheDocument()
-    expect(screen.queryByTestId('Editor.Dimension.feature')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('Editor.Dimension.area')).not.toBeInTheDocument()
     expect(screen.queryByTestId('Editor.Dimension.execution_phase')).not.toBeInTheDocument()
     // ONE notice for all three, which is the whole point of the slot taking the list.
     expect(screen.getAllByText('Nothing configured, nothing shown.')).toHaveLength(1)
     expect(empties.map((dimension) => dimension.key)).toEqual([
       'test_type',
-      'feature',
+      'area',
       'execution_phase',
     ])
   })
@@ -192,13 +199,13 @@ describe('ClassificationPicker', () => {
   it('renders the dimensions that have values and names only the ones that do not', () => {
     renderPicker(
       [],
-      [TEST_TYPE, { ...FEATURE, values: [] }, PHASE],
+      [TEST_TYPE, { ...AREA, values: [] }, PHASE],
       (empty) => <span>{empty.map((dimension) => dimension.name).join(', ')} has no values yet.</span>,
     )
 
     expect(screen.getByTestId('Editor.Dimension.test_type')).toBeInTheDocument()
     expect(screen.getByTestId('Editor.Dimension.execution_phase')).toBeInTheDocument()
-    expect(screen.getByText('Feature has no values yet.')).toBeInTheDocument()
+    expect(screen.getByText('Area has no values yet.')).toBeInTheDocument()
   })
 
   it('renders no notice at all when every dimension has values', () => {

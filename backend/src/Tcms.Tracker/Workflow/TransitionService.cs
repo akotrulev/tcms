@@ -27,6 +27,7 @@ internal sealed class TransitionService(
     IOutbox outbox,
     AfterCommit afterCommit,
     ICompanyContext companyContext,
+    ITokenContext token,
     TimeProvider time) : ITransitionService
 {
     private const string WriteIssue = "issue:write";
@@ -202,6 +203,11 @@ internal sealed class TransitionService(
         var wasBlocked = issue.BlockedAt is not null;
         await outbox.RecordCoalescedAsync(OutboxEvents.IssuesChanged, cancellationToken);
         issue.MoveTo(target.Id, done, placement, actorId, now);
+        if (stackId is not null && stackId == placement.StackId && before.StackId != placement.StackId)
+        {
+            issue.MarkStack(SortingMarks.ByPerson(actorId, token.Token));
+        }
+
         var moved = new JsonObject { ["key"] = issue.IssueKey, ["from"] = current.Name, ["to"] = target.Name };
         if (actorId is null)
         {

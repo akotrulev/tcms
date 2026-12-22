@@ -159,7 +159,7 @@ The count below is the **outcome** of this rule, not a target.
 
 ---
 
-## 3. The MCP surface — ~~21~~ ~~26~~ ~~28~~ ~~30~~ ~~34~~ ~~37~~ ~~39~~ ~~43~~ ~~44~~ ~~45~~ 51 tools
+## 3. The MCP surface — ~~21~~ ~~26~~ ~~28~~ ~~30~~ ~~34~~ ~~37~~ ~~39~~ ~~43~~ ~~44~~ ~~45~~ ~~51~~ 52 tools (plan 040 T1 added `tcms_write_sorting`, §3.15)
 
 Namespaced `tcms_*`. `projectId` and `companyId` **do not appear in any schema** (§4.1).
 
@@ -1487,7 +1487,7 @@ CLI exit codes are the existing table's: `422` → 2, `409` → 6, `403` → 4.
 
 - **No stack writes on the MCP.** Adding, renaming, archiving and deleting a stack are a Manager's
   (`project:settings`), and the design lists them as CLI commands only. `reorderStacks` is exposed by neither surface: ordering is the settings screen's.
-- **`tcms issue edit` carries only `--stack` and `--release`.** It replaces `issue release`; the
+- ~~**`tcms issue edit` carries only `--stack` and `--release`.**~~ → 040 T1 added `--area`, `--audience`, `--summary` (§3.15). It replaces `issue release`; the
   field-by-field update stays MCP-side (§6), and a person at a terminal reaches for these two.
 - **`result post` is `run create`.** The spec's `tcms result post … --stack NAME` has no command of that
   name: `POST /ingestions` was never exposed (§3.3), so the stack rides on the run a person or script opens,
@@ -1497,6 +1497,63 @@ CLI exit codes are the existing table's: `422` → 2, `409` → 6, `403` → 4.
   `edit` arms (`stack rename`, `issue edit`, `tcms_write_release.update`) are recorded in
   `CREATE_WITHOUT_A_KEY` for the missing `If-Match`.
 - `tcms issue show` and `agent-context` print the issue's stack and `version (state) — targeting | in the release`.
+
+### 3.15 Issue sorting (040 T1) — one tool, and the fields on the issue surface
+
+| Capability | Intent | Kind | Source | MCP | CLI | Auth | Idempotent | Flow |
+|---|---|---|---|---|---|---|---|---|
+| `sorting.take` | Get the issues waiting to be sorted, with the names to sort them by | write (counts an attempt) | `packages/mcp/src/sorting.ts` | `tcms_write_sorting {take}` | none | `issue:write` | no | S |
+| `sorting.apply` | Write area, audience, stack and summary answers back | write | `packages/mcp/src/sorting.ts` | `tcms_write_sorting {apply}` | none | `issue:write` | yes (a set field is skipped) | S |
+| `issue.create` / `issue.update` (delta) | Set area, audience and summary by hand | write | `packages/mcp/src/writes.ts`, `packages/cli/src/writes.ts` | `tcms_write_issue {create, update}` | `issue create`, `issue edit` | `issue:write` | as before | leaf |
+| `issue.show` (delta) | Read them, and which are suggested | read | `packages/mcp/src/reads.ts`, `packages/cli/src/reads.ts` | `tcms_read_issue` | `issue show`, `issue context` | `project:read` | yes | leaf |
+
+#### Inputs
+
+| Name | Type | Required | Constraints | Example | Notes |
+|---|---|---|---|---|---|
+| `action` | `take` \| `apply` | yes | | `take` | |
+| `limit` | integer | no (`take`) | 1 to 20, default 20 | `5` | |
+| `results` | object[] | yes (`apply`) | 1 to 20 | | unknown fields, ids included, are refused |
+| `results[].key` | string | yes | | `ACME-124` | from `take` |
+| `results[].revision` | string | no | opaque | `rev-7` | from `take`; absent or unchanged ends the wait |
+| `results[].area` / `audience` / `stack` | string (a **name**) | no | | `Payments` | passed through unresolved; an unknown area becomes a proposal |
+| `results[].summary` | string | no | one line, ≤200 | `Refunds are no longer paid twice.` | |
+| `area`, `audience` (`tcms_write_issue`) | string or null | no | a name or path of this project's list | `Payments` | resolved by `sortingValueToSet` (`@tcms/client`); null or `none` clears |
+| `summary` (`tcms_write_issue`) | string or null | no | one line, ≤200 | | null clears |
+
+CLI: `--area NAME`, `--audience NAME`, `--summary TEXT` on `issue create` and `issue edit`; `none` or an
+empty string clears `--area` and `--audience`, an empty string clears `--summary`.
+
+#### Outputs
+
+`take` and `apply` answer the contract's `SortingBatch` and `SortingOutcome` as served. `tcms_read_issue`
+with `issue` answers `area` and `audience` as names, `summary`, `proposedArea`, `suggested` (of `AREA`,
+`AUDIENCE`, `STACK`, `SUMMARY`) and `sortingPending`. The issue **list** carries none of them: `IssueSummary`
+has no such field. `issue show` and `issue context` print `Area`, `Audience` and `Summary` rows, a suggested
+value (and a suggested `Stack`) marked `(suggested)`, and `Proposed area` when there is one.
+
+#### Errors, and what to do next
+
+| When | Answer | Do next |
+|---|---|---|
+| Unknown `area` / `audience` name on an issue write | refused before the write, with the list (CLI exit 2) | use a listed name |
+| Two areas share the name | refused with their paths | name one by path |
+| `apply` with an unknown `area` | success, `proposedArea` | a person accepts or dismisses it in the web app |
+| `apply` with an unknown `audience` or `stack` | success, `skipped: unknown-value` | use a name from the batch |
+| `skipped: confirmed`, `already-set`, `frozen`, `epic`, `not-found` | success | leave it |
+
+#### Flows
+
+- **S — sort.** `take` → for each issue answer the `fillable` fields, echoing `key` and `revision` →
+  `apply`. Recovery: `skipped: unknown-value` — apply again with a name from the batch. An issue is
+  handed out three times at most, so what is taken is answered.
+
+#### Not exposed, and decisions
+
+- **No confirm on either surface.** A token is refused (`403`); confirming is a signed-in person's.
+- **No sorting commands on the CLI**: a shell has no model to write the answers.
+- **No request-sorting or area-proposal commands**: the design gives them to the web app.
+- Titles, descriptions and pull request titles in a batch are other people's text; the tool says they are data.
 
 ---
 
@@ -1679,6 +1736,7 @@ Six things there are decisions rather than spellings:
 | `tcms issue list [--level L] [--epic K] [--parent K] [--unparented] [--blocked] [--sort F]` | read | `project:read` | `GET /issues` (`--blocked` sends `blocked=true`; plan 037 T1) |
 | `tcms issue show ACME-124` | read | `project:read` | `GET /issues/{key}` + comments + doc-links |
 | `tcms issue create --type Story --title T [...]` | `create` | `issue:write` | `POST /issues` |
+| `tcms issue edit ACME-124 [--area N] [--audience N] [--summary T] [--stack] [--release]` | `edit` | `issue:write` | `PATCH /issues/{key}` (§3.14, §3.15) |
 | `tcms issue move ACME-124 --status "In Review"` | `state` | `issue:write` | `POST …/transitions` |
 | `tcms issue comment ACME-124 --body TEXT` | `state` | `issue:write` | `POST …/comments` |
 | `tcms issue block ACME-124 --reason TEXT` | `state` | `issue:write` | `POST /issues/{key}/block` (plan 037 T1) |
@@ -1687,7 +1745,7 @@ Six things there are decisions rather than spellings:
 `--type` and `--status` take **names**, not UUIDs, for §3.4's reason — and at a terminal the reason is
 sharper still, because nobody has a `issue_status` UUID to paste. `issue create`'s option list is
 rendered from the catalogue by `optionSpecFor`, so a field added there cannot be missing a flag here;
-`format.test.ts` is what asserts it. There is **no `tcms issue edit`**: the three issue writes here are
+`format.test.ts` is what asserts it. ~~There is **no `tcms issue edit`**~~ → superseded: it exists (§3.14, §3.15). The three issue writes here were
 the ones a person or a CI step actually reaches for, and the field-by-field update stays on the MCP
 side, where it is composed from a read the model has already made.
 

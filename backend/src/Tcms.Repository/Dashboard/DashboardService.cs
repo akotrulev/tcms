@@ -10,7 +10,7 @@ using Tcms.Tenancy.Persistence;
 namespace Tcms.Repository.Dashboard;
 
 /// <summary>
-/// One project's dashboard — the Java <c>DashboardService</c>: lifecycle tiles, the health panel, bars by feature, owner and last result, automation
+/// One project's dashboard — the Java <c>DashboardService</c>: lifecycle tiles, the health panel, bars by area, owner and last result, automation
 /// coverage and thirty days of activity. Every figure is a tally over <see cref="CaseSpecifications.Matching"/> with no filter, and every tile and segment carries
 /// the filter that lists exactly the cases it counted. <c>null</c> is a bodiless 404: an absent project, another company's and an ungranted one alike.
 /// </summary>
@@ -43,12 +43,12 @@ internal sealed class DashboardService(
         var request = CaseQuery.Unfiltered();
         var scope = new CaseScope([projectId], null, [.. liveSuites.Select(suite => suite.Id)], true, true, null, null, null);
         var vocabularies = await classification.VocabularyAsync(projectId, cancellationToken);
-        var featureLabels = FeatureLabels(vocabularies);
+        var areaLabels = AreaLabels(vocabularies);
 
         return new RepositoryDashboard(
             await AutomationAsync(request, scope, cancellationToken),
-            await ByFeatureAsync(request, scope, featureLabels, cancellationToken),
-            await ByLastRunAsync(request, scope, featureLabels, cancellationToken),
+            await ByAreaAsync(request, scope, areaLabels, cancellationToken),
+            await ByLastRunAsync(request, scope, areaLabels, cancellationToken),
             await ByOwnerAsync(companyId, request, scope, cancellationToken),
             now,
             Health(await search.TallyHealthAsync(request, scope, cancellationToken)),
@@ -90,14 +90,14 @@ internal sealed class DashboardService(
         return Wire.Instant(latest);
     }
 
-    private async Task<IReadOnlyList<DashboardBreakdown>> ByFeatureAsync(
+    private async Task<IReadOnlyList<DashboardBreakdown>> ByAreaAsync(
         CaseQuery request, CaseScope scope, IReadOnlyDictionary<Guid, string> labels, CancellationToken cancellationToken)
     {
         var counts = await tallies.ByClassificationAsync(request, scope, [.. labels.Keys], cancellationToken);
         return OrderedByTotal(counts.Select(entry => new DashboardBreakdown(
             entry.Key.ToString(),
             labels[entry.Key],
-            SegmentsOf(entry.Value, status => Filter(("featureId", entry.Key.ToString()), ("lifecycleStatus", new[] { status }))))));
+            SegmentsOf(entry.Value, status => Filter(("areaId", entry.Key.ToString()), ("lifecycleStatus", new[] { status }))))));
     }
 
     private async Task<IReadOnlyList<DashboardBreakdown>> ByLastRunAsync(
@@ -118,7 +118,7 @@ internal sealed class DashboardService(
                 recorded += count;
                 if (count > 0)
                 {
-                    segments.Add(new Segments(count, Filter(("featureId", valueId.ToString())), kind));
+                    segments.Add(new Segments(count, Filter(("areaId", valueId.ToString())), kind));
                 }
             }
 
@@ -127,7 +127,7 @@ internal sealed class DashboardService(
             {
                 segments.Add(new Segments(
                     neverRun,
-                    Filter(("featureId", valueId.ToString()), ("healthSignal", new[] { CaseSpecifications.WireName(HealthSignal.NEVER_EXECUTED) })),
+                    Filter(("areaId", valueId.ToString()), ("healthSignal", new[] { CaseSpecifications.WireName(HealthSignal.NEVER_EXECUTED) })),
                     NeverRun));
             }
 
@@ -140,11 +140,11 @@ internal sealed class DashboardService(
         return OrderedByTotal(bars);
     }
 
-    /// <summary>Each Feature value and the " › "-joined names of its ancestors: "Payments › Refunds", because "Refunds" alone is ambiguous.</summary>
-    internal static IReadOnlyDictionary<Guid, string> FeatureLabels(IReadOnlyList<ClassificationDimension> vocabularies)
+    /// <summary>Each Area value and the " › "-joined names of its ancestors: "Payments › Refunds", because "Refunds" alone is ambiguous.</summary>
+    internal static IReadOnlyDictionary<Guid, string> AreaLabels(IReadOnlyList<ClassificationDimension> vocabularies)
     {
         var labels = new Dictionary<Guid, string>();
-        foreach (var dimension in vocabularies.Where(dimension => dimension.Key == DimensionKeys.Feature))
+        foreach (var dimension in vocabularies.Where(dimension => dimension.Key == DimensionKeys.Area))
         {
             foreach (var value in dimension.Values)
             {

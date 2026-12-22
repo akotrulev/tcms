@@ -110,7 +110,7 @@ export function CaseFilterBar({
     return () => clearTimeout(id);
   }, [search, filters.q, setFilter]);
 
-  const featureDimension = dimensions?.find((d) => d.key === 'feature');
+  const areaDimension = dimensions?.find((d) => d.key === 'area');
   const typeDimension = dimensions?.find((d) => d.key === 'test_type');
   const levelDimension = dimensions?.find((d) => d.key === 'test_level');
 
@@ -143,7 +143,7 @@ export function CaseFilterBar({
       ? [
           {
             key: `areaId:${filters.areaId}`,
-            label: `Feature · ${dimensionName(featureDimension, filters.areaId)}`,
+            label: `Area · ${dimensionName(areaDimension, filters.areaId)}`,
             onRemove: () => setFilter('areaId', undefined),
           },
         ]
@@ -268,11 +268,11 @@ export function CaseFilterBar({
             />
           ))}
           <SelectFilter
-            label="Feature"
+            label="Area"
             value={filters.areaId}
-            dimension={featureDimension}
+            dimension={areaDimension}
             onChange={(value) => setFilter('areaId', value)}
-            testId={`${TestIdPrefix}.Feature`}
+            testId={`${TestIdPrefix}.Area`}
           />
           <SelectFilter
             label="Type"
@@ -417,10 +417,6 @@ function SelectFilter({
       <option value="">{label}: any</option>
       {dimension.values.map((option) => (
         <option key={option.id} value={option.id}>
-          {/* Hierarchical dimensions are indented by depth so "Refunds" reads as a child
-              of "Payments" rather than as a peer. An `<option>` may hold text only, so the
-              indent is leading spaces rather than padding. */}
-          {' '.repeat((option.path.split('.').length - 1) * 2)}
           {option.name}
         </option>
       ))}
