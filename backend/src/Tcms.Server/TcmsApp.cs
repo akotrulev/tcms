@@ -192,6 +192,8 @@ public static class TcmsApp
             .MapReleaseEndpoints()
             .MapReleaseCutEndpoints()
             .MapReleaseAreaEndpoints()
+            .MapTestVerdictEndpoints()
+            .MapReleaseStepEndpoints()
             .MapStackEndpoints()
             .MapReadinessEndpoints()
             .MapVerificationEndpoints()

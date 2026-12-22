@@ -62,7 +62,7 @@ Each term was stated or chosen by the product owner in the `/product:plan-system
   each stack has exactly one open release at a time. Avoid: component, platform, track.
 - **Release state** — Open (collecting issues as their work merges; on the dev environment) →
   Cut (list fixed; tested on stage) → Closed (in production and its smoke test passed).
-  Avoid: Planned, Released. ~~(the two states the code has today)~~ → the code has Open, Cut and Closed (`ReleaseStatus`, plan 036); ~~only Open is reachable until F8 and F10~~ → Open and Cut are reached on the screens (plan 041), Closed only by an import until F10.
+  Avoid: Planned, Released. ~~(the two states the code has today)~~ → the code has Open, Cut and Closed (`ReleaseStatus`, plan 036); ~~only Open is reachable until F8 and F10~~ → Open and Cut are reached on the screens (plan 041), ~~Closed only by an import until F10~~ → Closed too, from a cut release in production, or by an import (plan 043).
 - **Release cut** — the moment one stack's open release has its list of issues fixed and is handed
   to testing; the stack's next release opens at the same moment.
   ~~The list is the issues assigned beforehand plus the finished ones a person confirms~~ →
@@ -232,8 +232,8 @@ question was asked. ~~Not built yet~~ → built by plan 042 and read in code on 
   without B. One link with two ends: B is needed by A. It sharpens **Ships together**: the link has a
   direction, so B may go ahead of A and A may not go ahead of B. Avoid: depends on, blocked by
   (**Blocked** is the mark a person sets), related. Called in code a *need* (`issue_dependency` table: `issue_id` needs `needs_issue_id`; `needs` and `neededBy` on the issue and the board card; `addIssueNeed`, `removeIssueNeed`). `backend/src/Tcms.Tracker/Issues/IssueNeedService.cs`, `IssueNeedReader.cs`. #observed
-- **Behind** (of a need) — the needed issue is in no release, or its release has not got as far as the
-  needing issue's: open, then cut, then closed. Avoid: unmet in business text, late. Called in code `behind` (computed, never stored; stages `NeedStage`: `NOT_IN_RELEASE`, `OPEN`, `CUT`, `CLOSED`). A cut's narrower check is `NeedCheck.Unmet` and the refusal `release-needs-unmet`. `backend/src/Tcms.Tracker/Releases/NeedCheck.cs`. #observed
+- **Behind** (of a need) — the needed issue has failed testing, is in no release, or its release has not got as far
+  as the needing issue's: open, then cut, then in production, then closed. Avoid: unmet in business text, late. Called in code `behind` (computed, never stored; stages `NeedStage`: `NOT_IN_RELEASE`, `OPEN`, `CUT`, `PRODUCTION`, `CLOSED`). A cut's narrower check is `NeedCheck.Unmet` and the refusal `release-needs-unmet`. `backend/src/Tcms.Tracker/Releases/NeedCheck.cs`. #observed
 - **Joint cut** — one confirmation that cuts several stacks' open releases, all of them or none. Avoid:
   bulk cut, combined release. Called in code `also` (the further releases in `cutRelease`'s input and result; `acknowledgedNeeds` names what may be left behind); `release cut --with` on the command line. `backend/src/Tcms.Tracker/Releases/ReleaseCutService.cs`, `CutRules.ChoicesOf`. #observed
 
@@ -241,19 +241,19 @@ question was asked. ~~Not built yet~~ → built by plan 042 and read in code on 
 ## Settled 2026-12-20 — plan 024 F10 (test and close a cut release)
 
 Settled in the `/product:plan-feature` session for F10 on 2026-12-20, run in the queue: no direction
-question was asked. Not built yet; spec `docs/specs/2026-12-20-test-and-close-a-release-design.md`.
+question was asked. ~~Not built yet~~ → built by plan 043 and read in code on 2026-12-22; spec `docs/specs/2026-12-20-test-and-close-a-release-design.md`, guides `areas/release-verdicts.md` and `areas/release-shipping.md`.
 
 - **Verdict** (sharpened) — a tester's **passed**, **failed** or **not tested** on one issue of a cut
   release, with a note, evidence and whether a screen or only the API was checked. Recording again keeps
-  the earlier ones. Avoid: sign-off, approval, result (a test case's).
-- **Ready to re-test** — a failed issue that is done again. Avoid: reopened, fixed.
+  the earlier ones. Avoid: sign-off, approval, result (a test case's). The screens label it **Result**. Called in code a *check* (`release_check` table, `TestVerdictResult` `PASS`/`FAIL`/`NOT_TESTED`/`CLEARED`, `CheckedSurface`; `recordTestVerdict`, `clearTestVerdict`, `listTestVerdicts`; not `ReleaseVerdict`, which is readiness). `backend/src/Tcms.Tracker/Releases/TestVerdictService.cs:51`. #observed
+- **Ready to re-test** — a failed issue that is done again. Avoid: reopened, fixed. Called in code the test state `RETEST` (`IssueTestState`, derived and never stored). `backend/src/Tcms.Tracker/Releases/TestStateRules.cs:16`. #observed
 - **Must-test** — a mark on an issue: the release does not close until it passes. Avoid: mandatory,
-  critical (a priority).
+  critical (a priority). Called in code `mustTest` (`issue.must_test`, history `issue.must_test_changed`). `backend/src/Tcms.Tracker/Issues/IssueWriteService.cs:312`. #observed
 - **In production** — a cut release somebody has marked as deployed there; still Cut, not yet Closed.
-  Avoid: released, shipped, live.
-- **Smoke test** — the one check of a release in production, passed or failed, needed to close it.
+  Avoid: released, shipped, live. Called in code `production_at` and `production_by` on `release` (not a release status; `markInProduction`, `unmarkInProduction`; need stage `PRODUCTION`). `backend/src/Tcms.Tracker/Releases/ReleaseStepService.cs:40`. #observed
+- **Smoke test** — the one check of a release in production, passed or failed, needed to close it. Called in code a `release_check` with no issue (`recordSmokeTest`, `listSmokeTests`); the current one is the newest since `production_at`. `backend/src/Tcms.Tracker/Releases/SmokeTestService.cs:47`. #observed
 - **Carried over** — an issue closing moved, still not passed, to the stack's next release. Avoid:
-  rolled over, deferred.
+  rolled over, deferred. Called in code `carried` on a release's contents and the history `issue.carried_over`; the move is `Issue.CarryOver`, at `closeRelease`. `backend/src/Tcms.Tracker/Releases/ReleaseStepService.cs:246`. #observed
 
 ## Settled 2026-12-20 — plan 024 F11 (what to check and a run prompt for each area)
 

@@ -302,8 +302,9 @@ export function useUpdateIssue(key: string) {
         timeoutMs: TIMEOUTS.interactive,
       }),
     onSuccess: (issue, input) => {
-      // A stack or release change moves two releases' counts, on screens this write never touched.
-      if ('stackId' in input || 'release' in input) {
+      // A stack or release change moves two releases' counts, on screens this write never touched;
+      // must-test changes what stops a release's close.
+      if ('stackId' in input || 'release' in input || 'mustTest' in input) {
         invalidateReleaseReaders(client, issue.projectId);
         void client.invalidateQueries({ queryKey: keys.releaseRoot });
         void client.invalidateQueries({ queryKey: keys.stacksRoot(issue.projectId) });

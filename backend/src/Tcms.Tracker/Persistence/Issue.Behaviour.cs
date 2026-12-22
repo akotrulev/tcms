@@ -115,6 +115,12 @@ public sealed partial class Issue
     }
 
     /// <summary>
+    /// The must-test mark: the release the issue is in cannot close until it has passed. Part of the write it accompanies, so
+    /// it bumps nothing of its own.
+    /// </summary>
+    internal void MarkMustTest(bool mustTest) => MustTest = mustTest;
+
+    /// <summary>
     /// The area, audience and summary a create or PATCH sent, each marked <paramref name="confirmed"/> or not. An area given
     /// by hand answers any proposed one. Part of the write it accompanies, so it bumps nothing of its own.
     /// </summary>
@@ -257,6 +263,19 @@ public sealed partial class Issue
     internal void CarryTo(Guid releaseId, Guid actorId, DateTimeOffset now)
     {
         ReleaseId = releaseId;
+        Touch(actorId, now);
+    }
+
+    /// <summary>
+    /// The close's move of an issue that did not pass to the stack's open release: in it when the work is done, only targeting
+    /// it when not. Its part belonged to the release it leaves.
+    /// </summary>
+    internal void CarryOver(Guid releaseId, bool done, Guid actorId, DateTimeOffset now)
+    {
+        ReleaseId = releaseId;
+        ReleaseIncludedAt = done ? ReleaseIncludedAt : null;
+        ReleasePart = null;
+        ReleasePartAreaId = null;
         Touch(actorId, now);
     }
 

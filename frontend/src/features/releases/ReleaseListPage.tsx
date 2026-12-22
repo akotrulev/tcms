@@ -20,9 +20,10 @@ import {
 import { Button } from '../../components/ui';
 import { NativeSelect } from '../../components/ui/native-select';
 import { formatDate, plural } from '../../lib/format';
-import { releaseStatusLabels } from '../../lib/labels';
+import { inProductionLabel, releaseStatusLabels } from '../../lib/labels';
 import { AddStackHint } from './AddStackHint';
 import { releaseBadge } from './releaseBadge';
+import { leftOf } from './testingSummary';
 
 /**
  * `releases.html` — the project's releases, one group per stack.
@@ -318,7 +319,7 @@ function ReleaseTable({
           <TableHeaderCell>Description</TableHeaderCell>
           <TableHeaderCell>In the release</TableHeaderCell>
           <TableHeaderCell>Tests</TableHeaderCell>
-          <TableHeaderCell>Readiness</TableHeaderCell>
+          <TableHeaderCell>Readiness or testing</TableHeaderCell>
         </TableRow>
       </TableHead>
       <TableBody>
@@ -331,7 +332,6 @@ function ReleaseTable({
 }
 
 function ReleaseRow({ projectId, release }: { projectId: string; release: ReleaseSummary }) {
-  const badge = releaseBadge(release.status, release.readiness.verdict);
   const { readiness } = release;
 
   return (
@@ -350,7 +350,9 @@ function ReleaseRow({ projectId, release }: { projectId: string; release: Releas
       </TableCell>
       <TableCell>
         <Badge tone={release.status === 'OPEN' ? 'steel' : 'plain'} data-testid={`${TEST_ID}.Row.State`}>
-          {releaseStatusLabels[release.status]}
+          {release.status === 'CUT' && release.productionAt !== null
+            ? inProductionLabel
+            : releaseStatusLabels[release.status]}
         </Badge>
       </TableCell>
       <TableCell>{formatDate(release.targetDate)}</TableCell>
@@ -391,17 +393,45 @@ function ReleaseRow({ projectId, release }: { projectId: string; release: Releas
         )}
       </TableCell>
       <TableCell>
-        {release.status === 'CLOSED' ? (
-          <span className="text-ink-4" data-testid={`${TEST_ID}.Row.Readiness`}>
-            &mdash;
-          </span>
+        {release.status === 'OPEN' ? (
+          <ReadinessCell release={release} />
         ) : (
-          <Badge tone={badge.tone} data-testid={`${TEST_ID}.Row.Readiness`}>
-            {badge.label}
-          </Badge>
+          <TestingCounts release={release} />
         )}
       </TableCell>
     </TableRow>
+  );
+}
+
+function ReadinessCell({ release }: { release: ReleaseSummary }) {
+  const badge = releaseBadge(release.status, release.readiness.verdict);
+  return (
+    <Badge tone={badge.tone} data-testid={`${TEST_ID}.Row.Readiness`}>
+      {badge.label}
+    </Badge>
+  );
+}
+
+/**
+ * A cut or closed release's verdicts in place of readiness (plan 043). A release closed by import was
+ * never tested, so a closed one with no issue counted says nothing.
+ */
+function TestingCounts({ release }: { release: ReleaseSummary }) {
+  const { testing, status } = release;
+  const counted = testing && testing.passed + testing.failed + leftOf(testing) > 0;
+  if (!testing || (status === 'CLOSED' && !counted)) {
+    return (
+      <span className="text-ink-4" data-testid={`${TEST_ID}.Row.NoTesting`}>
+        &mdash;
+      </span>
+    );
+  }
+  return (
+    <span className="flex flex-wrap gap-x-2 text-[12px] text-ink-2" data-testid={`${TEST_ID}.TestingCounts`}>
+      <span className="whitespace-nowrap">{`${testing.passed} passed`}</span>
+      <span className="whitespace-nowrap">{`${testing.failed} failed`}</span>
+      <span className="whitespace-nowrap">{`${leftOf(testing)} left`}</span>
+    </span>
   );
 }
 

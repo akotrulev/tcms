@@ -130,11 +130,12 @@ public sealed class ReleaseAreaServiceTests
 
     private static IEnumerable<TestCaseData> Outcomes()
     {
-        yield return new TestCaseData(new ReleaseAreaOutcome.Set(new ReleaseAreaView(null, null, null, 1)), 200)
+        yield return new TestCaseData(new ReleaseAreaOutcome.Set(new ReleaseAreaView(null, null, null, 1, null, AreaTestState.TO_DO)), 200)
             .SetArgDisplayNames("Set");
         yield return new TestCaseData(
             new ReleaseAreaOutcome.Moved(new ReleaseContents(
-                null, [], [], null, null, [], [], Guid.Empty, Guid.Empty, "Web", ReleaseStatus.CUT, "2.4.0")),
+                null, [], [], [], null, null, null, null, [], null, null, [], Guid.Empty, null, Guid.Empty, "Web", ReleaseStatus.CUT,
+                new ReleaseTesting(0, [], 0, 0, 0, 0), "2.4.0")),
             200).SetArgDisplayNames("Moved");
         yield return new TestCaseData(new ReleaseAreaOutcome.Invalid(FieldErrors.One("part", "no.")), 400)
             .SetArgDisplayNames("Invalid");

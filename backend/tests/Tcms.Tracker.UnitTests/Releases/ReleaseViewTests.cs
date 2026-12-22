@@ -23,16 +23,16 @@ public sealed class ReleaseViewTests
     }
 
     private static ReleaseSummary SummaryOf(ReleaseRow release) => ReleaseService.SummaryOf(
-        release, ("Web", 0, 1), new ReadinessSummary(null, null, false, 0, 0, 0, 0, default), People);
+        release, ("Web", 0, 1), new ReadinessSummary(null, null, false, 0, 0, 0, 0, default), People, testing: null);
 
     [Test]
     public void Should_NameWhoCutIt_When_TheReleaseIsViewed() =>
-        Assert.That(ReleaseService.ViewOf(Cut(), ("Web", 0, 1), People).CutBy, Is.EqualTo(Manager));
+        Assert.That(ReleaseService.ViewOf(Cut(), ("Web", 0, 1), People, testing: null).CutBy, Is.EqualTo(Manager));
 
     [Test]
     public void Should_NameWhoCutIt_When_TheReleaseIsListed() => Assert.That(SummaryOf(Cut()).CutBy, Is.EqualTo(Manager));
 
     [Test]
     public void Should_NameNobody_When_TheReleaseIsOpen() =>
-        Assert.That(ReleaseService.ViewOf(Opened(), ("Web", 0, 1), People).CutBy, Is.Null);
+        Assert.That(ReleaseService.ViewOf(Opened(), ("Web", 0, 1), People, testing: null).CutBy, Is.Null);
 }

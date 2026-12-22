@@ -67,6 +67,10 @@ import type {
   IssueReleaseState,
   ReleaseStatus,
   ReleaseVerdict,
+  AreaTestState,
+  CheckedSurface,
+  IssueTestState,
+  TestVerdictResult,
   ImportProvider,
   ImportRunStatus,
   MergeWaitingReason,
@@ -357,6 +361,7 @@ export const needStageLabels = {
   NOT_IN_RELEASE: 'Not in a release',
   OPEN: 'In',
   CUT: 'In testing in',
+  PRODUCTION: 'In production in',
   CLOSED: 'Released in',
 } as const satisfies Record<NeedStage, string>;
 
@@ -365,6 +370,53 @@ export function needWhere({ stage, stack, version }: Pick<NeedLink, 'stage' | 's
   if (stage === 'NOT_IN_RELEASE') return needStageLabels[stage];
   return [needStageLabels[stage], stack?.name, version].filter(Boolean).join(' ');
 }
+
+/** A cut release's state once it is marked in production (plan 043): not a fourth release status. */
+export const inProductionLabel = 'In production';
+
+/** An issue's test state in a cut release (plan 043). A count reads as its number and these words. */
+export const testStateLabels = {
+  TO_TEST: 'To test',
+  PASSED: 'Passed',
+  FAILED: 'Failed',
+  RETEST: 'Ready to re-test',
+  NOT_TESTED: 'Not tested',
+} as const satisfies Record<IssueTestState, string>;
+
+export const areaTestStateLabels = {
+  TO_DO: 'To do',
+  IN_TEST: 'In test',
+  TESTED: 'Tested',
+} as const satisfies Record<AreaTestState, string>;
+
+export const verdictResultLabels = {
+  PASS: 'Passed',
+  FAIL: 'Failed',
+  NOT_TESTED: 'Not tested',
+  CLEARED: 'Cleared',
+} as const satisfies Record<TestVerdictResult, string>;
+
+export const checkedSurfaceLabels = {
+  SCREEN: 'Screen checked',
+  API_ONLY: 'API only',
+} as const satisfies Record<CheckedSurface, string>;
+
+/** What stops a close, or the production mark, before anything is sent (plan 043, S3). */
+export const stepBlockerLabels = {
+  'not-cut': 'The release is not cut any more',
+  'already-in-production': 'Already marked in production',
+  'not-in-production': 'Not marked in production',
+  'smoke-missing': 'No smoke test is recorded',
+  'smoke-failed': 'The smoke test failed',
+  'must-test': 'Must test, not passed',
+} as const;
+
+/** A failed issue's row when its fix is merged and has not moved it to Done. */
+export const testMergeWaitingLabels = {
+  NEEDS_STACK: 'Fix merged, needs a stack',
+  NEEDS_SECOND_PERSON: 'Fix merged, waiting for a second person',
+  MOVE_NOT_ALLOWED: 'Fix merged, needs a move',
+} as const satisfies Record<MergeWaitingReason, string>;
 
 /** The same three reasons as the card's mark: short, and the card is the place a person finds one. */
 export const mergeWaitingMarkLabels = {

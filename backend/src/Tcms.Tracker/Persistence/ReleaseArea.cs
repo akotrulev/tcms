@@ -45,4 +45,9 @@ public sealed partial class ReleaseArea : ICompanyOwned
     public Guid? UpdatedBy { get; private set; }
 
     public long LockVersion { get; private set; }
+
+    /// <summary>
+    /// When a person started testing the area or part, or NULL.
+    /// </summary>
+    public DateTime? TestingStartedAt { get; private set; }
 }

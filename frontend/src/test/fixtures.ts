@@ -136,6 +136,16 @@ import type {
   IssueDocLink,
   IssueSearchHit,
   IssueStatusRef,
+  CarriedIssue,
+  FailedIn,
+  ReleaseStepInput,
+  ReleaseStepResult,
+  ReleaseTesting,
+  SmokeTest,
+  SmokeTestInput,
+  TestVerdict,
+  TestVerdictInput,
+  TestVerdictSummary,
   IssueSummary,
   IssueTypeRef,
   ProjectWorkflow,
@@ -310,6 +320,7 @@ export function anAgentTaskContext(
     specExcerpts: [],
     repositories: [],
     needs: [],
+    failedVerdict: null,
     ...overrides,
   }
 }
@@ -674,6 +685,7 @@ export function aBoardIssueCard(overrides: Partial<BoardIssueCard> = {}): BoardI
     hasAcceptanceCriteria: false,
     needs: [],
     neededBy: [],
+    failedIn: null,
     ...overrides,
   }
 }
@@ -873,6 +885,10 @@ export function aRelease(overrides: Partial<Release> = {}): Release {
     cutAt: null,
     cutBy: null,
     closedAt: null,
+    closedBy: null,
+    productionAt: null,
+    productionBy: null,
+    testing: null,
     includedCount: 0,
     targetingCount: 0,
     createdAt: AT,
@@ -919,6 +935,10 @@ export function aReleaseSummary(overrides: Partial<ReleaseSummary> = {}): Releas
     targetingCount: 0,
     createdAt: AT,
     cutBy: null,
+    closedBy: null,
+    productionAt: null,
+    productionBy: null,
+    testing: null,
     readiness: aReadinessSummary(),
     ...overrides,
   }
@@ -926,18 +946,27 @@ export function aReleaseSummary(overrides: Partial<ReleaseSummary> = {}): Releas
 
 /** A release area of a cut release (plan 041): "No area", one part, nobody's. */
 export function aReleaseArea(overrides: Partial<ReleaseArea> = {}): ReleaseArea {
-  return { areaId: null, part: 1, name: null, owner: null, ...overrides }
+  return {
+    areaId: null,
+    part: 1,
+    name: null,
+    owner: null,
+    startedAt: null,
+    testState: 'TO_DO',
+    ...overrides,
+  }
 }
 
 type ReleaseTask = ReleaseIssue['tasks'][number]
 
 /**
- * One issue of a release's contents — no area, no audience, nothing waiting to be sorted. A task
- * given without `needs` is served with none.
+ * One issue of a release's contents — no area, no audience, nothing waiting to be sorted, no verdict.
+ * A task given without `needs` is served with none, and without `mustTest` as not marked.
  */
 export function aReleaseIssue(
   overrides: Partial<Omit<ReleaseIssue, 'tasks'>> & {
-    tasks?: (Omit<ReleaseTask, 'needs'> & Partial<Pick<ReleaseTask, 'needs'>>)[]
+    tasks?: (Omit<ReleaseTask, 'needs' | 'mustTest'> &
+      Partial<Pick<ReleaseTask, 'needs' | 'mustTest'>>)[]
   } = {},
 ): ReleaseIssue {
   const { tasks = [], ...rest } = overrides
@@ -955,8 +984,13 @@ export function aReleaseIssue(
     proposedArea: null,
     sortingPending: false,
     needs: [],
+    status: aStatusRef(),
+    mustTest: false,
+    testState: 'TO_TEST',
+    verdict: null,
+    mergeWaiting: null,
     ...rest,
-    tasks: tasks.map((task) => ({ needs: [], ...task })),
+    tasks: tasks.map((task) => ({ needs: [], mustTest: false, ...task })),
   }
 }
 
@@ -975,6 +1009,13 @@ export function aReleaseContents(overrides: Partial<ReleaseContents> = {}): Rele
     areas: [],
     releaseAreas: [],
     issues: [],
+    productionAt: null,
+    productionBy: null,
+    closedAt: null,
+    closedBy: null,
+    smokeTest: null,
+    testing: aReleaseTesting(),
+    carried: [],
     ...overrides,
   }
 }
@@ -1017,6 +1058,7 @@ export function aNeedLink(overrides: Partial<NeedLink> = {}): NeedLink {
     version: '2.4',
     mergeWaiting: null,
     behind: false,
+    failed: false,
     ...overrides,
   }
 }
@@ -1064,6 +1106,98 @@ export function aReleaseAreaInput(overrides: Partial<ReleaseAreaInput> = {}): Re
 
 export function aReleasePartInput(overrides: Partial<ReleasePartInput> = {}): ReleasePartInput {
   return { part: 1, ...overrides }
+}
+
+/** A verdict on an issue of a cut release (plan 043): passed, a screen checked, no note and no file. */
+export function aTestVerdict(overrides: Partial<TestVerdict> = {}): TestVerdict {
+  return {
+    id: 'ck1',
+    releaseId: 'rel1',
+    stackName: 'Backend',
+    version: '2.4',
+    result: 'PASS',
+    checked: 'SCREEN',
+    note: null,
+    recordedBy: aUserRef(),
+    recordedAt: AT,
+    attachments: [],
+    ...overrides,
+  }
+}
+
+/** {@link aTestVerdict} as a release's contents carry it: a count in place of the files. */
+export function aTestVerdictSummary(overrides: Partial<TestVerdictSummary> = {}): TestVerdictSummary {
+  const { attachments, ...verdict } = aTestVerdict()
+  return { ...verdict, fileCount: attachments.length, ...overrides }
+}
+
+export function aTestVerdictInput(overrides: Partial<TestVerdictInput> = {}): TestVerdictInput {
+  return { result: 'PASS', checked: 'SCREEN', ...overrides }
+}
+
+export function aSmokeTest(overrides: Partial<SmokeTest> = {}): SmokeTest {
+  return {
+    id: 'ck9',
+    result: 'PASS',
+    note: null,
+    recordedBy: aUserRef(),
+    recordedAt: AT,
+    attachments: [],
+    ...overrides,
+  }
+}
+
+export function aSmokeTestInput(overrides: Partial<SmokeTestInput> = {}): SmokeTestInput {
+  return { result: 'PASS', ...overrides }
+}
+
+/** The counts of a release with nothing in it. */
+export function aReleaseTesting(overrides: Partial<ReleaseTesting> = {}): ReleaseTesting {
+  return {
+    toTest: 0,
+    passed: 0,
+    failed: 0,
+    retest: 0,
+    notTested: 0,
+    mustTestBlocking: [],
+    ...overrides,
+  }
+}
+
+/** A failed issue that closing 2.4 moved to 2.5. */
+export function aCarriedIssue(overrides: Partial<CarriedIssue> = {}): CarriedIssue {
+  return {
+    key: 'ACME-1',
+    title: 'Keep me signed in',
+    releaseId: 'rel2',
+    version: '2.5',
+    verdict: aTestVerdictSummary({ result: 'FAIL', note: 'Signed out after a reload.' }),
+    ...overrides,
+  }
+}
+
+export function aFailedIn(overrides: Partial<FailedIn> = {}): FailedIn {
+  return { releaseId: 'rel1', stackName: 'Backend', version: '2.4', ...overrides }
+}
+
+export function aReleaseStepInput(overrides: Partial<ReleaseStepInput> = {}): ReleaseStepInput {
+  return { unpassedKeys: [], ...overrides }
+}
+
+/** The answer to marking one cut release in production. */
+export function aReleaseStepResult(overrides: Partial<ReleaseStepResult> = {}): ReleaseStepResult {
+  return {
+    releases: [
+      aReleaseContents({
+        status: 'CUT',
+        cutAt: AT,
+        cutBy: aUserRef(),
+        productionAt: AT,
+        productionBy: aUserRef(),
+      }),
+    ],
+    ...overrides,
+  }
 }
 
 export function aReleaseStories(overrides: Partial<ReleaseStories> = {}): ReleaseStories {
@@ -1235,6 +1369,9 @@ export function anIssue(overrides: Partial<Issue> = {}): Issue {
     // Plan 042: it needs nothing and nothing needs it.
     needs: [],
     neededBy: [],
+    // Plan 043: not must-test, and no tester has recorded anything on it.
+    mustTest: false,
+    verdicts: [],
     ...overrides,
   }
 }

@@ -1,8 +1,13 @@
 import { useState } from 'react';
-import type { ReleaseAreaInput, ReleaseIssue, UserRef } from '../../api/types';
-import { Input } from '../../components/ui';
+import type { AreaTestState, ReleaseAreaInput, ReleaseIssue, UserRef } from '../../api/types';
+import { Badge } from '../../components/kit';
+import { Button, Input } from '../../components/ui';
 import { NativeSelect } from '../../components/ui/native-select';
+import { areaTestStateLabels } from '../../lib/labels';
 import { ReleaseContentsRow, type MoveControl } from './ReleaseContentsRow';
+import type { RowActions } from './ReleaseRowTesting';
+import { CountList } from './ReleaseTestingPanel';
+import { countStates } from './testingSummary';
 
 const TEST_ID = 'ReleaseContents';
 
@@ -16,6 +21,7 @@ export interface AreaEditing {
   /** Resolves false when the server refused. */
   onSave: (input: ReleaseAreaInput) => Promise<boolean>;
   moveOf: (issue: ReleaseIssue) => MoveControl;
+  actionsOf: (issue: ReleaseIssue) => RowActions;
 }
 
 /**
@@ -33,6 +39,9 @@ export function ReleaseAreaGroup({
   name,
   issues,
   refusal,
+  showTesting,
+  testState,
+  starting,
   editing,
 }: {
   areaId: string | null;
@@ -46,11 +55,15 @@ export function ReleaseAreaGroup({
   name: string | null;
   issues: readonly ReleaseIssue[];
   refusal: string | null;
+  showTesting: boolean;
+  testState: AreaTestState | undefined;
+  /** True while this area's "Start testing" is on its way. */
+  starting: boolean;
   editing?: AreaEditing;
 }) {
   const split = highestPart > 1;
   const label = split ? `${areaName}, part ${part}` : areaName;
-  const save = (change: Partial<Pick<ReleaseAreaInput, 'ownerId' | 'name'>>) =>
+  const save = (change: Partial<Pick<ReleaseAreaInput, 'ownerId' | 'name' | 'started'>>) =>
     editing?.onSave({ areaId, part, ownerId, name, ...change }) ?? Promise.resolve(false);
 
   return (
@@ -70,6 +83,28 @@ export function ReleaseAreaGroup({
           />
         ) : (
           name !== null && <span className="text-[12px] text-ink-2">{name}</span>
+        )}
+        {showTesting && testState && (
+          <Badge tone="plain" data-testid={`${TEST_ID}.AreaStateChip`}>
+            {areaTestStateLabels[testState]}
+          </Badge>
+        )}
+        {showTesting && (
+          <span className="flex flex-wrap gap-x-2 text-[11.5px] text-ink-3">
+            <CountList counts={countStates(issues)} />
+          </span>
+        )}
+        {editing && testState === 'TO_DO' && (
+          <Button
+            size="sm"
+            aria-label={`Start testing ${label} for ${audienceName}`}
+            disabled={editing.disabledReason !== undefined || starting}
+            title={editing.disabledReason}
+            onClick={() => void save({ started: true })}
+            data-testid={`${TEST_ID}.StartTestingButton`}
+          >
+            {starting ? 'Starting…' : 'Start testing'}
+          </Button>
         )}
         {editing ? (
           <label className="ml-auto flex items-center gap-1.5 text-[11.5px] text-ink-3">
@@ -107,7 +142,13 @@ export function ReleaseAreaGroup({
       )}
       <ul className="m-0 list-none p-0">
         {issues.map((issue) => (
-          <ReleaseContentsRow key={issue.key} issue={issue} move={editing?.moveOf(issue)} />
+          <ReleaseContentsRow
+            key={issue.key}
+            issue={issue}
+            showResult={showTesting}
+            actions={editing?.actionsOf(issue)}
+            move={editing?.moveOf(issue)}
+          />
         ))}
       </ul>
     </div>

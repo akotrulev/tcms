@@ -69,4 +69,19 @@ public sealed partial class Release : ICompanyOwned
     /// Who cut the release. NULL while it is OPEN, and on a release no person cut, such as an imported one.
     /// </summary>
     public Guid? CutBy { get; private set; }
+
+    /// <summary>
+    /// When a person marked the cut release as in production, or NULL. A release closed by import has none.
+    /// </summary>
+    public DateTime? ProductionAt { get; private set; }
+
+    /// <summary>
+    /// Who marked it in production; NULL with release.production_at.
+    /// </summary>
+    public Guid? ProductionBy { get; private set; }
+
+    /// <summary>
+    /// Who closed the release. NULL until then, and on a release no person closed, such as an imported one.
+    /// </summary>
+    public Guid? ClosedBy { get; private set; }
 }

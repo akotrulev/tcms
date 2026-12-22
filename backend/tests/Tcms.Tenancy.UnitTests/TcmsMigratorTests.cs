@@ -28,8 +28,8 @@ public sealed class TcmsMigratorTests
         var names = TcmsMigrator.LoadScripts(RealScripts).Select(script => MigrationScriptOrder.VersionOf(script.Name));
 
         // V26–V34 are held for the plans running beside 050 (its D6); 040 took V25, 050 V35 and 041, landing after it, V36.
-        // 042 pre-assigned V27 and its integration (scripts/plan-integrate.sh) moved it past V36, to V37.
-        Assert.That(names, Is.EqualTo(Enumerable.Range(1, 25).Append(35).Append(36).Append(37)));
+        // 042 pre-assigned V27 and its integration (scripts/plan-integrate.sh) moved it past V36, to V37. 043 took V38 (its D14).
+        Assert.That(names, Is.EqualTo(Enumerable.Range(1, 25).Append(35).Append(36).Append(37).Append(38)));
     }
 
     [Test]

@@ -9,7 +9,7 @@ import { PermissionGate } from '../../components/PermissionGate';
 import { Badge, Banner } from '../../components/kit';
 import { Button } from '../../components/ui';
 import { formatDate, formatDueIn } from '../../lib/format';
-import { releaseStatusLabels } from '../../lib/labels';
+import { inProductionLabel, releaseStatusLabels } from '../../lib/labels';
 import { ReleaseContentsView } from './ReleaseContentsView';
 import { ReleaseEditDialog } from './ReleaseEditDialog';
 import { ReleaseIssueLists } from './ReleaseIssueLists';
@@ -23,12 +23,13 @@ import { doneButFailing, releaseBadge } from './releaseBadge';
  *
  * `GET /releases/{id}` carries the release, `GET /issues?releaseId=` the two lists of an open one
  * (`GET /releases/{id}/contents` the grouped list of a cut or closed one), and
- * `GET /releases/{id}/readiness` the answer. The header, the target date and the edit control need
+ * `GET /releases/{id}/readiness` the open one's answer: once a release is cut its testing answers
+ * instead, and the readiness panels are not drawn (plan 043). The header, the target date and the edit control need
  * only the first, so they render while the others are still in flight — which is the ordinary case,
  * because readiness is a query over the project's issues, its links and its executions and the
  * release is one row.
  *
- * The badge is the exception and sits inside the readiness region: it is `(status, verdict)`, and a
+ * The open release's badge is the exception and waits for readiness: it is `(status, verdict)`, and a
  * badge drawn from the status alone would read as a different verdict for a moment and then change
  * its mind — on the one element of this page a reader is looking at to make a decision.
  *
@@ -50,7 +51,9 @@ export function ReleaseDetailPage() {
     for the rail's switcher — so this page's copy of that read went with its trail.
   */
   const release = useRelease(releaseId);
-  const readiness = useReadiness(releaseId);
+  /* Readiness is the open release's: once it is cut, its testing answers instead (plan 043). */
+  const frozen = release.data !== undefined && release.data.status !== 'OPEN';
+  const readiness = useReadiness(frozen ? '' : releaseId);
   const [editing, setEditing] = useState(false);
   const gate = useCan(projectId);
   const mayCut = !gate.pending && gate.can('release:cut');
@@ -69,12 +72,17 @@ export function ReleaseDetailPage() {
                 tone={release.data.status === 'OPEN' ? 'steel' : 'plain'}
                 data-testid={`${TEST_ID}.State`}
               >
-                {releaseStatusLabels[release.data.status]}
+                {release.data.status === 'CUT' && release.data.productionAt !== null
+                  ? inProductionLabel
+                  : releaseStatusLabels[release.data.status]}
               </Badge>
               <span className="text-[11.5px] text-ink-3" data-testid={`${TEST_ID}.Stack`}>
                 {release.data.stackName}
               </span>
-              <ReadinessBadge readiness={readiness.data} release={release.data} />
+              <ReadinessBadge
+                readiness={frozen ? undefined : readiness.data}
+                release={release.data}
+              />
               <TargetMeta release={release.data} />
             </span>
           )
@@ -138,38 +146,40 @@ export function ReleaseDetailPage() {
         <ReleaseContentsView projectId={projectId} releaseId={releaseId} />
       )}
 
-      <DataRegion
-        testId={`${TEST_ID}.Content`}
-        state={{ ...readiness, refetch: () => void readiness.refetch() }}
-      >
-        {(data) => (
-          <>
-            <HeadlineBanner readiness={data} />
+      {!frozen && (
+        <DataRegion
+          testId={`${TEST_ID}.Content`}
+          state={{ ...readiness, refetch: () => void readiness.refetch() }}
+        >
+          {(data) => (
+            <>
+              <HeadlineBanner readiness={data} />
 
-            <ReadinessTiles readiness={data} projectId={projectId} testId={`${TEST_ID}.Tile`} />
+              <ReadinessTiles readiness={data} projectId={projectId} testId={`${TEST_ID}.Tile`} />
 
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-              <div className="flex min-w-0 flex-col gap-4">
-                <BlockersPanel blockers={data.blockers} testId={`${TEST_ID}.Blockers`} />
-                <EpicsPanel
-                  version={data.version}
-                  epics={data.epics}
-                  testId={`${TEST_ID}.Epics`}
-                />
+              <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+                <div className="flex min-w-0 flex-col gap-4">
+                  <BlockersPanel blockers={data.blockers} testId={`${TEST_ID}.Blockers`} />
+                  <EpicsPanel
+                    version={data.version}
+                    epics={data.epics}
+                    testId={`${TEST_ID}.Epics`}
+                  />
+                </div>
+                <div className="flex min-w-0 flex-col gap-4">
+                  <TestEvidencePanel
+                    tests={data.tests}
+                    version={data.version}
+                    projectId={projectId}
+                    failedCaseKeys={data.blockers.flatMap((blocker) => blocker.failedCaseKeys)}
+                    testId={`${TEST_ID}.Evidence`}
+                  />
+                </div>
               </div>
-              <div className="flex min-w-0 flex-col gap-4">
-                <TestEvidencePanel
-                  tests={data.tests}
-                  version={data.version}
-                  projectId={projectId}
-                  failedCaseKeys={data.blockers.flatMap((blocker) => blocker.failedCaseKeys)}
-                  testId={`${TEST_ID}.Evidence`}
-                />
-              </div>
-            </div>
-          </>
-        )}
-      </DataRegion>
+            </>
+          )}
+        </DataRegion>
+      )}
     </div>
   );
 }
@@ -178,9 +188,9 @@ export function ReleaseDetailPage() {
  * The badge, which needs **both** reads.
  *
  * Until readiness lands there is no verdict, so a closed release can still be badged from its
- * status alone and an open or cut one shows nothing rather than guessing. The alternative —
- * badging a verdict while waiting — is a badge that changes its mind on the element the reader is
- * deciding from.
+ * status alone and an open one shows nothing rather than guessing. The alternative — badging a
+ * verdict while waiting — is a badge that changes its mind on the element the reader is deciding
+ * from. A cut release is never given one: readiness left it with plan 043.
  */
 function ReadinessBadge({
   release,
@@ -223,10 +233,21 @@ function TargetMeta({ release }: { release: Release }) {
     const cut = release.cutBy
       ? `cut by ${release.cutBy.displayName} on ${day(release.cutAt)}`
       : `cut ${day(release.cutAt)}`;
-    const closed = `closed ${day(release.closedAt)}${release.cutAt ? ` · ${cut}` : ''}`;
+    const by = release.closedBy ? `by ${release.closedBy.displayName} on ` : '';
+    const closed = `closed ${by}${day(release.closedAt)}`;
+    const production =
+      release.productionAt === null
+        ? null
+        : `in production since ${day(release.productionAt)}${
+            release.productionBy ? ` · marked by ${release.productionBy.displayName}` : ''
+          }`;
+    const line =
+      release.status === 'CLOSED'
+        ? [closed, release.cutAt && cut]
+        : [production, cut];
     return (
       <span data-testid={`${TEST_ID}.Frozen`} className="text-[11.5px] text-ink-3">
-        {release.status === 'CLOSED' ? closed : cut}
+        {line.filter(Boolean).join(' · ')}
       </span>
     );
   }

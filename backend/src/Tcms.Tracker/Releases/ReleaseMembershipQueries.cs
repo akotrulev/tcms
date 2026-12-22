@@ -45,6 +45,13 @@ internal static class ReleaseMembershipQueries
         return issue.DeletedAt is null;
     }
 
+    /// <summary>
+    /// The row lock a step of a cut release takes before it reads anything it decides on: it conflicts with the lock a verdict
+    /// and an area write hold, so they take turns (plan 043).
+    /// </summary>
+    public static Task LockReleaseAsync(this TcmsDbContext db, Guid releaseId, CancellationToken cancellationToken) =>
+        db.Database.ExecuteSqlAsync($"SELECT id FROM release WHERE id = {releaseId} FOR UPDATE", cancellationToken);
+
     /// <summary>Run as it stands: composing over it would put <c>FOR SHARE</c> inside a subquery.</summary>
     internal static IQueryable<Guid> OpenReleaseForShare(this TcmsDbContext db, Guid stackId) =>
         db.Database.SqlQuery<Guid>(

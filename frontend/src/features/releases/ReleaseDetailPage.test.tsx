@@ -448,9 +448,8 @@ describe('the header, editable while open (J3)', () => {
     )
     renderPage()
 
-    await screen.findByTestId('Release.Tile.Stories')
+    expect(await screen.findByTestId('Release.Frozen')).toHaveTextContent(`${verb} `)
     expect(screen.queryByTestId('Release.Edit')).not.toBeInTheDocument()
-    expect(screen.getByTestId('Release.Frozen')).toHaveTextContent(`${verb} `)
     expect(screen.queryByText(/mark released/i)).not.toBeInTheDocument()
   })
 
@@ -480,8 +479,55 @@ describe('the header, editable while open (J3)', () => {
     )
     renderPage()
 
-    await screen.findByTestId('Release.Tile.Stories')
-    expect(screen.getByTestId('Release.Badge')).toHaveTextContent('Closed')
+    expect(await screen.findByTestId('Release.Badge')).toHaveTextContent('Closed')
+  })
+
+  it.each(['CUT', 'CLOSED'] as const)('shows no readiness panel once %s', async (status) => {
+    mockReads(
+      aReleaseReadiness({ releaseId: RELEASE, status, verdict: 'NOT_READY' }),
+      aRelease({ id: RELEASE, status }),
+    )
+    renderPage()
+
+    await screen.findByTestId('ReleaseContents')
+    expect(screen.queryByTestId('Release.Tile.Stories')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('Release.Content.Loading')).not.toBeInTheDocument()
+  })
+
+  it('reads In production, since when and who marked it', async () => {
+    mockReads(
+      aReleaseReadiness({ releaseId: RELEASE, status: 'CUT' }),
+      aRelease({
+        id: RELEASE,
+        status: 'CUT',
+        cutAt: '2026-08-20T09:00:00Z',
+        productionAt: '2026-08-25T09:00:00Z',
+        productionBy: aUserRef({ displayName: 'Nora' }),
+      }),
+    )
+    renderPage()
+
+    expect(await screen.findByTestId('Release.State')).toHaveTextContent('In production')
+    expect(screen.getByTestId('Release.Frozen')).toHaveTextContent(
+      'in production since 2026-08-25 · marked by Nora · cut 2026-08-20',
+    )
+  })
+
+  it('names who closed it', async () => {
+    mockReads(
+      aReleaseReadiness({ releaseId: RELEASE, status: 'CLOSED' }),
+      aRelease({
+        id: RELEASE,
+        status: 'CLOSED',
+        closedAt: '2026-08-27T09:00:00Z',
+        closedBy: aUserRef({ displayName: 'Nora' }),
+      }),
+    )
+    renderPage()
+
+    expect(await screen.findByTestId('Release.Frozen')).toHaveTextContent(
+      'closed by Nora on 2026-08-27',
+    )
   })
 })
 

@@ -23,4 +23,5 @@ internal sealed record IssueUpdateBody(
     IReadOnlyList<CriterionBody?>? AcceptanceCriteria,
     Guid? AreaId = null,
     Guid? AudienceId = null,
-    string? Summary = null);
+    string? Summary = null,
+    bool? MustTest = null);

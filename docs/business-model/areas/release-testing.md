@@ -229,7 +229,7 @@ tcms release move-part Backend 2.5.0 ACME-12 --part 2
 | Area owner | A person who works on the project, or nobody | *Take or give an area* | on the release page |
 | An owner who leaves the project | Stays named until someone else is chosen | *Take or give an area* | on the release page |
 | Part name | 1 to 60 characters, or none | *Arrange the parts of an area* | on the release page |
-| Archiving a stack | Refused while one of its releases is cut; no screen closes a release, so a stack that was cut stays unarchived | everywhere | no — fixed in the system |
+| Archiving a stack | Refused while one of its releases is cut and not closed | everywhere | no — fixed in the system |
 
 ## How it is calculated
 
@@ -284,6 +284,8 @@ Where: an area later removed from the project's list shows its issues under “N
 - [Releases: planning work into each stack's open release](releases.md) — how work gets into a release before it is cut.
 - [Stacks: set up and retire](stacks-setup.md) — the stacks each release belongs to.
 - [Releases: issues that ship together](release-needs.md) — needs and joint cuts.
+- [Releases: test a cut release](release-verdicts.md) — recording results.
+- [Releases: put a release into production and close it](release-shipping.md) — after testing.
 
 ## Open questions
 
@@ -291,7 +293,6 @@ These are questions for the product owner that the code cannot answer. Write the
 
 | # | Question | Why it matters | Answer |
 |---|---|---|---|
-| Q1 | A cut stack cannot be archived, because nothing closes a release. Is that acceptable? | A retired part of the product stays in every picker |  |
 | Q2 | Moving a task under another story changes which issues a cut release lists. Should it be refused? | The list is meant to be fixed |  |
 | Q3 | A Manager cuts from the command line only with a token a Company Admin issued, and the release names the Company Admin. Should a Manager have their own? | It decides who can cut there, and whose name the release carries |  |
 | Q4 | The cut page says “at least” how many parts an area will split into. Is that enough? | The cut can make more parts than the figure shown |  |
@@ -305,4 +306,4 @@ These are questions for the product owner that the code cannot answer. Write the
 **Describes:** the product as it was on 2026-12-22
 **Screenshots:** pending — no running installation holds these screens yet
 
-<!-- guide · id: AREA-016 · owner: product:doc-business-model · source: documenter @ 81092f46 · models: ENT-006 · spec: 2026-12-20-cut-a-release-design, 2026-12-20-issues-that-ship-together-design · audience: shareable -->
+<!-- guide · id: AREA-016 · owner: product:doc-business-model · source: documenter @ 1dc1f4e7 · models: ENT-006 · spec: 2026-12-20-cut-a-release-design, 2026-12-20-issues-that-ship-together-design, 2026-12-20-test-and-close-a-release-design · audience: shareable -->

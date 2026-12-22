@@ -98,14 +98,42 @@ export function releaseAreaBody(
   current: ReleaseArea | undefined,
   areaId: string | null,
   part: number,
-  change: { ownerId?: string | null | undefined; name?: string | null | undefined },
+  change: {
+    ownerId?: string | null | undefined;
+    name?: string | null | undefined;
+    /** **Start testing** (plan 043). Sent only when true: absent and false both leave it alone. */
+    started?: boolean | undefined;
+  },
 ): components['schemas']['ReleaseAreaInput'] {
   return {
     areaId,
     part,
     ownerId: change.ownerId === undefined ? current?.owner?.id ?? null : change.ownerId,
     name: change.name === undefined ? current?.name ?? null : change.name,
+    ...(change.started ? { started: true } : {}),
   };
+}
+
+/**
+ * The verdict an issue carries now, or null. A `CLEARED` row is still served, for the id a next
+ * verdict replaces (plan 043 D16); it is not a result.
+ */
+export function currentVerdict(issue: ReleaseIssue): ReleaseIssue['verdict'] {
+  return issue.verdict?.result === 'CLEARED' ? null : issue.verdict;
+}
+
+/**
+ * The keys that passed, and those that failed — ready to re-test among them — each in number order.
+ * Of the whole release; a task is tested with its story and has no state of its own.
+ */
+export function testKeys(contents: Contents): { passed: string[]; failed: string[] } {
+  const number = (key: string) => Number(key.slice(key.lastIndexOf('-') + 1));
+  const inState = (...states: ReleaseIssue['testState'][]) => contents.issues
+    .filter((issue) => states.includes(issue.testState))
+    .map((issue) => issue.key)
+    .sort((left, right) => number(left) - number(right));
+
+  return { passed: inState('PASSED'), failed: inState('FAILED', 'RETEST') };
 }
 
 /**

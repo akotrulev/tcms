@@ -43,6 +43,9 @@ internal sealed class CardWorld
 
     public IssueNeeds Needs { get; set; } = IssueNeeds.None;
 
+    /// <summary>The newest test verdict of each issue that has one.</summary>
+    public Dictionary<Guid, CardVerdict> Verdicts { get; } = [];
+
     public static Guid Id(int n) => new($"00000000-0000-7000-8000-{n:D12}");
 
     public IssueRow Add(
@@ -118,7 +121,7 @@ internal sealed class CardWorld
                 IssueStatusRow.Create(Done, default, default, "Done", IssueStatusKind.DONE, 3),
             }.ToDictionary(status => status.Id));
         var linked = new LinkedCases(links.ToLookup(link => link.IssueId, link => link.CaseId), lastKinds);
-        var rows = new ProjectRows(issues, catalogue, transitions, labels, people, releases, linked, Policy, stacks, openReleases, Needs);
+        var rows = new ProjectRows(issues, catalogue, transitions, labels, people, releases, linked, Policy, stacks, openReleases, Needs, Verdicts);
         return new ProjectCards(rows, userId ?? Reader, Today);
     }
 

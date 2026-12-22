@@ -6,6 +6,7 @@ using Tcms.Project;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 using Tcms.Tracker.Imports;
+using Tcms.Tracker.Issues;
 using IssueRow = Tcms.Tracker.Persistence.Issue;
 using StackRow = Tcms.Tracker.Persistence.Stack;
 using ReleaseRow = Tcms.Tracker.Persistence.Release;
@@ -118,12 +119,13 @@ internal sealed class ReleaseService(
     {
         var releases = await db.ReleasesListedAsync(projectId, stackId, status, cancellationToken);
         var figures = await FiguresAsync(releases, cancellationToken);
-        var cutters = await CuttersAsync(releases, cancellationToken);
+        var everyone = await NamedOnAsync(releases, cancellationToken);
+        var testing = await TestingAsync(releases, cancellationToken);
         var summaries = new List<ReleaseSummary>();
         foreach (var release in releases)
         {
             summaries.Add(SummaryOf(
-                release, figures(release), await readiness.SummaryOfAsync(release, cancellationToken), cutters));
+                release, figures(release), await readiness.SummaryOfAsync(release, cancellationToken), everyone, testing(release)));
         }
 
         return summaries;
@@ -195,25 +197,33 @@ internal sealed class ReleaseService(
     internal async Task<ReleaseView> ViewOfAsync(ReleaseRow release, CancellationToken cancellationToken)
     {
         var figures = (await FiguresAsync([release], cancellationToken))(release);
-        return ViewOf(release, figures, await CuttersAsync([release], cancellationToken));
+        var testing = await TestingAsync([release], cancellationToken);
+        return ViewOf(release, figures, await NamedOnAsync([release], cancellationToken), testing(release));
     }
 
     internal static ReleaseView ViewOf(
-        ReleaseRow release, (string StackName, int Targeting, int Included) figures, IReadOnlyDictionary<Guid, UserRef> cutters) =>
+        ReleaseRow release,
+        (string StackName, int Targeting, int Included) figures,
+        IReadOnlyDictionary<Guid, UserRef> everyone,
+        ReleaseTesting? testing) =>
         new(
             closedAt: Instant.Of(release.ClosedAt),
+            closedBy: PersonOf(everyone, release.ClosedBy),
             createdAt: Instant.Of(release.CreatedAt),
             cutAt: Instant.Of(release.CutAt),
-            cutBy: CutterOf(release, cutters),
+            cutBy: PersonOf(everyone, release.CutBy),
             description: release.Description,
             id: release.Id,
             includedCount: figures.Included,
+            productionAt: Instant.Of(release.ProductionAt),
+            productionBy: PersonOf(everyone, release.ProductionBy),
             projectId: release.ProjectId,
             stackId: release.StackId,
             stackName: figures.StackName,
             status: Enum.Parse<ReleaseStatus>(release.Status),
             targetDate: Instant.Day(release.TargetDate),
             targetingCount: figures.Targeting,
+            testing: testing,
             updatedAt: Instant.Of(release.UpdatedAt),
             version: release.Version);
 
@@ -221,30 +231,61 @@ internal sealed class ReleaseService(
         ReleaseRow release,
         (string StackName, int Targeting, int Included) figures,
         ReadinessSummary readinessSummary,
-        IReadOnlyDictionary<Guid, UserRef> cutters) =>
+        IReadOnlyDictionary<Guid, UserRef> everyone,
+        ReleaseTesting? testing) =>
         new(
             closedAt: Instant.Of(release.ClosedAt),
+            closedBy: PersonOf(everyone, release.ClosedBy),
             createdAt: Instant.Of(release.CreatedAt),
             cutAt: Instant.Of(release.CutAt),
-            cutBy: CutterOf(release, cutters),
+            cutBy: PersonOf(everyone, release.CutBy),
             description: release.Description,
             id: release.Id,
             includedCount: figures.Included,
+            productionAt: Instant.Of(release.ProductionAt),
+            productionBy: PersonOf(everyone, release.ProductionBy),
             readiness: readinessSummary,
             stackId: release.StackId,
             stackName: figures.StackName,
             status: Enum.Parse<ReleaseStatus>(release.Status),
             targetDate: Instant.Day(release.TargetDate),
             targetingCount: figures.Targeting,
+            testing: testing,
             version: release.Version);
 
-    private static UserRef? CutterOf(ReleaseRow release, IReadOnlyDictionary<Guid, UserRef> cutters) =>
-        release.CutBy is { } id ? cutters.GetValueOrDefault(id) : null;
+    private static UserRef? PersonOf(IReadOnlyDictionary<Guid, UserRef> everyone, Guid? userId) =>
+        userId is { } id ? everyone.GetValueOrDefault(id) : null;
 
-    private Task<IReadOnlyDictionary<Guid, UserRef>> CuttersAsync(
+    /// <summary>Who cut, marked in production and closed each release.</summary>
+    private Task<IReadOnlyDictionary<Guid, UserRef>> NamedOnAsync(
         IEnumerable<ReleaseRow> releases, CancellationToken cancellationToken) =>
         people.ResolveAsync(
-            CompanyId, releases.Select(release => release.CutBy).OfType<Guid>().ToHashSet(), cancellationToken);
+            CompanyId,
+            releases.SelectMany(release => new[] { release.CutBy, release.ProductionBy, release.ClosedBy })
+                .OfType<Guid>()
+                .ToHashSet(),
+            cancellationToken);
+
+    /// <summary>The testing figures of each release that has left <c>OPEN</c>; an open one has none.</summary>
+    private async Task<Func<ReleaseRow, ReleaseTesting?>> TestingAsync(
+        IReadOnlyCollection<ReleaseRow> releases, CancellationToken cancellationToken)
+    {
+        var figures = new Dictionary<Guid, ReleaseTesting>();
+        var tested = releases.Where(release => release.Status != nameof(ReleaseStatus.OPEN)).ToList();
+        if (tested.Count > 0)
+        {
+            var catalogue = await IssueCatalogue.LoadAsync(
+                db, tested.Select(release => release.ProjectId).Distinct().ToList(), cancellationToken);
+            foreach (var release in tested)
+            {
+                var issues = await ReleaseIssues.ReadAsync(db, release, cancellationToken);
+                var verdicts = await db.CurrentVerdictsAsync(release.Id, cancellationToken);
+                figures[release.Id] = TestStateRules.TestingOf(issues.ForTesting(verdicts, catalogue));
+            }
+        }
+
+        return release => figures.GetValueOrDefault(release.Id);
+    }
 
     /// <summary>
     /// What a release's row does not hold: its stack's name, and how many counted issues (<see cref="CountedSet"/>) only target it

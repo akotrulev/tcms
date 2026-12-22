@@ -1,5 +1,5 @@
 import { useDraggable } from '@dnd-kit/core';
-import { ChevronsUp, Flag, GitMerge, GripVertical, Link2, ListChecks } from 'lucide-react';
+import { ChevronsUp, CircleX, Flag, GitMerge, GripVertical, Link2, ListChecks } from 'lucide-react';
 import {
   useEffect,
   useRef,
@@ -48,6 +48,9 @@ const BOARD_CARD_ID = 'ProjectBoard.Card';
  * signal. Its test id is `ProjectBoard.Card.<key>.Blocked`, whatever cell the card is drawn in:
  * a key is on a board once, so the id is unique without the lane's name in it (the drag overlay's
  * copy keeps its own prefix).
+ *
+ * **A failed verdict is a mark** (plan 043 S5): `Failed in Backend 2.4.0`, the icon and the words, while
+ * the server says the issue has failed there and is not done, as `ProjectBoard.Card.<key>.Failed`.
  *
  * **A waiting merge is a mark too** (plan 038 S3): `Merged · needs a stack | a second person | a move`,
  * the icon and the words, under the Blocked mark, as `ProjectBoard.Card.<key>.MergeWaiting`.
@@ -237,6 +240,18 @@ export function BoardCardFace({
           <Flag aria-hidden size={12} className="flex-none" />
           <span className="flex-none font-semibold">Blocked</span>
           <span className="min-w-0 truncate text-ink-3">{card.blocked.reason}</span>
+        </p>
+      )}
+
+      {card.failedIn && (
+        <p
+          data-testid={overlay ? `${testId}.Failed` : `${BOARD_CARD_ID}.${card.key}.Failed`}
+          className="m-0 mb-2 flex min-w-0 items-center gap-1 text-[11.5px] leading-[1.4] text-[color:var(--color-failed)]"
+        >
+          <CircleX aria-hidden size={12} className="flex-none" />
+          <span className="min-w-0 truncate font-semibold">
+            {`Failed in ${card.failedIn.stackName} ${card.failedIn.version}`}
+          </span>
         </p>
       )}
 

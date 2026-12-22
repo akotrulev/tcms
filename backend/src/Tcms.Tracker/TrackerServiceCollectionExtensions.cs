@@ -79,6 +79,10 @@ public static class TrackerServiceCollectionExtensions
         services.AddScoped<ReleaseContentsReader>();
         services.AddScoped<ReleaseCutService>();
         services.AddScoped<ReleaseAreaService>();
+        services.AddScoped<TestVerdictService>();
+        services.AddScoped<ReleaseStepGate>();
+        services.AddScoped<ReleaseStepService>();
+        services.AddScoped<SmokeTestService>();
         services.AddScoped<IVerificationService, VerificationService>();
         services.AddImports();
         services.AddImportRuns();
@@ -88,6 +92,8 @@ public static class TrackerServiceCollectionExtensions
     private static void AddFiles(this IServiceCollection services)
     {
         services.AddScoped<IssueFiles>();
+        services.AddScoped<CheckFiles>();
+        services.AddScoped<ReleaseCheckViews>();
         services.AddScoped<IssueAttachmentService>();
         services.AddScoped<UploadLinkService>();
         services.AddSingleton<UploadLinkRedeemer>();

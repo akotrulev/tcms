@@ -198,14 +198,76 @@ public static class ProblemResults
     /// <summary>Plan 041: owners and parts belong to a cut release.</summary>
     public static ProblemResult ReleaseNotCut() =>
         Create(422, "That release is not cut",
-            "Owners and parts are set once a release is cut, and this one is still open. Cut it first.",
+            "Owners, parts, verdicts and a release's steps come once it is cut, and this one is still open. Cut it first.",
             type: "release-not-cut");
 
-    /// <summary>Plan 041: a task listed under its story is tested with it and has no part of its own.</summary>
+    /// <summary>
+    /// Plan 041: a task listed under its story is tested with it and has no part or verdict of its own. Plan 043: nor has an
+    /// issue that is not in the release.
+    /// </summary>
     public static ProblemResult NotAReleaseIssue() =>
-        Create(422, "That issue has no part of its own",
-            "It is a task listed under its story and is tested with it. Move the story instead.",
+        Create(422, "That issue is not one for testing here",
+            "The release does not test it on its own: it is not in the release, or it is a task listed under its story and is "
+            + "tested with it. Use the story instead.",
             type: "not-a-release-issue");
+
+    /// <summary>Plan 043: an assistant or CI credential asked for what only a signed-in person does. Nothing is written.</summary>
+    public static ProblemResult PersonRequired() =>
+        Create(403, "A person has to do this",
+            "This is recorded by a signed-in person, never with an API token. Sign in and do it in the web app.",
+            type: "person-required");
+
+    /// <summary>Plan 043: somebody else recorded or cleared since the caller read the current verdict.</summary>
+    public static ProblemResult CheckChanged() =>
+        Create(409, "The verdict changed",
+            "Somebody else recorded or cleared it since you read it, so nothing was saved. Read the issue again, then save.",
+            type: "check-changed");
+
+    /// <summary>Plan 043: a release is marked as in production once, until the mark is undone.</summary>
+    public static ProblemResult ReleaseAlreadyInProduction() =>
+        Create(422, "That release is in production already",
+            "Somebody marked it as in production. Undo the mark first if it was a mistake.",
+            type: "release-already-in-production");
+
+    /// <summary>Plan 043: the smoke test, undoing the mark and closing come after the production mark.</summary>
+    public static ProblemResult ReleaseNotInProduction() =>
+        Create(422, "That release is not in production",
+            "Mark it as in production first: the smoke test and the close come after.",
+            type: "release-not-in-production");
+
+    /// <summary>Plan 043: a release closes on a passed smoke test.</summary>
+    public static ProblemResult ReleaseSmokeNotPassed() =>
+        Create(422, "The smoke test has not passed",
+            "A release closes once its smoke test in production has passed, and none has or the current one failed. "
+            + "Record a passed smoke test, then close.",
+            type: "release-smoke-not-passed");
+
+    /// <summary>Plan 043: a must-test issue stops the close until it has passed.</summary>
+    /// <param name="keys">The keys of the must-test issues that have not passed.</param>
+    public static ProblemResult ReleaseMustTestUnpassed(string keys) =>
+        Create(422, "Issues that must be tested have not passed",
+            $"These must-test issues have not passed: {keys}. Pass them, or clear the mark on the issue, then close.",
+            type: "release-must-test-unpassed");
+
+    /// <summary>Plan 043: a step confirms the issues the caller was shown as not passed, so another set refuses it.</summary>
+    public static ProblemResult ReleaseStepChanged() =>
+        Create(409, "The release's results changed",
+            "The issues that have not passed differ from those you were shown, so nothing was done. Read the list again.",
+            type: "release-changed");
+
+    /// <summary>Plan 043: a step that would go without what an issue needs, unless each pair is acknowledged.</summary>
+    /// <param name="unmet">The pairs still to be acknowledged, each as <c>KEY needs KEY</c>.</param>
+    public static ProblemResult ReleaseStepNeedsUnmet(string unmet) =>
+        Create(409, "Needed issues would be left behind",
+            $"Nothing was done. These needs are unmet and not acknowledged: {unmet}. Take the needed issue's release too, or "
+            + "acknowledge the need.",
+            type: "release-needs-unmet");
+
+    /// <summary>Plan 043: somebody else recorded a smoke test since the caller read the current one.</summary>
+    public static ProblemResult SmokeTestChanged() =>
+        Create(409, "The smoke test changed",
+            "Somebody else recorded one since you read it, so nothing was saved. Read the release again, then save.",
+            type: "check-changed");
 
     /// <summary>
     /// A lost update: the <c>If-Match</c> sent is not the stored version (Java <c>Problem.stale</c>).

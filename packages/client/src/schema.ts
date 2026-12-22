@@ -10813,6 +10813,9 @@ export interface paths {
          *     `422` with `type`: `epic-has-no-stack`, `stack-archived`, `release-needs-stack`,
          *     `release-not-open`, `release-wrong-stack`, and `release-frozen` — **an issue in a `CUT` or
          *     `CLOSED` release changes neither its stack nor its release**.
+         *
+         *     **`mustTest`** (plan 043). Clearing it on an issue of a `CUT` release with an API token is
+         *     `403` `person-required`.
          */
         patch: operations["updateIssue"];
         trace?: never;
@@ -11353,7 +11356,11 @@ export interface paths {
          *     A hard delete, row first and bytes second, with an audit row naming the file. A text that
          *     still names it shows the file as removed.
          *
-         *     `404` when `attachmentId` is not a file of this issue or of one of its comments.
+         *     A file of one of the issue's verdicts is removed here too (plan 043), and is refused with
+         *     `422` `release-frozen` once that verdict's release is `CLOSED`.
+         *
+         *     `404` when `attachmentId` is not a file of this issue, of one of its comments or of one of
+         *     its verdicts.
          */
         delete: operations["deleteIssueFile"];
         options?: never;
@@ -11388,8 +11395,8 @@ export interface paths {
          *
          *     A `Range` header is honoured, so a video can seek.
          *
-         *     `404` when `attachmentId` is not a file of this issue or of one of its comments, and when the
-         *     row exists and its bytes do not.
+         *     `404` when `attachmentId` is not a file of this issue, of one of its comments or of one of its
+         *     verdicts (plan 043), and when the row exists and its bytes do not.
          */
         get: operations["downloadIssueFile"];
         put?: never;
@@ -13082,7 +13089,8 @@ export interface paths {
          *
          *     **Needs** (plan 042). *Going* is every non-epic issue in one of the releases being cut and not
          *     held back, a story's tasks included. A need is **unmet** when the needing issue is going, the
-         *     needed one is not, and the needed one's `stage` is `NOT_IN_RELEASE` or `OPEN`.
+         *     needed one is not, and the needed one's `stage` is `NOT_IN_RELEASE` or `OPEN` — or the needed
+         *     one has failed testing (plan 043), going or not.
          *     `acknowledgedNeeds` must hold every unmet pair as the cut finds it; other pairs in it are
          *     ignored. A cut made with unmet needs records them in the audit trail.
          *
@@ -13126,6 +13134,9 @@ export interface paths {
          *     values are read live, so a corrected area or audience moves it. An area retired since shows
          *     as no area, and its owner is no longer named; a release area a correction left with no issue
          *     is not listed.
+         *
+         *     Plan 043 adds what testing needs: each issue's `testState` and latest `verdict`, each area's
+         *     `testState`, the counts, the production mark, the current smoke test and the carried list.
          */
         get: operations["getReleaseContents"];
         put?: never;
@@ -13192,6 +13203,307 @@ export interface paths {
          */
         put: operations["moveReleaseIssue"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/releases/{releaseId}/issues/{key}/verdict": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Record a test verdict on an issue of a cut release
+         * @description Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member.
+         *
+         *     **A signed-in person only:** a request made with an API token, an assistant's or a CI
+         *     credential's, is `403` `person-required`. Everybody may read; only a person records what was
+         *     checked.
+         *
+         *     A `CUT` release, in production or not. The verdict is added and nothing is overwritten.
+         *     `replaces` is the `id` of the `verdict` the caller saw on the issue, and absent when the
+         *     issue had none. `failed` and `not tested` need a `note`; `passed` and `failed` need
+         *     `checked`; `not tested` takes no `checked`. A file the note names is claimed for the
+         *     verdict when it is a draft the caller uploaded into this project.
+         *
+         *     **The issue's status follows.** `FAIL` on a done issue moves it to the Working status, and
+         *     it stays in the release. `PASS` on an issue that is not done moves it to Done.
+         *     `NOT_TESTED` after a failure that moved the issue returns it to Done, if nothing changed
+         *     its status since. A move the workflow or review-to-close refuses keeps the verdict and
+         *     changes no status.
+         *
+         *     `key` is an issue for testing in the release: a task listed under its story, or an issue
+         *     that is not in the release, is `422` `not-a-release-issue`.
+         */
+        put: operations["recordTestVerdict"];
+        post?: never;
+        /**
+         * Clear the current verdict of an issue
+         * @description Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member.
+         *
+         *     **A signed-in person only:** a request made with an API token, an assistant's or a CI
+         *     credential's, is `403` `person-required`. Everybody may read; only a person records what was
+         *     checked.
+         *
+         *     Records a `CLEARED` verdict, so the issue reads `TO_TEST`; every earlier verdict stays in
+         *     its history with its note and files. A failure that moved the issue is undone as for
+         *     `NOT_TESTED`. A `CUT` release, in production or not.
+         */
+        delete: operations["clearTestVerdict"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/releases/{releaseId}/issues/{key}/verdicts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Every verdict recorded on an issue in this release
+         * @description Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member.
+         *
+         *     A release in any state. Newest first and not paged, clears included; empty when nothing
+         *     was recorded, which is also the answer for an issue of the project that was never in this
+         *     release.
+         */
+        get: operations["listTestVerdicts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/releases/{releaseId}/smoke-tests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Every smoke test recorded for this release
+         * @description Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member.
+         *
+         *     Newest first and not paged, those recorded before the production mark was undone
+         *     included. The one that counts is `ReleaseContents.smokeTest`.
+         */
+        get: operations["listSmokeTests"];
+        put?: never;
+        /**
+         * Record the smoke test of a release in production
+         * @description Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member.
+         *
+         *     **A signed-in person only:** a request made with an API token, an assistant's or a CI
+         *     credential's, is `403` `person-required`. Everybody may read; only a person records what was
+         *     checked.
+         *
+         *     A `CUT` release that is in production. A release has one current smoke test: recording
+         *     again replaces it and the history keeps both. `replaces` is the `id` of the current one,
+         *     and absent when there is none. A `FAIL` needs a `note`, and blocks closing. A file the
+         *     note names is claimed for the smoke test when it is a draft the caller uploaded into this
+         *     project.
+         */
+        post: operations["recordSmokeTest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/releases/{releaseId}/smoke-tests/{checkId}/attachments/{attachmentId}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+                checkId: string;
+                /**
+                 * @description An `attachment` row's id. Scoped by its owner as well as by its id everywhere it is
+                 *     used — the two-segment gate — so a caller cannot reach another owner's file by
+                 *     guessing this one.
+                 */
+                attachmentId: components["parameters"]["AttachmentId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Download or stream a file of a smoke test
+         * @description `project:read`. What the `url` of a smoke test's `Attachment` points at. Served as
+         *     `downloadIssueFile` serves an issue's file, with the same headers.
+         *
+         *     `404` when `attachmentId` is not a file of this smoke test of this release, and when the
+         *     row exists and its bytes do not.
+         */
+        get: operations["getSmokeTestFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/releases/{releaseId}/smoke-tests/{checkId}/attachments/{attachmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+                checkId: string;
+                /**
+                 * @description An `attachment` row's id. Scoped by its owner as well as by its id everywhere it is
+                 *     used — the two-segment gate — so a caller cannot reach another owner's file by
+                 *     guessing this one.
+                 */
+                attachmentId: components["parameters"]["AttachmentId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a file from a smoke test
+         * @description Requires `project:contribute` for a file the caller uploaded. Anybody else's file takes
+         *     `project:settings`, which also removes the caller's own.
+         *
+         *     A hard delete, as `deleteIssueFile`. Refused with `422` `release-frozen` once the release
+         *     is `CLOSED`.
+         */
+        delete: operations["removeSmokeTestFile"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/releases/{releaseId}/production": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark a cut release as in production
+         * @description Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member.
+         *
+         *     **A signed-in person only:** a request made with an API token, an assistant's or a CI
+         *     credential's, is `403` `person-required`. Everybody may read; only a person records what was
+         *     checked.
+         *
+         *     Records who and when. It deploys nothing and refuses nothing about test results: a
+         *     must-test issue that has not passed stops the close, not this. The release stays `CUT`.
+         *
+         *     `unpassedKeys` are the keys the dialog showed as not passed: the issues of the release whose
+         *     `testState` is not `PASSED`. They are compared as a set.
+         *
+         *     **Needs** (plan 042's rule). A need of an issue in a release taking the step, its tasks
+         *     included, is **unmet** when the needed issue has failed, or is in none of the releases
+         *     taking the step and its `stage` is below the one being taken. `acknowledgedNeeds` must hold
+         *     every unmet pair as the step finds it; other pairs in it are ignored.
+         *
+         *     **A joint step.** `also` names further releases of the same project, each with its own
+         *     `unpassedKeys`. All of them take the step in one transaction, or none does. A release named
+         *     twice is a `400`; a release of another project is a `404`. Each refusal below is checked for
+         *     every release named, and `detail` names the stack and version that refused.
+         *
+         *     Refusals:
+         *     - `409` `release-changed` — the issues that have not passed differ from `unpassedKeys`.
+         *       Read the contents again.
+         *     - `409` `release-needs-unmet` — an unmet need is not in `acknowledgedNeeds`; `detail`
+         *       names the pairs.
+         *     - `422` `release-not-cut`, `release-frozen`, `release-already-in-production`.
+         */
+        put: operations["markInProduction"];
+        post?: never;
+        /**
+         * Undo the production mark
+         * @description Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member.
+         *
+         *     **A signed-in person only:** a request made with an API token, an assistant's or a CI
+         *     credential's, is `403` `person-required`. Everybody may read; only a person records what was
+         *     checked.
+         *
+         *     While the release is not closed. The smoke test goes with the mark: `smokeTest` is null
+         *     until one is recorded after the release is marked in production again.
+         */
+        delete: operations["unmarkInProduction"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/releases/{releaseId}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close a release
+         * @description Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member.
+         *
+         *     **A signed-in person only:** a request made with an API token, an assistant's or a CI
+         *     credential's, is `403` `person-required`. Everybody may read; only a person records what was
+         *     checked.
+         *
+         *     In one transaction: the release becomes `CLOSED` with `closedAt` and `closedBy`; every
+         *     issue that is `FAILED` or `RETEST` moves to the stack's open release with its tasks, **in**
+         *     it when done and targeting it when not; `TO_TEST` and `NOT_TESTED` issues stay.
+         *     **A close is not undone.** A closed release is read-only.
+         *
+         *     `unpassedKeys` are the keys the dialog showed as not passed: the issues of the release whose
+         *     `testState` is not `PASSED`. They are compared as a set.
+         *
+         *     **Needs** (plan 042's rule). A need of an issue in a release taking the step, its tasks
+         *     included, is **unmet** when the needed issue has failed, or is in none of the releases
+         *     taking the step and its `stage` is below the one being taken. `acknowledgedNeeds` must hold
+         *     every unmet pair as the step finds it; other pairs in it are ignored.
+         *
+         *     **A joint step.** `also` names further releases of the same project, each with its own
+         *     `unpassedKeys`. All of them take the step in one transaction, or none does. A release named
+         *     twice is a `400`; a release of another project is a `404`. Each refusal below is checked for
+         *     every release named, and `detail` names the stack and version that refused.
+         *
+         *     Refusals, the state ones in this order:
+         *     - `422` `release-not-cut` or `release-frozen` — the release is open or closed already.
+         *     - `422` `release-not-in-production` — it has no production mark.
+         *     - `422` `release-smoke-not-passed` — no smoke test since the mark, or the current one
+         *       failed.
+         *     - `422` `release-must-test-unpassed` — a must-test issue has not passed; `detail` names
+         *       the keys.
+         *     - `409` `release-changed` — the issues that have not passed differ from `unpassedKeys`.
+         *     - `409` `release-needs-unmet` — an unmet need is not in `acknowledgedNeeds`; `detail`
+         *       names the pairs.
+         */
+        post: operations["closeRelease"];
         delete?: never;
         options?: never;
         head?: never;
@@ -20324,6 +20636,13 @@ export interface components {
         Issue: {
             /** @example ACME-118 */
             key: string;
+            /** @description Plan 043. The issue's own must-test mark. */
+            mustTest: boolean;
+            /**
+             * @description Plan 043. Every verdict on this issue in every release, newest first, clears included;
+             *     empty when none. `releaseId`, `stackName` and `version` group them by release.
+             */
+            verdicts: components["schemas"]["TestVerdict"][];
             /**
              * Format: int64
              * @description The number behind the key, and **the only column that may order issue keys**.
@@ -20685,6 +21004,8 @@ export interface components {
              * @default false
              */
             agentEligible: boolean;
+            /** @description Plan 043. Marks the issue must-test. Absent means false. */
+            mustTest?: boolean;
         };
         /**
          * @description Every field optional; an absent key is "leave it". **`status` is not here** — a move goes
@@ -20741,6 +21062,12 @@ export interface components {
                 done: boolean;
             }[];
             agentEligible?: boolean;
+            /**
+             * @description Plan 043. Any `issue:write` sets or clears it, and each change is in the history.
+             *     **Clearing it on an issue of a `CUT` release is a signed-in person's**: an API token
+             *     gets `403` `person-required`.
+             */
+            mustTest?: boolean;
             /** @description The PR an assistant opened, reported back. Recorded on history as issue.pr_url_set. */
             prUrl?: string | null;
         };
@@ -21184,6 +21511,11 @@ export interface components {
             needs: components["schemas"]["CardNeed"][];
             /** @description Plan 042. The issues that need this one, ordered by issue number; empty when none. */
             neededBy: components["schemas"]["CardNeed"][];
+            /**
+             * @description Plan 043. Set while the issue is not done and its latest verdict is failed, a carried-over
+             *     one included; the card reads "Failed in Backend 2.4". Null otherwise.
+             */
+            failedIn: components["schemas"]["FailedIn"] | null;
         };
         CardMoveInput: {
             /** Format: uuid */
@@ -21384,6 +21716,18 @@ export interface components {
              * @description Set when the release was closed; null exactly while it is not `CLOSED`.
              */
             closedAt: string | null;
+            /**
+             * Format: date-time
+             * @description Plan 043. When it was marked in production; null when it is not. Not a status: the
+             *     release stays `CUT`. A release closed by an import has none.
+             */
+            productionAt: string | null;
+            /** @description Plan 043. Who marked it. Null exactly when `productionAt` is. */
+            productionBy: components["schemas"]["UserRef"] | null;
+            /** @description Plan 043. Who closed it. Null while not `CLOSED`, and for a release an import closed. */
+            closedBy: components["schemas"]["UserRef"] | null;
+            /** @description Plan 043. The counts of a `CUT` or `CLOSED` release; null while it is `OPEN`. */
+            testing: components["schemas"]["ReleaseTesting"] | null;
             /** @description Counted issues **in** the release (`releaseState` `IN`). */
             includedCount: number;
             /** @description Counted issues only **targeting** the release (`releaseState` `TARGETING`). */
@@ -21443,6 +21787,18 @@ export interface components {
             cutBy: components["schemas"]["UserRef"] | null;
             /** Format: date-time */
             closedAt: string | null;
+            /**
+             * Format: date-time
+             * @description Plan 043. When it was marked in production; null when it is not. Not a status: the
+             *     release stays `CUT`. A release closed by an import has none.
+             */
+            productionAt: string | null;
+            /** @description Plan 043. Who marked it. Null exactly when `productionAt` is. */
+            productionBy: components["schemas"]["UserRef"] | null;
+            /** @description Plan 043. Who closed it. Null while not `CLOSED`, and for a release an import closed. */
+            closedBy: components["schemas"]["UserRef"] | null;
+            /** @description Plan 043. The counts of a `CUT` or `CLOSED` release; null while it is `OPEN`. */
+            testing: components["schemas"]["ReleaseTesting"] | null;
             /** @description Counted issues in the release. */
             includedCount: number;
             /** @description Counted issues only targeting the release. */
@@ -21644,8 +22000,33 @@ export interface components {
             audiences: components["schemas"]["IssueSortingValue"][];
             /** @description The areas some issue here has, in the order of the project's list. */
             areas: components["schemas"]["IssueSortingValue"][];
-            /** @description Each area, or part of one, with its owner and name. Empty while the release is `OPEN`. */
+            /**
+             * @description One entry per area and part that has issues, with its owner, name and test state. Empty
+             *     while the release is `OPEN`.
+             */
             releaseAreas: components["schemas"]["ReleaseArea"][];
+            /**
+             * Format: date-time
+             * @description Plan 043. As `Release.productionAt`.
+             */
+            productionAt: string | null;
+            productionBy: components["schemas"]["UserRef"] | null;
+            /** Format: date-time */
+            closedAt: string | null;
+            closedBy: components["schemas"]["UserRef"] | null;
+            /**
+             * @description Plan 043. The current one: the newest recorded since `productionAt`. Null when there is
+             *     none, and whenever the release is not in production.
+             */
+            smokeTest: components["schemas"]["SmokeTest"] | null;
+            /** @description Plan 043. All zero while the release is `OPEN`. */
+            testing: components["schemas"]["ReleaseTesting"];
+            /**
+             * @description Plan 043. **Carried to the next release**: issues with a verdict in this release that
+             *     are now in or targeting another, ordered by issue number. Empty until a close moves
+             *     some. A deleted issue is not listed.
+             */
+            carried: components["schemas"]["CarriedIssue"][];
             /**
              * @description The counted set **in** the release (`releaseState` `IN`): every non-epic issue in it
              *     whose parent is not in it too. An issue only targeting the release is not listed.
@@ -21664,6 +22045,12 @@ export interface components {
             name: string | null;
             /** @description Stays named after leaving the project, until somebody else is set. */
             owner: components["schemas"]["UserRef"] | null;
+            /**
+             * Format: date-time
+             * @description Plan 043. When somebody started testing it; null when nobody has.
+             */
+            startedAt: string | null;
+            testState: components["schemas"]["AreaTestState"];
         };
         ReleaseIssue: {
             /** @example ACME-124 */
@@ -21698,12 +22085,28 @@ export interface components {
                 type: components["schemas"]["IssueTypeRef"];
                 /** @description What the task needs, as `ReleaseIssue.needs`. */
                 needs: components["schemas"]["NeedLink"][];
+                /** @description Plan 043. The task's own mark; it makes its story must-test. */
+                mustTest: boolean;
             }[];
             /**
              * @description Plan 042. The issues this one needs, ordered by issue number; empty when none. Read live,
              *     so a `behind` need of a cut release stops being behind when the needed issue catches up.
              */
             needs: components["schemas"]["NeedLink"][];
+            status: components["schemas"]["IssueStatusRef"];
+            /**
+             * @description Plan 043. The issue's own mark: the release cannot close unless it passes. A story also
+             *     counts as must-test when any of `tasks[].mustTest` is true.
+             */
+            mustTest: boolean;
+            testState: components["schemas"]["IssueTestState"];
+            /**
+             * @description Plan 043. The latest verdict in this release, **a `CLEARED` one included**: its `id` is
+             *     what the next `replaces`. Null when none was ever recorded.
+             */
+            verdict: components["schemas"]["TestVerdictSummary"] | null;
+            /** @description Plan 043. As `Issue.mergeWaiting`: a fix merged and held. */
+            mergeWaiting: components["schemas"]["MergeWaitingReason"] | null;
         };
         CutPreview: {
             contents: components["schemas"]["ReleaseContents"];
@@ -21793,10 +22196,11 @@ export interface components {
         /**
          * @description Plan 042. Where an issue's work stands, lowest first: `NOT_IN_RELEASE` — no release, or only
          *     targeting one (merged and waiting included); `OPEN` — in its stack's open release; `CUT` — in
-         *     a cut release; `CLOSED` — in a closed release. Computed on every read, never stored.
+         *     a cut release; `PRODUCTION` — in a cut release marked in production (plan 043); `CLOSED` — in
+         *     a closed release. Computed on every read, never stored.
          * @enum {string}
          */
-        NeedStage: "NOT_IN_RELEASE" | "OPEN" | "CUT" | "CLOSED";
+        NeedStage: "NOT_IN_RELEASE" | "OPEN" | "CUT" | "PRODUCTION" | "CLOSED";
         /**
          * @description Plan 042. One need as seen from one end: the issue at the **other** end, and whether the
          *     needed end of the link is behind. A need of a deleted issue or of an epic is not listed.
@@ -21822,10 +22226,16 @@ export interface components {
             /** @description As `Issue.mergeWaiting`. */
             mergeWaiting: components["schemas"]["MergeWaitingReason"] | null;
             /**
-             * @description The **needed** end of this link is behind the needing one: its stage is below the needing
-             *     issue's stage, or it is `NOT_IN_RELEASE`. The same value on both ends' lists.
+             * @description The **needed** end of this link is behind the needing one: it has failed testing (plan
+             *     043), or its stage is below the needing issue's stage, or it is `NOT_IN_RELEASE`. The
+             *     same value on both ends' lists.
              */
             behind: boolean;
+            /**
+             * @description Plan 043. The issue named here has failed: its latest verdict in the release it is in now
+             *     is `FAIL`.
+             */
+            failed: boolean;
         };
         /** @description Plan 042. A need as a board card names it. */
         CardNeed: {
@@ -21866,9 +22276,184 @@ export interface components {
             ownerId: string | null;
             /** @description Null clears the name. */
             name: string | null;
+            /**
+             * @description Plan 043. **Start testing**: `true` marks the area or part as started, once. Absent or
+             *     `false` leaves it as it is; a start is not undone. With `ownerId` null on an area that
+             *     had no owner, `true` makes the caller its owner.
+             */
+            started?: boolean;
         };
         ReleasePartInput: {
             part: number;
+        };
+        /**
+         * @description Plan 043. What a tester recorded on an issue of a cut release. `CLEARED` is the row a clear
+         *     adds: the issue reads `TO_TEST` again and the earlier verdicts stay.
+         * @enum {string}
+         */
+        TestVerdictResult: "PASS" | "FAIL" | "NOT_TESTED" | "CLEARED";
+        /**
+         * @description Plan 043. What a `PASS` or `FAIL` looked at, a screen or the API only.
+         * @enum {string}
+         */
+        CheckedSurface: "SCREEN" | "API_ONLY";
+        /**
+         * @description Plan 043. Where an issue for testing stands in a release, computed from its latest verdict
+         *     there and its status, never stored. `TO_TEST` — no verdict, or cleared. `PASSED`.
+         *     `FAILED` — failed, and not done or done since before the verdict. `RETEST` — ready to
+         *     re-test: failed, and done again after it. `NOT_TESTED`.
+         * @enum {string}
+         */
+        IssueTestState: "TO_TEST" | "PASSED" | "FAILED" | "RETEST" | "NOT_TESTED";
+        /**
+         * @description Plan 043. Computed, never stored. `TESTED` — no issue of the area or part is `TO_TEST` or
+         *     `RETEST`. Otherwise `IN_TEST` when testing was started or any issue has a verdict that is
+         *     not `CLEARED`, and `TO_DO` when neither.
+         * @enum {string}
+         */
+        AreaTestState: "TO_DO" | "IN_TEST" | "TESTED";
+        /** @description Plan 043. One verdict on one issue in one release, with its files. Never edited. */
+        TestVerdict: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            releaseId: string;
+            /** @example Backend */
+            stackName: string;
+            /** @example 2.4 */
+            version: string;
+            result: components["schemas"]["TestVerdictResult"];
+            /** @description Set exactly for `PASS` and `FAIL`. */
+            checked: components["schemas"]["CheckedSurface"] | null;
+            /** @description Markdown; a file of the verdict is placed with `![name](attachment:<id>)`. Set for `FAIL` and `NOT_TESTED`. */
+            note: string | null;
+            recordedBy: components["schemas"]["UserRef"];
+            /** Format: date-time */
+            recordedAt: string;
+            /**
+             * @description The verdict's files, oldest upload first. Their `url` is the issue's attachment path,
+             *     `downloadIssueFile`; they are not in `Issue.attachments`.
+             */
+            attachments: components["schemas"]["Attachment"][];
+        };
+        /** @description Plan 043. `TestVerdict` with the number of its files in place of the files. */
+        TestVerdictSummary: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            releaseId: string;
+            /** @example Backend */
+            stackName: string;
+            /** @example 2.4 */
+            version: string;
+            result: components["schemas"]["TestVerdictResult"];
+            /** @description Set exactly for `PASS` and `FAIL`. */
+            checked: components["schemas"]["CheckedSurface"] | null;
+            note: string | null;
+            recordedBy: components["schemas"]["UserRef"];
+            /** Format: date-time */
+            recordedAt: string;
+            fileCount: number;
+        };
+        TestVerdictInput: {
+            /**
+             * @description A verdict is cleared with `clearTestVerdict`, not here.
+             * @enum {string}
+             */
+            result: "PASS" | "FAIL" | "NOT_TESTED";
+            /** @description Required for `PASS` and `FAIL`, and a `400` with `NOT_TESTED`. There is no default. */
+            checked?: components["schemas"]["CheckedSurface"] | null;
+            /** @description Trimmed. Required for `FAIL` and `NOT_TESTED`; a blank one is a `400` there. */
+            note?: string | null;
+            /**
+             * Format: uuid
+             * @description The `id` of the issue's current verdict, a `CLEARED` one included; absent when it has none.
+             */
+            replaces?: string | null;
+        };
+        /** @description Plan 043. The one check of a release in production. Never edited. */
+        SmokeTest: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            result: "PASS" | "FAIL";
+            note: string | null;
+            recordedBy: components["schemas"]["UserRef"];
+            /** Format: date-time */
+            recordedAt: string;
+            /** @description The smoke test's files, oldest upload first. Their `url` is `getSmokeTestFile`. */
+            attachments: components["schemas"]["Attachment"][];
+        };
+        SmokeTestInput: {
+            /** @enum {string} */
+            result: "PASS" | "FAIL";
+            /** @description Trimmed. Required for `FAIL`. */
+            note?: string | null;
+            /**
+             * Format: uuid
+             * @description The `id` of the current smoke test; absent when there is none.
+             */
+            replaces?: string | null;
+        };
+        /**
+         * @description Plan 043. The release's issues for testing, counted by `IssueTestState`; a task listed under
+         *     its story is not counted.
+         */
+        ReleaseTesting: {
+            toTest: number;
+            passed: number;
+            failed: number;
+            retest: number;
+            notTested: number;
+            /**
+             * @description The keys, in number order, of the issues that are must-test, by their own mark or a
+             *     listed task's, and not `PASSED`. They stop the close.
+             */
+            mustTestBlocking: string[];
+        };
+        /** @description Plan 043. An issue checked in this release that closing moved to another. */
+        CarriedIssue: {
+            /** @example ACME-124 */
+            key: string;
+            title: string;
+            /**
+             * Format: uuid
+             * @description The release the issue is in or targets now.
+             */
+            releaseId: string;
+            /**
+             * @description The version of that release.
+             * @example 2.5
+             */
+            version: string;
+            /** @description The latest verdict it had in this release. */
+            verdict: components["schemas"]["TestVerdictSummary"];
+        };
+        /** @description Plan 043. The release an issue last failed testing in, while it is not done again. */
+        FailedIn: {
+            /** Format: uuid */
+            releaseId: string;
+            /** @example Backend */
+            stackName: string;
+            /** @example 2.4 */
+            version: string;
+        };
+        /** @description Plan 043. What a production mark or a close takes. */
+        ReleaseStepInput: {
+            /** @description The keys the caller was shown as not passed. Empty when every issue passed. */
+            unpassedKeys: string[];
+            /** @description The unmet needs the caller decided to go on without. Absent or empty acknowledges none. */
+            acknowledgedNeeds?: components["schemas"]["NeedPair"][];
+            /** @description Further releases of the same project to take the same step. Absent or empty takes this one alone. */
+            also?: {
+                /** Format: uuid */
+                releaseId: string;
+                unpassedKeys: string[];
+            }[];
+        };
+        ReleaseStepResult: {
+            /** @description The release in the path first, then `also` in the order it named them. */
+            releases: components["schemas"]["ReleaseContents"][];
         };
         /** @description A stack as it appears on an issue or a roadmap lane — never its releases. */
         StackRef: {
@@ -22913,6 +23498,11 @@ export interface components {
              *     changes how the work is tested. Empty when it needs nothing.
              */
             needs: components["schemas"]["NeedLink"][];
+            /**
+             * @description Plan 043. Why a tester failed it: the latest verdict when that is `FAIL` and the task is not
+             *     done, with its note and files. Null otherwise.
+             */
+            failedVerdict: components["schemas"]["TestVerdict"] | null;
             /** @description The parent story, or null for a task with no story parent. */
             story?: components["schemas"]["AgentStoryContext"] | null;
             epic?: components["schemas"]["AgentEpicContext"] | null;
@@ -24236,6 +24826,21 @@ export interface components {
          *     Otherwise it is the `Forbidden` response: the caller lacks the permission the operation needs.
          */
         ForbiddenOrModuleOff: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /**
+         * @description Either of two refusals. **`type` is `person-required`** when the request was made with an
+         *     API token, an assistant's or a CI credential's, and only a signed-in person may do this: no
+         *     `permission` and no `scope`, nothing written.
+         *
+         *     Otherwise it is the `Forbidden` response: the caller lacks the permission the operation needs.
+         */
+        ForbiddenOrPersonRequired: {
             headers: {
                 [name: string]: unknown;
             };
@@ -28270,7 +28875,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            403: components["responses"]["ForbiddenOrPersonRequired"];
             404: components["responses"]["NotFound"];
             /**
              * @description The stack or release rules refuse the change. `type` is one of `epic-has-no-stack`,
@@ -28923,6 +29528,15 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            /** @description The file belongs to a verdict of a closed release (`type` `release-frozen`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     downloadIssueFile: {
@@ -31472,6 +32086,443 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             /** @description The release is open (`type` `release-not-cut`) or closed (`release-frozen`), or the issue is a task under its story (`not-a-release-issue`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    recordTestVerdict: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestVerdictInput"];
+            };
+        };
+        responses: {
+            /** @description The issue as the release now reads it. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseIssue"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["ForbiddenOrPersonRequired"];
+            404: components["responses"]["NotFound"];
+            /** @description Somebody else recorded or cleared since `replaces` was read (`type` `check-changed`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /**
+             * @description `type` is `release-not-cut` on an `OPEN` release, `release-frozen` on a `CLOSED` one, or
+             *     `not-a-release-issue`.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    clearTestVerdict: {
+        parameters: {
+            query?: {
+                /**
+                 * @description The `id` of the verdict being cleared. Absent, or not the current one, or a current
+                 *     one that is already `CLEARED`, is `409` `check-changed`.
+                 */
+                replaces?: string;
+            };
+            header?: never;
+            path: {
+                releaseId: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The issue as the release now reads it. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseIssue"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["ForbiddenOrPersonRequired"];
+            404: components["responses"]["NotFound"];
+            /** @description There is no current verdict to clear, or it is not the one named (`type` `check-changed`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /**
+             * @description `type` is `release-not-cut` on an `OPEN` release, `release-frozen` on a `CLOSED` one, or
+             *     `not-a-release-issue`.
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listTestVerdicts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The verdicts, newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestVerdict"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listSmokeTests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The smoke tests, newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmokeTest"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    recordSmokeTest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SmokeTestInput"];
+            };
+        };
+        responses: {
+            /** @description The smoke test, now the current one. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmokeTest"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["ForbiddenOrPersonRequired"];
+            404: components["responses"]["NotFound"];
+            /** @description Somebody else recorded one since `replaces` was read (`type` `check-changed`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `type` is `release-not-cut`, `release-frozen` or `release-not-in-production`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getSmokeTestFile: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description One byte range, such as `bytes=0-1023`. */
+                Range?: string;
+            };
+            path: {
+                releaseId: string;
+                checkId: string;
+                /**
+                 * @description An `attachment` row's id. Scoped by its owner as well as by its id everywhere it is
+                 *     used — the two-segment gate — so a caller cannot reach another owner's file by
+                 *     guessing this one.
+                 */
+                attachmentId: components["parameters"]["AttachmentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The whole file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description The range asked for */
+            206: {
+                headers: {
+                    /** @description Such as `bytes 0-1023/4096`. */
+                    "Content-Range"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            /** @description The range starts past the end of the file. No body. */
+            416: {
+                headers: {
+                    /** @description The size of the file, as `bytes *\/4096`. */
+                    "Content-Range"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    removeSmokeTestFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+                checkId: string;
+                /**
+                 * @description An `attachment` row's id. Scoped by its owner as well as by its id everywhere it is
+                 *     used — the two-segment gate — so a caller cannot reach another owner's file by
+                 *     guessing this one.
+                 */
+                attachmentId: components["parameters"]["AttachmentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The release is closed (`type` `release-frozen`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    markInProduction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleaseStepInput"];
+            };
+        };
+        responses: {
+            /** @description Every release that took the step, the one in the path first, then `also` in order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseStepResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["ForbiddenOrPersonRequired"];
+            404: components["responses"]["NotFound"];
+            /**
+             * @description The unpassed issues changed (`type` `release-changed`), or an unmet need was not acknowledged
+             *     (`release-needs-unmet`).
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `type` is `release-not-cut`, `release-frozen` or `release-already-in-production`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    unmarkInProduction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The release's contents as they now read. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseContents"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["ForbiddenOrPersonRequired"];
+            404: components["responses"]["NotFound"];
+            /** @description `type` is `release-not-cut`, `release-frozen` or `release-not-in-production`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    closeRelease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleaseStepInput"];
+            };
+        };
+        responses: {
+            /** @description Every release that was closed, the one in the path first, then `also` in order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseStepResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["ForbiddenOrPersonRequired"];
+            404: components["responses"]["NotFound"];
+            /**
+             * @description The unpassed issues changed (`type` `release-changed`), or an unmet need was not acknowledged
+             *     (`release-needs-unmet`).
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /**
+             * @description `type` is `release-not-cut`, `release-frozen`, `release-not-in-production`,
+             *     `release-smoke-not-passed` or `release-must-test-unpassed`.
+             */
             422: {
                 headers: {
                     [name: string]: unknown;

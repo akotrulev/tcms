@@ -2,6 +2,7 @@ using Tcms.Http.Contract;
 using Tcms.Project;
 using Tcms.Tracker.DocLinks;
 using Tcms.Tracker.Issues;
+using Tcms.Tracker.Releases;
 using DocLinkView = Tcms.Http.Contract.IssueDocLink;
 using IssueView = Tcms.Http.Contract.Issue;
 
@@ -25,12 +26,17 @@ internal sealed class AgentContextService(IssueService issues, DocLinkService do
         var epic = issue.EpicKey is { } epicKey ? await issues.FindAsync(userId, epicKey, cancellationToken) : null;
         return new AgentTaskContext(
             epic: epic is null ? null : new AgentEpicContext(epic.Description, epic.Key, epic.Title),
+            failedVerdict: FailedVerdictOf(issue),
             issue: issue,
             needs: issue.Needs,
             repositories: await repositories.ForProjectAsync(issue.ProjectId, cancellationToken),
             specExcerpts: Excerpts(await docLinks.ListAsync(userId, key, cancellationToken) ?? []),
             story: story is null ? null : Story(story));
     }
+
+    /// <summary>Why a tester failed the task: its newest verdict, while that is a failure and the task is not done again.</summary>
+    internal static TestVerdict? FailedVerdictOf(IssueView issue) =>
+        issue.Verdicts is [var latest, ..] && TestStateRules.FailureStands(latest.Result, issue.Status.Kind) ? latest : null;
 
     /// <summary>The parent's key when the parent is a story: an epic parent is the epic, and has no story to offer.</summary>
     internal static string? StoryKey(IssueView issue) =>

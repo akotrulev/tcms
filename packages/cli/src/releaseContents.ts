@@ -4,13 +4,82 @@
  * Shared by `release show` (a read) and `release cut` (a write), so the list a Manager confirms is
  * laid out as the list testers then read. Rendering only; the grouping is `@tcms/client`'s.
  */
-import { groupContents, mergeWaitingCell, type components } from '@tcms/client';
+import {
+  currentVerdict,
+  groupContents,
+  mergeWaitingCell,
+  releaseAreaAt,
+  type components,
+} from '@tcms/client';
 
 import { whereItStands } from './needs.js';
-import { show, type Output } from './output.js';
+import { asData, show, showDate, type Output } from './output.js';
 
 type Contents = components['schemas']['ReleaseContents'];
 type ReleaseIssue = components['schemas']['ReleaseIssue'];
+
+const STATE_WORDS = {
+  TO_TEST: 'to test',
+  PASSED: 'passed',
+  FAILED: 'failed',
+  RETEST: 'ready to re-test',
+  NOT_TESTED: 'not tested',
+} satisfies Record<components['schemas']['IssueTestState'], string>;
+
+export const AREA_STATE_WORDS = {
+  TO_DO: 'to do',
+  IN_TEST: 'in test',
+  TESTED: 'tested',
+} satisfies Record<components['schemas']['AreaTestState'], string>;
+
+export const RESULT_WORDS = {
+  PASS: 'passed',
+  FAIL: 'failed',
+  NOT_TESTED: 'not tested',
+  CLEARED: 'cleared',
+} satisfies Record<components['schemas']['TestVerdictResult'], string>;
+
+const SURFACE_WORDS = {
+  SCREEN: 'screen',
+  API_ONLY: 'API only',
+} satisfies Record<components['schemas']['CheckedSurface'], string>;
+
+/** A note in a list is a reminder; `--json` has the whole of it. */
+const NOTE_LIMIT = 200;
+
+/** `To test 3, …` of the whole release, as the page's header counts them. */
+export function testingCounts(testing: components['schemas']['ReleaseTesting']): string {
+  return [
+    `${String(testing.toTest)} to test`,
+    `${String(testing.passed)} passed`,
+    `${String(testing.failed)} failed`,
+    `${String(testing.retest)} ready to re-test`,
+    `${String(testing.notTested)} not tested`,
+  ].join(', ');
+}
+
+/** Where an issue's testing stands, then the verdict it has now and its note. */
+function printTesting(out: Output, issue: ReleaseIssue): void {
+  const verdict = currentVerdict(issue);
+  const line = [`Test: ${STATE_WORDS[issue.testState]}`];
+  if (verdict) {
+    const surface = verdict.checked ? ` (${SURFACE_WORDS[verdict.checked]})` : '';
+    const files = verdict.fileCount > 0
+      ? `, ${String(verdict.fileCount)} file${verdict.fileCount === 1 ? '' : 's'}`
+      : '';
+    line.push(
+      `verdict: ${RESULT_WORDS[verdict.result]}${surface} by ${asData(verdict.recordedBy.displayName)}, `
+        + `${showDate(verdict.recordedAt)}${files}`,
+    );
+  }
+  if (issue.mergeWaiting) line.push(mergeWaitingCell(issue.mergeWaiting));
+  out.line(`        ${line.join(' — ')}`);
+
+  if (verdict?.note) {
+    const note = asData(verdict.note);
+    out.line(`        Note: ${note.length > NOTE_LIMIT ? `${note.slice(0, NOTE_LIMIT)}…` : note}`);
+  }
+}
 
 const count = (n: number) => `${String(n)} issue${n === 1 ? '' : 's'}`;
 
@@ -19,11 +88,12 @@ const count = (n: number) => `${String(n)} issue${n === 1 ? '' : 's'}`;
  *
  * `areas: false` leaves out part and owner, for an open release, which has no release areas yet.
  * `needs: false` leaves out what each issue needs, for a cut's preview, which warns of those itself.
+ * `testing: true` adds each area's and issue's test state, for a release that has been cut.
  */
 export function printContents(
   out: Output,
   contents: Contents,
-  { areas, needs }: { areas: boolean; needs: boolean },
+  { areas, needs, testing }: { areas: boolean; needs: boolean; testing: boolean },
 ): void {
   if (contents.issues.length === 0) {
     out.line('No issues.');
@@ -39,8 +109,11 @@ export function printContents(
         if (group.name !== null) heading.push(group.name);
         heading.push(group.owner ? `owner ${group.owner.displayName}` : 'no owner');
       }
-      out.line(`  ${heading.join(' · ')} — ${count(group.issues.length)}`);
-      for (const issue of group.issues) printIssue(out, issue, needs);
+      // After the count, so the heading reads the same with or without it.
+      const row = testing ? releaseAreaAt(contents, group.areaId, group.part) : undefined;
+      const state = row ? ` · ${AREA_STATE_WORDS[row.testState]}` : '';
+      out.line(`  ${heading.join(' · ')} — ${count(group.issues.length)}${state}`);
+      for (const issue of group.issues) printIssue(out, issue, { needs, testing });
     }
   }
 }
@@ -52,8 +125,15 @@ function printNeedMarks(out: Output, indent: string, links: ReleaseIssue['needs'
   }
 }
 
-function printIssue(out: Output, issue: ReleaseIssue, needs: boolean): void {
+function printIssue(
+  out: Output,
+  issue: ReleaseIssue,
+  { needs, testing }: { needs: boolean; testing: boolean },
+): void {
+  // A story is must-test by its own mark or by a task's.
+  const mustTest = issue.mustTest || issue.tasks.some((task) => task.mustTest);
   const marks = [
+    ...(testing && mustTest ? ['must-test'] : []),
     ...(issue.assignee ? [`assignee ${issue.assignee.displayName}`] : []),
     ...(issue.suggested.length > 0 ? [`suggested: ${issue.suggested.join(', ').toLowerCase()}`] : []),
     ...(issue.proposedArea !== null ? [`proposed area: ${issue.proposedArea}`] : []),
@@ -62,6 +142,7 @@ function printIssue(out: Output, issue: ReleaseIssue, needs: boolean): void {
   const tail = marks.length > 0 ? `  (${marks.join('; ')})` : '';
   out.line(`    ${issue.key}  ${issue.type.name}  ${issue.title}${tail}`);
   if (issue.summary !== null) out.line(`        ${issue.summary}`);
+  if (testing) printTesting(out, issue);
   if (needs) printNeedMarks(out, '        ', issue.needs);
   for (const task of issue.tasks) {
     out.line(`        ${task.key}  ${task.type.name}  ${task.title}`);
@@ -126,7 +207,7 @@ export function printCutPreview(
 
   out.line();
   out.line('Going to testing:');
-  printContents(out, { ...contents, issues: going }, { areas: false, needs: false });
+  printContents(out, { ...contents, issues: going }, { areas: false, needs: false, testing: false });
 
   // The server's split keeps one story or epic together, so how many parts is its answer, not ours.
   const limit = contents.areaLimit;

@@ -34,6 +34,7 @@ const STAGE_WORDS = {
   NOT_IN_RELEASE: 'not in a release',
   OPEN: 'in',
   CUT: 'in testing in',
+  PRODUCTION: 'in production in',
   CLOSED: 'released in',
 } satisfies Record<components['schemas']['NeedStage'], string>;
 
@@ -42,7 +43,8 @@ export function whereItStands(link: NeedLink): string {
   const where = link.stage === 'NOT_IN_RELEASE'
     ? STAGE_WORDS[link.stage]
     : `${STAGE_WORDS[link.stage]} ${link.stack?.name ?? 'release'} ${show(link.version)}`;
-  return link.mergeWaiting ? `${where} (${mergeWaitingCell(link.mergeWaiting)})` : where;
+  const tested = link.failed ? `${where} (failed testing)` : where;
+  return link.mergeWaiting ? `${tested} (${mergeWaitingCell(link.mergeWaiting)})` : tested;
 }
 
 /**

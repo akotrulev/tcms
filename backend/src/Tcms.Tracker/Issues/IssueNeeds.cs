@@ -8,21 +8,24 @@ namespace Tcms.Tracker.Issues;
 
 /// <summary>One end of a need.</summary>
 /// <param name="Release">The release the issue targets or is in, or null for none.</param>
-internal sealed record NeedEnd(IssueRow Issue, ReleaseRow? Release)
+/// <param name="Failed">Whether its newest verdict in that release is a failure.</param>
+internal sealed record NeedEnd(IssueRow Issue, ReleaseRow? Release, bool Failed)
 {
     public NeedStage Stage => NeedCheck.StageOf(
-        Release is null ? null : Enum.Parse<ReleaseStatus>(Release.Status), Issue.ReleaseIncludedAt is not null);
+        Release is null ? null : Enum.Parse<ReleaseStatus>(Release.Status),
+        Issue.ReleaseIncludedAt is not null,
+        Release?.ProductionAt is not null);
 
     /// <summary>The release the issue's work is in; null for one in none, a release it only targets included.</summary>
     public ReleaseRow? In => Stage == NeedStage.NOT_IN_RELEASE ? null : Release;
 
-    public NeedSide Side => new(Issue.Id, Issue.ParentId, In?.Id, Stage);
+    public NeedSide Side => new(Issue.Id, Issue.ParentId, In?.Id, Stage, Failed);
 }
 
 /// <summary><paramref name="Needing"/> needs <paramref name="Needed"/>.</summary>
 internal sealed record Need(NeedEnd Needing, NeedEnd Needed)
 {
-    public bool Behind => NeedCheck.Behind(Needing.Stage, Needed.Stage);
+    public bool Behind => NeedCheck.Behind(Needing.Stage, Needed.Stage, Needed.Failed);
 }
 
 /// <summary>
@@ -73,6 +76,7 @@ internal sealed class IssueNeeds
     private NeedLink LinkTo(NeedEnd end, bool behind) =>
         new(
             behind: behind,
+            failed: end.Failed,
             key: end.Issue.IssueKey,
             mergeWaiting: IssueViews.MergeWaitingOf(end.Issue),
             releaseId: end.In?.Id,

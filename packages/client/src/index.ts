@@ -155,7 +155,9 @@ export {
 export type { Page, PageMeta } from './core/paging.js';
 
 export {
+  currentVerdict,
   groupContents,
+  testKeys,
   releaseAreaAt,
   releaseAreaBody,
   releaseOwnerToSet,

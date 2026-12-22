@@ -81,6 +81,36 @@ public sealed partial class Release
         LockVersion++;
     }
 
+    /// <summary>The mark that a cut release runs in production. It deploys nothing and the release stays <c>CUT</c>.</summary>
+    internal void MarkInProduction(Guid userId, DateTimeOffset now)
+    {
+        ProductionAt = now.UtcDateTime;
+        ProductionBy = userId;
+        UpdatedAt = now.UtcDateTime;
+        UpdatedBy = userId;
+        LockVersion++;
+    }
+
+    internal void UnmarkInProduction(Guid userId, DateTimeOffset now)
+    {
+        ProductionAt = null;
+        ProductionBy = null;
+        UpdatedAt = now.UtcDateTime;
+        UpdatedBy = userId;
+        LockVersion++;
+    }
+
+    /// <summary>The one move to <c>CLOSED</c>. There is no way back.</summary>
+    internal void Close(Guid userId, DateTimeOffset now)
+    {
+        Status = nameof(ReleaseStatus.CLOSED);
+        ClosedAt = now.UtcDateTime;
+        ClosedBy = userId;
+        UpdatedAt = now.UtcDateTime;
+        UpdatedBy = userId;
+        LockVersion++;
+    }
+
     internal void Revise(string? description, DateOnly? targetDate, Guid userId, DateTimeOffset now)
     {
         Description = description;

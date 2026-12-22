@@ -1,8 +1,8 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-22 (042 Q1)
-**Baseline commit:** `5c58242a` (040, 041 and 050 merged; 042's tasks sit uncommitted on top).
+**Last verified:** 2026-12-22 (043 Q3: build and list only)
+**Baseline commit:** `2083052f` (042 merged; 043's tasks sit uncommitted on top).
 **Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c ·
 `backend/Directory.Build.props` dcd495929003 · `backend/Directory.Packages.props` 771abf07523b (041 B1: `YamlDotNet` 18.1.2; test packages unchanged) ·
 `backend/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 5e4716291258 (030 Q1 links `src/**/*.cs` under `repo/`)
@@ -488,3 +488,19 @@ superseded 2026-12-19: the Java is deleted.
   `Acceptance/Stacks/StacksTest`, `NeedShop` (`R-NEEDS`, `SHP-n` is `STK-n`), `NeedStages` (`R-STAGES`, cut and closed releases by
   SQL rows), `NeedClient`. 16 tests, never run. A new issue is listed only on the refinement board: put it in "To do" before
   reading its card from the building board. `dotnet format <project dir> --verify-no-changes --no-restore` also works on it.
+- 043 Q3 production, smoke test, close, needs at a step: `tests/Tcms.Acceptance.043Q3/` (temporary, G1 folds it into
+  `Acceptance/Testing/`): `StepTest` (a base on `Acceptance/Cut/CutTest`; `StepShopAsync` is a cut `Backend 2.4.0`,
+  `StepLetTimePassAsync` also ages `release.production_at`), `StepClient`, `StepVerdictFlow`, `StepProbe` (row snapshots
+  for "nothing changed"). 20 tests, never run. `Harness/RunRowLock` also queues two writes behind a release row in the
+  order sent (TP-057). `Seed.PlaceIssueRowAsync` with no release gives a task that carries a stack and is in none.
+- 043 Q2 testing reads: `tests/Tcms.Acceptance.043Q2/` (temporary, G1 folds it into `Acceptance/Testing/`): `ReadTest` on
+  `Acceptance/Cut/CutTest`, `ReadShop` (`R-CUT`, `shop[n]` is `STK-n`), `ReadVerdictClient`, `ReadVerdictFlow` (replaces the
+  verdict the contents show), `ReadBodies`, `ReadCounts`. 6 tests, never run. A done issue of a cut release is on no board.
+  A release closed by SQL needs `status` and `closed_at` together (`ck_release_closed_at`). `UuidV7IdGenerator` is monotonic,
+  so ids order rows the frozen clock stamps alike.
+- 043 Q1 verdicts, evidence, must-test, Start testing: `tests/Tcms.Acceptance.043Q1/` (temporary, G1 folds it into
+  `Acceptance/Testing/`): `VerdictTest` (a base on `Acceptance/Cut/CutTest`; `VerdictLetTimePassAsync` is the §8 ageing
+  step), `VerdictClient`, `VerdictBodies`. 25 tests, never run. `Manager` and `Member` of `StacksWorld` hold `STK` only:
+  `Seed.ProjectGrantAsync` before either uploads to `OtherProject`. A status move is
+  `Api.Issues(token).TransitionAsync(key, statusId)` with ids from `Api.Workflows(token).GetAsync`; a move inside a cut
+  release keeps the membership. `Acceptance/Board/BoardWorkflowEdits.WithoutMove` removes a workflow move.

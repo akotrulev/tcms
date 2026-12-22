@@ -1,9 +1,9 @@
 <!-- orientation-cache v1 -->
 # qa-test-planner — orientation cache
 
-**Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c · `backend/Directory.Packages.props` 70bbcec95f01 · `frontend/package.json` e51ca813e349 · `docs/specs/2026-12-20-cut-a-release-design.md` 4262cc4ab1ba · `docs/specs/2026-12-20-issues-that-ship-together-design.md` 4896b598de45
-**Last verified:** 2026-12-22 (042 TD1)
-**Baseline commit:** `5c58242a` (merge of plan 041; 042 C1 and TD1 files uncommitted on top, the queue commits them)
+**Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c · `backend/Directory.Packages.props` 771abf07523b · `frontend/package.json` e51ca813e349 · `docs/specs/2026-12-20-cut-a-release-design.md` 4262cc4ab1ba · `docs/specs/2026-12-20-issues-that-ship-together-design.md` 4896b598de45 · `docs/specs/2026-12-20-test-and-close-a-release-design.md` ef646ab59463
+**Last verified:** 2026-12-22 (043 TD1)
+**Baseline commit:** `2083052f` (merge of plan 042; 043 C1 and TD1 files uncommitted on top, the queue commits them)
 
 A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the cited file every run.
 
@@ -23,7 +23,8 @@ A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the c
   `036-stacks-and-open-releases.md` (`TP-001`–`TP-105`), `037-three-column-board.md` (`TP-001`–`TP-157`),
   `038-cards-follow-pull-requests.md` (`TP-001`–`TP-161`), `039-connect-ai.md` (`TP-001`–`TP-238`),
   `040-issue-sorting.md` (`TP-001`–`TP-103`, 085–096 unused), `041-cut-a-release.md` (`TP-001`–`TP-062`),
-  `042-issues-that-ship-together.md` (`TP-001`–`TP-064`). 050's is `050-operations-modules.md`.
+  `042-issues-that-ship-together.md` (`TP-001`–`TP-064`),
+  `043-test-and-close-a-release.md` (`TP-001`–`TP-085`). 050's is `050-operations-modules.md`.
 - Gate skills and `qa/` skills: the `qa-dotnet` plugin cache.
 
 ## Seams to reuse
@@ -94,7 +95,17 @@ A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the c
   project holds `issue:write`, so "may not edit" reads as `404`; Umbra's test project shares Acme's prefix `STK`.
   No needs client exists yet (042 Q tasks write their own).
 
+- Test and close (043 TD1; contract landed, server planned): 042's seams exist: `Acceptance/Needs/{NeedTest,JointTest,JointNeedClient}.cs`,
+  `frontend/src/features/releases/CutJourneys.test.tsx`; files `Acceptance/Media/MediaFlow.cs:34`, `Harness/Clients/{UploadClient,IssueFileClient}.cs`;
+  row-lock races `Harness/RunRowLock.cs:37`. No client or seed helper for `release_check`.
+  Traps: the harness `FakeTimeProvider` stands still and is shared (`Harness/TcmsAppFactory.cs:26`), so "changed after" needs stored
+  instants moved back by SQL; `UuidV7IdGenerator` is monotonic within a millisecond; the release reads and lists are `project:contribute`,
+  which CI does not hold; DbUp runs in number order, so a plan's pre-assigned migration number must be checked against `ls backend/db/migrations`.
+
 ## Known unknowns
+- 043 test plan §12: OQ1–OQ14; for the spec owner: CI's `person-required` against the missing key (OQ2), the unreachable `403` (OQ3),
+  CI reads no release read (OQ5), a refused pass carries no reason (OQ7), list "failed"/"left" with re-tests (OQ8); for the plan owner:
+  no counts per audience or area in any response (OQ6), no slot for two closes at once (OQ13).
 - 042 test plan §12: OQ1–OQ10; for the spec owner: the unreachable `403` (OQ1); for the plan owner: a third copy of
   the unmet rule in the CLI (OQ6), T1's gate skips MCP write conformance (OQ7), two races with no test (OQ8, OQ9).
 - 041 test plan §12: for the spec owner OQ4 (no credential a plain Manager can mint holds `release:cut`;
@@ -123,6 +134,7 @@ A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the c
 - Supported-browser matrix is stated nowhere.
 
 ## Session log
+- 2026-12-22 · BUILD · 043 test and close a release test plan (TD1): 85 rows, 14 open questions, AC1–AC23 and J1–J4 traced; C1 ran beside it. Found `V28` sorting before `V36` (plan D14).
 - 2026-12-22 · BUILD · 042 issues that ship together test plan (TD1): 64 rows, 10 open questions, AC1–AC16 and J1–J3 traced; C1 ran beside it.
 - 2026-12-22 · BUILD · 041 cut a release test plan (TD1): 62 rows, AC1–AC18 and J1–J3 traced; C1 landed while it ran (D13, D14).
 - 2026-12-22 · BUILD · 040 issue sorting test plan (TD1): 91 rows, 10 open questions, AC1–AC21 and J1–J3 traced. 039 merged while it ran.
@@ -132,4 +144,3 @@ A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the c
 - 2026-12-20 · BUILD · 037 three-column board test plan (TD1): 157 rows, 22 open questions.
 - 2026-12-20 · BUILD · 036 stacks and open releases test plan (TD1).
 - 2026-12-20 · BUILD · 035 media on issues and comments test plan (TD1).
-- 2026-12-20 · BUILD · 034 two project roles test plan (TD1).

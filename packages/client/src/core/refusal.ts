@@ -104,6 +104,17 @@ export function describeRefusal(error: unknown, operation: RefusedOperation): Re
         so the server's sentence is the whole answer, ahead of a `rule` and of the key.
       */
       if (error.type === 'module-off') return { message: error.detail, namesPermission: false };
+      /*
+        Only a signed-in person may do it (plan 043), and both adapters hold an API token: no role
+        and no other token would change the answer, so neither is suggested.
+      */
+      if (error.type === 'person-required') {
+        return {
+          message: `Cannot ${operation.what}: only a signed-in person can do this, not an API token `
+            + 'or an assistant. Do it in the web app.',
+          namesPermission: false,
+        };
+      }
       // Past the read gate. The caller can see the thing and may be told what was missing.
       if (operation.rule) {
         // No single key to report as missing: the rule names both arms of the decision.

@@ -148,6 +148,7 @@ public static class IssueEndpoints
     {
         IssueWrite.NotFound => Results.NotFound(),
         IssueWrite.Forbidden => ProblemResults.Forbidden($"You do not have permission to {action}."),
+        IssueWrite.PersonRequired => ProblemResults.PersonRequired(),
         IssueWrite.Invalid invalid => ProblemResults.BadRequest(invalid.Errors),
         IssueWrite.Stale => ProblemResults.Stale("issue"),
         IssueWrite.Refused { Type: IssueReleaseRules.ReleaseFrozen } frozen => ProblemResults.ReleaseFrozen(frozen.Detail),

@@ -133,6 +133,8 @@ export function CutNeedsLists({
 
 function whyText(why: UnmetWhy): string {
   switch (why.kind) {
+    case 'failed':
+      return `failed testing in ${why.release}`;
     case 'other-release':
       return `in ${why.release}, not in this cut`;
     case 'held-back':

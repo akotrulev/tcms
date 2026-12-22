@@ -1,22 +1,27 @@
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../api/client';
 import {
+  useClearVerdict,
   useMoveReleaseIssue,
   useProjectMembers,
+  useRecordVerdict,
   useReleaseContents,
+  useSetMustTest,
   useSetReleaseArea,
 } from '../../api/queries';
 import type { ReleaseAreaInput, ReleaseContents, ReleaseIssue, UserRef } from '../../api/types';
 import { useCurrentUserId } from '../../auth/useAuth';
 import { useCan } from '../../auth/useCan';
 import { DataRegion, EmptyState } from '../../components/DataRegion';
-import { Button, Input } from '../../components/ui';
+import { Button, Checkbox, Input } from '../../components/ui';
 import { NativeSelect } from '../../components/ui/native-select';
 import { plural } from '../../lib/format';
+import { areaTestStateLabels, testStateLabels } from '../../lib/labels';
 import { refusalText } from '../../lib/refusalText';
 import { toast } from '../../notifications/toast';
+import { CarriedList } from './CarriedList';
 import { ReleaseAreaGroup, type AreaEditing } from './ReleaseAreaGroup';
 import {
   FILTER_PARAMS,
@@ -36,12 +41,17 @@ import {
   releaseAreaAt,
   type AudienceGroup,
 } from './releaseGroups';
+import { ReleaseStepButtons } from './ReleaseStepButtons';
+import { CountList, TestingSummary } from './ReleaseTestingPanel';
+import { countStates, hasTesting } from './testingSummary';
+import { VerdictDrawer } from './VerdictDrawer';
 
 const TEST_ID = 'ReleaseContents';
 
 /**
- * Plan 041, S2 — a cut or closed release's issues by audience and then by area, filtered by what the
- * address says. A cut release's owners, part names and parts can be changed; a closed one's cannot.
+ * Plans 041 S2 and 043 S1 — a cut or closed release's issues by audience and then by area, filtered by
+ * what the address says. A cut release is tested here and its owners, part names and parts changed; a
+ * closed one is read-only.
  */
 export function ReleaseContentsView({
   projectId,
@@ -55,6 +65,11 @@ export function ReleaseContentsView({
   const me = useCurrentUserId();
   const gate = useCan(projectId);
   const writes = useContentsWrites(releaseId);
+  const recordVerdict = useRecordVerdict(projectId, releaseId);
+  const clearVerdict = useClearVerdict(projectId, releaseId);
+  const mustTest = useSetMustTest(releaseId);
+  const [recording, setRecording] = useState<{ key: string; opener: HTMLElement } | null>(null);
+  const page = useRef<HTMLDivElement>(null);
   const [params, setParams] = useSearchParams();
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
 
@@ -62,6 +77,20 @@ export function ReleaseContentsView({
   const filters = readFilters(params, data);
   const people = peopleOf(members.data ?? [], data?.releaseAreas ?? []);
   const shown = data ? filterIssues(data, filters, me) : [];
+  const showTesting = data !== undefined && hasTesting(data);
+  const recordingIssue = data?.issues.find((issue) => issue.key === recording?.key);
+  const savingKeys = [
+    recordVerdict.isPending ? recordVerdict.variables.key : null,
+    clearVerdict.isPending ? clearVerdict.variables.key : null,
+  ];
+
+  /* The person the owner filter names, for By person to show as pressed. */
+  const ownerChosen =
+    filters.owner === NOBODY ? null : filters.owner === MINE ? me : (filters.owner ?? undefined);
+  const chooseOwner = (ownerId: string | null) => {
+    const value = ownerId === null ? NOBODY : ownerId === me ? MINE : ownerId;
+    setFilter('owner', value === filters.owner ? '' : value);
+  };
 
   /* A row that was hidden when it moved must not take the focus when a filter brings it back. */
   const changeParams = (change: (next: URLSearchParams) => void) => {
@@ -104,6 +133,14 @@ export function ReleaseContentsView({
       me,
       disabledReason,
       onSave: (input) => writes.saveArea(at, input),
+      actionsOf: (issue) => ({
+        saving: savingKeys.includes(issue.key),
+        recordDisabled: disabledReason !== undefined,
+        onRecord: (opener) => setRecording({ key: issue.key, opener }),
+        mustTestDisabled:
+          !gate.can('issue:write') || (mustTest.isPending && mustTest.variables.key === issue.key),
+        onToggleMustTest: () => mustTest.mutate({ key: issue.key, mustTest: !issue.mustTest }),
+      }),
       moveOf: (issue) => ({
         parts: partNumbers(loaded, listedId(loaded.areas, issue.areaId)),
         disabled: disabledReason !== undefined,
@@ -127,18 +164,25 @@ export function ReleaseContentsView({
         className="overflow-hidden rounded-xl border border-line bg-panel"
         data-testid={`${TEST_ID}.Audience`}
       >
-        <h2 className="m-0 border-b border-line bg-field/60 text-[13px] font-semibold text-ink">
-          <button
-            type="button"
-            aria-expanded={open}
-            onClick={() => toggle(audienceKey)}
-            data-testid={`${TEST_ID}.AudienceToggle`}
-            className="flex w-full cursor-pointer items-center gap-1.5 border-0 bg-transparent px-3.5 py-2 text-left font-semibold text-ink"
-          >
-            <Chevron aria-hidden className="size-3.5 text-ink-4" />
-            {`${audience.name} · ${audience.count}`}
-          </button>
-        </h2>
+        <div className="flex flex-wrap items-center border-b border-line bg-field/60">
+          <h2 className="m-0 flex-1 text-[13px] font-semibold text-ink">
+            <button
+              type="button"
+              aria-expanded={open}
+              onClick={() => toggle(audienceKey)}
+              data-testid={`${TEST_ID}.AudienceToggle`}
+              className="flex w-full cursor-pointer items-center gap-1.5 border-0 bg-transparent px-3.5 py-2 text-left font-semibold text-ink"
+            >
+              <Chevron aria-hidden className="size-3.5 text-ink-4" />
+              {`${audience.name} · ${audience.count}`}
+            </button>
+          </h2>
+          {showTesting && (
+            <p className="m-0 flex flex-wrap gap-x-2 px-3.5 text-[11.5px] text-ink-3">
+              <CountList counts={countStates(audience.areas.flatMap((area) => area.issues))} />
+            </p>
+          )}
+        </div>
         {open
           && audience.areas.flatMap((area) =>
             area.parts.map(({ part, issues }) => {
@@ -158,6 +202,9 @@ export function ReleaseContentsView({
                   name={sending ? sending.name : (record?.name ?? null)}
                   issues={issues}
                   refusal={writes.refusalAt(at)}
+                  showTesting={showTesting}
+                  testState={record?.testState}
+                  starting={sending?.started === true}
                   editing={editingOf(loaded, at)}
                 />
               );
@@ -167,8 +214,33 @@ export function ReleaseContentsView({
     );
   };
 
+  const issuesOf = (loaded: ReleaseContents) => {
+    if (loaded.issues.length === 0) {
+      return (
+        <p className="m-0 text-[12.5px] text-ink-3" data-testid={`${TEST_ID}.Empty`}>
+          No issue is in this release.
+        </p>
+      );
+    }
+    if (shown.length === 0) {
+      return (
+        <EmptyState
+          testId={`${TEST_ID}.NoMatch`}
+          kind="no-filter-match"
+          title="No issue matches"
+          action={
+            <Button size="sm" onClick={clearFilters} data-testid={`${TEST_ID}.Clear`}>
+              Clear
+            </Button>
+          }
+        />
+      );
+    }
+    return byAudienceAndArea(loaded, shown).map((audience) => audienceSection(loaded, audience));
+  };
+
   return (
-    <div className="mb-4 flex flex-col gap-3" data-testid={TEST_ID}>
+    <div ref={page} tabIndex={-1} className="mb-4 flex flex-col gap-3" data-testid={TEST_ID}>
       <ContentsFilters
         contents={data}
         filters={filters}
@@ -182,36 +254,37 @@ export function ReleaseContentsView({
         state={{ ...contents, refetch: () => void contents.refetch() }}
       >
         {(loaded) => {
-          if (loaded.issues.length === 0) {
-            return (
-              <p className="m-0 text-[12.5px] text-ink-3" data-testid={`${TEST_ID}.Empty`}>
-                No issue is in this release.
-              </p>
-            );
-          }
-          if (shown.length === 0) {
-            return (
-              <EmptyState
-                testId={`${TEST_ID}.NoMatch`}
-                kind="no-filter-match"
-                title="No issue matches"
-                action={
-                  <Button size="sm" onClick={clearFilters} data-testid={`${TEST_ID}.Clear`}>
-                    Clear
-                  </Button>
-                }
-              />
-            );
-          }
+          const summary = showTesting && (
+            <TestingSummary
+              contents={loaded}
+              chosenOwner={ownerChosen}
+              onChooseOwner={chooseOwner}
+              steps={<ReleaseStepButtons projectId={projectId} contents={loaded} fallback={page} />}
+            />
+          );
           return (
             <div className="flex flex-col gap-3">
-              {byAudienceAndArea(loaded, shown).map((audience) =>
-                audienceSection(loaded, audience),
-              )}
+              {summary}
+              {issuesOf(loaded)}
+              <CarriedList projectId={projectId} carried={loaded.carried} />
             </div>
           );
         }}
       </DataRegion>
+      {recording && recordingIssue && (
+        <VerdictDrawer
+          key={recordingIssue.key}
+          projectId={projectId}
+          releaseId={releaseId}
+          issue={recordingIssue}
+          saving={savingKeys.includes(recordingIssue.key)}
+          onRecord={(input) => recordVerdict.mutateAsync({ key: recordingIssue.key, input })}
+          onClear={(replaces) => clearVerdict.mutateAsync({ key: recordingIssue.key, replaces })}
+          onClose={() => setRecording(null)}
+          opener={recording.opener}
+          fallback={page}
+        />
+      )}
     </div>
   );
 }
@@ -291,6 +364,9 @@ function ContentsFilters({
         ))}
         {strangeOwner && <option value={filters.owner ?? ''}>Someone else</option>}
       </FilterSelect>
+      {(contents === undefined || hasTesting(contents)) && (
+        <TestingFilters filters={filters} onChange={onChange} />
+      )}
       <Input
         type="search"
         className="w-[220px]"
@@ -312,6 +388,54 @@ function ContentsFilters({
         </span>
       )}
     </div>
+  );
+}
+
+/** Plan 043: by the area's state, the issue's result, and must-test. */
+function TestingFilters({
+  filters,
+  onChange,
+}: {
+  filters: ReleaseFilters;
+  onChange: (name: (typeof FILTER_PARAMS)[number], value: string) => void;
+}) {
+  return (
+    <>
+      <FilterSelect
+        label="Area state"
+        testId={`${TEST_ID}.StateFilter`}
+        value={filters.areaState}
+        onChange={(value) => onChange('state', value)}
+      >
+        <option value="">Any state</option>
+        {Object.entries(areaTestStateLabels).map(([value, label]) => (
+          <option key={value} value={value}>
+            {label}
+          </option>
+        ))}
+      </FilterSelect>
+      <FilterSelect
+        label="Result"
+        testId={`${TEST_ID}.ResultFilter`}
+        value={filters.result}
+        onChange={(value) => onChange('result', value)}
+      >
+        <option value="">Any result</option>
+        {Object.entries(testStateLabels).map(([value, label]) => (
+          <option key={value} value={value}>
+            {label}
+          </option>
+        ))}
+      </FilterSelect>
+      <label className="flex min-h-6 cursor-pointer items-center gap-1.5 text-[11.5px] text-ink-3">
+        <Checkbox
+          checked={filters.mustTest}
+          onCheckedChange={(checked) => onChange('mustTest', checked === true ? 'true' : '')}
+          data-testid={`${TEST_ID}.MustTestFilter`}
+        />
+        Must test only
+      </label>
+    </>
   );
 }
 

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Tcms.Http.Contract;
 using Tcms.Tenancy.Persistence;
+using Tcms.Tracker.Releases;
 using DependencyRow = Tcms.Tracker.Persistence.IssueDependency;
 using IssueRow = Tcms.Tracker.Persistence.Issue;
 using IssueStatusRow = Tcms.Tracker.Persistence.IssueStatus;
@@ -41,14 +42,21 @@ internal sealed class IssueNeedReader(TcmsDbContext db)
 
         var ends = links.SelectMany(link => new[] { link.Needing, link.Needed }).ToList();
         var releases = await ReleasesAsync(ends, cancellationToken);
+        var failed = await db.FailedInAsync(ends.Select(issue => issue.Id).ToList(), releases.Keys.ToList(), cancellationToken);
         return new IssueNeeds(
-            links.Select(link => new Need(EndOf(link.Needing, releases), EndOf(link.Needed, releases))).ToList(),
+            links.Select(link => new Need(EndOf(link.Needing, releases, failed), EndOf(link.Needed, releases, failed))).ToList(),
             await StatusesAsync(ends, cancellationToken),
             await StacksAsync(ends, cancellationToken));
     }
 
-    private static NeedEnd EndOf(IssueRow issue, IReadOnlyDictionary<Guid, ReleaseRow> releases) =>
-        new(issue, issue.ReleaseId is { } id ? releases.GetValueOrDefault(id) : null);
+    private static NeedEnd EndOf(
+        IssueRow issue,
+        IReadOnlyDictionary<Guid, ReleaseRow> releases,
+        IReadOnlySet<(Guid ReleaseId, Guid IssueId)> failed)
+    {
+        var release = issue.ReleaseId is { } id ? releases.GetValueOrDefault(id) : null;
+        return new NeedEnd(issue, release, release is not null && failed.Contains((release.Id, issue.Id)));
+    }
 
     private async Task<IReadOnlyDictionary<Guid, ReleaseRow>> ReleasesAsync(
         IReadOnlyList<IssueRow> ends, CancellationToken cancellationToken)

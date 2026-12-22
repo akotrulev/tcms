@@ -52,7 +52,8 @@ internal sealed class ProjectCardsReader(
             await db.ReviewSettingsAsync(projectId, cancellationToken),
             stacks.ToDictionary(stack => stack.Id, stack => new StackRef(stack.Id, stack.Name)),
             OpenReleasesOf(stacks, releases.Values),
-            await needs.ReadAsync(issueIds, cancellationToken));
+            await needs.ReadAsync(issueIds, cancellationToken),
+            await VerdictsAsync(issueIds, releases, stacks, cancellationToken));
         return new ProjectCards(rows, userId, DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime));
     }
 
@@ -65,6 +66,24 @@ internal sealed class ProjectCardsReader(
             .OrderBy(stack => stack.Position).ThenBy(stack => stack.Id)
             .SelectMany(stack => open[stack.Id].Take(1), (stack, release) => new BoardOpenRelease(release.Id, stack.Id, stack.Name, release.Version))
             .ToList();
+    }
+
+    private async Task<IReadOnlyDictionary<Guid, CardVerdict>> VerdictsAsync(
+        IReadOnlyList<Guid> issueIds,
+        IReadOnlyDictionary<Guid, ReleaseRow> releases,
+        IReadOnlyList<StackRow> stacks,
+        CancellationToken cancellationToken)
+    {
+        var latest = await db.LatestVerdictsAsync(issueIds, cancellationToken);
+        var stackNames = stacks.ToDictionary(stack => stack.Id, stack => stack.Name);
+        return latest.ToDictionary(
+            verdict => verdict.Key,
+            verdict =>
+            {
+                var release = releases[verdict.Value.ReleaseId];
+                return new CardVerdict(
+                    verdict.Value.Outcome, new FailedIn(release.Id, stackNames[release.StackId], release.Version));
+            });
     }
 
     private async Task<IReadOnlyList<(Guid IssueId, Label Label)>> LabelsAsync(

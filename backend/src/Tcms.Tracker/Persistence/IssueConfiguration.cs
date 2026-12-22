@@ -191,6 +191,9 @@ internal sealed class IssueConfiguration : IEntityTypeConfiguration<Issue>
         builder.Property(e => e.ReleasePartAreaId)
             .HasColumnName("release_part_area_id");
 
+        builder.Property(e => e.MustTest)
+            .HasColumnName("must_test");
+
         builder.HasOne<Issue>().WithMany()
             .HasForeignKey(d => d.ParentId)
             .OnDelete(DeleteBehavior.Restrict)

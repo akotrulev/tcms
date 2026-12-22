@@ -1,5 +1,6 @@
 using Tcms.Http.Contract;
 using Tcms.Tracker.Issues;
+using Tcms.Tracker.Releases;
 using IssueRow = Tcms.Tracker.Persistence.Issue;
 using IssueStatusRow = Tcms.Tracker.Persistence.IssueStatus;
 using IssueTypeEntity = Tcms.Tracker.Persistence.IssueType;
@@ -59,6 +60,7 @@ internal sealed class ProjectCards
             epicKey: EpicOf(issue)?.IssueKey,
             epicTitle: EpicOf(issue)?.Title,
             estimateHours: (double?)issue.EstimateHours,
+            failedIn: FailedInOf(issue, status),
             hasAcceptanceCriteria: CriteriaColumn.Parse(issue.AcceptanceCriteria).Count > 0,
             iconCode: type.IconCode,
             key: issue.IssueKey,
@@ -164,6 +166,12 @@ internal sealed class ProjectCards
             typeLevel: IssueCatalogue.LevelOf(type),
             typeName: type.Name);
     }
+
+    private FailedIn? FailedInOf(IssueRow issue, IssueStatusRow status) =>
+        rows.Verdicts.GetValueOrDefault(issue.Id) is { } latest
+        && TestStateRules.FailureStands(latest.Result, IssueCatalogue.KindOf(status))
+            ? latest.Release
+            : null;
 
     private IssueTypeEntity TypeOf(IssueRow issue) => rows.Catalogue.Types[issue.TypeId];
 

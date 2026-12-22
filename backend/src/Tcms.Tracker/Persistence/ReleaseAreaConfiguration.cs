@@ -57,6 +57,9 @@ internal sealed class ReleaseAreaConfiguration : IEntityTypeConfiguration<Releas
             .HasColumnName("lock_version")
             .IsConcurrencyToken();
 
+        builder.Property(e => e.TestingStartedAt)
+            .HasColumnName("testing_started_at");
+
         builder.HasOne<Release>().WithMany()
             .HasForeignKey(d => d.ReleaseId)
             .HasConstraintName("release_area_release_id_fkey");

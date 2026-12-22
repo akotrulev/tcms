@@ -17,13 +17,15 @@ namespace Tcms.Tracker.Attachments;
 /// <summary>
 /// The gated file operations of an issue: upload a draft, attach drafts by id, remove, download. Adding a file costs
 /// <c>issue:write</c>; removing one costs <c>project:contribute</c> of its uploader and <c>project:settings</c> of anybody
-/// else; reading one costs no more than reading the issue.
+/// else; reading one costs no more than reading the issue. Removing and downloading also reach the files of the issue's
+/// verdicts (plan 043), which are not listed among its own.
 /// </summary>
 internal sealed class IssueAttachmentService(
     TcmsDbContext db,
     ProjectScope scope,
     IProjectAccess access,
     IssueFiles files,
+    CheckFiles checkFiles,
     IssueViews views,
     IAttachmentStore store,
     ICompanyContext companyContext,
@@ -96,7 +98,9 @@ internal sealed class IssueAttachmentService(
         }
 
         var file = await files.RowsOf(issue.Id).AsNoTracking()
-            .SingleOrDefaultAsync(row => row.Id == attachmentId, cancellationToken);
+            .SingleOrDefaultAsync(row => row.Id == attachmentId, cancellationToken)
+            ?? await checkFiles.RowsOf(issue.Id).AsNoTracking()
+                .SingleOrDefaultAsync(row => row.Id == attachmentId, cancellationToken);
         return file is not null && store.Open(file.StorageKey) is { } blob
             ? new IssueFileDownload(file.Filename, file.ContentType, blob)
             : null;
@@ -149,9 +153,20 @@ internal sealed class IssueAttachmentService(
     private async Task<FileRemoval> RemoveFileAsync(
         Guid userId, IssueRow issue, Guid attachmentId, CancellationToken cancellationToken)
     {
-        if (await files.RowsOf(issue.Id).SingleOrDefaultAsync(row => row.Id == attachmentId, cancellationToken) is not { } file)
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var file = await files.RowsOf(issue.Id).SingleOrDefaultAsync(row => row.Id == attachmentId, cancellationToken);
+        if (file is null)
         {
-            return FileRemoval.NotFound;
+            file = await checkFiles.RowsOf(issue.Id).SingleOrDefaultAsync(row => row.Id == attachmentId, cancellationToken);
+            if (file is null)
+            {
+                return FileRemoval.NotFound;
+            }
+
+            if (await checkFiles.HoldsClosedReleaseAsync(file, cancellationToken))
+            {
+                return FileRemoval.Frozen;
+            }
         }
 
         var allowed = MayRemove(
@@ -174,6 +189,7 @@ internal sealed class IssueAttachmentService(
             return FileRemoval.NotFound;
         }
 
+        await transaction.CommitAsync(cancellationToken);
         TrackerTelemetry.FilesRemovedBy(TrackerTelemetry.RemovedReason, 1);
         files.DeleteBytes([file.StorageKey]);
         return FileRemoval.Removed;
