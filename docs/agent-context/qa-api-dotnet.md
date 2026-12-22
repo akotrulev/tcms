@@ -1,8 +1,8 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-22 (041 Q2)
-**Baseline commit:** `562a0ff2` (040 and 050 merged; 041's tasks sit uncommitted on top).
+**Last verified:** 2026-12-22 (042 Q1)
+**Baseline commit:** `5c58242a` (040, 041 and 050 merged; 042's tasks sit uncommitted on top).
 **Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c ·
 `backend/Directory.Build.props` dcd495929003 · `backend/Directory.Packages.props` 771abf07523b (041 B1: `YamlDotNet` 18.1.2; test packages unchanged) ·
 `backend/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 5e4716291258 (030 Q1 links `src/**/*.cs` under `repo/`)
@@ -480,3 +480,11 @@ superseded 2026-12-19: the Java is deleted.
 - 041 Q2 frozen list and owners: `tests/Tcms.Acceptance.041Q2/` (temporary, G1 folds it into `Acceptance/Cut/`): `AreaTest` on
   `StacksTest`, `FrozenListTests` on `PullRequestTest`, `AreaClient`, `AreaBodies`, `AreaRefusal`, `AreaFrozenSeeder`. 8 tests,
   never run. `IssueUpdate` has no `typeId`: no request changes an issue's type (plan 041 D20).
+- 042 Q2 cut and joint cut: `tests/Tcms.Acceptance.042Q2/` (temporary, G1 folds it into `Acceptance/Needs/`): `JointTest` on
+  `Acceptance/Cut/CutTest` (public, reusable from a `Q` project, with `CutClient`/`CutBodies`), `JointBodies`, `JointNeedClient`.
+  12 tests, never run. `AuditRow.Changes` gives an array or object member as its raw JSON text. Format a project outside
+  `Tcms.slnx` with `dotnet format whitespace <dir> --folder --verify-no-changes`.
+- 042 Q1 needs and their reads: `tests/Tcms.Acceptance.042Q1/` (temporary, G1 folds it into `Acceptance/Needs/`): `NeedTest` on
+  `Acceptance/Stacks/StacksTest`, `NeedShop` (`R-NEEDS`, `SHP-n` is `STK-n`), `NeedStages` (`R-STAGES`, cut and closed releases by
+  SQL rows), `NeedClient`. 16 tests, never run. A new issue is listed only on the refinement board: put it in "To do" before
+  reading its card from the building board. `dotnet format <project dir> --verify-no-changes --no-restore` also works on it.

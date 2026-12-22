@@ -88,7 +88,7 @@ const STAFF = { id: 'u-sta', name: 'Staff' }
 
 const TASK = anIssueType({ id: 'ty-task', name: 'Sub-task', level: 'TASK' })
 
-const issue = (n: number, overrides: Partial<ReleaseIssue> = {}) =>
+const issue = (n: number, overrides: Parameters<typeof aReleaseIssue>[0] = {}) =>
   aReleaseIssue({ key: `SHP-${n}`, title: `Card SHP-${n}`, ...overrides })
 
 const SHP1 = issue(1, {

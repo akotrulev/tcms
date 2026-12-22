@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
-import type { ReleaseIssue } from '../../api/types';
+import type { NeedLink, ReleaseIssue } from '../../api/types';
+import { BehindMark } from '../../components/BehindMark';
 import { Badge } from '../../components/kit';
 import {
   Button,
@@ -10,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from '../../components/ui';
 import { plural } from '../../lib/format';
+import { needWhere } from '../../lib/labels';
 import { SuggestedMark } from '../tracker/SuggestedMark';
 import { TypeIcon } from '../tracker/TypeIcon';
 
@@ -58,6 +60,7 @@ export function ReleaseContentsRow({ issue, move }: { issue: ReleaseIssue; move?
       {issue.summary !== null && (
         <p className="m-0 mt-0.5 text-[12px] text-ink-3">{issue.summary}</p>
       )}
+      <NeedMarks needs={issue.needs ?? []} />
       {issue.tasks.length > 0 && (
         <div className="mt-0.5">
           <button
@@ -82,6 +85,7 @@ export function ReleaseContentsRow({ issue, move }: { issue: ReleaseIssue; move?
                     {task.key}
                   </RouterLink>
                   <span className="min-w-0 text-[12px] text-ink-2">{task.title}</span>
+                  <NeedMarks needs={task.needs} />
                 </li>
               ))}
             </ul>
@@ -90,6 +94,30 @@ export function ReleaseContentsRow({ issue, move }: { issue: ReleaseIssue; move?
       )}
     </li>
   );
+}
+
+/** Plan 042, S4: what a row or a task line needs, and where each of those stands. */
+function NeedMarks({ needs }: { needs: readonly NeedLink[] }) {
+  return needs.map((need) => (
+    <p
+      key={need.key}
+      data-testid={`${TEST_ID}.NeedMark`}
+      className="m-0 mt-0.5 flex w-full flex-wrap items-center gap-x-1.5 text-[12px] text-ink-2"
+    >
+      <span>
+        {'Needs '}
+        <RouterLink
+          to={`/issues/${encodeURIComponent(need.key)}`}
+          data-testid={`${TEST_ID}.NeedLink`}
+          className="font-mono text-steel no-underline hover:underline"
+        >
+          {need.key}
+        </RouterLink>
+      </span>
+      <span className="text-ink-3">{needWhere(need)}</span>
+      {need.behind && <BehindMark />}
+    </p>
+  ));
 }
 
 function MoveToPartMenu({ issue, move }: { issue: ReleaseIssue; move: MoveControl }) {

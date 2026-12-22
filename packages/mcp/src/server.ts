@@ -345,13 +345,15 @@ async function withheldConsent(
 ): Promise<CallToolResult | undefined> {
   const what = `${tool.title.charAt(0).toLowerCase()}${tool.title.slice(1)} (${arm.action})`;
   const target = identifying(arm, input);
+  // What did not happen, in the word of the arm that was asked for.
+  const done = ({ unlink: 'unlinked', unneed: 'removed' } as Record<string, string>)[arm.action] ?? 'deleted';
 
   if (!server.getClientCapabilities()?.elicitation) {
     return {
       content: [{
         type: 'text',
         text: `Refused: this client cannot ask for confirmation, and deletions on this server `
-          + `require it. Nothing was ${arm.action === 'unlink' ? 'unlinked' : 'deleted'}.\n\n`
+          + `require it. Nothing was ${done}.\n\n`
           + `Asked for: ${what}${target ? ` — ${target}` : ''}.\n\n`
           + `A host that supports MCP elicitation will prompt the user and proceed on approval. `
           + `Everything else this credential can do is unaffected.`,
@@ -386,7 +388,7 @@ async function withheldConsent(
   return {
     content: [{
       type: 'text',
-      text: `Not confirmed — nothing was ${arm.action === 'unlink' ? 'unlinked' : 'deleted'}. `
+      text: `Not confirmed — nothing was ${done}. `
         + `Do not retry this without being asked to.`,
     }],
   };

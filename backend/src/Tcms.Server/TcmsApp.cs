@@ -172,6 +172,7 @@ public static class TcmsApp
             .MapTrackerIssueEndpoints()
             .MapNotificationChannelEndpoints()
             .MapIssueEndpoints()
+            .MapIssueNeedEndpoints()
             .MapIssueSearchEndpoints()
             .MapSortingEndpoints()
             .MapWorkflowEndpoints()

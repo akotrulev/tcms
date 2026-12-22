@@ -11,6 +11,7 @@ namespace Tcms.Tracker.Boards;
 /// <param name="Issues">The project's live issues, unordered.</param>
 /// <param name="Labels">Each label an issue carries, one row per assignment, in label name order.</param>
 /// <param name="Stacks">Every stack of the project, archived ones too: a card keeps naming the stack it was filed in.</param>
+/// <param name="Needs">The needs with an end among the project's live issues.</param>
 /// <param name="OpenReleases">Each active stack's open release in stack order, which a board that shows the DONE role offers as groups.</param>
 internal sealed record ProjectRows(
     IReadOnlyList<IssueRow> Issues,
@@ -22,4 +23,5 @@ internal sealed record ProjectRows(
     LinkedCases Linked,
     ReviewSettings Policy,
     IReadOnlyDictionary<Guid, StackRef> Stacks,
-    IReadOnlyList<BoardOpenRelease> OpenReleases);
+    IReadOnlyList<BoardOpenRelease> OpenReleases,
+    IssueNeeds Needs);

@@ -1656,6 +1656,18 @@ function withMoveCardStack(rendered: { description?: string }): Record<string, u
   };
 }
 
+/**
+ * A need's two keys are path segments, so each must have a key's shape: `..` would turn the DELETE
+ * of a need into a request to some other resource.
+ */
+function issueKeyOf(input: Record<string, unknown>, name: 'issue' | 'needs'): string {
+  const value = requireStr(input, name);
+  if (!/^[A-Za-z0-9]{1,10}-\d+$/.test(value)) {
+    throw new InputError(`'${name}' takes an issue key such as ACME-124, not '${value}'.`);
+  }
+  return value;
+}
+
 const writeIssue: ToolDefinition = {
   name: 'tcms_write_issue',
   title: 'Raise an issue, move it, edit it, or comment on it',
@@ -1674,7 +1686,9 @@ const writeIssue: ToolDefinition = {
     + 'work is in it, null takes it off. A release is never named by version, and needs a stack; '
     + 'epics take neither. `block` marks an issue Blocked with a `reason` (1 to 500 characters) — a '
     + 'mark on the card, not a status, so the issue keeps its column — and `unblock` clears it; '
-    + 'entering the done status clears it on its own. `move-card` names a COLUMN, and with `stack` '
+    + 'entering the done status clears it on its own. `need` says `issue` cannot work without '
+    + '`needs`, an issue of another stack; `unneed` removes that and asks the user. '
+    + '`move-card` names a COLUMN, and with `stack` '
     + 'names the stack whose release a card with no stack joins when dropped on the column that '
     + 'holds the done status: with several stacks and none named, the card is done but in NO '
     + 'release, and the answer says so in `notice`. `attach-pr` reports the pull request '
@@ -1708,6 +1722,17 @@ const writeIssue: ToolDefinition = {
     */
     { action: 'block', kind: 'state', permission: 'issue:write' },
     { action: 'unblock', kind: 'state', permission: 'issue:write' },
+    // Plan 042. `need` is a PUT of the pair and `unneed` removes it, so the second is a delete arm
+    // as a document's `unlink` is: it asks a person first, and a host that cannot ask removes nothing.
+    { action: 'need', kind: 'state', permission: 'issue:write' },
+    {
+      action: 'unneed',
+      kind: 'delete',
+      permission: 'issue:write',
+      targets: ['issue', 'needs'],
+      consequence:
+        'Only the need is removed: neither issue changes, both histories record it, and it can be added again.',
+    },
     { action: 'label', kind: 'state', permission: 'issue:write' },
     /*
       013 T4. `cases` edits the story — its proof — so it costs the issue's key and is an arm here
@@ -1736,10 +1761,17 @@ const writeIssue: ToolDefinition = {
     required: ['action'],
     properties: {
       action: ACTION(
-        ['create', 'update', 'move', 'move-card', 'block', 'unblock', 'label', 'comment', 'cases', 'attach-pr'],
+        ['create', 'update', 'move', 'move-card', 'block', 'unblock', 'need', 'unneed', 'label', 'comment',
+          'cases', 'attach-pr'],
         'What to do.',
       ),
       issue: idProperty('issue to update, move, block, unblock or comment on — required for those, refused for create', 'ACME-124'),
+      needs: {
+        type: 'string',
+        description:
+          'For need and unneed: the KEY of the issue that `issue` needs, one of another stack. '
+          + 'e.g. ACME-125',
+      },
       board: {
         type: 'string',
         description:
@@ -1964,6 +1996,13 @@ const writeIssue: ToolDefinition = {
       // No body. On an issue that is not blocked the server changes nothing and answers the issue,
       // whose `blocked` is null — which is the answer this arm wants either way.
       return session.client.POST('/issues/{key}/unblock', { params: { path: { key } }, tcms });
+    }
+
+    if (action === 'need' || action === 'unneed') {
+      const path = { key: issueKeyOf(input, 'issue'), needsKey: issueKeyOf(input, 'needs') };
+      return action === 'need'
+        ? session.client.PUT('/issues/{key}/needs/{needsKey}', { params: { path }, tcms })
+        : session.client.DELETE('/issues/{key}/needs/{needsKey}', { params: { path }, tcms });
     }
 
     if (action === 'label') {

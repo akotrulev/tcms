@@ -22,7 +22,7 @@ import {
 import { COMMANDS, UsageError, findCommand } from './commands.js';
 import { CLI_VERSION, connect, requestOptions } from './config.js';
 import { consoleOutput, type Output } from './output.js';
-import { Declined, type Command } from './context.js';
+import { Declined, UnmetNeeds, type Command } from './context.js';
 
 /**
  * Exit codes, because a CLI's callers are scripts.
@@ -292,6 +292,13 @@ function report(error: unknown, out: Output, command: Command, json: boolean): n
   if (error instanceof Declined) {
     out.error(error.message);
     return EXIT.cancelled;
+  }
+
+  // Refused here with the server's own answer for it (`409 release-needs-unmet`), before the request.
+  if (error instanceof UnmetNeeds) {
+    if (json) out.json({ ok: false, error: { code: 'conflict', message: error.message, retryable: false } });
+    else out.error(error.message);
+    return EXIT.conflict;
   }
 
   if (error instanceof UsageError) {

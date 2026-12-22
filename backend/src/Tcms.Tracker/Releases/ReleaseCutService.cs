@@ -112,13 +112,15 @@ internal sealed partial class ReleaseCutService(
             .OrderBy(issue => issue.KeySeq)
             .ToListAsync(cancellationToken);
         var counts = await db.CountsOfAsync(release, cancellationToken);
+        var (contents, needs) = await reader.ReadWithNeedsAsync(release, cancellationToken);
         return new CutOutcome.Previewed(new CutPreview(
-            contents: await reader.ReadAsync(release, cancellationToken),
+            contents: contents,
             inTesting: ofTheStack
                 .Where(other => other.Status == nameof(ReleaseStatus.CUT))
                 .OrderByDescending(other => other.CutAt).ThenByDescending(other => other.Id)
                 .Select(other => new InTesting(other.Id, other.Version))
                 .ToList(),
+            needs: needs.Pairs(),
             nextVersion: NextVersion.After(release.Version, ofTheStack.Select(other => other.Version)),
             targetingCount: checked((int)counts.Targeting),
             waiting: waiting
@@ -186,6 +188,7 @@ internal sealed partial class ReleaseCutService(
             TrackerTelemetry.ReleasesCut.Add(1);
             LogCut(release.Id, release.ProjectId, tested.Count, moves[CutMove.HeldBack].Count(), moves[CutMove.MovesOn].Count(), next.Id);
             return new CutOutcome.Done(new CutResult(
+                [],
                 await reader.ReadAsync(release, cancellationToken), await releases.ViewOfAsync(next, cancellationToken)));
         }
         catch (DbUpdateConcurrencyException)

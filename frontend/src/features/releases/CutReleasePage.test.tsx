@@ -7,11 +7,13 @@ import type { CutPreview, PermissionKey, ReleaseContents, ReleaseIssue } from '.
 import {
   aCutPreview,
   aCutResult,
+  anIssue,
+  anIssueNeed,
+  anIssueType,
+  aNeedLink,
   aReleaseContents,
   aReleaseIssue,
   aStack,
-  anIssue,
-  anIssueType,
 } from '../../test/fixtures'
 import { MANAGER_KEYS, MEMBER_KEYS, heldPermissions } from '../../test/permissions'
 import { createTestQueryClient } from '../../test/queryClient'
@@ -24,7 +26,7 @@ import { CutReleasePage } from './CutReleasePage'
 const CHECKOUT = { id: 'a-chk', name: 'Checkout' }
 const SHOPPERS = { id: 'u-sho', name: 'Shoppers' }
 
-const issue = (n: number, overrides: Partial<ReleaseIssue> = {}) =>
+const issue = (n: number, overrides: Parameters<typeof aReleaseIssue>[0] = {}) =>
   aReleaseIssue({
     key: `ACME-${n}`,
     title: `Story ${n}`,
@@ -392,5 +394,232 @@ describe('cutting', () => {
     )
     await waitFor(() => expect(reads()).toHaveLength(2))
     expect(screen.queryByTestId('CutRelease.Changed')).not.toBeInTheDocument()
+  })
+})
+
+/** Plan 042, S3 — the branches the journeys (`NeedsJourneys.test.tsx`) do not walk. */
+describe('needs and a joint cut', () => {
+  const web = (overrides: Parameters<typeof aNeedLink>[0] = {}) =>
+    aNeedLink({
+      key: 'ACME-1',
+      stack: { id: 'st1', name: 'Backend' },
+      releaseId: 'rel1',
+      version: '2.4',
+      ...overrides,
+    })
+  const mobile = (overrides: Parameters<typeof aNeedLink>[0] = {}) =>
+    aNeedLink({
+      key: 'ACME-7',
+      title: 'Push notice',
+      stack: { id: 'st3', name: 'Mobile' },
+      releaseId: 'rel3',
+      version: '1.2',
+      ...overrides,
+    })
+  const loose = { stage: 'NOT_IN_RELEASE', releaseId: null, version: null } as const
+  const needs = (needed = mobile()) => [anIssueNeed({ issue: web(), needs: needed })]
+
+  const mobilePreview = () =>
+    aCutPreview({
+      contents: aReleaseContents({
+        releaseId: 'rel3',
+        stackId: 'st3',
+        stackName: 'Mobile',
+        version: '1.2',
+        issues: [issue(7), issue(8)],
+      }),
+      nextVersion: '1.3',
+      needs: needs(),
+    })
+
+  /** Both releases' previews; `mobileRead` answers the added one's. */
+  function serveJoint(mobileRead: () => Promise<CutPreview> = async () => mobilePreview()) {
+    const served = serve({ needs: needs() })
+    const read = served.get.getMockImplementation()!
+    served.get.mockImplementation((async (path: string) =>
+      path === '/releases/rel3/cut-preview' ? mobileRead() : read(path)) as never)
+    return served
+  }
+
+  const ack = () => screen.getByRole('checkbox', { name: 'Cut without them' })
+  const needsList = () => screen.getByTestId('CutRelease.NeedsList')
+  const mobileReads = (get: ReturnType<typeof serve>['get']) =>
+    get.mock.calls.filter(([path]) => path === '/releases/rel3/cut-preview')
+
+  async function addMobile(user: ReturnType<typeof open>) {
+    await user.click(await screen.findByRole('button', { name: 'Cut Mobile 1.2 too' }))
+    await screen.findByRole('checkbox', { name: 'Hold back ACME-7' })
+  }
+
+  it.each([
+    ['has no stack', mobile({ ...loose, stack: null, mergeWaiting: 'NEEDS_STACK' })],
+    ['not merged yet', mobile(loose)],
+  ])('offers nothing for a needed issue that %s', async (why, needed) => {
+    serve({ needs: needs(needed) })
+
+    open()
+    await ready()
+
+    expect(needsList()).toHaveTextContent(why)
+    expect(within(needsList()).queryByRole('button')).not.toBeInTheDocument()
+    expect(confirm()).toBeDisabled()
+    expect(confirm()).toHaveAccessibleDescription(/something needed is not in this cut/i)
+  })
+
+  it('unticks Cut without them when a pair appears that was not on screen', async () => {
+    serve({
+      needs: [
+        ...needs(),
+        anIssueNeed({ issue: web({ key: 'ACME-2' }), needs: web({ key: 'ACME-1' }) }),
+      ],
+    })
+    const user = open()
+    await ready()
+
+    await user.click(ack())
+    expect(confirm()).toBeEnabled()
+
+    await user.click(holdBack('ACME-1'))
+
+    expect(needsList()).toHaveTextContent('held back')
+    expect(ack()).not.toBeChecked()
+    expect(confirm()).toBeDisabled()
+  })
+
+  it('counts each release, and names the one with nothing left to cut', async () => {
+    serveJoint()
+    const user = open()
+    await addMobile(user)
+
+    await user.click(holdBack('ACME-7'))
+    await user.click(holdBack('ACME-8'))
+
+    expect(screen.getAllByTestId('CutRelease.Summary').map((line) => line.textContent)).toEqual([
+      expect.stringContaining('Backend 2.4: 2 go to testing · 0 held back'),
+      expect.stringContaining('Mobile 1.2: 0 go to testing · 2 held back'),
+    ])
+    expect(confirm()).toHaveAccessibleDescription(
+      'Mobile 1.2: Everything is held back, so there is nothing to cut.',
+    )
+    expect(confirm()).toBeDisabled()
+  })
+
+  it('moves focus to the release it adds, and forgets its choices when it is removed', async () => {
+    serveJoint()
+    const user = open()
+    await addMobile(user)
+    expect(screen.getByRole('region', { name: 'Mobile 1.2' })).toHaveFocus()
+    await user.click(holdBack('ACME-8'))
+
+    await user.click(screen.getByRole('button', { name: 'Remove Mobile 1.2 from this cut' }))
+    await addMobile(user)
+
+    expect(holdBack('ACME-8')).not.toBeChecked()
+  })
+
+  it('cannot be confirmed while an added release is still loading', async () => {
+    serveJoint(() => new Promise<CutPreview>(() => {}))
+    const user = open()
+    await ready()
+    await user.click(ack())
+    expect(confirm()).toBeEnabled()
+
+    await user.click(screen.getByRole('button', { name: 'Cut Mobile 1.2 too' }))
+
+    expect(await screen.findByTestId('CutRelease.AddedRelease.Loading')).toBeInTheDocument()
+    expect(confirm()).toBeDisabled()
+  })
+
+  it('shows an added release that failed to load as failed, and lets it be removed', async () => {
+    drivingAFailedRead()
+    serveJoint(async () => {
+      throw new ApiError(500, 'boom')
+    })
+    const user = open()
+    await ready()
+    await user.click(ack())
+
+    await user.click(screen.getByRole('button', { name: 'Cut Mobile 1.2 too' }))
+
+    expect(await screen.findByTestId('CutRelease.AddedRelease.Error')).toBeInTheDocument()
+    expect(confirm()).toBeDisabled()
+
+    await user.click(screen.getByRole('button', { name: 'Remove Mobile 1.2 from this cut' }))
+
+    expect(screen.queryByTestId('CutRelease.AddedRelease.Error')).not.toBeInTheDocument()
+    expect(confirm()).toBeEnabled()
+  })
+
+  it.each([
+    ['release-needs-unmet', 'Something needed is not in this cut. Check the list, then cut again.'],
+    ['release-changed', 'Mobile 1.2 changed. Check the lists, then cut again.'],
+  ])('keeps the added release and its ticks after %s, and reads it again', async (type, said) => {
+    drivingAFailedWrite()
+    const { post, get } = serveJoint()
+    post.mockRejectedValue(
+      new ApiError(409, 'Mobile 1.2 changed.', null, null, null, null, null, null, null, type),
+    )
+    const user = open()
+    await addMobile(user)
+    await user.click(holdBack('ACME-8'))
+
+    await user.click(confirm())
+
+    expect(await screen.findByTestId('CutRelease.Changed')).toHaveTextContent(said)
+    await waitFor(() => expect(mobileReads(get)).toHaveLength(2))
+    expect(holdBack('ACME-8')).toBeChecked()
+  })
+
+  it.each([
+    [
+      'a taken version',
+      new ApiError(
+        409,
+        'Mobile already has a release 1.3.',
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        'release-version-taken',
+      ),
+      'Mobile already has a release 1.3.',
+    ],
+    [
+      'a refused field',
+      new ApiError(400, 'Invalid.', { nextVersion: ['Mobile: too long.'] }),
+      'Mobile: too long.',
+    ],
+  ])('says %s of a joint cut beside the button, not on one field', async (_, refused, said) => {
+    drivingAFailedWrite()
+    const { post } = serveJoint()
+    post.mockRejectedValue(refused)
+    const user = open()
+    await addMobile(user)
+
+    await user.click(confirm())
+
+    expect(await screen.findByTestId('CutRelease.Error')).toHaveTextContent(said)
+    expect(screen.getAllByTestId('CutRelease.NextVersionInput')[0]).not.toHaveAttribute(
+      'aria-invalid',
+    )
+  })
+
+  it('shows why a needed issue could not be added to its release', async () => {
+    drivingAFailedWrite()
+    const { post } = serve({
+      needs: needs(mobile({ ...loose, mergeWaiting: 'MOVE_NOT_ALLOWED' })),
+    })
+    post.mockRejectedValue(new ApiError(422, 'The workflow does not allow this move.'))
+    const user = open()
+    await ready()
+
+    await user.click(screen.getByRole('button', { name: 'Add ACME-7 to release' }))
+
+    expect(await screen.findByTestId('CutRelease.NeedsError')).toHaveTextContent(
+      'ACME-7: The workflow does not allow this move.',
+    )
   })
 })

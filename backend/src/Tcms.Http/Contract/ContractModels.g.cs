@@ -11912,7 +11912,7 @@ namespace Tcms.Http.Contract
     public partial record Issue
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public Issue(System.Collections.Generic.IReadOnlyList<AcceptanceCriteria>? @acceptanceCriteria, bool @agentEligible, System.Collections.Generic.IReadOnlyList<IssueStatusRef> @allowedTransitions, IssueSortingValue? @area, UserRef? @assignee, System.Collections.Generic.IReadOnlyList<Attachment> @attachments, IssueSortingValue? @audience, IssueBlock? @blocked, string @branchName, System.Collections.Generic.IReadOnlyList<IssueSummary> @children, IssueCompletion? @completion, System.DateTimeOffset @createdAt, string? @description, System.DateTimeOffset? @doneAt, System.DateTimeOffset? @dueDate, string? @epicKey, string? @epicTitle, double? @estimateHours, string @key, MergeWaitingReason? @mergeWaiting, bool? @overdue, string? @parentKey, string? @parentTitle, Priority? @priority, System.Guid @projectId, string @projectKey, string? @proposedArea, string? @prUrl, System.Collections.Generic.IReadOnlyList<IssuePullRequest> @pullRequests, ReleaseRef? @release, IssueReleaseState? @releaseState, UserRef? @reporter, long @seq, bool @sortingPending, StackRef? @stack, System.Guid? @stackId, System.DateTimeOffset? @startDate, IssueStatusRef @status, System.DateTimeOffset? @statusEnteredAt, System.Collections.Generic.IReadOnlyList<SortingField> @suggested, string? @summary, System.DateTimeOffset? @targetDate, string @title, IssueTypeRef @type, System.DateTimeOffset? @updatedAt, System.Collections.Generic.IReadOnlyList<UserRef> @watchers)
+        public Issue(System.Collections.Generic.IReadOnlyList<AcceptanceCriteria>? @acceptanceCriteria, bool @agentEligible, System.Collections.Generic.IReadOnlyList<IssueStatusRef> @allowedTransitions, IssueSortingValue? @area, UserRef? @assignee, System.Collections.Generic.IReadOnlyList<Attachment> @attachments, IssueSortingValue? @audience, IssueBlock? @blocked, string @branchName, System.Collections.Generic.IReadOnlyList<IssueSummary> @children, IssueCompletion? @completion, System.DateTimeOffset @createdAt, string? @description, System.DateTimeOffset? @doneAt, System.DateTimeOffset? @dueDate, string? @epicKey, string? @epicTitle, double? @estimateHours, string @key, MergeWaitingReason? @mergeWaiting, System.Collections.Generic.IReadOnlyList<NeedLink> @neededBy, System.Collections.Generic.IReadOnlyList<NeedLink> @needs, bool? @overdue, string? @parentKey, string? @parentTitle, Priority? @priority, System.Guid @projectId, string @projectKey, string? @proposedArea, string? @prUrl, System.Collections.Generic.IReadOnlyList<IssuePullRequest> @pullRequests, ReleaseRef? @release, IssueReleaseState? @releaseState, UserRef? @reporter, long @seq, bool @sortingPending, StackRef? @stack, System.Guid? @stackId, System.DateTimeOffset? @startDate, IssueStatusRef @status, System.DateTimeOffset? @statusEnteredAt, System.Collections.Generic.IReadOnlyList<SortingField> @suggested, string? @summary, System.DateTimeOffset? @targetDate, string @title, IssueTypeRef @type, System.DateTimeOffset? @updatedAt, System.Collections.Generic.IReadOnlyList<UserRef> @watchers)
         {
             this.Key = @key;
             this.Seq = @seq;
@@ -11960,6 +11960,8 @@ namespace Tcms.Http.Contract
             this.ProposedArea = @proposedArea;
             this.Suggested = @suggested;
             this.SortingPending = @sortingPending;
+            this.Needs = @needs;
+            this.NeededBy = @neededBy;
         }
 
         [System.Text.Json.Serialization.JsonPropertyName("key")]
@@ -12231,6 +12233,22 @@ namespace Tcms.Http.Contract
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("sortingPending")]
         public bool SortingPending { get; init; }
+
+        /// <summary>
+        /// Plan 042. The issues this one needs to work on an environment, ordered by issue number;
+        /// <br/>empty when none, and always empty on an epic. Added with `PUT /issues/{key}/needs/{needsKey}`.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("needs")]
+        public System.Collections.Generic.IReadOnlyList<NeedLink> Needs { get; init; }
+
+        /// <summary>
+        /// Plan 042. The issues that need this one, ordered by issue number; empty when none, and
+        /// <br/>always empty on an epic. Here `behind` says **this** issue is behind the one listed.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("neededBy")]
+        public System.Collections.Generic.IReadOnlyList<NeedLink> NeededBy { get; init; }
 
     }
 
@@ -13815,7 +13833,7 @@ namespace Tcms.Http.Contract
     public partial record BoardIssueCard
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public BoardIssueCard(bool @agentEligible, System.Collections.Generic.IReadOnlyList<IssueStatusRef> @allowedTransitions, bool @allStoriesDone, UserRef? @assignee, IssueBlock? @blocked, System.Guid @columnId, bool @countsTowardCompletion, System.DateTimeOffset? @dueDate, System.Collections.Generic.IReadOnlyList<CardElsewhere> @elsewhere, string? @epicKey, string? @epicTitle, double? @estimateHours, bool @hasAcceptanceCriteria, string @iconCode, string @key, System.Collections.Generic.IReadOnlyList<Label> @labels, LinkedCasesSummary? @linkedCases, MergeWaitingReason? @mergeWaiting, bool? @overdue, string? @parentKey, Priority? @priority, string @rank, IssueReleaseState? @releaseState, string? @releaseVersion, StackRef? @stack, IssueStatusRef @status, int @subtaskDone, int @subtaskTotal, string @title, IssueLevel @typeLevel, string @typeName)
+        public BoardIssueCard(bool @agentEligible, System.Collections.Generic.IReadOnlyList<IssueStatusRef> @allowedTransitions, bool @allStoriesDone, UserRef? @assignee, IssueBlock? @blocked, System.Guid @columnId, bool @countsTowardCompletion, System.DateTimeOffset? @dueDate, System.Collections.Generic.IReadOnlyList<CardElsewhere> @elsewhere, string? @epicKey, string? @epicTitle, double? @estimateHours, bool @hasAcceptanceCriteria, string @iconCode, string @key, System.Collections.Generic.IReadOnlyList<Label> @labels, LinkedCasesSummary? @linkedCases, MergeWaitingReason? @mergeWaiting, System.Collections.Generic.IReadOnlyList<CardNeed> @neededBy, System.Collections.Generic.IReadOnlyList<CardNeed> @needs, bool? @overdue, string? @parentKey, Priority? @priority, string @rank, IssueReleaseState? @releaseState, string? @releaseVersion, StackRef? @stack, IssueStatusRef @status, int @subtaskDone, int @subtaskTotal, string @title, IssueLevel @typeLevel, string @typeName)
         {
             this.Key = @key;
             this.Title = @title;
@@ -13848,6 +13866,8 @@ namespace Tcms.Http.Contract
             this.LinkedCases = @linkedCases;
             this.AllStoriesDone = @allStoriesDone;
             this.HasAcceptanceCriteria = @hasAcceptanceCriteria;
+            this.Needs = @needs;
+            this.NeededBy = @neededBy;
         }
 
         /// <summary>
@@ -14023,6 +14043,20 @@ namespace Tcms.Http.Contract
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("hasAcceptanceCriteria")]
         public bool HasAcceptanceCriteria { get; init; }
+
+        /// <summary>
+        /// Plan 042. The issues this one needs, ordered by issue number; empty when none. The card
+        /// <br/>face names them and marks a `behind` one.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("needs")]
+        public System.Collections.Generic.IReadOnlyList<CardNeed> Needs { get; init; }
+
+        /// <summary>
+        /// Plan 042. The issues that need this one, ordered by issue number; empty when none.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("neededBy")]
+        public System.Collections.Generic.IReadOnlyList<CardNeed> NeededBy { get; init; }
 
     }
 
@@ -15217,7 +15251,7 @@ namespace Tcms.Http.Contract
     public partial record ReleaseIssue
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public ReleaseIssue(System.Guid? @areaId, UserRef? @assignee, System.Guid? @audienceId, string @key, int @part, Priority @priority, string? @proposedArea, bool @sortingPending, System.Collections.Generic.IReadOnlyList<SortingField> @suggested, string? @summary, System.Collections.Generic.IReadOnlyList<Tasks> @tasks, string @title, IssueTypeRef @type)
+        public ReleaseIssue(System.Guid? @areaId, UserRef? @assignee, System.Guid? @audienceId, string @key, System.Collections.Generic.IReadOnlyList<NeedLink>? @needs, int @part, Priority @priority, string? @proposedArea, bool @sortingPending, System.Collections.Generic.IReadOnlyList<SortingField> @suggested, string? @summary, System.Collections.Generic.IReadOnlyList<Tasks> @tasks, string @title, IssueTypeRef @type)
         {
             this.Key = @key;
             this.Title = @title;
@@ -15232,6 +15266,7 @@ namespace Tcms.Http.Contract
             this.ProposedArea = @proposedArea;
             this.SortingPending = @sortingPending;
             this.Tasks = @tasks;
+            this.Needs = @needs;
         }
 
         [System.Text.Json.Serialization.JsonPropertyName("key")]
@@ -15293,15 +15328,24 @@ namespace Tcms.Http.Contract
         [System.Text.Json.Serialization.JsonPropertyName("tasks")]
         public System.Collections.Generic.IReadOnlyList<Tasks> Tasks { get; init; }
 
+        /// <summary>
+        /// Plan 042. The issues this one needs, ordered by issue number; empty when none. Read live,
+        /// <br/>so a `behind` need of a cut release stops being behind when the needed issue catches up.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("needs")]
+        public System.Collections.Generic.IReadOnlyList<NeedLink>? Needs { get; init; }
+
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
     public partial record CutPreview
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public CutPreview(ReleaseContents @contents, System.Collections.Generic.IReadOnlyList<InTesting> @inTesting, string @nextVersion, int @targetingCount, System.Collections.Generic.IReadOnlyList<Waiting> @waiting)
+        public CutPreview(ReleaseContents @contents, System.Collections.Generic.IReadOnlyList<InTesting> @inTesting, System.Collections.Generic.IReadOnlyList<IssueNeed> @needs, string @nextVersion, int @targetingCount, System.Collections.Generic.IReadOnlyList<Waiting> @waiting)
         {
             this.Contents = @contents;
+            this.Needs = @needs;
             this.NextVersion = @nextVersion;
             this.TargetingCount = @targetingCount;
             this.Waiting = @waiting;
@@ -15310,6 +15354,14 @@ namespace Tcms.Http.Contract
 
         [System.Text.Json.Serialization.JsonPropertyName("contents")]
         public ReleaseContents Contents { get; init; }
+
+        /// <summary>
+        /// Plan 042. Every need with an end among the release's issues, a story's tasks included,
+        /// <br/>each link once. Ordered by the needing issue's number, then the needed one's.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("needs")]
+        public System.Collections.Generic.IReadOnlyList<IssueNeed> Needs { get; init; }
 
         /// <summary>
         /// The version proposed for the stack's next open release.
@@ -15341,16 +15393,80 @@ namespace Tcms.Http.Contract
     public partial record CutInput
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public CutInput(System.Collections.Generic.IReadOnlyList<string> @holdBack, System.DateTimeOffset? @nextTargetDate, string? @nextVersion, System.Collections.Generic.IReadOnlyList<string> @seenKeys)
+        public CutInput(System.Collections.Generic.IReadOnlyList<NeedPair>? @acknowledgedNeeds, System.Collections.Generic.IReadOnlyList<CutRef>? @also, System.Collections.Generic.IReadOnlyList<string> @holdBack, System.DateTimeOffset? @nextTargetDate, string? @nextVersion, System.Collections.Generic.IReadOnlyList<string> @seenKeys)
         {
+            this.SeenKeys = @seenKeys;
+            this.HoldBack = @holdBack;
+            this.NextVersion = @nextVersion;
+            this.NextTargetDate = @nextTargetDate;
+            this.Also = @also;
+            this.AcknowledgedNeeds = @acknowledgedNeeds;
+        }
+
+        /// <summary>
+        /// The keys of the preview's `contents.issues`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("seenKeys")]
+        public System.Collections.Generic.IReadOnlyList<string> SeenKeys { get; init; }
+
+        /// <summary>
+        /// Keys from `seenKeys` to move to the next release, still in it. May be empty.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("holdBack")]
+        public System.Collections.Generic.IReadOnlyList<string> HoldBack { get; init; }
+
+        /// <summary>
+        /// Null takes the proposed version.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("nextVersion")]
+        public string? NextVersion { get; init; }
+
+        /// <summary>
+        /// The new open release's target date. Null gives it none.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("nextTargetDate")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(DateFormatConverter))]
+        public System.DateTimeOffset? NextTargetDate { get; init; }
+
+        /// <summary>
+        /// Plan 042. Further open releases of the same project to cut in the same transaction. Absent
+        /// <br/>or empty cuts this release alone.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("also")]
+        public System.Collections.Generic.IReadOnlyList<CutRef>? Also { get; init; }
+
+        /// <summary>
+        /// Plan 042. The unmet needs the caller has decided to cut without. Absent or empty
+        /// <br/>acknowledges none; a pair that is not unmet is ignored.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("acknowledgedNeeds")]
+        public System.Collections.Generic.IReadOnlyList<NeedPair>? AcknowledgedNeeds { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 042. A further release of a joint cut, with what `CutInput` takes for the first.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record CutRef
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public CutRef(System.Collections.Generic.IReadOnlyList<string> @holdBack, System.DateTimeOffset? @nextTargetDate, string? @nextVersion, System.Guid @releaseId, System.Collections.Generic.IReadOnlyList<string> @seenKeys)
+        {
+            this.ReleaseId = @releaseId;
             this.SeenKeys = @seenKeys;
             this.HoldBack = @holdBack;
             this.NextVersion = @nextVersion;
             this.NextTargetDate = @nextTargetDate;
         }
 
+        [System.Text.Json.Serialization.JsonPropertyName("releaseId")]
+        public System.Guid ReleaseId { get; init; }
+
         /// <summary>
-        /// The keys of the preview's `contents.issues`.
+        /// The keys of that release's preview, `contents.issues`.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("seenKeys")]
         public System.Collections.Generic.IReadOnlyList<string> SeenKeys { get; init; }
@@ -15380,10 +15496,11 @@ namespace Tcms.Http.Contract
     public partial record CutResult
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public CutResult(ReleaseContents @contents, Release @next)
+        public CutResult(System.Collections.Generic.IReadOnlyList<Also> @also, ReleaseContents @contents, Release @next)
         {
             this.Contents = @contents;
             this.Next = @next;
+            this.Also = @also;
         }
 
         [System.Text.Json.Serialization.JsonPropertyName("contents")]
@@ -15391,6 +15508,191 @@ namespace Tcms.Http.Contract
 
         [System.Text.Json.Serialization.JsonPropertyName("next")]
         public Release Next { get; init; }
+
+        /// <summary>
+        /// Plan 042. The further releases cut with this one, in the order `CutInput.also` named
+        /// <br/>them. Empty for a single cut.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("also")]
+        public System.Collections.Generic.IReadOnlyList<Also> Also { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 042. Where an issue's work stands, lowest first: `NOT_IN_RELEASE` — no release, or only
+    /// <br/>targeting one (merged and waiting included); `OPEN` — in its stack's open release; `CUT` — in
+    /// <br/>a cut release; `CLOSED` — in a closed release. Computed on every read, never stored.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum NeedStage
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"NOT_IN_RELEASE")]
+        [System.Runtime.Serialization.EnumMember(Value = @"NOT_IN_RELEASE")]
+        NOT_IN_RELEASE = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"OPEN")]
+        [System.Runtime.Serialization.EnumMember(Value = @"OPEN")]
+        OPEN = 1,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"CUT")]
+        [System.Runtime.Serialization.EnumMember(Value = @"CUT")]
+        CUT = 2,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"CLOSED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"CLOSED")]
+        CLOSED = 3,
+
+
+    }
+
+    /// <summary>
+    /// Plan 042. One need as seen from one end: the issue at the **other** end, and whether the
+    /// <br/>needed end of the link is behind. A need of a deleted issue or of an epic is not listed.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record NeedLink
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public NeedLink(bool @behind, string @key, MergeWaitingReason? @mergeWaiting, System.Guid? @releaseId, StackRef? @stack, NeedStage @stage, IssueStatusRef @status, string @title, string? @version)
+        {
+            this.Key = @key;
+            this.Title = @title;
+            this.Stack = @stack;
+            this.Status = @status;
+            this.Stage = @stage;
+            this.ReleaseId = @releaseId;
+            this.Version = @version;
+            this.MergeWaiting = @mergeWaiting;
+            this.Behind = @behind;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("key")]
+        public string Key { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("title")]
+        public string Title { get; init; }
+
+        /// <summary>
+        /// The issue's stack, or null when it was cleared after the need was added.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("stack")]
+        public StackRef? Stack { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("status")]
+        public IssueStatusRef Status { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("stage")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<NeedStage>))]
+        public NeedStage Stage { get; init; }
+
+        /// <summary>
+        /// The release the issue's work is in. Null exactly when `stage` is `NOT_IN_RELEASE`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("releaseId")]
+        public System.Guid? ReleaseId { get; init; }
+
+        /// <summary>
+        /// The version of that release. Null exactly when `releaseId` is.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("version")]
+        public string? Version { get; init; }
+
+        /// <summary>
+        /// As `Issue.mergeWaiting`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("mergeWaiting")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<MergeWaitingReason>))]
+        public MergeWaitingReason? MergeWaiting { get; init; }
+
+        /// <summary>
+        /// The **needed** end of this link is behind the needing one: its stage is below the needing
+        /// <br/>issue's stage, or it is `NOT_IN_RELEASE`. The same value on both ends' lists.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("behind")]
+        public bool Behind { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 042. A need as a board card names it.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record CardNeed
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public CardNeed(bool @behind, string @key)
+        {
+            this.Key = @key;
+            this.Behind = @behind;
+        }
+
+        /// <summary>
+        /// The issue at the other end of the link.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("key")]
+        public string Key { get; init; }
+
+        /// <summary>
+        /// As `NeedLink.behind`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("behind")]
+        public bool Behind { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 042. One link with both ends: `issue` needs `needs`.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record IssueNeed
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public IssueNeed(NeedLink @issue, NeedLink @needs)
+        {
+            this.Issue = @issue;
+            this.Needs = @needs;
+        }
+
+        /// <summary>
+        /// The needing issue.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("issue")]
+        public NeedLink Issue { get; init; }
+
+        /// <summary>
+        /// The needed issue.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("needs")]
+        public NeedLink Needs { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 042. The keys of one link: `key` needs `needsKey`.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record NeedPair
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public NeedPair(string @key, string @needsKey)
+        {
+            this.Key = @key;
+            this.NeedsKey = @needsKey;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("key")]
+        public string Key { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("needsKey")]
+        public string NeedsKey { get; init; }
 
     }
 
@@ -18013,9 +18315,10 @@ namespace Tcms.Http.Contract
     public partial record AgentTaskContext
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public AgentTaskContext(AgentEpicContext? @epic, Issue @issue, System.Collections.Generic.IReadOnlyList<ProjectRepository> @repositories, System.Collections.Generic.IReadOnlyList<AgentSpecExcerpt> @specExcerpts, AgentStoryContext? @story)
+        public AgentTaskContext(AgentEpicContext? @epic, Issue @issue, System.Collections.Generic.IReadOnlyList<NeedLink> @needs, System.Collections.Generic.IReadOnlyList<ProjectRepository> @repositories, System.Collections.Generic.IReadOnlyList<AgentSpecExcerpt> @specExcerpts, AgentStoryContext? @story)
         {
             this.Issue = @issue;
+            this.Needs = @needs;
             this.Story = @story;
             this.Epic = @epic;
             this.SpecExcerpts = @specExcerpts;
@@ -18024,6 +18327,14 @@ namespace Tcms.Http.Contract
 
         [System.Text.Json.Serialization.JsonPropertyName("issue")]
         public Issue Issue { get; init; }
+
+        /// <summary>
+        /// Plan 042. What the task needs — the same list as `issue.needs`, named here because it
+        /// <br/>changes how the work is tested. Empty when it needs nothing.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("needs")]
+        public System.Collections.Generic.IReadOnlyList<NeedLink> Needs { get; init; }
 
         /// <summary>
         /// The parent story, or null for a task with no story parent.
@@ -23134,11 +23445,12 @@ namespace Tcms.Http.Contract
     public partial record Tasks
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public Tasks(string @key, string @title, IssueTypeRef @type)
+        public Tasks(string @key, System.Collections.Generic.IReadOnlyList<NeedLink> @needs, string @title, IssueTypeRef @type)
         {
             this.Key = @key;
             this.Title = @title;
             this.Type = @type;
+            this.Needs = @needs;
         }
 
         [System.Text.Json.Serialization.JsonPropertyName("key")]
@@ -23149,6 +23461,12 @@ namespace Tcms.Http.Contract
 
         [System.Text.Json.Serialization.JsonPropertyName("type")]
         public IssueTypeRef Type { get; init; }
+
+        /// <summary>
+        /// What the task needs, as `ReleaseIssue.needs`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("needs")]
+        public System.Collections.Generic.IReadOnlyList<NeedLink> Needs { get; init; }
 
     }
 
@@ -23197,6 +23515,24 @@ namespace Tcms.Http.Contract
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("stackId")]
         public System.Guid? StackId { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record Also
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public Also(ReleaseContents @contents, Release @next)
+        {
+            this.Contents = @contents;
+            this.Next = @next;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("contents")]
+        public ReleaseContents Contents { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("next")]
+        public Release Next { get; init; }
 
     }
 

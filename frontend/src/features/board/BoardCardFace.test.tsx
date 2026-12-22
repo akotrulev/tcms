@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import type { BoardIssueCard } from '../../api/types'
 import { createTestQueryClient } from '../../test/queryClient'
 import { TestProviders } from '../../test/TestProviders'
-import { aBoardIssueCard, aLinkedCasesSummary, aStatusRef } from '../../test/fixtures'
+import { aBoardIssueCard, aCardNeed, aLinkedCasesSummary, aStatusRef } from '../../test/fixtures'
 import { BoardCardFace } from './BoardCardFace'
 
 /**
@@ -246,5 +246,46 @@ describe('The merge-waiting mark (plan 038 S3, AC13)', () => {
 
     expect(screen.getByTestId('ProjectBoard.Card.PRJ-7.Blocked')).toBeInTheDocument()
     expect(screen.getByTestId('ProjectBoard.Card.PRJ-7.MergeWaiting')).toBeInTheDocument()
+  })
+})
+
+describe('Needs (plan 042, AC5)', () => {
+  const needs = () => screen.queryByTestId('ProjectBoard.Card.PRJ-1.Needs')
+  const neededBy = () => screen.queryByTestId('ProjectBoard.Card.PRJ-1.NeededBy')
+
+  it('draws neither mark on a card with no needs', () => {
+    renderFace(aBoardIssueCard({ key: 'PRJ-1' }))
+
+    expect(needs()).not.toBeInTheDocument()
+    expect(neededBy()).not.toBeInTheDocument()
+  })
+
+  it('names one need and says behind only when it is', () => {
+    renderFace(aBoardIssueCard({ key: 'PRJ-1', needs: [aCardNeed({ key: 'API-7' })] }))
+
+    expect(needs()).toHaveTextContent('Needs API-7')
+    expect(needs()).not.toHaveTextContent('behind')
+  })
+
+  it('counts two needs and keeps both keys, and which is behind, in the title', () => {
+    renderFace(
+      aBoardIssueCard({
+        key: 'PRJ-1',
+        needs: [aCardNeed({ key: 'API-8' }), aCardNeed({ key: 'API-9', behind: true })],
+      }),
+    )
+
+    expect(needs()).toHaveTextContent('Needs 2')
+    expect(needs()).toHaveTextContent('behind')
+    expect(needs()).toHaveAttribute('title', 'Needs API-8, API-9 (behind)')
+  })
+
+  it('names what needs the card, without a behind mark', () => {
+    renderFace(
+      aBoardIssueCard({ key: 'PRJ-1', neededBy: [aCardNeed({ key: 'WEB-1', behind: true })] }),
+    )
+
+    expect(neededBy()).toHaveTextContent('Needed by WEB-1')
+    expect(neededBy()).not.toHaveTextContent('behind')
   })
 })

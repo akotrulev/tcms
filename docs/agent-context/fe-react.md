@@ -1,5 +1,24 @@
 # fe-react — orientation cache
 
+**042 FE2 seams (2026-12-22, DELTA, no version-lane change):** `CutReleasePage` cuts one or several releases. It holds
+added releases, per-release choices (`cutChoice.ts`) and the acknowledgment; `CutReleaseSection.tsx` draws one release
+(`ReleaseFrame` + body), `CutNeedsLists.tsx` the unmet needs and notes, `cutNeeds.ts` the pure unmet rule (the server
+decides). `api/queries/releases.ts`: `useAddedCutPreviews` (`useQueries`); `useAddWaitingIssue(projectId)` now sweeps
+`keys.cutPreviewRoot`, every release's preview. **`ApiError`'s third argument is `fieldErrors`, the fourth
+`correlationId`.**
+
+**042 FE1 seams (2026-12-22, DELTA, no version-lane change):** `features/tracker/NeedsPanel.tsx` on every non-epic issue
+page (reads `/issues?projectId=…` only while its picker is open). `useAddIssueNeed` / `useRemoveIssueNeed` in
+`api/queries/issues.ts`; `lib/labels.ts` `needStageLabels` + `needWhere(link)`; `components/BehindMark.tsx`. Card marks
+are in `BoardCardFace`, row and task marks in `ReleaseContentsRow`. `ReleaseIssue.needs` is optional in the contract (042
+D17). **`IssueDetailPage`'s main column already uses `key={issue.key}` on `CommentFeed`**: a second sibling with that key
+duplicates panels, so prefix it.
+
+**042 Q3 seams (2026-12-22, DELTA, no version-lane change):** `features/tracker/NeedsJourneys.test.tsx` (8 journeys,
+never run; FE1 turns 3 green, FE2 5) renders the whole `AppRouter` over the issue page, board, release page and cut page.
+It is read-only; **its header lists the wiring it assumes** (need picker results, `ReleaseContents.NeedMark`, one
+`CutRelease.ReleaseSection` per release, **Cut without them** a checkbox). Read it before building S1–S4.
+
 **041 FE2 seams (2026-12-22, DELTA, no version-lane change):** a `CUT` or `CLOSED` release's page draws
 `features/releases/ReleaseContentsView` (+ `ReleaseAreaGroup`, `ReleaseContentsRow`) instead of `ReleaseIssueLists`, so
 **a test drawing that page for one answers `/releases/<id>/contents` and `/projects/<id>/members`**. `releaseFilters.ts`

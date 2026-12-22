@@ -6,6 +6,7 @@
  */
 import { groupContents, mergeWaitingCell, type components } from '@tcms/client';
 
+import { whereItStands } from './needs.js';
 import { show, type Output } from './output.js';
 
 type Contents = components['schemas']['ReleaseContents'];
@@ -17,8 +18,13 @@ const count = (n: number) => `${String(n)} issue${n === 1 ? '' : 's'}`;
  * Audience, then area and part, then the issues with their summaries and a story's tasks under it.
  *
  * `areas: false` leaves out part and owner, for an open release, which has no release areas yet.
+ * `needs: false` leaves out what each issue needs, for a cut's preview, which warns of those itself.
  */
-export function printContents(out: Output, contents: Contents, { areas }: { areas: boolean }): void {
+export function printContents(
+  out: Output,
+  contents: Contents,
+  { areas, needs }: { areas: boolean; needs: boolean },
+): void {
   if (contents.issues.length === 0) {
     out.line('No issues.');
     return;
@@ -34,12 +40,20 @@ export function printContents(out: Output, contents: Contents, { areas }: { area
         heading.push(group.owner ? `owner ${group.owner.displayName}` : 'no owner');
       }
       out.line(`  ${heading.join(' · ')} — ${count(group.issues.length)}`);
-      for (const issue of group.issues) printIssue(out, issue);
+      for (const issue of group.issues) printIssue(out, issue, needs);
     }
   }
 }
 
-function printIssue(out: Output, issue: ReleaseIssue): void {
+/** `Needs ACME-125 — in Backend 2.5 — behind`, one line for each. */
+function printNeedMarks(out: Output, indent: string, links: ReleaseIssue['needs']): void {
+  // The contract leaves `ReleaseIssue.needs` out of `required` (plan 042 D17), unlike a task's.
+  for (const link of links ?? []) {
+    out.line(`${indent}Needs ${link.key} — ${whereItStands(link)}${link.behind ? ' — behind' : ''}`);
+  }
+}
+
+function printIssue(out: Output, issue: ReleaseIssue, needs: boolean): void {
   const marks = [
     ...(issue.assignee ? [`assignee ${issue.assignee.displayName}`] : []),
     ...(issue.suggested.length > 0 ? [`suggested: ${issue.suggested.join(', ').toLowerCase()}`] : []),
@@ -49,7 +63,11 @@ function printIssue(out: Output, issue: ReleaseIssue): void {
   const tail = marks.length > 0 ? `  (${marks.join('; ')})` : '';
   out.line(`    ${issue.key}  ${issue.type.name}  ${issue.title}${tail}`);
   if (issue.summary !== null) out.line(`        ${issue.summary}`);
-  for (const task of issue.tasks) out.line(`        ${task.key}  ${task.type.name}  ${task.title}`);
+  if (needs) printNeedMarks(out, '        ', issue.needs);
+  for (const task of issue.tasks) {
+    out.line(`        ${task.key}  ${task.type.name}  ${task.title}`);
+    if (needs) printNeedMarks(out, '            ', task.needs);
+  }
 }
 
 /**
@@ -109,7 +127,7 @@ export function printCutPreview(
 
   out.line();
   out.line('Going to testing:');
-  printContents(out, { ...contents, issues: going }, { areas: false });
+  printContents(out, { ...contents, issues: going }, { areas: false, needs: false });
 
   // The server's split keeps one story or epic together, so how many parts is its answer, not ours.
   const limit = contents.areaLimit;

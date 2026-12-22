@@ -26,9 +26,12 @@ public static class ReleaseCutEndpoints
         Guid releaseId, HttpContext http, ReleaseCutService cuts, CancellationToken cancellationToken) =>
         Answer(await cuts.PreviewAsync(http.User.UserId(), releaseId, cancellationToken));
 
+    /// <remarks>A cut must never accept <c>also</c> and leave those releases open: 501 until it cuts them.</remarks>
     internal static async Task<IResult> CutAsync(
         Guid releaseId, CutBody? body, HttpContext http, ReleaseCutService cuts, CancellationToken cancellationToken) =>
-        Answer(await cuts.CutAsync(http.User.UserId(), releaseId, body, cancellationToken));
+        body?.Also is { Count: > 0 }
+            ? ProblemResults.NotImplemented("POST /releases/{releaseId}/cut with `also`")
+            : Answer(await cuts.CutAsync(http.User.UserId(), releaseId, body, cancellationToken));
 
     internal static async Task<IResult> ContentsAsync(
         Guid releaseId, HttpContext http, ReleaseCutService cuts, CancellationToken cancellationToken) =>

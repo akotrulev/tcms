@@ -146,6 +146,13 @@ public static class ProblemResults
     public static ProblemResult PlacementRefused(string type, string detail) =>
         Create(422, "That stack or release cannot be set", detail, type: type);
 
+    /// <summary>
+    /// Two issues that cannot be linked (plan 042). <paramref name="type"/> is one of <c>need-same-issue</c>,
+    /// <c>need-without-stack</c>, <c>need-same-stack</c>.
+    /// </summary>
+    public static ProblemResult NeedRefused(string type, string detail) =>
+        Create(422, "That need cannot be added", detail, type: type);
+
     /// <summary>Blocking is a mark on work in progress: an issue in a status of kind <c>DONE</c> takes none (plan 037).</summary>
     public static ProblemResult IssueDone(string detail) =>
         Create(422, "That issue is done", detail, type: "issue-done");

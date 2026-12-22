@@ -9455,6 +9455,66 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  /issues/{key}/needs/{needsKey}:
+    parameters:
+      - { name: key, in: path, required: true, schema: { type: string }, description: 'The needing issue.' }
+      - { name: needsKey, in: path, required: true, schema: { type: string }, description: 'The issue it needs.' }
+    put:
+      tags: [tracker]
+      summary: Say that an issue needs an issue of another stack
+      operationId: addIssueNeed
+      description: |
+        Requires `issue:write` — Instance Admin, Company Admin, Manager, Member, an assistant and a
+        CI credential. No body.
+
+        `key` **needs** `needsKey`: it cannot work on an environment without it (plan 042). Both are
+        live issues of one project, both have a stack, and the stacks differ. Two issues may need each
+        other. **The rules are checked when the need is added only:** a stack cleared or changed later
+        keeps the need, and a need of an issue that was deleted or became an epic is not shown.
+
+        A need that exists already answers `200` unchanged and records nothing. Records the history
+        entry `issue.need_added` on both issues. A need blocks no move, merge or include, and can be
+        added to an issue of a cut release.
+
+        Refusals, all `422` with the `type` shown:
+        - `need-same-issue` — `needsKey` is `key`.
+        - `need-without-stack` — either issue has no stack (an epic never has one); `detail` names which.
+        - `need-same-stack` — both issues have one stack.
+      responses:
+        '200':
+          description: The issue `key`, with the need in `needs`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Issue' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422':
+          description: The two issues cannot be linked (`type` `need-same-issue`, `need-without-stack` or `need-same-stack`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+    delete:
+      tags: [tracker]
+      summary: Remove an issue's need of another
+      operationId: removeIssueNeed
+      description: |
+        Requires `issue:write` — the same holders as `addIssueNeed`.
+
+        Removes "`key` needs `needsKey`"; the need the other way round, if there is one, stays. A need
+        that does not exist answers `200` unchanged and records nothing. A `key` or `needsKey` that is
+        no live issue of the project is a `404`. Records the history entry `issue.need_removed` on
+        both issues.
+      responses:
+        '200':
+          description: The issue `key`, without the need.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Issue' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /issues/search:
     get:
       tags: [tracker]
@@ -11924,6 +11984,10 @@ paths:
         earlier releases that are still `CUT`. Nothing missing blocks a cut: an issue with no area,
         no audience or unconfirmed values is listed, and the caller counts it.
 
+        `needs` (plan 042) is every need with an end among the release's issues, a story's tasks
+        included: what the release needs, and what needs it. The caller works out which are unmet for
+        the releases and hold-backs it chooses; `POST …/cut` works them out again.
+
         Refusal: `422` `release-not-open`.
       responses:
         '200':
@@ -11963,10 +12027,23 @@ paths:
         the order, and an edited title does not refuse a cut. `holdBack` is a subset of `seenKeys`;
         any other key is a `400`.
 
+        **Needs** (plan 042). *Going* is every non-epic issue in one of the releases being cut and not
+        held back, a story's tasks included. A need is **unmet** when the needing issue is going, the
+        needed one is not, and the needed one's `stage` is `NOT_IN_RELEASE` or `OPEN`.
+        `acknowledgedNeeds` must hold every unmet pair as the cut finds it; other pairs in it are
+        ignored. A cut made with unmet needs records them in the audit trail.
+
+        **A joint cut** (plan 042). `also` names further open releases of the same project, each with
+        what the first one takes. All of them are cut in one transaction, or none is. A release named
+        twice is a `400`; a release of another project is a `404`. Each refusal below is checked for
+        every release named, and `detail` names the stack and version that refused.
+
         Refusals:
         - `409` `release-changed` — the release's issues are no longer the ones in `seenKeys`. Read
           the preview again.
         - `409` `release-version-taken` — the stack already has the next version, in any case.
+        - `409` `release-needs-unmet` — an unmet need is not in `acknowledgedNeeds`; `detail` names
+          the pairs. Read the previews again.
         - `422` `release-not-open` — the release is cut or closed already.
         - `422` `release-empty` — nothing is in the release, or every issue is held back.
       requestBody:
@@ -11976,7 +12053,9 @@ paths:
             schema: { $ref: '#/components/schemas/CutInput' }
       responses:
         '200':
-          description: The cut release as it now reads, and the stack's new open release.
+          description: |
+            The cut release as it now reads, and the stack's new open release; `also` holds the same
+            pair for each further release cut with it.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/CutResult' }
@@ -11985,7 +12064,9 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409':
-          description: The issues changed (`type` `release-changed`), or the next version is taken (`release-version-taken`).
+          description: |
+            The issues changed (`type` `release-changed`), the next version is taken
+            (`release-version-taken`), or an unmet need was not acknowledged (`release-needs-unmet`).
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -21469,7 +21550,7 @@ components:
         [key, title, type, status, projectId, projectKey, watchers, children,
          allowedTransitions, createdAt, seq, agentEligible, blocked, attachments,
          stackId, stack, releaseState, pullRequests, branchName, mergeWaiting, suggested,
-         sortingPending]
+         sortingPending, needs, neededBy]
       properties:
         key: { type: string, example: ACME-118 }
         seq:
@@ -21647,6 +21728,18 @@ components:
         sortingPending:
           type: boolean
           description: Plan 040. The issue is waiting to be sorted.
+        needs:
+          type: array
+          description: |
+            Plan 042. The issues this one needs to work on an environment, ordered by issue number;
+            empty when none, and always empty on an epic. Added with `PUT /issues/{key}/needs/{needsKey}`.
+          items: { $ref: '#/components/schemas/NeedLink' }
+        neededBy:
+          type: array
+          description: |
+            Plan 042. The issues that need this one, ordered by issue number; empty when none, and
+            always empty on an epic. Here `behind` says **this** issue is behind the one listed.
+          items: { $ref: '#/components/schemas/NeedLink' }
 
     IssueSortingValue:
       type: object
@@ -22394,7 +22487,7 @@ components:
         [key, title, typeName, typeLevel, iconCode, countsTowardCompletion, columnId, status,
          rank, labels, allowedTransitions, subtaskTotal, subtaskDone, agentEligible,
          parentKey, blocked, mergeWaiting, stack, releaseState, releaseVersion, epicTitle, elsewhere,
-         linkedCases, allStoriesDone, hasAcceptanceCriteria]
+         linkedCases, allStoriesDone, hasAcceptanceCriteria, needs, neededBy]
       description: |
         **Not `BoardCard`.** That schema is `work`'s composite card and carries four `kind`s, a
         `derived` flag and a synthetic id. Every card here is an issue with a real key, so the
@@ -22500,6 +22593,16 @@ components:
           description: |
             021 §2.6 — the PM board's readiness signal. True when `acceptanceCriteria` is
             non-empty; the array itself stays off the card (it is the detail's).
+        needs:
+          type: array
+          description: |
+            Plan 042. The issues this one needs, ordered by issue number; empty when none. The card
+            face names them and marks a `behind` one.
+          items: { $ref: '#/components/schemas/CardNeed' }
+        neededBy:
+          type: array
+          description: Plan 042. The issues that need this one, ordered by issue number; empty when none.
+          items: { $ref: '#/components/schemas/CardNeed' }
 
     CardMoveInput:
       type: object
@@ -23103,17 +23206,33 @@ components:
           description: The issue's tasks in the same release, tested with it.
           items:
             type: object
-            required: [key, title, type]
+            required: [key, title, type, needs]
             properties:
               key: { type: string, example: ACME-125 }
               title: { type: string }
               type: { $ref: '#/components/schemas/IssueTypeRef' }
+              needs:
+                type: array
+                description: What the task needs, as `ReleaseIssue.needs`.
+                items: { $ref: '#/components/schemas/NeedLink' }
+        needs:
+          type: array
+          description: |
+            Plan 042. The issues this one needs, ordered by issue number; empty when none. Read live,
+            so a `behind` need of a cut release stops being behind when the needed issue catches up.
+          items: { $ref: '#/components/schemas/NeedLink' }
 
     CutPreview:
       type: object
-      required: [contents, nextVersion, targetingCount, waiting, inTesting]
+      required: [contents, nextVersion, targetingCount, waiting, inTesting, needs]
       properties:
         contents: { $ref: '#/components/schemas/ReleaseContents' }
+        needs:
+          type: array
+          description: |
+            Plan 042. Every need with an end among the release's issues, a story's tasks included,
+            each link once. Ordered by the needing issue's number, then the needed one's.
+          items: { $ref: '#/components/schemas/IssueNeed' }
         nextVersion:
           type: string
           example: '2.5'
@@ -23165,13 +23284,133 @@ components:
           format: date
           nullable: true
           description: The new open release's target date. Null gives it none.
+        also:
+          type: array
+          description: |
+            Plan 042. Further open releases of the same project to cut in the same transaction. Absent
+            or empty cuts this release alone.
+          items: { $ref: '#/components/schemas/CutRef' }
+        acknowledgedNeeds:
+          type: array
+          description: |
+            Plan 042. The unmet needs the caller has decided to cut without. Absent or empty
+            acknowledges none; a pair that is not unmet is ignored.
+          items: { $ref: '#/components/schemas/NeedPair' }
+
+    CutRef:
+      type: object
+      description: Plan 042. A further release of a joint cut, with what `CutInput` takes for the first.
+      required: [releaseId, seenKeys, holdBack, nextVersion, nextTargetDate]
+      properties:
+        releaseId: { type: string, format: uuid }
+        seenKeys:
+          type: array
+          items: { type: string }
+          description: The keys of that release's preview, `contents.issues`.
+        holdBack:
+          type: array
+          items: { type: string }
+          description: Keys from `seenKeys` to move to the next release, still in it. May be empty.
+        nextVersion:
+          type: string
+          minLength: 1
+          maxLength: 40
+          nullable: true
+          description: Null takes the proposed version.
+        nextTargetDate:
+          type: string
+          format: date
+          nullable: true
+          description: The new open release's target date. Null gives it none.
 
     CutResult:
       type: object
-      required: [contents, next]
+      required: [contents, next, also]
       properties:
         contents: { $ref: '#/components/schemas/ReleaseContents' }
         next: { $ref: '#/components/schemas/Release' }
+        also:
+          type: array
+          description: |
+            Plan 042. The further releases cut with this one, in the order `CutInput.also` named
+            them. Empty for a single cut.
+          items:
+            type: object
+            required: [contents, next]
+            properties:
+              contents: { $ref: '#/components/schemas/ReleaseContents' }
+              next: { $ref: '#/components/schemas/Release' }
+
+    NeedStage:
+      type: string
+      description: |
+        Plan 042. Where an issue's work stands, lowest first: `NOT_IN_RELEASE` — no release, or only
+        targeting one (merged and waiting included); `OPEN` — in its stack's open release; `CUT` — in
+        a cut release; `CLOSED` — in a closed release. Computed on every read, never stored.
+      enum: [NOT_IN_RELEASE, OPEN, CUT, CLOSED]
+
+    NeedLink:
+      type: object
+      description: |
+        Plan 042. One need as seen from one end: the issue at the **other** end, and whether the
+        needed end of the link is behind. A need of a deleted issue or of an epic is not listed.
+      required: [key, title, stack, status, stage, releaseId, version, mergeWaiting, behind]
+      properties:
+        key: { type: string, example: ACME-124 }
+        title: { type: string }
+        stack:
+          allOf: [{ $ref: '#/components/schemas/StackRef' }]
+          nullable: true
+          description: The issue's stack, or null when it was cleared after the need was added.
+        status: { $ref: '#/components/schemas/IssueStatusRef' }
+        stage: { $ref: '#/components/schemas/NeedStage' }
+        releaseId:
+          type: string
+          format: uuid
+          nullable: true
+          description: The release the issue's work is in. Null exactly when `stage` is `NOT_IN_RELEASE`.
+        version:
+          type: string
+          nullable: true
+          example: '2.5'
+          description: The version of that release. Null exactly when `releaseId` is.
+        mergeWaiting:
+          allOf: [{ $ref: '#/components/schemas/MergeWaitingReason' }]
+          nullable: true
+          description: As `Issue.mergeWaiting`.
+        behind:
+          type: boolean
+          description: |
+            The **needed** end of this link is behind the needing one: its stage is below the needing
+            issue's stage, or it is `NOT_IN_RELEASE`. The same value on both ends' lists.
+
+    CardNeed:
+      type: object
+      description: Plan 042. A need as a board card names it.
+      required: [key, behind]
+      properties:
+        key: { type: string, example: ACME-124, description: The issue at the other end of the link. }
+        behind: { type: boolean, description: As `NeedLink.behind`. }
+
+    IssueNeed:
+      type: object
+      description: 'Plan 042. One link with both ends: `issue` needs `needs`.'
+      required: [issue, needs]
+      properties:
+        issue:
+          allOf: [{ $ref: '#/components/schemas/NeedLink' }]
+          description: The needing issue.
+        needs:
+          allOf: [{ $ref: '#/components/schemas/NeedLink' }]
+          description: The needed issue.
+
+    NeedPair:
+      type: object
+      description: 'Plan 042. The keys of one link: `key` needs `needsKey`.'
+      required: [key, needsKey]
+      properties:
+        key: { type: string, example: ACME-124 }
+        needsKey: { type: string, example: ACME-125 }
 
     ReleaseAreaInput:
       type: object
@@ -24379,9 +24618,15 @@ components:
         carries the target release, the parent/epic keys and the caller-scoped `allowedTransitions`;
         this adds the parent story's acceptance criteria, the epic goal, the linked spec excerpts and
         the project's repositories and build commands.
-      required: [issue, specExcerpts, repositories]
+      required: [issue, specExcerpts, repositories, needs]
       properties:
         issue: { $ref: '#/components/schemas/Issue' }
+        needs:
+          type: array
+          description: |
+            Plan 042. What the task needs — the same list as `issue.needs`, named here because it
+            changes how the work is tested. Empty when it needs nothing.
+          items: { $ref: '#/components/schemas/NeedLink' }
         story:
           allOf: [{ $ref: '#/components/schemas/AgentStoryContext' }]
           nullable: true

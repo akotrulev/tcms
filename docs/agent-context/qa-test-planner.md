@@ -1,9 +1,9 @@
 <!-- orientation-cache v1 -->
 # qa-test-planner — orientation cache
 
-**Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c · `backend/Directory.Packages.props` 70bbcec95f01 · `frontend/package.json` e51ca813e349 · `docs/specs/2026-12-20-cut-a-release-design.md` 4262cc4ab1ba
-**Last verified:** 2026-12-22 (041 TD1)
-**Baseline commit:** `562a0ff2` (merge of plan 040; 041 C1 and TD1 files uncommitted on top, the queue commits them)
+**Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c · `backend/Directory.Packages.props` 70bbcec95f01 · `frontend/package.json` e51ca813e349 · `docs/specs/2026-12-20-cut-a-release-design.md` 4262cc4ab1ba · `docs/specs/2026-12-20-issues-that-ship-together-design.md` 4896b598de45
+**Last verified:** 2026-12-22 (042 TD1)
+**Baseline commit:** `5c58242a` (merge of plan 041; 042 C1 and TD1 files uncommitted on top, the queue commits them)
 
 A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the cited file every run.
 
@@ -22,7 +22,8 @@ A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the c
   `034-two-project-roles.md` (`TP-001`–`TP-066`), `035-media-on-issues-and-comments.md` (`TP-001`–`TP-068`),
   `036-stacks-and-open-releases.md` (`TP-001`–`TP-105`), `037-three-column-board.md` (`TP-001`–`TP-157`),
   `038-cards-follow-pull-requests.md` (`TP-001`–`TP-161`), `039-connect-ai.md` (`TP-001`–`TP-238`),
-  `040-issue-sorting.md` (`TP-001`–`TP-103`, 085–096 unused), `041-cut-a-release.md` (`TP-001`–`TP-062`).
+  `040-issue-sorting.md` (`TP-001`–`TP-103`, 085–096 unused), `041-cut-a-release.md` (`TP-001`–`TP-062`),
+  `042-issues-that-ship-together.md` (`TP-001`–`TP-064`). 050's is `050-operations-modules.md`.
 - Gate skills and `qa/` skills: the `qa-dotnet` plugin cache.
 
 ## Seams to reuse
@@ -85,7 +86,17 @@ A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the c
   first), `Acceptance/PullRequests/{PullRequestTest,PullRequestFlow,OutboxDrain}.cs`, `Acceptance/Sorting/ApplyClient.cs`.
   Counted set: `Tcms.Tracker/Releases/CountedSet.cs` holds targeting and in; 041 D14 lists `IN` only.
 
+- Cut and needs (041 merged; supersedes "server planned" above): `Acceptance/Cut/{CutTest,CutShop,CutClient,CutBodies}.cs`,
+  `AreaClient.cs`, `FrozenListTests.cs`; `frontend/src/features/releases/CutJourneys.test.tsx`,
+  `packages/{cli,mcp}/src/releaseCut.acceptance.test.ts`; `Acceptance/Sorting/ApplyProbe.cs:56` (issue history),
+  `AuditEventClient.ProjectTrailAsync` `:27`, `IssueClient.AgentContextAsync` `:274`, `BoardClient` `:18`, `:25`.
+  Traps: no operation changes an issue's type or a type's level (an epic is arranged by SQL); every role that sees a
+  project holds `issue:write`, so "may not edit" reads as `404`; Umbra's test project shares Acme's prefix `STK`.
+  No needs client exists yet (042 Q tasks write their own).
+
 ## Known unknowns
+- 042 test plan §12: OQ1–OQ10; for the spec owner: the unreachable `403` (OQ1); for the plan owner: a third copy of
+  the unmet rule in the CLI (OQ6), T1's gate skips MCP write conformance (OQ7), two races with no test (OQ8, OQ9).
 - 041 test plan §12: for the spec owner OQ4 (no credential a plain Manager can mint holds `release:cut`;
   `ApiTokenService.ValidateAsync` accepts any non-system role on `POST /api-tokens`), OQ5 (cut racing a stack archive);
   for B2 OQ3 (history action of a targeting issue moved on).
@@ -112,6 +123,7 @@ A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the c
 - Supported-browser matrix is stated nowhere.
 
 ## Session log
+- 2026-12-22 · BUILD · 042 issues that ship together test plan (TD1): 64 rows, 10 open questions, AC1–AC16 and J1–J3 traced; C1 ran beside it.
 - 2026-12-22 · BUILD · 041 cut a release test plan (TD1): 62 rows, AC1–AC18 and J1–J3 traced; C1 landed while it ran (D13, D14).
 - 2026-12-22 · BUILD · 040 issue sorting test plan (TD1): 91 rows, 10 open questions, AC1–AC21 and J1–J3 traced. 039 merged while it ran.
 - 2026-12-22 · BUILD · 050 operations modules test plan (TD1): 75 rows, 8 open questions, AC1–AC18 and J1–J3 traced.

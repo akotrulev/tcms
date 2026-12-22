@@ -145,6 +145,12 @@ internal static class TrackerTelemetry
 
     public const string RowsTag = "tcms.rows";
 
+    public const string ActionTag = "action";
+
+    /// <summary>Needs added or removed, by <c>action</c> (<c>add</c>, <c>remove</c>). A change that changed nothing is not counted.</summary>
+    public static readonly Counter<long> NeedsChanged = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.needs.changed", "{need}", "Needs added or removed between issues.");
+
     public static ActivitySource Source => Module.Source;
 
     /// <summary>Issues filed, by <c>level</c> (<c>epic</c>, <c>story</c>, <c>task</c>). A replayed create files nothing and is not counted.</summary>

@@ -20,17 +20,15 @@ type Waiting = CutPreview['waiting'][number];
  */
 export function CutWaitingList({
   projectId,
-  releaseId,
   stack,
   waiting,
 }: {
   projectId: string;
-  releaseId: string;
   /** The stack being cut — the choice an issue with no stack starts on. */
   stack: { id: string; name: string };
   waiting: readonly Waiting[];
 }) {
-  const add = useAddWaitingIssue(projectId, releaseId);
+  const add = useAddWaitingIssue(projectId);
   const announce = useAnnounce();
   const stacks = useStacks(projectId, {
     enabled: waiting.some((issue) => issue.stackId === null),

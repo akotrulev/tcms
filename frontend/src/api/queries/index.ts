@@ -317,6 +317,7 @@ export {
   write the edge readiness is computed over — the file that owns readiness owns them.
 */
 export {
+  useAddedCutPreviews,
   useAddWaitingIssue,
   useCaseVerifications,
   useCutPreview,
@@ -369,6 +370,7 @@ export {
 } from './imports';
 export {
   EPIC_COMPLETION_LIMIT,
+  useAddIssueNeed,
   useAgentTaskContext,
   useBlockIssue,
   useBulkUpdateIssues,
@@ -384,6 +386,7 @@ export {
   useIssueSearch,
   useIssues,
   useProjectWorkflow,
+  useRemoveIssueNeed,
   useRemoveWorkflowStatus,
   useReplaceWorkflow,
   useRequestSorting,
@@ -395,6 +398,7 @@ export {
   type BulkIssueResult,
   type EpicCompletionsState,
   type IssueSort,
+  type NeedChange,
 } from './issues';
 export { useConnectAssistant, useMyAssistants, useRevokeAssistant } from './account';
 export {

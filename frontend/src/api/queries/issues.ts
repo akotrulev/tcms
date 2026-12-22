@@ -673,6 +673,51 @@ export function useRemoveWorkflowStatus(projectId: string) {
   });
 }
 
+export interface NeedChange {
+  /** The needing issue. */
+  key: string;
+  /** The issue it needs. */
+  needsKey: string;
+}
+
+const needPath = ({ key, needsKey }: NeedChange) =>
+  `/issues/${encodeURIComponent(key)}/needs/${encodeURIComponent(needsKey)}`;
+
+/**
+ * Plan 042: says that one issue needs another. `meta.handled` because a refusal is a sentence about
+ * the two issues, shown by the picker that asked, which stays open.
+ */
+export function useAddIssueNeed() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (change: NeedChange) =>
+      api.put<Issue>(needPath(change), undefined, { timeoutMs: TIMEOUTS.interactive }),
+    meta: { handled: true },
+    onSuccess: (issue) => settleNeed(client, issue),
+  });
+}
+
+export function useRemoveIssueNeed() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (change: NeedChange) =>
+      api.del<Issue>(needPath(change), { timeoutMs: TIMEOUTS.interactive }),
+    onSuccess: (issue) => settleNeed(client, issue),
+  });
+}
+
+/**
+ * The answer is the needing issue. The other end lists the link too, as do both cards and the needing
+ * issue's release page, so every issue, board and release read is swept.
+ */
+function settleNeed(client: ReturnType<typeof useQueryClient>, issue: Issue) {
+  client.setQueryData(keys.issue(issue.key), issue);
+  void client.invalidateQueries({ queryKey: keys.issueRoot });
+  void client.invalidateQueries({ queryKey: keys.boardCardsRoot });
+  void client.invalidateQueries({ queryKey: keys.workItemRoot });
+  void client.invalidateQueries({ queryKey: keys.releaseRoot });
+}
+
 /** Plan 040: marks every suggested value confirmed. Only a signed-in person's session may. */
 export function useConfirmIssueSorting(key: string) {
   const client = useQueryClient();

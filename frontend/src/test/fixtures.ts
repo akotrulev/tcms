@@ -193,6 +193,11 @@ import type {
   TimesheetPeriod,
   TimesheetQueueEntry,
   CutInput,
+  CutRef,
+  CardNeed,
+  IssueNeed,
+  NeedLink,
+  NeedPair,
   CutPreview,
   CutResult,
   ReleaseArea,
@@ -304,6 +309,7 @@ export function anAgentTaskContext(
     issue: anIssue({ agentEligible: true }),
     specExcerpts: [],
     repositories: [],
+    needs: [],
     ...overrides,
   }
 }
@@ -666,6 +672,8 @@ export function aBoardIssueCard(overrides: Partial<BoardIssueCard> = {}): BoardI
     linkedCases: null,
     allStoriesDone: false,
     hasAcceptanceCriteria: false,
+    needs: [],
+    neededBy: [],
     ...overrides,
   }
 }
@@ -921,8 +929,18 @@ export function aReleaseArea(overrides: Partial<ReleaseArea> = {}): ReleaseArea 
   return { areaId: null, part: 1, name: null, owner: null, ...overrides }
 }
 
-/** One issue of a release's contents — no area, no audience, nothing waiting to be sorted. */
-export function aReleaseIssue(overrides: Partial<ReleaseIssue> = {}): ReleaseIssue {
+type ReleaseTask = ReleaseIssue['tasks'][number]
+
+/**
+ * One issue of a release's contents — no area, no audience, nothing waiting to be sorted. A task
+ * given without `needs` is served with none.
+ */
+export function aReleaseIssue(
+  overrides: Partial<Omit<ReleaseIssue, 'tasks'>> & {
+    tasks?: (Omit<ReleaseTask, 'needs'> & Partial<Pick<ReleaseTask, 'needs'>>)[]
+  } = {},
+): ReleaseIssue {
+  const { tasks = [], ...rest } = overrides
   return {
     key: 'ACME-1',
     title: 'Keep me signed in',
@@ -936,8 +954,9 @@ export function aReleaseIssue(overrides: Partial<ReleaseIssue> = {}): ReleaseIss
     suggested: [],
     proposedArea: null,
     sortingPending: false,
-    tasks: [],
-    ...overrides,
+    needs: [],
+    ...rest,
+    tasks: tasks.map((task) => ({ needs: [], ...task })),
   }
 }
 
@@ -967,6 +986,7 @@ export function aCutPreview(overrides: Partial<CutPreview> = {}): CutPreview {
     targetingCount: 0,
     waiting: [],
     inTesting: [],
+    needs: [],
     ...overrides,
   }
 }
@@ -980,6 +1000,60 @@ export function aCutResult(overrides: Partial<CutResult> = {}): CutResult {
   return {
     contents: aReleaseContents({ status: 'CUT', cutAt: AT, cutBy: aUserRef() }),
     next: aRelease({ id: 'rel2', version: '2.5' }),
+    also: [],
+    ...overrides,
+  }
+}
+
+/** The other end of a need (plan 042): a Backend issue in its open release, not behind. */
+export function aNeedLink(overrides: Partial<NeedLink> = {}): NeedLink {
+  return {
+    key: 'ACME-2',
+    title: 'Remember the session on the server',
+    stack: { id: 'st1', name: 'Backend' },
+    status: aStatusRef(),
+    stage: 'OPEN',
+    releaseId: 'rel1',
+    version: '2.4',
+    mergeWaiting: null,
+    behind: false,
+    ...overrides,
+  }
+}
+
+/** A need as a board card names it. */
+export function aCardNeed(overrides: Partial<CardNeed> = {}): CardNeed {
+  return { key: 'ACME-2', behind: false, ...overrides }
+}
+
+/** One link with both ends: a Frontend issue needs {@link aNeedLink}'s Backend one. */
+export function anIssueNeed(overrides: Partial<IssueNeed> = {}): IssueNeed {
+  return {
+    issue: aNeedLink({
+      key: 'ACME-1',
+      title: 'Keep me signed in',
+      stack: { id: 'st2', name: 'Frontend' },
+      releaseId: 'rel3',
+      version: '3.1',
+    }),
+    needs: aNeedLink(),
+    ...overrides,
+  }
+}
+
+/** The keys of {@link anIssueNeed}'s link, as a cut acknowledges it. */
+export function aNeedPair(overrides: Partial<NeedPair> = {}): NeedPair {
+  return { key: 'ACME-1', needsKey: 'ACME-2', ...overrides }
+}
+
+/** A further release of a joint cut, as `CutInput.also` names it. */
+export function aCutRef(overrides: Partial<CutRef> = {}): CutRef {
+  return {
+    releaseId: 'rel3',
+    seenKeys: ['ACME-2'],
+    holdBack: [],
+    nextVersion: null,
+    nextTargetDate: null,
     ...overrides,
   }
 }
@@ -1158,6 +1232,9 @@ export function anIssue(overrides: Partial<Issue> = {}): Issue {
     proposedArea: null,
     suggested: [],
     sortingPending: false,
+    // Plan 042: it needs nothing and nothing needs it.
+    needs: [],
+    neededBy: [],
     ...overrides,
   }
 }

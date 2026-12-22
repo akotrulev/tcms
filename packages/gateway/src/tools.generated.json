@@ -222,7 +222,7 @@
   {
     "name": "tcms_write_issue",
     "write": true,
-    "deletes": false
+    "deletes": true
   },
   {
     "name": "tcms_write_plan",

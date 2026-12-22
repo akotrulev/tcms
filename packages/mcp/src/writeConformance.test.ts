@@ -847,6 +847,18 @@ const INVOCATIONS: Record<string, Invocation> = {
     path: '/issues/ACME-124/unblock',
     routes: { 'POST /issues/ACME-124/unblock': { status: 200, body: ISSUE } },
   },
+  'tcms_write_issue.need': {
+    tool: 'tcms_write_issue',
+    input: { action: 'need', issue: 'ACME-124', needs: 'ACME-125' },
+    path: '/issues/ACME-124/needs/ACME-125',
+    routes: { 'PUT /issues/ACME-124/needs/ACME-125': { status: 200, body: ISSUE } },
+  },
+  'tcms_write_issue.unneed': {
+    tool: 'tcms_write_issue',
+    input: { action: 'unneed', issue: 'ACME-124', needs: 'ACME-125' },
+    path: '/issues/ACME-124/needs/ACME-125',
+    routes: { 'DELETE /issues/ACME-124/needs/ACME-125': { status: 200, body: ISSUE } },
+  },
   'tcms_write_issue.label': {
     tool: 'tcms_write_issue',
     input: { action: 'label', issue: 'ACME-124', labels: ['Flaky'] },

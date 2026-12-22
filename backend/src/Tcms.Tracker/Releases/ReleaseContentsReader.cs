@@ -22,11 +22,17 @@ internal sealed class ReleaseContentsReader(
     IProjectClassification classification,
     IReleaseAreaLimits limits,
     IPeopleDirectory people,
+    IssueNeedReader needReader,
     ICompanyContext companyContext)
 {
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
 
-    public async Task<ReleaseContents> ReadAsync(ReleaseRow release, CancellationToken cancellationToken)
+    public async Task<ReleaseContents> ReadAsync(ReleaseRow release, CancellationToken cancellationToken) =>
+        (await ReadWithNeedsAsync(release, cancellationToken)).Contents;
+
+    /// <summary><see cref="ReadAsync"/>, with every need that has an end among the release's issues, the listed tasks included.</summary>
+    public async Task<(ReleaseContents Contents, IssueNeeds Needs)> ReadWithNeedsAsync(
+        ReleaseRow release, CancellationToken cancellationToken)
     {
         var listedIds = (await db.InReleaseIdsAsync(release, cancellationToken)).ToHashSet();
         var included = await db.LiveIssues().AsNoTracking()
@@ -36,6 +42,7 @@ internal sealed class ReleaseContentsReader(
         var listed = included.Where(issue => listedIds.Contains(issue.Id)).ToList();
         var tasks = included.Where(issue => !listedIds.Contains(issue.Id))
             .ToLookup(issue => issue.ParentId.GetValueOrDefault());
+        var needs = await needReader.ReadAsync(included.Select(issue => issue.Id).ToList(), cancellationToken);
         var rows = await db.Set<ReleaseAreaRow>().AsNoTracking()
             .Where(area => area.ReleaseId == release.Id)
             .ToListAsync(cancellationToken);
@@ -73,7 +80,7 @@ internal sealed class ReleaseContentsReader(
             .Select(stack => stack.Name)
             .SingleAsync(cancellationToken);
 
-        return new ReleaseContents(
+        var contents = new ReleaseContents(
             areaLimit: await limits.OfAsync(release.ProjectId, cancellationToken),
             areas: lists.Areas.Where(value => issues.Any(issue => issue.Area == value.Id)).ToList(),
             audiences: lists.Audiences.Where(value => issues.Any(issue => issue.Audience == value.Id)).ToList(),
@@ -81,7 +88,7 @@ internal sealed class ReleaseContentsReader(
             cutBy: PersonOf(everyone, release.CutBy),
             issues: issues
                 .Select(issue => ViewOf(
-                    issue.Row, issue.Area, issue.Audience, issue.Part, tasks[issue.Row.Id], catalogue, vocabulary, everyone))
+                    issue.Row, issue.Area, issue.Audience, issue.Part, tasks[issue.Row.Id], catalogue, vocabulary, everyone, needs))
                 .ToList(),
             releaseAreas: rows.Where(row => shown.Contains((row.AreaId, row.Part)))
                 .OrderBy(row => lists.AreaPosition(row.AreaId) ?? int.MaxValue)
@@ -93,6 +100,7 @@ internal sealed class ReleaseContentsReader(
             stackName: stackName,
             status: Enum.Parse<ReleaseStatus>(release.Status),
             version: release.Version);
+        return (contents, needs);
     }
 
     private static ReleaseIssue ViewOf(
@@ -103,12 +111,14 @@ internal sealed class ReleaseContentsReader(
         IEnumerable<IssueRow> tasks,
         IssueCatalogue catalogue,
         SortingVocabulary vocabulary,
-        IReadOnlyDictionary<Guid, UserRef> everyone) =>
+        IReadOnlyDictionary<Guid, UserRef> everyone,
+        IssueNeeds needs) =>
         new(
             areaId: area,
             assignee: PersonOf(everyone, issue.AssigneeId),
             audienceId: audience,
             key: issue.IssueKey,
+            needs: needs.NeedsOf(issue.Id),
             part: part,
             priority: Enum.Parse<Priority>(issue.Priority),
             proposedArea: issue.ProposedArea,
@@ -116,7 +126,7 @@ internal sealed class ReleaseContentsReader(
             suggested: SortingMarks.Suggested(SortingState.Of(issue), vocabulary),
             summary: issue.Summary,
             tasks: tasks
-                .Select(task => new Tasks(task.IssueKey, task.Title, IssueCatalogue.Ref(catalogue.Types[task.TypeId])))
+                .Select(task => new Tasks(task.IssueKey, needs.NeedsOf(task.Id), task.Title, IssueCatalogue.Ref(catalogue.Types[task.TypeId])))
                 .ToList(),
             title: issue.Title,
             type: IssueCatalogue.Ref(catalogue.Types[issue.TypeId]));

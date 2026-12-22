@@ -47,11 +47,25 @@ public sealed class ReleaseCutAnswerTests
         Assert.That(((ProblemResult)answer).Problem.Errors?.Keys, Is.EqualTo(new[] { "holdBack" }));
     }
 
+    [Test]
+    public async Task Should_AnswerNotImplemented_When_TheCutNamesFurtherReleases()
+    {
+        var body = new CutBody([], [], null, null, [new CutRef([], null, null, Guid.Empty, [])]);
+
+        var answer = await ReleaseCutEndpoints.CutAsync(Guid.Empty, body, new DefaultHttpContext(), null!, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(StatusOf(answer), Is.EqualTo(501));
+            Assert.That(TypeOf(answer), Is.EqualTo("not-implemented"));
+        });
+    }
+
     private static IEnumerable<TestCaseData> Outcomes()
     {
         yield return new TestCaseData(new CutOutcome.Gone(), 404).SetArgDisplayNames("Gone");
         yield return new TestCaseData(new CutOutcome.Stale(), 409).SetArgDisplayNames("Stale");
-        yield return new TestCaseData(new CutOutcome.Previewed(new CutPreview(Contents, [], "2.5.0", 0, [])), 200)
+        yield return new TestCaseData(new CutOutcome.Previewed(new CutPreview(Contents, [], [], "2.5.0", 0, [])), 200)
             .SetArgDisplayNames("Previewed");
     }
 

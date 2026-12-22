@@ -70,6 +70,8 @@ import type {
   ImportProvider,
   ImportRunStatus,
   MergeWaitingReason,
+  NeedLink,
+  NeedStage,
   PullRequestState,
   TimeSubjectType,
   TimesheetState,
@@ -346,6 +348,23 @@ export const mergeWaitingBannerLabels = {
     'Merged, but not in a release: the project requires review to close, so somebody other than the assignee has to add it.',
   MOVE_NOT_ALLOWED: 'Merged, but the workflow does not allow this status to move to Done.',
 } as const satisfies Record<MergeWaitingReason, string>;
+
+/**
+ * Where a needed or needing issue's work stands (plan 042). Every stage but the first is followed by
+ * the stack and version: {@link needWhere}.
+ */
+export const needStageLabels = {
+  NOT_IN_RELEASE: 'Not in a release',
+  OPEN: 'In',
+  CUT: 'In testing in',
+  CLOSED: 'Released in',
+} as const satisfies Record<NeedStage, string>;
+
+/** "In testing in Backend 2.4.0". The stack is null when it was cleared after the need was added. */
+export function needWhere({ stage, stack, version }: Pick<NeedLink, 'stage' | 'stack' | 'version'>): string {
+  if (stage === 'NOT_IN_RELEASE') return needStageLabels[stage];
+  return [needStageLabels[stage], stack?.name, version].filter(Boolean).join(' ');
+}
 
 /** The same three reasons as the card's mark: short, and the card is the place a person finds one. */
 export const mergeWaitingMarkLabels = {

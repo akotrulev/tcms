@@ -659,6 +659,8 @@ export const keys = {
    * prefix, and a preview refetched on the release just cut answers `422 release-not-open`.
    */
   cutPreview: (id: string) => ['cut-preview', id] as const,
+  /** Every release's cut preview (plan 042): a joint cut's page reads several. */
+  cutPreviewRoot: ['cut-preview'] as const,
   /**
    * Every release detail and every readiness, as a prefix — what a write that changes readiness
    * **without naming a release** invalidates.
