@@ -182,6 +182,17 @@ until the owner runs it.
 
 **D14 — The rendered report says Area (2026-12-22).** AC14 says the reports say Area; no task named the report document, whose heading, column and filter entry still read Feature (`Tcms.Reporting/AggregateExecutionReport.Sections.cs:166`, `:182`, `AggregateSelection.cs:144`). B1 renames the parameter, FE1 the screens. Q1 asserts the document (test plan TP-049, OQ2) and B2 changes the three strings.
 
+**D15 — The C# models follow in B1 (2026-12-22).** `CLAUDE.md` ("Working agreement"): a contract change
+regenerates all three copies in one commit. §3 and C1 here: C1 regenerates the two TypeScript copies, B1
+`ContractModels.g.cs`. The plan was followed; between C1 and B1 the C# models are behind the contract.
+
+**D16 — Dismiss has its own body schema, and C1 touched one test list (2026-12-22).** The spec's
+`AreaProposalDecision` names two shapes; the contract has `AreaProposalDecision` (accept) and
+`AreaProposalDismissal`. And `shapesContract.test.ts`, which §3 does not give C1, fails on a contract
+property neither adapter offers, so C1 listed T1's six under `UNOFFERED` with that reason.
+
+**D17 — TD2 also writes a test basis (2026-12-22).** The plan's TD2 names one file; the designer's convention, followed by the 034–039 suites, keeps the numbered conditions the cases cite in `docs/test-cases/040-issue-sorting-basis.md` beside the suite. Both documents are TD2's. Cost: none.
+
 ## Answered questions
 
 None: the interview asked no direction question.
@@ -219,6 +230,18 @@ regenerated, both fixture factories build the new shapes, and the web app builds
 - Rename call sites: `features/cases/useCaseFilters.ts`, `CaseFilterBar.tsx`,
   `features/reports/GenerateReportDialog.tsx`, `api/types.ts`. Names only; labels are FE1's.
 - **Not in C1:** server code, CLI and MCP surface (T1), screens (FE1, FE2).
+- **As built (2026-12-22):** `openapi.yaml` has `confirmIssueSorting`, `takeSortingBatch`, `applySorting`,
+  `requestSorting`, `listAreaProposals`, `acceptAreaProposal`, `dismissAreaProposal` (tag `tracker`). Schemas
+  beyond the spec's names: `IssueSortingValue` (`{id, name}`), `SortingTake`, `SortingBatchIssue`,
+  `SortingAnswer`, `SortingResult`, `SortingSkip`, `SortingRequestResult`, `AreaProposalDismissal`;
+  `SortingField` as named. `revision` is an opaque string. `acceptAreaProposal` answers a `ClassificationValue`.
+  `Issue.required` gained `suggested` and `sortingPending`, `ClassificationDimension.required` `appliesTo`.
+  Fixtures: `anIssue` and `issue` carry the six new fields; `dimension` carries `appliesTo: 'CASE'`.
+  `shapesContract.test.ts` `UNOFFERED` holds six `IssueInput`/`IssueUpdate` lines for T1 to remove.
+  Gate green on the content of `f5456fd0` (the queue's TD1 commit, which carries C1's files): packages 3 files
+  / 13 tests; frontend build, then 31 files / 408 tests; also `npm run build` in `packages/` and both lints.
+  `ContractModels.g.cs` is not regenerated (B1's, §3), so no .NET check ran. First run stopped BLOCKED on
+  plan 039 not being on the branch; the user merged it and the branch was fast-forwarded to `7f3ad2c1`.
 
 ### B1 — V25, the Area rename, 501 stubs
 
@@ -276,6 +299,8 @@ examples as literals.
 - Include: a row per cell of *What sorting may write*; batch of 20 and 21; the third and fourth attempt;
   Member, Manager and token on confirm and on a proposal; a retired value.
 - **Not in TD2:** automation.
+- **As built (2026-12-22):** `docs/test-cases/040-issue-sorting.md`, `TC-SORT-001`–`080` (journeys 001–008, J1–J3 at 001–004; fields 074–078), each citing the spec's AC and its `TP-` id; AC → TC, J → TC, write-table, connection and TP → TC matrices at the end. No manual case for TP-099–103 (G1's). Basis `docs/test-cases/040-issue-sorting-basis.md` (D17). Ten questions Q-1–Q-10 end the suite; two are not decided by the spec and matter to B3: whether `apply` may write an issue that is not waiting (Q-3), and whether a signed-in caller of `apply` confirms what it writes (Q-4). Nothing was run (gate: none).
+
 
 ### Q1 — API acceptance tests: the lists and the values by hand
 
@@ -718,40 +743,9 @@ B4's `SortIssues.md`, so it starts when B4 lands and runs beside T1, FE1 and FE2
 runs beside FE1 or FE2, Q5 never beside T1, and no two `fe` tasks or two `ts` tasks run together (D11). G1
 waits for B4, T1, E1 and FE2, then DOC1.
 
-TD1 has landed; the other seventeen prompts are live.
+C1, TD1 and TD2 have landed; the other fifteen prompts are live.
 
 ---
-
-### C1 — the contract (tooling-engineer, ts)
-
-````
-Depends on: none
-Agent: tooling-engineer · Stack: ts
-
-You are `tooling-engineer`. Task C1 of docs/plans/040-issue-sorting.md.
-Deliverable: openapi.yaml carries the spec's `## API surface`: the seven operations of its endpoint map,
-its shared schemas, the new Issue, IssueInput, IssueUpdate and ClassificationDimension fields, and
-areaId/areaIds in place of featureId/featureIds. Both TypeScript copies regenerated, both fixture
-factories build the new shapes, and the web app builds.
-
-Read, in this order:
-1. CLAUDE.md ("Working agreement").
-2. The plan: §2, §4, D1, D2, D6, task C1.
-3. The spec docs/specs/2026-12-20-issue-sorting-design.md: `## API surface`.
-4. openapi.yaml: the issue, classification, case-list and report sections.
-5. The plan: "Close-out — every task".
-
-Traps:
-- First check plans 036, 038 and 039 B1–B3 are built (plan §4); if not, stop as it says.
-- Every new schema and inline object needs its `required` array.
-- Rename the frontend call sites of the two parameters (names only, not labels).
-- Regenerate both TypeScript copies: `npm run gen:api` in frontend/ and in packages/client/.
-
-Gate:
-  (cd packages && npm ci && npm run build -w @tcms/client && npx vitest run --root client src/test/contractPairing.test.ts src/test/shapesContract.test.ts src/test/citedFiles.test.ts)
-  (cd frontend && npm ci && npm run build && npx vitest run src/features/cases src/features/reports)
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B1 — V25, the Area rename, 501 stubs (be-dotnet, be)
 
@@ -777,6 +771,8 @@ Traps:
 - Flatten in one UPDATE from a recursive CTE, so names are read before any parent is cleared.
 - Gherkin "features" (Tcms.Repository/Features) are something else: do not rename them.
 - Entities only through tools/scaffold.sh.
+- C1's contract requires Issue.suggested, Issue.sortingPending and ClassificationDimension.appliesTo:
+  serve them (`[]`, `false`, the column) once the models are regenerated; the rest of the behaviour is B2's.
 
 Gate:
   cd backend && dotnet run --project tools/Tcms.ContractGen && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
@@ -785,31 +781,6 @@ Gate:
   dotnet test tests/Tcms.ArchitectureTests
   dotnet test tests/Tcms.ContractTests
   dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Schema.|FullyQualifiedName~.Tenancy.|FullyQualifiedName~.Reporting.|FullyQualifiedName~.Repository."
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### TD2 — the test cases (qa-test-case-designer, qa)
-
-````
-Depends on: TD1
-Agent: qa-test-case-designer · Stack: qa
-
-You are `qa-test-case-designer`. Task TD2 of docs/plans/040-issue-sorting.md.
-Deliverable: docs/test-cases/040-issue-sorting.md: a journey case for J1–J3 and cases for every criterion,
-each citing docs/specs/2026-12-20-issue-sorting-design.md AC<k> and its TP- id.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: §2, task TD2.
-3. docs/test-plans/040-issue-sorting.md.
-4. The spec: `## Acceptance criteria`, `## Data flow`, `## Error handling`, `## Experience`'s journeys.
-5. The plan: "Close-out — every task".
-
-Traps:
-- Cover each cell of "What sorting may write", batches of 20 and 21, the third and fourth attempt, and
-  confirm and proposals as Member, Manager and token.
-
-Gate: none — documents.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
@@ -1180,6 +1151,8 @@ Read, in this order:
 Traps:
 - You bind to the contract, not to the server: B4 may still be running; touch nothing under backend/.
 - Tools take names, not UUIDs; an unknown name is refused with the list.
+- Remove C1's six `IssueInput.*`/`IssueUpdate.*` lines from UNOFFERED in
+  packages/client/src/test/shapesContract.test.ts once the catalogue offers them.
 - Another task may be running in frontend/: stage and touch only packages/ and the surface spec.
 - Regenerate packages/gateway/src/tools.generated.json with `npm run gen:tool-scopes -w @tcms/mcp`.
 - Build the packages in the root script's order (`npm run build`), never `--workspaces`.

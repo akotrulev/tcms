@@ -2,6 +2,7 @@
 
 Baseline: `fe9ce407` + 039 T3, 2026-12-21 (the job runner, see "Assistant gateway"). Before it: `5560277d` + 039 T2 (the gateway, see "Assistant gateway"; `packages/mcp` gained `toolScopes.ts`, 51 tools / 24 write). Earlier: `e09de225` + 039 C1 (`openapi.yaml` carries the AI surface: tag `assist`, 16 operations, 14 schemas, scheme `gatewaySecret` (operation-level `security`) for `/assist/gateway/**`; no CLI or MCP command, so the surface document and the counts below are unchanged; `packages/gateway` is T1's, built 2026-12-21). Earlier: `07798581` + 038 T1 (CLI and MCP issue reads serve `branchName`, `pullRequests`, `mergeWaiting`; board cards serve `mergeWaiting`; connections are not on the surface). Earlier: `f0bf2e63` + 038 C1 (GitHub connections and pull requests on an issue in `openapi.yaml`). Earlier: `036975c9` + 037 T1 (CLI, MCP and the core are on stacks, open releases, Blocked and the three-column board; `frontend/` is not). Keys, gates and refusal date from
 034 T1; other sections from `e784e811`, 2026-09-07.
+040 C1 (2026-12-22, content in `f5456fd0`): `openapi.yaml` carries issue sorting (7 operations, `Issue.suggested`/`sortingPending`, `areaId` for `featureId`); no CLI or MCP command yet (T1), six `IssueInput`/`IssueUpdate` fields sit in `shapesContract.test.ts` `UNOFFERED` until then.
 Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
 `docs/specs/2026-08-08-mcp-tool-and-command-surface.md` outrank it.
 
