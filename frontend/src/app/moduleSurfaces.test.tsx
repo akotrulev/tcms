@@ -277,4 +277,22 @@ describe('A module’s panels, columns and fields on other screens', () => {
 
     expect(await screen.findByTestId('Projects.Card')).toBeInTheDocument()
   })
+
+  it('shows a module route as loading, neither its page nor switched off, until the switches are known', async () => {
+    vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
+      if (/^\/me\/permissions/.test(path)) return new Promise(() => {})
+      return answer(allModules(), path)
+    }) as typeof api.get)
+    render(
+      <TestProviders client={createTestQueryClient()} route="/timesheets" userId="u1">
+        <ColorSchemeProvider>
+          <AppRouter />
+        </ColorSchemeProvider>
+      </TestProviders>,
+    )
+
+    expect(await screen.findByTestId('Route.Loading')).toBeInTheDocument()
+    expect(screen.queryByTestId('ModuleOff.Page')).toBeNull()
+    expect(screen.queryByTestId('Timesheet.Kpi.Logged')).toBeNull()
+  })
 })

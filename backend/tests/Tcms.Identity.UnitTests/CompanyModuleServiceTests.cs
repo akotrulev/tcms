@@ -16,18 +16,27 @@ public sealed class CompanyModuleServiceTests
     private const string Rule = "Billing needs Time and Clients switched on.";
 
     [TestCase(false, false, false, false)]
+    [TestCase(false, false, true, false)]
     [TestCase(false, true, false, false)]
+    [TestCase(false, true, true, false)]
+    [TestCase(true, false, false, false)]
+    [TestCase(true, false, true, false)]
     [TestCase(true, false, true, true)]
+    [TestCase(true, true, false, false)]
+    [TestCase(true, true, true, false)]
     [TestCase(true, true, true, true)]
     public void Should_AcceptTheSwitches_When_BillingHasWhatItNeeds(bool time, bool staffing, bool clients, bool billing) =>
         Assert.That(CompanyModuleService.Errors(new CompanyModulesBody(time, staffing, clients, billing)), Is.Empty);
 
-    [TestCase(false, true)]
-    [TestCase(true, false)]
-    [TestCase(false, false)]
-    public void Should_NameBilling_When_TimeOrClientsIsOff(bool time, bool clients)
+    [TestCase(false, false, false, true)]
+    [TestCase(false, false, true, true)]
+    [TestCase(false, true, false, true)]
+    [TestCase(false, true, true, true)]
+    [TestCase(true, false, false, true)]
+    [TestCase(true, true, false, true)]
+    public void Should_NameBilling_When_TimeOrClientsIsOff(bool time, bool staffing, bool clients, bool billing)
     {
-        var errors = CompanyModuleService.Errors(new CompanyModulesBody(time, true, clients, true));
+        var errors = CompanyModuleService.Errors(new CompanyModulesBody(time, staffing, clients, billing));
 
         Assert.Multiple(() =>
         {

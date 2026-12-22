@@ -5,10 +5,14 @@ With one off, nobody there sees an entry, a panel or a field of it, its API, com
 refuse it, nothing is deleted, and switching it on shows everything again.
 Spec: `docs/specs/2026-12-20-operations-modules-design.md` (system plan 024, F15).
 
-**Status:** Nothing built; nothing is built but unverified. Re-planned 2026-12-22 to plan format v7 (D9).
-**Runs after plan 039** (D6): Plan Queue starts it when that plan merges, beside plans 040–048, whichever
-are running. Next after that: C1 and B1, with TD1 and TD2 beside them, then Q1. Every acceptance test is
-unwritten.
+**Status:** Built: C1, B1, TD1, TD2, Q1, B2, Q2, Q3, T1, FE1, FE2 and G1 (the whole set, 2026-12-22). Next: DOC1.
+Red, left for the user: one web test, AC7 (TP-007), on the command palette's search row only (D17). The integration
+suite also holds plan 038's eight standing reds (its D17, D20), untouched by this plan.
+**Built but unverified:** J1, J2 and J3 are proven only by fetch-double RTL tests and were never driven against the
+server; neither was any screen, the CLI or the MCP server, and nothing was looked at in a browser (the layout with a
+module off included). Telemetry no test asserts: the span `identity.company.set_modules` on its `saved` and
+`unchanged` paths and its company and user tags, the information log per change, and the `project.create` span's
+outcome `module_off`. Two saves at once (the row lock) are untested.
 
 **Runs after:** 039
 
@@ -46,50 +50,9 @@ contract, not to B2 (D11), so they run beside B2; FE2 follows FE1, and T1 runs b
 never runs beside FE1 or FE2, Q3 never beside T1, and no two `fe` tasks or two `ts` tasks run together
 (D10). G1 waits for B2, T1 and FE2, then DOC1.
 
-C1, B1, B2, TD1, TD2, Q1, Q3, T1, Q2, FE1 and FE2 have landed; every other task is live.
+C1, B1, B2, TD1, TD2, Q1, Q3, T1, Q2, FE1, FE2 and G1 have landed; every other task is live.
 
 ---
-
-### G1 — the whole set, once (be-dotnet, be)
-
-````
-Depends on: B2, T1, FE2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task G1 of docs/plans/050-operations-modules-switch.md: the whole set, once.
-
-Deliverable: after `scripts/plan-integrate.sh 050 start` and the fold of `Tcms.Acceptance.050Q1` into `backend/tests/Tcms.IntegrationTests/Acceptance/Modules/`, locally these are green: the .NET build with warnings as errors and every test project (the folded acceptance tests included), the frontend build, lint, smoke suite and full Vitest run, the packages build, lint, tests and release pack. Branch coverage ≥ 80% over the plan's changed files in each stack. TD1's Definition of Done is checked line by line. `Status:` records what is built but unverified: J1–J3 proven only by fetch-double RTL tests, never driven against the server, and each telemetry signal that no test asserts (B2's unit tests assert the counter `tcms.identity.module.refusals`, and the span `identity.company.set_modules` on its invalid path only).
-
-Known red before you start: Q2's AC7 in `frontend/src/features/modules/ModulesJourneys.test.tsx`, on the command palette's search row only (D17): leave the test as it is, resolve it with the user, and every other frontend test is green.
-
-First (D7): `scripts/plan-integrate.sh 050 start`. It records this plan's own diff as refs/plan-queue/050/base..head, merges `master` into this branch and renumbers this plan's migration past `master`'s highest, listing the references to fix. Exit 3 means conflicts wait: resolve them as it prints — the contract by hand keeping both sides, then regenerate the three copies (never hand-merge a generated file); code keeps both sides' behaviour — and run it again. A conflict you cannot resolve keeping both: run `scripts/plan-integrate.sh 050 done`, then stop with `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
-Every coverage filter diffs refs/plan-queue/050/base against refs/plan-queue/050/head, never against HEAD: after the merge HEAD holds other plans' files.
-Then the fold, before any test runs: the Q project's tests and helpers move to backend/tests/Tcms.IntegrationTests/Acceptance/Modules/ — a move, no assertion changes — and the `QSuiteSetup` shim and the project are deleted. A helper-name clash is a rename, never a merge of two bodies. `grep -rn "Acceptance.050Q" backend` finds nothing afterwards.
-Last, after your commit: `scripts/plan-integrate.sh 050 done`.
-
-Read, in this order:
-1. CLAUDE.md.
-2. docs/specs/parallel-work-rules.md: "Plans in parallel", "Tests one task ahead of the code".
-3. The plan: §2, §4, D1–D5, D9, every task's As built, task G1 (its gate commands).
-4. docs/test-plans/050-operations-modules.md (Definition of Done).
-5. The plan's "Close-out — every task".
-
-Traps:
-- The frontend gate is `npm run build`, never `tsc --noEmit`; lint is 0 warnings.
-- A render that trips an error boundary fails a Vitest test unless it says why; never build a QueryClient.
-- The packages build order is client → cli → mcp (`npm run build`).
-- `tierClaims` and `citedFiles` tests live in packages and read frontend and backend comments.
-- The smoke tests sign in to a company of their own: one that expects a module needs it switched on.
-- The Time, Staffing, Crm and Billing suites run here for the first time since B2: a failure may belong to B2.
-- Never run the whole set to check one fix. In a Q test you repair wiring only, named in As built; a test you believe wrong stays red as a dated D<n> with both readings.
-- Check nothing by hand: no app, browser, stack or endpoint; what no test proves goes in Status as built but unverified.
-
-Gate (this is the last runnable task, so it runs the whole set once more across the plan, in run order):
-run the commands in task G1's block, then the coverage figures it names. Fix what you find by the fix loop: reproduce each failure with the narrowest filter, fix it there, rerun only what failed, then the whole set once to close; a failure that moves between runs is fixed in the code, never retried until green. A failure may belong to any earlier task.
-
-Commit: `test: operations module switches, whole set (050 G1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### DOC1 — the documentation and the delivery note (documenter, docs)
 
@@ -243,6 +206,8 @@ is not seen.
 **D17 — AC7's palette assertion cannot hold (FE2, 2026-12-22).** `ModulesJourneys.test.tsx` AC7 (TP-007) types "Timesheet" in the command palette and expects no `Palette.Row` whose text contains it. The palette always ends with a row `Search all test cases for “<query>”` (`app/CommandPalette.tsx`, so that Enter is never a dead key), which echoes the query and carries that test id. Readings: (a) the assertion is wrong: AC7 is about Time's entries, and the search row is not one; it should leave that row out. (b) the palette should offer no search row, or give it another test id, when the query names an off module. The test is unchanged and stays red, the rest of it passes, and no product code was bent to it. For G1 and the user.
 
 **D18 — Where B2 differs from its text (2026-12-22).** (a) `tcms.identity.module.refusals` counts the route filter's refusals only. `POST /projects` with a client is refused in `Tcms.Project`, which cannot reach `IdentityTelemetry`; it shows as the `project.create` span's outcome `module_off`. Readings: that is enough, or the counter moves to a foundation module both can see. (b) The spec does not say what `PUT /company/modules` answers when the session has no company open and the caller holds `company:settings` instance-wide: it answers `403` "Open a company before changing its modules." and writes nothing, rather than failing on the missing company.
+
+**D19 — Where G1 differs from its text (2026-12-22).** (a) The deliverable says every test project is green. `Tcms.IntegrationTests` closes with eight reds, all plan 038's recorded ones (its D17 and D20: six `GitHubConnectionTests` rows, `IssuePullRequestReadTests` for `Ci`, `W-S8`); they were on `master` before this plan and are left. `CLAUDE.md`'s "the integration suite has no allowed reds" is out of date on this. (b) `DraftSweepTests.Should_KeepTheFileAndItsBytes_When_ItIsClaimedWhileThePassRuns` (plan 035) went red on the first whole run. The sweep visits companies one at a time, oldest first, so reaching the test's company within the lock harness's 30 s depended on how many companies the shared database held; reproduced by seeding 40,000. The test now races the claim against its own company's sweep through `CompanyJobScope.RunInCompanyAsync`: wiring, no assertion, data or timeout changed. The whole pass across companies stays proven by the test beside it. (c) Coverage was collected as OpenCover, not the block's Cobertura, because ReportGenerator takes the larger branch count, not the union, when it merges Cobertura files. `packages/client` was measured too, and `packages/cli` has no changed source file. `@vitest/coverage-v8` was installed in `packages/` with `--no-save`: the workspace does not declare it. (d) `packages/mcp` measured 75% of branches over its changed files, most of the gap in the module read tools' argument arms, so G1 added tests for them.
 
 ## Answered questions
 
@@ -457,6 +422,12 @@ Then read "Branch coverage" in `backend/TestResults/coverage/Summary.txt`. The f
 
 - **Not in G1:** feature work, product documentation (DOC1), any hand check: nothing here starts the app, a browser or a stack.
 - **First (D7):** `scripts/plan-integrate.sh 050 start` — records this plan's own diff, merges `master` (contract resolved, the three copies regenerated), renumbers this plan's migration past `master`'s and lists the references to fix; exit 3 means conflicts wait. The coverage filters diff `refs/plan-queue/050/base` against `refs/plan-queue/050/head`. **Then the fold:** the Q project's tests and helpers move to `Tcms.IntegrationTests/Acceptance/Modules/` with no assertion changes (a helper-name clash is a rename), the `QSuiteSetup` shim and the project are deleted, and `grep -rn "Acceptance.050Q" backend` finds nothing. **Last:** `scripts/plan-integrate.sh 050 done`, also before stopping BLOCKED.
+- **As built (2026-12-22):** built. `scripts/plan-integrate.sh 050 start`: `master` was already merged, `V35` stays. The Q project's 16 files moved to `backend/tests/Tcms.IntegrationTests/Acceptance/Modules/` with no edit, shim and project deleted, `grep -rn "Acceptance.050Q" backend` finds nothing.
+  - Added: `packages/mcp/src/moduleReads.test.ts` (33 tests: the module read tools' arms, and a refusal arriving after the tools were listed, TP-073); in `frontend/src/app/moduleSurfaces.test.tsx` the loading state of a module route (TP-065); `Identity.UnitTests/CompanyModuleServiceTests.cs` now holds all 16 Billing rows (TP-060). Fixed: `IntegrationTests/Tracker/DraftSweepTests.cs` (D19). No product code changed.
+  - .NET: `ContractGen` leaves no diff; `dotnet build Tcms.slnx` 0 warnings; `dotnet format --verify-no-changes` exit 0; all 24 test projects run, 23 green; `Tcms.IntegrationTests` 5787 passed, 8 failed (plan 038's, D19), the Time, Staffing, Crm, Billing and folded `Modules` tests green.
+  - Web: build and lint clean; smoke 1758 passed; full Vitest 3945 passed, 1 failed (AC7, D17). Packages: build, lint, `pack:release` clean; cli 298, client 233, mcp 393 passed. `packages/gateway` build, lint, 164 passed (2 skipped).
+  - Branch coverage over `refs/plan-queue/050/base..head`: backend 87% (303/348), frontend 85.15%, `packages/mcp` 82.07% (673/820), `packages/client` 95.23% (20/21).
+  - Definition of Done: Q1 and Q3 pass unchanged; Q2 13 of 14 (AC7 red, D17; the DoD line is not met for that one row); TP-019 has the 56 operations; TP-057 and TP-058 pass; §10 rows have tests (TP-051 and TP-052 through Q2's and FE1's tests, which hold the keys rather than a role; TP-069 is FE2's record; TP-075 as listed in `Status:`); the grep is empty; `Status:` lists J1–J3 and the unasserted signals; no other test is believed wrong. §12: OQ1 was built as planned (Billing); OQ2, OQ4, OQ6 and OQ8 are settled by the tests or accepted; OQ3, OQ5 and OQ7 stand on the plan's assumption for their owners.
 
 ### DOC1 — the documentation and the delivery note
 
