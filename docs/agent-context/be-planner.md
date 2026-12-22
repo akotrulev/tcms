@@ -85,7 +85,7 @@ deleted. The design constraint in a row may still hold; find the .NET type in
   2026-12-19.
 - Superseded decisions are struck through and kept, never deleted.
 - Applied migrations are immutable — argue in the new one.
-- Work is **sequential**; one subagent at a time. Work on the current branch, do not create one.
+- Work on the current branch, do not create one.
 - Plans live in `docs/plans/<NNN>-<initiative>.md` — **flat files**, house format set by `003`.
 
 ## Plan artifacts

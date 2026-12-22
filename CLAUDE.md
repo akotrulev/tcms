@@ -380,16 +380,14 @@ React Router 7; project-scoped routes under `/projects/:projectId/*`.
   targeting it, and `tests.yml` runs on the default branch only — so a pushed lane branch is
   *backed up*, not *observed*.
 
-## Running work in parallel — don't
+## Running work in parallel
 
-**Work is sequential.** Parallel lanes were tried four times and reversed; two agents in one tree
-produced three silent losses of committed work with no conflict, no error and a clean `git status`.
-**One subagent at a time — ask before a second**, and say why it is safe (disjoint files, no shared
-build directory, no shared contract or migration numbering). A second checkout is the one exception
-to "do not branch per task"; read `docs/specs/parallel-work-rules.md` first — contract ownership,
-migration number pre-assignment (DbUp applies a late, lower number without complaint, and
-Testcontainers cannot see the difference in order), and the lane-b stack (`.env.lane-b`: Postgres
-6432, backend 9080, Keycloak 9081, SPA 6173 through `npm run dev:lane-b`).
+Two agents in one tree once produced three silent losses of committed work with no conflict, no error
+and a clean `git status`: give concurrent work disjoint files, or a checkout of its own. A second
+checkout is the one exception to "do not branch per task"; read `docs/specs/parallel-work-rules.md`
+first — contract ownership, migration number pre-assignment (DbUp applies a late, lower number without
+complaint, and Testcontainers cannot see the difference in order), and the lane-b stack
+(`.env.lane-b`: Postgres 6432, backend 9080, Keycloak 9081, SPA 6173 through `npm run dev:lane-b`).
 
 ~~Flyway version pre-assignment (`out-of-order` is unset) and a fixture UUID prefix space~~ →
 superseded 2026-12-19: DbUp, and .NET fixtures mint their ids from a generator.
