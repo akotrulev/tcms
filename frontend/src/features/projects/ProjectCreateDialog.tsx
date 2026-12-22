@@ -12,6 +12,7 @@ import {
 } from '../../components/ui';
 import { NativeSelect } from '../../components/ui/native-select';
 import { useCurrentUserId } from '../../auth/useAuth';
+import { useModules } from '../../auth/useModules';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useState, type ChangeEvent } from 'react';
 import { useController, useForm } from 'react-hook-form';
@@ -123,9 +124,10 @@ export function ProjectCreateDialog({
     not marked as missing one."*
   */
   const clientGate = useCanInCompany();
-  const clients = useClients({ status: 'ACTIVE', enabled: clientGate.can('client:read') });
+  const clientsOn = useModules().isOn('clients');
+  const clients = useClients({ status: 'ACTIVE', enabled: clientsOn && clientGate.can('client:read') });
   const [clientId, setClientId] = useState('');
-  const companyHasClients = (clients.data?.length ?? 0) > 0;
+  const companyHasClients = clientsOn && (clients.data?.length ?? 0) > 0;
 
   /*
     034: a project is created with its first Manager, prefilled with the caller. A caller who is no
@@ -170,7 +172,7 @@ export function ProjectCreateDialog({
         name: values.name.trim(),
         description: values.description?.trim() || null,
         // `null`, not omitted: "internal" is a real answer and the common one (scope D1 rule 1).
-        clientId: clientId === '' ? null : clientId,
+        clientId: clientsOn && clientId !== '' ? clientId : null,
         ...(firstManagerId ? { firstManagerId } : {}),
       });
       onCreated(created);

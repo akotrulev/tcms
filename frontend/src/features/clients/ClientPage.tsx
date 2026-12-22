@@ -1,5 +1,6 @@
 import { Link as RouterLink, useParams } from 'react-router-dom';
 import { useClient } from '../../api/queries';
+import { useModules } from '../../auth/useModules';
 import { useCanInCompany } from '../../auth/useCan';
 import { DataRegion } from '../../components/DataRegion';
 import { Identifier } from '../../components/Identifier';
@@ -13,6 +14,7 @@ import {
   TableHeaderCell,
   TableRow,
 } from '../../components/kit';
+import { cn } from '../../lib/cn';
 import { clientStatusLabels, clientStatusTones } from '../../lib/labels';
 import { BillingSlot } from './BillingSlot';
 import { ClientRateCardPanel, ClientRateCardRefusal } from './ClientRateCardPanel';
@@ -53,6 +55,7 @@ export function ClientPage() {
   const { clientId } = useParams<{ clientId: string }>();
   const gate = useCanInCompany();
   const allowed = gate.can('client:read');
+  const billingOn = useModules().isOn('billing');
   const client = useClient(allowed ? clientId : undefined);
 
   return (
@@ -95,7 +98,9 @@ export function ClientPage() {
               beside the tall ones rather than a fourth block under them, which is where
               `client.html` draws it and where `billing.html` draws its own side column.
             */
-            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+            <div
+              className={cn('grid items-start gap-4', billingOn && 'lg:grid-cols-[minmax(0,1fr)_340px]')}
+            >
               <div className="flex flex-col gap-4">
                 <Panel title={`Projects (${detail.projects.length})`} testId={`${TEST_ID}.Projects`}>
                   {detail.projects.length === 0 ?
@@ -145,21 +150,23 @@ export function ClientPage() {
                   canEdit={gate.can('client:edit')}
                 />
 
-                <BillingSlot clientId={detail.client.id} />
+                {billingOn && <BillingSlot clientId={detail.client.id} />}
               </div>
 
-              <div className="flex flex-col gap-4">
-                {/*
-                  Two components rather than one with a `canRead` prop, so the refusal fires no
-                  request at all — every billing read is `enabled`-gated on its key rather than
-                  allowed to 403 (`api/queries/billing.ts`' header). The panel and the refusal are
-                  the same heading either way, which is what makes the boundary legible: an Account
-                  Manager is told rates exist and are not theirs, not that the product has none.
-                */}
-                {gate.can('ratecard:read') ?
-                  <ClientRateCardPanel clientId={detail.client.id} />
-                : <ClientRateCardRefusal />}
-              </div>
+              {billingOn && (
+                <div className="flex flex-col gap-4">
+                  {/*
+                    Two components rather than one with a `canRead` prop, so the refusal fires no
+                    request at all — every billing read is `enabled`-gated on its key rather than
+                    allowed to 403 (`api/queries/billing.ts`' header). The panel and the refusal are
+                    the same heading either way, which is what makes the boundary legible: an Account
+                    Manager is told rates exist and are not theirs, not that the product has none.
+                  */}
+                  {gate.can('ratecard:read') ?
+                    <ClientRateCardPanel clientId={detail.client.id} />
+                  : <ClientRateCardRefusal />}
+                </div>
+              )}
             </div>
           )}
         </DataRegion>

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Tcms.Http.Contract;
 using Tcms.Project;
+using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 using ClientEntity = Tcms.Crm.Persistence.Client;
 using ContactEntity = Tcms.Crm.Persistence.ClientContact;
@@ -10,13 +11,14 @@ namespace Tcms.Crm;
 
 /// <summary>
 /// <c>crm</c>'s answer to <see cref="IClientDirectory"/> — the Java <c>CrmClientDirectory</c>. It resolves and does not authorize:
-/// the caller has already gated. Every question runs under the company filter and RLS.
+/// the caller has already gated. Every question runs under the company filter and RLS. With Clients switched off it answers
+/// no names, which is what drops the client from every project read (plan 050).
 /// </summary>
-internal sealed class CrmClientDirectory(TcmsDbContext db) : IClientDirectory
+internal sealed class CrmClientDirectory(TcmsDbContext db, ICompanyModules modules) : IClientDirectory
 {
     public async Task<IReadOnlyDictionary<Guid, string>> NamesOfAsync(
         IReadOnlyCollection<Guid> clientIds, CancellationToken cancellationToken) =>
-        clientIds.Count == 0
+        clientIds.Count == 0 || !await modules.IsOnAsync(CompanyModule.Clients, cancellationToken)
             ? new Dictionary<Guid, string>()
             : await db.Set<ClientEntity>()
                 .Where(client => clientIds.Contains(client.Id))

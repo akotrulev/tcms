@@ -11,6 +11,7 @@ import {
   useSetProjectClient,
   useUpdateProjectSettings,
 } from '../../api/queries';
+import { useModules } from '../../auth/useModules';
 import type { BudgetBurn, IssueTypeRef, Project, ProjectSettings } from '../../api/types';
 import { DataRegion } from '../../components/DataRegion';
 import { Identifier } from '../../components/Identifier';
@@ -87,6 +88,7 @@ export function GeneralSettingsPage() {
   const workflow = useProjectWorkflow(projectId);
   const settings = useProjectSettings(projectId);
   const canEdit = useCan(projectId).can('project:settings');
+  const modules = useModules();
 
   return (
     <div>
@@ -114,12 +116,14 @@ export function GeneralSettingsPage() {
             {(current) => <ColourPanel projectId={projectId} project={current} />}
           </DataRegion>
 
-          <DataRegion
-            testId={`${TEST_ID}.Client`}
-            state={{ ...project, refetch: () => void project.refetch() }}
-          >
-            {(current) => <ClientPanel projectId={projectId} project={current} canEdit={canEdit} />}
-          </DataRegion>
+          {modules.isOn('clients') && (
+            <DataRegion
+              testId={`${TEST_ID}.Client`}
+              state={{ ...project, refetch: () => void project.refetch() }}
+            >
+              {(current) => <ClientPanel projectId={projectId} project={current} canEdit={canEdit} />}
+            </DataRegion>
+          )}
 
           <DataRegion
             testId={`${TEST_ID}.Closing`}
@@ -130,14 +134,16 @@ export function GeneralSettingsPage() {
             )}
           </DataRegion>
 
-          <DataRegion
-            testId={`${TEST_ID}.Time`}
-            state={{ ...settings, refetch: () => void settings.refetch() }}
-          >
-            {(current) => (
-              <TimePanel projectId={projectId} settings={current} canEdit={canEdit} />
-            )}
-          </DataRegion>
+          {modules.isOn('time') && (
+            <DataRegion
+              testId={`${TEST_ID}.Time`}
+              state={{ ...settings, refetch: () => void settings.refetch() }}
+            >
+              {(current) => (
+                <TimePanel projectId={projectId} settings={current} canEdit={canEdit} />
+              )}
+            </DataRegion>
+          )}
 
           <DataRegion
             testId={`${TEST_ID}.Types`}
@@ -275,6 +281,7 @@ function TimePanel({
   canEdit: boolean;
 }) {
   const save = useUpdateProjectSettings(projectId);
+  const billingOn = useModules().isOn('billing');
 
   return (
     <Panel
@@ -282,11 +289,13 @@ function TimePanel({
       title="Time"
       flush
       foot={
-        <>
-          A budget is a ceiling, not a switch: hours are recorded against this project whether it
-          has one or not, and a project with none is in an ordinary state rather than an
-          unfinished one.
-        </>
+        billingOn ? (
+          <>
+            A budget is a ceiling, not a switch: hours are recorded against this project whether it
+            has one or not, and a project with none is in an ordinary state rather than an
+            unfinished one.
+          </>
+        ) : undefined
       }
     >
       <div className="px-3.5">
@@ -311,7 +320,7 @@ function TimePanel({
           }
         />
 
-        <BudgetRow projectId={projectId} />
+        {billingOn && <BudgetRow projectId={projectId} />}
       </div>
 
       {save.isError && (

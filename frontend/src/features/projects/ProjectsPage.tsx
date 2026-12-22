@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router-dom';
 import { useClients, useProjects } from '../../api/queries';
+import { useModules } from '../../auth/useModules';
 import { ProjectKeyChip } from '../../app/ProjectSwitcher';
 import { useCanInCompany } from '../../auth/useCan';
 import { DataRegion } from '../../components/DataRegion';
@@ -71,9 +72,11 @@ export function ProjectsPage() {
     they were never meant to see.
   */
   const clientGate = useCanInCompany();
-  const clients = useClients({ status: 'ALL', enabled: clientGate.can('client:read') });
-  const companyHasClients = (clients.data?.length ?? 0) > 0;
-  const clientFilter = params.get('client') ?? '';
+  const clientsOn = useModules().isOn('clients');
+  const clients = useClients({ status: 'ALL', enabled: clientsOn && clientGate.can('client:read') });
+  const companyHasClients = clientsOn && (clients.data?.length ?? 0) > 0;
+  // A `?client=` left in a link must not empty the list once there is no control to clear it.
+  const clientFilter = clientsOn ? (params.get('client') ?? '') : '';
 
   const clientNames = useMemo(
     () => new Map((clients.data ?? []).map((client) => [client.id, client.name])),
@@ -294,7 +297,7 @@ export function ProjectsPage() {
                   reason: the mockup's table has a column that must say something in every cell,
                   and a card has no such obligation.
                 */}
-                {project.client && (
+                {clientsOn && project.client && (
                   <span
                     className="mb-3 block text-[12px] text-ink-3"
                     data-testid="Projects.Card.Client"

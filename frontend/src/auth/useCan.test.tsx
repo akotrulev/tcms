@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, api } from '../api/client'
 import type { EffectivePermissions, PermissionKey } from '../api/types'
+import { allModules } from '../test/permissions'
 import { TestProviders } from '../test/TestProviders'
 import { createTestQueryClient } from '../test/queryClient'
 import { useCan } from './useCan'
@@ -44,6 +45,7 @@ const answer = (
 ): EffectivePermissions => ({
   projectId: PROJECT,
   permissions: permissions.map((key) => ({ key, qualifier: qualified[key] ?? 'ALL' })),
+  modules: allModules(),
 })
 
 /** Resolves only when the test says so, so the pending state can be observed rather than raced. */

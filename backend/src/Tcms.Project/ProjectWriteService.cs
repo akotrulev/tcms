@@ -23,6 +23,7 @@ internal sealed partial class ProjectWriteService(
     ProjectGate gate,
     ProjectService projects,
     IClientDirectory clients,
+    ICompanyModules modules,
     IProjectManagers managers,
     ICompanyContext companyContext,
     ITokenContext token,
@@ -137,6 +138,11 @@ internal sealed partial class ProjectWriteService(
     private async Task<ProjectWrite> CreateGatedAsync(
         Guid companyId, Guid userId, ProjectBody body, CancellationToken cancellationToken)
     {
+        if (body.ClientId is not null && !await modules.IsOnAsync(CompanyModule.Clients, cancellationToken))
+        {
+            return new ProjectWrite.ClientsOff();
+        }
+
         if (!await gate.HoldsInCompanyAsync(userId, CreateProject, cancellationToken))
         {
             return new ProjectWrite.Forbidden();
@@ -208,6 +214,7 @@ internal sealed partial class ProjectWriteService(
         ProjectWrite.Created => "created",
         ProjectWrite.Invalid => "invalid",
         ProjectWrite.Forbidden => "forbidden",
+        ProjectWrite.ClientsOff => "module_off",
         _ => throw new UnreachableException($"A create answered {outcome.GetType().Name}."),
     };
 

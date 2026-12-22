@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '../api/client';
-import { RETRY_BUDGET_MS, retryDelay, shouldRetry } from './queryClient';
+import { keys } from '../api/queries/keys';
+import { drivingAFailedWrite } from '../test/renderFailures';
+import { RETRY_BUDGET_MS, createAppQueryClient, retryDelay, shouldRetry } from './queryClient';
 
 /**
  * The retry policy, exercised directly.
@@ -48,5 +50,41 @@ describe('the retry budget', () => {
   it('spends at most the budget across every attempt it will make', () => {
     const total = [0, 1, 2].reduce((sum, attempt) => sum + retryDelay(attempt, transient()), 0);
     expect(total).toBeLessThanOrEqual(RETRY_BUDGET_MS);
+  });
+});
+
+describe('a module-off refusal', () => {
+  const off = new ApiError(403, 'Time is switched off for this company.', null, null, null, 'Switched off', null, null, null, 'module-off');
+
+  it('reads the permissions again and notifies, a handled write included', async () => {
+    drivingAFailedWrite();
+    const notify = { error: vi.fn() };
+    const client = createAppQueryClient({ notify: notify as never, onUnauthorized: () => {} });
+    client.setQueryData(keys.companyPermissions, {});
+
+    const write = client.getMutationCache().build(client, {
+      mutationFn: () => Promise.reject(off),
+      meta: { handled: true },
+    });
+    await expect(write.execute(undefined)).rejects.toBe(off);
+
+    expect(client.getQueryState(keys.companyPermissions)?.isInvalidated).toBe(true);
+    expect(notify.error).toHaveBeenCalledWith(expect.objectContaining({ title: 'Switched off', message: off.detail }));
+  });
+
+  it('leaves any other handled refusal to its page', async () => {
+    drivingAFailedWrite();
+    const notify = { error: vi.fn() };
+    const client = createAppQueryClient({ notify: notify as never, onUnauthorized: () => {} });
+    client.setQueryData(keys.companyPermissions, {});
+
+    const write = client.getMutationCache().build(client, {
+      mutationFn: () => Promise.reject(new ApiError(403, 'forbidden')),
+      meta: { handled: true },
+    });
+    await expect(write.execute(undefined)).rejects.toThrow('forbidden');
+
+    expect(client.getQueryState(keys.companyPermissions)?.isInvalidated).toBe(false);
+    expect(notify.error).not.toHaveBeenCalled();
   });
 });

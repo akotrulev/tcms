@@ -418,6 +418,16 @@ describe('refusal copy', () => {
     expect(copy.message).toContain('project:contribute');
   });
 
+  it("prints the server's sentence for a switched-off module, ahead of the key and a rule", () => {
+    const detail = 'Time is switched off for this company.';
+    const copy = describeRefusal(
+      new TcmsApiError({ status: 403, type: 'module-off', detail, method: 'GET', path: '/' }),
+      { ...operation, rule: 'only its author may.' },
+    );
+
+    expect(copy).toEqual({ message: detail, namesPermission: false });
+  });
+
   it('says a Manager holds the key when no Member does', () => {
     const copy = describeRefusal(
       new TcmsApiError({ status: 403, detail: 'x', method: 'POST', path: '/' }),

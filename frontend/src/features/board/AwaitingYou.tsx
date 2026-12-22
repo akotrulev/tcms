@@ -2,6 +2,7 @@ import { Link as RouterLink } from 'react-router-dom';
 import { useBoardDoors, useBoardsOf, usePendingProposalCounts } from '../../api/queries';
 import type { BoardCard, BoardIssueCard } from '../../api/types';
 import { useCurrentUserId } from '../../auth/useAuth';
+import { useModules } from '../../auth/useModules';
 import { Panel } from '../../components/PageHeader';
 import { cn } from '../../lib/cn';
 import { plural } from '../../lib/format';
@@ -66,6 +67,7 @@ const TEST_ID = 'MyWork.Awaiting';
  */
 export function AwaitingYou({ rows }: { rows: readonly BoardCard[] }) {
   const me = useCurrentUserId();
+  const timeOn = useModules().isOn('time');
 
   /*
     Distinct, in first-seen order. A `Set` rather than a sort: the order the server sent the cards
@@ -180,6 +182,7 @@ export function AwaitingYou({ rows }: { rows: readonly BoardCard[] }) {
           screen is the post-sign-in landing and the menu is two clicks from it — the same row in
           two places is not a duplicate when one of them is a drawer.
         */}
+        {timeOn && (
         <RouterLink
           to="/timesheets/approvals"
           data-testid={`${TEST_ID}.Approvals`}
@@ -192,6 +195,7 @@ export function AwaitingYou({ rows }: { rows: readonly BoardCard[] }) {
           <span className="text-[12.5px] font-medium text-ink">Timesheet approvals →</span>
           <span className="text-[11px] text-ink-4">A link, deliberately without a count.</span>
         </RouterLink>
+        )}
       </div>
 
       {counted === 0 && (

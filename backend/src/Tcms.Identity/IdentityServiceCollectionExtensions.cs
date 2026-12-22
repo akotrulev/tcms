@@ -74,6 +74,7 @@ public static class IdentityServiceCollectionExtensions
         services.TryAddScoped<TeamWriteService>();
         services.TryAddScoped<ITeamWriteService>(provider => provider.GetRequiredService<TeamWriteService>());
         services.TryAddScoped<OrgChartService>();
+        services.TryAddScoped<CompanyModuleService>();
         services.TryAddScoped<ApiTokenService>();
         services.TryAddScoped<IApiTokenService>(provider => provider.GetRequiredService<ApiTokenService>());
         services.TryAddScoped<AssistantService>();

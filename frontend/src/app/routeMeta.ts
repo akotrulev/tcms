@@ -161,6 +161,7 @@ export const ROUTE_META: Record<string, CrumbsOf> = {
     { label: 'Billing', to: '/billing' },
     { label: 'Invoice' },
   ),
+  '/admin/modules': group('Company', { label: 'Administration' }, { label: 'Modules' }),
   '/admin/tokens': group('Company', { label: 'Administration' }, { label: 'API tokens' }),
   '/admin/sso': group('Company', { label: 'Administration' }, { label: 'Single sign-on' }),
   '/admin/audit': group('Company', { label: 'Administration' }, { label: 'Company audit' }),

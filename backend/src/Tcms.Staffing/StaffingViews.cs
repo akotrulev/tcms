@@ -9,7 +9,10 @@ using SkillView = Tcms.Http.Contract.Skill;
 
 namespace Tcms.Staffing;
 
-/// <summary>Rows and figures as the generated contract types spell them. An hour figure with no profile is null, never zero.</summary>
+/// <summary>
+/// Rows and figures as the generated contract types spell them. An hour figure with no profile is null, never zero, and so
+/// are approved hours and utilisation while Time is switched off.
+/// </summary>
 internal static class StaffingViews
 {
     private static readonly ProjectLabel Removed = new("—", "Removed project");
@@ -38,6 +41,7 @@ internal static class StaffingViews
         UserRef person,
         PersonWindow held,
         IReadOnlyList<SkillView> skills,
+        bool timeOn,
         decimal? approvedHours,
         IReadOnlyDictionary<Guid, ProjectLabel> projects,
         DateOnly today)
@@ -50,7 +54,7 @@ internal static class StaffingViews
             Hours(profiled, window.AllocatedCapacityHours),
             window.AllocatedPercent,
             [.. held.Allocations.Select(row => Span(row, projects))],
-            Hours(profiled, approvedHours ?? 0m),
+            Hours(profiled && timeOn, approvedHours ?? 0m),
             Hours(profiled, window.CapacityHours),
             window.FreeFrom is { } free ? Day(free) : null,
             Math.Max(0, 100 - window.AllocatedPercent),
@@ -60,7 +64,7 @@ internal static class StaffingViews
             person,
             held.Profile is { } profile ? Profile(profile, today) : null,
             skills,
-            profiled ? Utilisation(approvedHours, window.AllocatedCapacityHours) : null);
+            profiled && timeOn ? Utilisation(approvedHours, window.AllocatedCapacityHours) : null);
     }
 
     public static SelfCapacity Self(PersonWindow held, StaffingWindow window) => new(

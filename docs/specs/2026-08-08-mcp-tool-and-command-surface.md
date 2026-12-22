@@ -159,7 +159,7 @@ The count below is the **outcome** of this rule, not a target.
 
 ---
 
-## 3. The MCP surface — ~~21~~ ~~26~~ ~~28~~ ~~30~~ ~~34~~ ~~37~~ ~~39~~ ~~43~~ ~~44~~ ~~45~~ ~~51~~ 52 tools (plan 040 T1 added `tcms_write_sorting`, §3.15)
+## 3. The MCP surface — ~~21~~ ~~26~~ ~~28~~ ~~30~~ ~~34~~ ~~37~~ ~~39~~ ~~43~~ ~~44~~ ~~45~~ ~~51~~ 52 tools (plan 040 T1 added `tcms_write_sorting`, §3.16)
 
 Namespaced `tcms_*`. `projectId` and `companyId` **do not appear in any schema** (§4.1).
 
@@ -1487,7 +1487,7 @@ CLI exit codes are the existing table's: `422` → 2, `409` → 6, `403` → 4.
 
 - **No stack writes on the MCP.** Adding, renaming, archiving and deleting a stack are a Manager's
   (`project:settings`), and the design lists them as CLI commands only. `reorderStacks` is exposed by neither surface: ordering is the settings screen's.
-- ~~**`tcms issue edit` carries only `--stack` and `--release`.**~~ → 040 T1 added `--area`, `--audience`, `--summary` (§3.15). It replaces `issue release`; the
+- ~~**`tcms issue edit` carries only `--stack` and `--release`.**~~ → 040 T1 added `--area`, `--audience`, `--summary` (§3.16). It replaces `issue release`; the
   field-by-field update stays MCP-side (§6), and a person at a terminal reaches for these two.
 - **`result post` is `run create`.** The spec's `tcms result post … --stack NAME` has no command of that
   name: `POST /ingestions` was never exposed (§3.3), so the stack rides on the run a person or script opens,
@@ -1498,7 +1498,30 @@ CLI exit codes are the existing table's: `422` → 2, `409` → 6, `403` → 4.
   `CREATE_WITHOUT_A_KEY` for the missing `If-Match`.
 - `tcms issue show` and `agent-context` print the issue's stack and `version (state) — targeting | in the release`.
 
-### 3.15 Issue sorting (040 T1) — one tool, and the fields on the issue surface
+### 3.15 A company's module switches (050 T1)
+
+Time, Staffing, Clients and Billing can be switched off for a company
+(`docs/specs/2026-12-20-operations-modules-design.md`). No tool, command or count changes, and nothing on
+this surface changes a switch.
+
+| Module | MCP tools that go with it | CLI commands the server refuses |
+|---|---|---|
+| Time | `tcms_read_timesheet`, `tcms_write_timesheet`, `tcms_approve_timesheet`, `tcms_read_time_rollup` | `tcms time …` |
+| Staffing | `tcms_read_staffing`, `tcms_write_allocation`, `tcms_write_absence` | `tcms staffing …` |
+| Clients | `tcms_read_client`, `tcms_write_client` | `tcms client …` |
+| Billing | `tcms_read_billing`, `tcms_write_billing`, `tcms_read_rate_card`, `tcms_write_rate_card` | `tcms billing …`, `tcms rate-card …` |
+
+- **MCP.** A tool names its `module`. The session keeps `modules` from `GET /me/permissions`, read at
+  connect and again by `tcms_whoami`, which sends `tools/list_changed` when the list moves. An off
+  module's tool is not listed, and is not named in the instructions as a missing permission. A call by
+  name is answered without a request: `isError`, code `forbidden`, the sentence
+  `<Module> is switched off for this company. A company administrator can switch it on under Administration → Modules.`
+  Unlike a tool hidden by permission it does not answer "No tool named": the switch is the company's and
+  every member can read it. An instance that answers no `modules` has all four on.
+- **CLI.** Reads no switches and keeps every command in `help`. A `403` with `type: "module-off"` prints
+  the server's `detail` and nothing else, and exits `4`, as any refusal.
+
+### 3.16 Issue sorting (040 T1) — one tool, and the fields on the issue surface
 
 | Capability | Intent | Kind | Source | MCP | CLI | Auth | Idempotent | Flow |
 |---|---|---|---|---|---|---|---|---|
@@ -1608,6 +1631,7 @@ a human and an agent both name the row by.
 |---|---|
 | Past the read gate, write refused (403) | name the missing permission and the **lowest built-in role that holds it** |
 | Not past the read gate (404), or an empty permission answer | **nothing about roles** — "no such project, or you cannot see it" |
+| A switched-off module (403 `module-off`, 050) | the server's sentence, and no permission (§3.15) |
 
 §6t's 404-not-403 rule is what this protects: `GET /me/permissions` answers the empty set
 identically for an unreachable project and a non-existent one *"so this endpoint cannot be used to
@@ -1736,7 +1760,7 @@ Six things there are decisions rather than spellings:
 | `tcms issue list [--level L] [--epic K] [--parent K] [--unparented] [--blocked] [--sort F]` | read | `project:read` | `GET /issues` (`--blocked` sends `blocked=true`; plan 037 T1) |
 | `tcms issue show ACME-124` | read | `project:read` | `GET /issues/{key}` + comments + doc-links |
 | `tcms issue create --type Story --title T [...]` | `create` | `issue:write` | `POST /issues` |
-| `tcms issue edit ACME-124 [--area N] [--audience N] [--summary T] [--stack] [--release]` | `edit` | `issue:write` | `PATCH /issues/{key}` (§3.14, §3.15) |
+| `tcms issue edit ACME-124 [--area N] [--audience N] [--summary T] [--stack] [--release]` | `edit` | `issue:write` | `PATCH /issues/{key}` (§3.14, §3.16) |
 | `tcms issue move ACME-124 --status "In Review"` | `state` | `issue:write` | `POST …/transitions` |
 | `tcms issue comment ACME-124 --body TEXT` | `state` | `issue:write` | `POST …/comments` |
 | `tcms issue block ACME-124 --reason TEXT` | `state` | `issue:write` | `POST /issues/{key}/block` (plan 037 T1) |
@@ -1745,7 +1769,7 @@ Six things there are decisions rather than spellings:
 `--type` and `--status` take **names**, not UUIDs, for §3.4's reason — and at a terminal the reason is
 sharper still, because nobody has a `issue_status` UUID to paste. `issue create`'s option list is
 rendered from the catalogue by `optionSpecFor`, so a field added there cannot be missing a flag here;
-`format.test.ts` is what asserts it. ~~There is **no `tcms issue edit`**~~ → superseded: it exists (§3.14, §3.15). The three issue writes here were
+`format.test.ts` is what asserts it. ~~There is **no `tcms issue edit`**~~ → superseded: it exists (§3.14, §3.16). The three issue writes here were
 the ones a person or a CI step actually reaches for, and the field-by-field update stays on the MCP
 side, where it is composed from a read the model has already made.
 

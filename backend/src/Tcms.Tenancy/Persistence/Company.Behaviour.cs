@@ -15,4 +15,16 @@ public sealed partial class Company
             CreatedAt = now.UtcDateTime,
             UpdatedAt = now.UtcDateTime,
         };
+
+    /// <summary>Sets the four module switches. Billing without Time and Clients is refused by <c>ck_company_billing_needs</c>.</summary>
+    public void SwitchModules(ModuleSwitches switches, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(switches);
+        TimeEnabled = switches.Time;
+        StaffingEnabled = switches.Staffing;
+        ClientsEnabled = switches.Clients;
+        BillingEnabled = switches.Billing;
+        UpdatedAt = now.UtcDateTime;
+        LockVersion++;
+    }
 }

@@ -47,6 +47,8 @@ import {
   type TcmsRequestOptions,
 } from '@tcms/client';
 
+import type { CompanyModules } from './tool.js';
+
 /** The version this build reports. */
 export const MCP_VERSION = '0.1.0';
 
@@ -120,6 +122,8 @@ export interface Reach {
   permissions: ReadonlySet<string>;
   /** The same answer with its {@link Qualifier}s kept. See that type for why it matters here. */
   qualifiers: ReadonlyMap<string, Qualifier>;
+  /** Which of the company's modules are on. Absent from an instance that has no switches. */
+  modules?: CompanyModules | undefined;
   /** Every project this credential can see, for the summary's benefit. */
   visible: readonly { key: string; name: string }[];
 }
@@ -253,6 +257,7 @@ async function probe(client: TcmsClient, requested: string | undefined): Promise
     ...(unscoped ? { unscoped } : {}),
     permissions: new Set(qualifiers.keys()),
     qualifiers,
+    modules: answer.modules,
     visible: visible.map((row) => ({ key: row.key, name: row.name })),
   };
 }

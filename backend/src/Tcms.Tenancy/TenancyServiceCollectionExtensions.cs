@@ -18,7 +18,7 @@ public static class TenancyServiceCollectionExtensions
     /// <summary>
     /// The company context and the API-token context, <see cref="TcmsDbContext"/> over the <c>tcms_app</c> pool with the company
     /// interceptor and <see cref="AfterCommit"/>, <see cref="ChildScopes"/>, the outbox (producer, dispatcher, its hosted loop and <see cref="OutboxOptions"/> from
-    /// <c>Tcms:Outbox</c>, validated on start), the company job scope and display keys, and Npgsql's spans (named by
+    /// <c>Tcms:Outbox</c>, validated on start), the company job scope, display keys and <see cref="ICompanyModules"/>, and Npgsql's spans (named by
     /// <see cref="NpgsqlSpanNames"/>) and metrics for <c>AddTcmsTelemetry()</c>'s providers. Reads
     /// <see cref="TcmsConnectionStrings.App"/>, which the host binds and validates. Expects <see cref="TimeProvider"/>
     /// and <c>IIdGenerator</c> from <c>AddTcmsHttp()</c>.
@@ -53,6 +53,7 @@ public static class TenancyServiceCollectionExtensions
         services.AddSingleton<CompanyJobScope>();
         services.AddHostedService<OutboxDispatcherService>();
         services.AddScoped<IDisplayKeys, DisplayKeys>();
+        services.AddScoped<ICompanyModules, CompanyModules>();
         services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddNpgsql());
         services.ConfigureOpenTelemetryMeterProvider(metrics => metrics.AddNpgsqlInstrumentation());
         return services;

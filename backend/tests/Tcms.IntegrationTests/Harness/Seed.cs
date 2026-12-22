@@ -35,7 +35,11 @@ public sealed partial class Seed(string ownerConnectionString, IIdGenerator ids)
         var id = ids.NewId();
         await using var connection = await OpenAsync(cancellationToken);
         await using var insert = new NpgsqlCommand(
-            "INSERT INTO company (id, slug, display_name) VALUES (@id, @slug, 'Seeded Company')", connection);
+            """
+            INSERT INTO company (id, slug, display_name, time_enabled, staffing_enabled, clients_enabled, billing_enabled)
+            VALUES (@id, @slug, 'Seeded Company', true, true, true, true)
+            """,
+            connection);
         insert.Parameters.AddWithValue("id", id);
         insert.Parameters.AddWithValue("slug", $"seed-{id:N}");
         await insert.ExecuteNonQueryAsync(cancellationToken);

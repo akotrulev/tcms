@@ -11,6 +11,8 @@ import {
   useSubmitTimesheet,
   useTimesheetPeriods,
 } from '../../api/queries';
+import { cn } from '../../lib/cn';
+import { useModules } from '../../auth/useModules';
 import type { SelfCapacity, TimeEntry, TimeEntryInput, TimesheetPeriod } from '../../api/types';
 import { DataRegion, GridSkeleton } from '../../components/DataRegion';
 import { Identifier } from '../../components/Identifier';
@@ -321,17 +323,18 @@ function Kpis({
     The hook is here rather than in the page body because this is where the loaded period is, and
     `Kpis` renders only inside the outer region's loaded branch.
   */
-  const capacity = useMyCapacity(period.startsOn, period.endsOn);
+  const staffingOn = useModules().isOn('staffing');
+  const capacity = useMyCapacity(period.startsOn, period.endsOn, staffingOn);
 
   return (
-    <div className="mb-4 grid gap-3 md:grid-cols-4">
+    <div className={cn('mb-4 grid gap-3', staffingOn ? 'md:grid-cols-4' : 'md:grid-cols-3')}>
       <KpiTile
         testId={`${TEST_ID}.Kpi.Logged`}
         label="Logged this period"
         value={`${period.loggedHours.toFixed(1)}h`}
         detail="everything in it, whatever anybody has decided about it"
       />
-      <CapacityTile state={capacity} />
+      {staffingOn && <CapacityTile state={capacity} />}
       {/*
         The PREVIOUS period's approved hours, which is what the mockup's tile counts and says. This
         one's `approvedHours` is zero until somebody approves it (D-d), so a tile reading "Approved"

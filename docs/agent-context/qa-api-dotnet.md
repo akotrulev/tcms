@@ -1,8 +1,8 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-21 (039 Q1) · 040 Q2 (2026-12-22, baseline `bfbe75da` with the plan 040 tree uncommitted on it; build and list only)
-**Baseline commit:** `a1921ddd` (039 TD1; 039 Q1's work sits uncommitted on top; the queue commits it). Fingerprints below unchanged: Q1 touched no `.csproj` or props file.
+**Last verified:** 2026-12-22 (050 Q1)
+**Baseline commit:** `aa859fc2` (050 TD2; 050's B1 and later tasks sit uncommitted on top). 050 Q1 added a `.csproj` of its own and changed none of those below.
 **Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c ·
 `backend/Directory.Build.props` dcd495929003 · `backend/Directory.Packages.props` 70bbcec95f01 (taken 2026-12-19, 033 DOC1) ·
 `backend/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 5e4716291258 (030 Q1 links `src/**/*.cs` under `repo/`)
@@ -465,3 +465,9 @@ superseded 2026-12-19: the Java is deleted.
   with `--no-dependencies` in seconds and can subclass the harness's `AssistTest` / `PullRequestTest` for an AI host, a
   server-agent credential or a merged pull request. `Seed.FeatureValueAsync` writes an Area value; audiences are seeded
   with the project. 44 tests, never run.
+- 050 Q1 module switches: `tests/Tcms.Acceptance.050Q1/` (temporary, G1 folds it into `Acceptance/Modules/`): `ModulesTest`,
+  `ModulesSeeder` (records in all four modules; admin, member, instance admin, token), `ModulesClient`, `ModulesOperations`
+  (56 rows), `ModulesProbe`. `Seed.CompanyAsync`/`NamedCompanyAsync` have all four on, `BareCompanyAsync` all off.
+  `CompanySnapshot` is the "wrote nothing" check (except `api_token`, whose last-used a request moves). A second
+  `seed-demo-data` fixture needs its own `PostgresFixture` + `TcmsAppFactory`. A `Q` project outside `Tcms.slnx` needs its
+  own `Microsoft.NET.Test.Sdk`, `NUnit`, `NUnit3TestAdapter` references; `db/` and `repo/` files arrive transitively.

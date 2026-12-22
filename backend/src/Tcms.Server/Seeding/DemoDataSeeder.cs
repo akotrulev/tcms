@@ -26,6 +26,8 @@ public sealed partial class DemoDataSeeder(
 
             await scopes.InCompanyAsync(provisioned.CompanyId, async services =>
             {
+                // Before anything is filled: the module services refuse a company that has them off.
+                await services.GetRequiredService<IDemoStore>().SwitchAllModulesOnAsync(cancellationToken);
                 await services.GetRequiredService<DemoCompanySeeder>()
                     .SeedAsync(spec, provisioned, force, report, label, cancellationToken);
                 return report;

@@ -10,6 +10,7 @@
  * | Situation | What may be said |
  * |---|---|
  * | Past the read gate, write refused (403) | name the missing permission |
+ * | A switched-off module (403 `module-off`) | the server's sentence, no permission |
  * | Not past the read gate (404), or an empty permission answer | nothing about permissions or roles |
  *
  * Getting the table backwards turns this surface into the enumeration oracle §6t exists to
@@ -98,6 +99,11 @@ export function describeRefusal(error: unknown, operation: RefusedOperation): Re
 
   switch (error.status) {
     case 403:
+      /*
+        The company has that part of the product switched off (plan 050). No permission is missing,
+        so the server's sentence is the whole answer, ahead of a `rule` and of the key.
+      */
+      if (error.type === 'module-off') return { message: error.detail, namesPermission: false };
       // Past the read gate. The caller can see the thing and may be told what was missing.
       if (operation.rule) {
         // No single key to report as missing: the rule names both arms of the decision.

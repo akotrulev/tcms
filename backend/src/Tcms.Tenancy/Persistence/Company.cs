@@ -51,4 +51,24 @@ public sealed partial class Company
     public Guid? UpdatedBy { get; private set; }
 
     public long LockVersion { get; private set; }
+
+    /// <summary>
+    /// Whether the company has the Time module: timesheets, approvals and hours logged on issues.
+    /// </summary>
+    public bool TimeEnabled { get; private set; }
+
+    /// <summary>
+    /// Whether the company has the Staffing module: directory, capacity, allocations and absences.
+    /// </summary>
+    public bool StaffingEnabled { get; private set; }
+
+    /// <summary>
+    /// Whether the company has the Clients module: client companies, their contacts and a project&apos;s client.
+    /// </summary>
+    public bool ClientsEnabled { get; private set; }
+
+    /// <summary>
+    /// Whether the company has the Billing module: rate cards, budgets and invoices. Needs Time and Clients.
+    /// </summary>
+    public bool BillingEnabled { get; private set; }
 }

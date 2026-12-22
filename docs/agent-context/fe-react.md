@@ -10,6 +10,21 @@ new node once permissions arrive: re-query it in `waitFor`. No version-lane chan
 `useAreaProposals` / `useAcceptAreaProposal` / `useDismissAreaProposal` in `api/queries/projects.ts`
 (`keys.areaProposals`). `caseDimensions()` in `lib/classification.ts` drops `ISSUE` lists. The case dimension
 `feature` is now `area`, flat. `FilterStrip` pickers sit in a popover: tests open it with `test/filters.openFilters`.
+**050 FE2 seams (2026-12-22, DELTA, no version-lane change):** every panel, column and field of an operations module on
+another screen is gated with `useModules().isOn(...)`; `useMyCapacity` takes `enabled`. `app/moduleSurfaces.test.tsx` is
+the on/off table: a new module surface is a new row. `WorkTable.Row.Logged` is on the dash cell too. Every `api.get`
+double drawing My work or the timesheet needs a `/me/permissions` arm. The column picker is inside `WorkTable.Filters.Open`.
+
+**050 FE1 seams (2026-12-22, DELTA, no version-lane change):** `auth/useModules.ts` answers which operations modules are
+drawn (from the company `/me/permissions` read). `NavItem.module` + `useOffered` (`app/shellNav.ts`) filter every
+navigation surface; `ModuleRoute` (`app/router.tsx`) guards module routes and draws `features/modules/ModuleOffPage`.
+`app/moduleTagging.test.ts` fails on an untagged module route or entry. `queryClient.ts` re-reads permissions on
+`module-off`. New route `/admin/modules` (`features/admin/ModulesPage.tsx`). A test of anything module-gated needs a
+`/me/permissions` arm, or the module stays hidden while the read is pending.
+
+**050 Q2 seams (2026-12-22, DELTA, no version-lane change):** `features/modules/ModulesJourneys.test.tsx` renders the
+whole `AppRouter` under `TestProviders` (`userId` set) and `ColorSchemeProvider`, with one path-routed `api.get` double
+over every module screen: reuse its `answer()` arms for another whole-app test. No web contract field names the company.
 
 **Baseline commit:** `7bc465c0` + 039 F2's files · **Last verified:** 2026-12-22 · **Verdict this run (039 F2):** DELTA
 (no version-lane change.)

@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Tcms.Http;
 using Tcms.Http.Contract;
+using Tcms.Identity;
+using Tcms.Tenancy;
 
 namespace Tcms.Billing;
 
@@ -21,11 +23,12 @@ public static class InvoiceEndpoints
     public static RouteGroupBuilder MapInvoiceEndpoints(this RouteGroupBuilder api)
     {
         ArgumentNullException.ThrowIfNull(api);
-        api.MapGet(Invoices, ListAsync);
-        api.MapPost(Invoices, DraftAsync);
-        api.MapGet(Invoice, ReadAsync);
-        api.MapDelete(Invoice, DiscardAsync);
-        api.MapPost(Invoice + "/issue", IssueAsync);
+        var module = api.MapGroup(string.Empty).RequireModule(CompanyModule.Billing);
+        module.MapGet(Invoices, ListAsync);
+        module.MapPost(Invoices, DraftAsync);
+        module.MapGet(Invoice, ReadAsync);
+        module.MapDelete(Invoice, DiscardAsync);
+        module.MapPost(Invoice + "/issue", IssueAsync);
         return api;
     }
 

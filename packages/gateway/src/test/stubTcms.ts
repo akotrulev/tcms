@@ -139,7 +139,12 @@ export async function startStubTcms(now: () => number, permissions: () => string
         const person = PEOPLE[held.userId];
         return send(200, { id: held.userId, displayName: person?.name, email: `${held.userId}@acme.test`, isSystemAdmin: false });
       }
-      if (path === '/me/permissions') return send(200, { permissions: permissions().map((key) => ({ key, qualifier: 'ALL' })) });
+      if (path === '/me/permissions') {
+        return send(200, {
+          permissions: permissions().map((key) => ({ key, qualifier: 'ALL' })),
+          modules: { time: true, staffing: true, clients: true, billing: true },
+        });
+      }
       if (path === '/projects') return send(200, visible(held).map((id) => PROJECTS[id]));
       if (path === '/assist/sessions') {
         if (held.kind !== 'session') return send(403);

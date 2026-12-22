@@ -1,7 +1,7 @@
 <!-- orientation-cache v1 -->
 # documenter — orientation cache
 
-**Last verified:** 2026-12-22 (039 DOC1; only the AI surfaces re-read) · **Baseline commit:** `d4cacd93` (039 G1; DOC1's work is committed on top by the queue)
+**Last verified:** 2026-12-22 (050 DOC1; only the module switches re-read) · **Baseline commit:** `116487d2` (050 G1; DOC1's work is committed on top by the queue)
 
 Trust this as a lead, not evidence; `CLAUDE.md` outranks it.
 
@@ -17,6 +17,7 @@ Trust this as a lead, not evidence; `CLAUDE.md` outranks it.
   pipelines), 010 stacks-setup (Managers), 011 boards (037: Board and Refinement, six statuses, release effect, Blocked), 012 pull-requests (038: connect a GitHub repository, how a pull request names an issue, effects, the waiting mark). Id high water: AREA-012, FLOW-003, ENT-004, DEC-002; questions:
   identity-access Q12, work Q10, storage Q2, releases Q5, stacks-setup Q3, boards Q7, pull-requests Q7.
 - AREA-013 connect-ai (039): guide in the current shape, near the length limit (split managers out before adding); entity ENT-005. High water AREA-013, ENT-005; connect-ai Q7. Screens `frontend/src/features/{assistant,account,settings/ServerAgentPage.tsx}`; rules `backend/src/Tcms.Assist/`, `packages/gateway/src/`.
+- AREA-014 operations-modules (050): the four switches; high water AREA-014. What Time, Staffing, Clients and Billing do is in no guide (only `docs/features.md`). Screens `frontend/src/features/{admin/ModulesPage.tsx,modules/ModuleOffPage.tsx}`; rules `backend/src/Tcms.Identity/CompanyModule*.cs`.
 - Coverage: AREA-001 is in the current guide shape, re-traced for the 034 role changes only (SSO, LDAP, social
   sign-in not described). 002–006 are in the old shape, role statements corrected, not re-traced; `doc-lint.py`
   does not recognise them. 007 to 011 are in the current shape; the backlog and time are in no guide.
@@ -41,6 +42,7 @@ Trust this as a lead, not evidence; `CLAUDE.md` outranks it.
   needs the patch re-anchored; check with `publish.sh --out` from a scratch clone whose `master` holds the change.
 
 ## Session log
+- 2026-12-22 · 050 DOC1 · new guide operations-modules, delivery note 050, features.md section, glossary Called in code; screenshots pending; plan filed.
 - 2026-12-22 · 039 DOC1 · new guide connect-ai (AREA-013), ENT-005, delivery note 039, CLAUDE.md (profile assist, gateway CI job; `public.patch` re-anchored), features.md; screenshots pending; plan filed. The lint rejects inline code and `database` in delivery notes.
 - 2026-12-21 · 038 DOC1 · new guide pull-requests (AREA-012; work and boards are full); stacks-setup text and Q2 updated (a repository's stack is now read); boards See also; glossary F5 Called in code plus Branch name; features.md section, assistants, repositories, CLI and MCP lines; delivery note 038 (with the eight red tests listed as awaiting a rewrite); screenshots pending; plan not filed (H1 below). The doc lint's source-file and jargon rules reject `send.py`, `Payload URL` and `JSON` even in a fenced block: say *the sender script* and *the address*.
 - 2026-12-21 · 037 DOC1 · new guide boards (AREA-011, split from work, whose guide is near the length limit); glossary Called in code for the five F4 rows; features.md board section replaced, CLI and MCP lines; delivery note 037; screenshots pending; plan filed. work.md was left at its length (only a pointer added).

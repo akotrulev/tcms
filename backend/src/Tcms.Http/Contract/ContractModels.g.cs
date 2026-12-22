@@ -1673,7 +1673,8 @@ namespace Tcms.Http.Contract
         public string? MyRole { get; init; }
 
         /// <summary>
-        /// The client this project is for, or `null` for internal work (scope D1).
+        /// The client this project is for, or `null` for internal work (scope D1). Also `null` in
+        /// <br/>every project read while Clients is switched off; the stored client is not changed.
         /// <br/>
         /// <br/>**`null` is the common case and is not a deficiency.** The owner's own worked example
         /// <br/>is a company building its own products, so nothing renders a project without a client
@@ -10667,11 +10668,15 @@ namespace Tcms.Http.Contract
     public partial record EffectivePermissions
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public EffectivePermissions(System.Collections.Generic.IReadOnlyList<HeldPermission> @permissions, System.Guid? @projectId)
+        public EffectivePermissions(CompanyModules @modules, System.Collections.Generic.IReadOnlyList<HeldPermission> @permissions, System.Guid? @projectId)
         {
+            this.Modules = @modules;
             this.ProjectId = @projectId;
             this.Permissions = @permissions;
         }
+
+        [System.Text.Json.Serialization.JsonPropertyName("modules")]
+        public CompanyModules Modules { get; init; }
 
         /// <summary>
         /// Echoes the query parameter. Null when the caller asked company-wide.
@@ -10699,6 +10704,37 @@ namespace Tcms.Http.Contract
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("permissions")]
         public System.Collections.Generic.IReadOnlyList<HeldPermission> Permissions { get; init; }
+
+    }
+
+    /// <summary>
+    /// The four operations modules a company has switched on. `billing` is never `true` unless
+    /// <br/>`time` and `clients` are.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record CompanyModules
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public CompanyModules(bool @billing, bool @clients, bool @staffing, bool @time)
+        {
+            this.Time = @time;
+            this.Staffing = @staffing;
+            this.Clients = @clients;
+            this.Billing = @billing;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("time")]
+        public bool Time { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("staffing")]
+        public bool Staffing { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("clients")]
+        public bool Clients { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("billing")]
+        public bool Billing { get; init; }
 
     }
 
@@ -18475,7 +18511,7 @@ namespace Tcms.Http.Contract
         public bool OverAllocated { get; init; }
 
         /// <summary>
-        /// APPROVED time only (016 D-d). `approvedHours` and `pendingHours` are separate on the wire and nothing in this product sums them.
+        /// `null` while Time is switched off, as is `utilisationPercent`. APPROVED time only (016 D-d). `approvedHours` and `pendingHours` are separate on the wire and nothing in this product sums them.
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("approvedHours")]

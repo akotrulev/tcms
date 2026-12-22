@@ -66,5 +66,17 @@ internal sealed class CompanyConfiguration : IEntityTypeConfiguration<Company>
         builder.Property(e => e.LockVersion)
             .HasColumnName("lock_version")
             .IsConcurrencyToken();
+
+        builder.Property(e => e.TimeEnabled)
+            .HasColumnName("time_enabled");
+
+        builder.Property(e => e.StaffingEnabled)
+            .HasColumnName("staffing_enabled");
+
+        builder.Property(e => e.ClientsEnabled)
+            .HasColumnName("clients_enabled");
+
+        builder.Property(e => e.BillingEnabled)
+            .HasColumnName("billing_enabled");
     }
 }

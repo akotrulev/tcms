@@ -2,6 +2,12 @@
 
 ## Session log (newest first)
 
+- **2026-12-22 · `documenter` · plan 050 DOC1 (operations modules) @ `116487d2`.** New guide
+  [operations-modules](areas/operations-modules.md) (AREA-014); glossary *Operations module* and *Switched off* named in
+  code; delivery note 050. What Time, Staffing, Clients and Billing themselves do is still in no guide. Screenshots
+  pending. Open for the owner: the guide's Q1–Q3 (no company name in the confirmation; the estimate help names invoices
+  with Billing off; the palette's search row). No defect found while tracing.
+
 - **2026-12-22 · `documenter` · plan 039 DOC1 (connect AI) @ `d4cacd93`.** New guide [connect-ai](areas/connect-ai.md)
   (AREA-013) and entity [ai-job-lifecycle](entities/ai-job-lifecycle.md) (ENT-005); delivery note 039. Not met: AC2 on an
   issue page. Screenshots pending. Open for the owner: the guide's Q1–Q7; also the waiting reason *It needs a person

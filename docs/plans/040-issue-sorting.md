@@ -754,7 +754,7 @@ Do not run the unfiltered suites.
   52 tools. Names resolve in `packages/client/src/core/sorting.ts` (`sortingValueToSet`, shared by both
   surfaces); `area`, `audience`, `summary` are `ISSUE_SHAPE` fields, and `issue edit` takes `--area`,
   `--audience`, `--summary`. `tcms_read_issue` with `issue`, `issue show` and `issue context` show them and
-  `suggested`; the issue **lists** do not (`IssueSummary` has no such field). Surface spec §3.15;
+  `suggested`; the issue **lists** do not (`IssueSummary` has no such field). Surface spec §3.16;
   `tools.generated.json` regenerated; C1's six `UNOFFERED` lines removed. Pins moved: 51 → 52 tools
   (`writes.test.ts`), the raised result ceiling (`server.test.ts`), two `writeConformance.test.ts` arms.
   Q5's 28 tests passed with no wiring repair. Gate green: build, lints, cli 231, mcp 29, client 10.

@@ -55,6 +55,29 @@ CI credentials and assistants was re-checked on 2026-12-20.*
 - Controls you lack permission for are mostly **greyed out with who to ask**; on the People screen
   they are absent for a Member
 
+## Operations modules
+
+A company switches **Time**, **Staffing**, **Clients** and **Billing** on or off under *Administration → Modules*
+(2026-12-22, plan 050). Company Admins and Instance Admins change the switches; no role or permission changes.
+
+- **A new company has all four off.** A company that existed at the upgrade has all four on, and `seed-demo-data`
+  switches all four on for both demo companies
+- **Billing needs Time and Clients.** Switching either off switches Billing off too, after saying so
+- Switching off asks for confirmation; switching on does not. **Nothing is deleted**, and each change is in the audit trail
+- With a module off, nobody sees an entry, panel or field of it, and its address says it is switched off. The API
+  refuses it for every caller (`403` `module-off`), the command line prints the sentence, and the MCP server lists none
+  of its tools
+
+| Off | What goes |
+|---|---|
+| Time | Timesheets and approvals, My work's *This period* panel, logged time on issues, epics and the work table, estimate accuracy, the project's **Track time** setting; approved hours and utilisation on capacity screens |
+| Staffing | Capacity, Directory, a project's Team, the capacity figure on My work and the timesheet |
+| Clients | Clients pages, the client filter and name on projects, the Client field; a project reads with no client, and creating one with a client is refused |
+| Billing | Billing and invoices, the billing and rate-card panels on a client, the budget on a project's overview and settings |
+
+Estimates in hours, teams, the org chart, people settings, past audit entries, the in-app guide and the company export
+stay. More: [the guide](business-model/areas/operations-modules.md).
+
 ## Projects
 
 - Create projects, edit them, and archive ones that are finished
@@ -101,6 +124,8 @@ CI credentials and assistants was re-checked on 2026-12-20.*
   not a gap.** The field only exists once the company has recorded a client
 
 ## Clients
+
+> **Needs the Clients switch on** (2026-12-22, plan 050): see [Operations modules](#operations-modules).
 
 - Record a client — an organisation your company delivers software for — and **a name is the only
   thing it needs.** Location, industry and notes can come later, or never
@@ -732,6 +757,8 @@ free is refused and nothing of it is stored. There are no quotas.
 
 ## Time
 
+> **Needs the Time switch on** (2026-12-22, plan 050): see [Operations modules](#operations-modules).
+
 Logging hours against work, and having somebody sign for them. Landed 2026-09-04 (plan 016, M6).
 
 - **A timesheet is a semi-monthly period** — the 1st to the 15th, and the 16th to the end of the
@@ -787,6 +814,8 @@ Logging hours against work, and having somebody sign for them. Landed 2026-09-04
   first. The count is on the approvals screen's own subtitle instead
 
 ## Staffing
+
+> **Needs the Staffing switch on** (2026-12-22, plan 050): see [Operations modules](#operations-modules). With Time off, its screens show no approved hours and no utilisation.
 
 Who is on what, at what percentage, and who is free. Landed 2026-09-04 (plan 017, M7).
 
@@ -845,6 +874,8 @@ Who is on what, at what percentage, and who is free. Landed 2026-09-04 (plan 017
   somebody, and recording absence. Maintaining a profile or a skill set is deliberately screen-only
 
 ## Billing
+
+> **Needs the Billing switch on** (2026-12-22, plan 050): see [Operations modules](#operations-modules). Billing can be on only while Time and Clients are on.
 
 What an approved hour is worth, what a project may spend, and the invoice that says so. Landed
 2026-09-05 (plan 019, M8).

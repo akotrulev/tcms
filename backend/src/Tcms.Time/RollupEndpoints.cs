@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Tcms.Http;
+using Tcms.Identity;
+using Tcms.Tenancy;
 
 namespace Tcms.Time;
 
@@ -16,9 +18,10 @@ public static class RollupEndpoints
     public static RouteGroupBuilder MapRollupEndpoints(this RouteGroupBuilder api)
     {
         ArgumentNullException.ThrowIfNull(api);
-        api.MapGet("/time/rollup/issues/{key}", ForIssueAsync);
-        api.MapGet("/time/rollup/issues", ForIssuesAsync);
-        api.MapGet("/time/rollup/epics/{key}", ForEpicAsync);
+        var module = api.MapGroup(string.Empty).RequireModule(CompanyModule.Time);
+        module.MapGet("/time/rollup/issues/{key}", ForIssueAsync);
+        module.MapGet("/time/rollup/issues", ForIssuesAsync);
+        module.MapGet("/time/rollup/epics/{key}", ForEpicAsync);
         return api;
     }
 

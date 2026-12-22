@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Tcms.Http;
+using Tcms.Identity;
+using Tcms.Tenancy;
 
 namespace Tcms.Billing;
 
@@ -14,10 +16,11 @@ public static class BudgetEndpoints
     public static RouteGroupBuilder MapBudgetEndpoints(this RouteGroupBuilder api)
     {
         ArgumentNullException.ThrowIfNull(api);
-        api.MapGet("/budgets", ListAsync);
-        api.MapPut(Budget, SetAsync);
-        api.MapDelete(Budget, ClearAsync);
-        api.MapGet(Budget + "-burn", BurnAsync);
+        var module = api.MapGroup(string.Empty).RequireModule(CompanyModule.Billing);
+        module.MapGet("/budgets", ListAsync);
+        module.MapPut(Budget, SetAsync);
+        module.MapDelete(Budget, ClearAsync);
+        module.MapGet(Budget + "-burn", BurnAsync);
         return api;
     }
 

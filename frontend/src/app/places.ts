@@ -1,4 +1,4 @@
-import { NAV, SETTINGS_SECTIONS, TABS, isFolder, type NavGate } from './nav';
+import { NAV, SETTINGS_SECTIONS, TABS, isFolder, type NavGate, type NavItem } from './nav';
 
 /**
  * **Every place in the product, as one flat list** — the palette's `Places` group (021 §7).
@@ -40,6 +40,7 @@ export interface Place {
   /** The same gate the rail applies, asked at the same scope. Undefined means listed for all. */
   gate?: NavGate;
   needsAi?: boolean;
+  module?: NavItem['module'];
 }
 
 /**
@@ -56,8 +57,8 @@ export function needsProject(place: Place): boolean {
 
 /** The user menu's places (§4). Not `Sign out` — see this file's header. */
 const USER_MENU: Place[] = [
-  { label: 'Timesheets', to: () => '/timesheets', where: 'You' },
-  { label: 'Timesheet approvals', to: () => '/timesheets/approvals', where: 'You' },
+  { label: 'Timesheets', to: () => '/timesheets', where: 'You', module: 'time' },
+  { label: 'Timesheet approvals', to: () => '/timesheets/approvals', where: 'You', module: 'time' },
   { label: 'Security', to: () => '/account/security', where: 'Account' },
   { label: 'Tracker connections', to: () => '/account/trackers', where: 'Account' },
   { label: 'AI assistants', to: () => '/account/assistants', where: 'Account' },
@@ -95,6 +96,7 @@ const EVERY_PLACE: readonly Place[] = [
             where: `${zone.label} → ${entry.label}`,
             ...(item.gate ? { gate: item.gate } : {}),
             ...(item.needsAi ? { needsAi: true } : {}),
+            ...(item.module ? { module: item.module } : {}),
           }))
         : [
             {
@@ -103,6 +105,7 @@ const EVERY_PLACE: readonly Place[] = [
               where: zone.label,
               ...(entry.gate ? { gate: entry.gate } : {}),
               ...(entry.needsAi ? { needsAi: true } : {}),
+              ...(entry.module ? { module: entry.module } : {}),
             },
           ],
     ),

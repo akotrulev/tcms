@@ -2815,6 +2815,7 @@ const writeRelease: ToolDefinition = {
  */
 const writeTimesheet: ToolDefinition = {
   name: 'tcms_write_timesheet',
+  module: 'time',
   title: 'Log hours, and submit your period for approval',
   description:
     'Where the day went. `log` records hours against an ISSUE — name `issue` — or against a '
@@ -2910,6 +2911,7 @@ const writeTimesheet: ToolDefinition = {
  */
 const approveTimesheet: ToolDefinition = {
   name: 'tcms_approve_timesheet',
+  module: 'time',
   title: 'Approve a submitted timesheet, reject it with a note, or withdraw a rejection',
   description:
     'Act on somebody else\'s submitted period, by id from tcms_read_timesheet with `queue`. '
@@ -2988,6 +2990,7 @@ const DECISIONS: Record<string, components['schemas']['TimesheetDecisionInput'][
  */
 const writeAllocation: ToolDefinition = {
   name: 'tcms_write_allocation',
+  module: 'staffing',
   title: 'Allocate a person to this project, change the allocation, or remove it',
   description:
     'A percentage of a person over a range of dates, on THIS project. `allocate` books somebody, '
@@ -3097,6 +3100,7 @@ const writeAllocation: ToolDefinition = {
  */
 const writeAbsence: ToolDefinition = {
   name: 'tcms_write_absence',
+  module: 'staffing',
   title: 'Record somebody\'s absence, or remove one that was recorded in error',
   description:
     'When somebody is away, which is the thing that zeroes their capacity. `record` files an '
@@ -3200,6 +3204,7 @@ const writeAbsence: ToolDefinition = {
  */
 const writeClient: ToolDefinition = {
   name: 'tcms_write_client',
+  module: 'clients',
   title: 'Record a client, edit it, archive it, or manage its contacts',
   description:
     'A client is a RECORD of an organisation this company delivers software for — never an account. '
@@ -3381,6 +3386,7 @@ function requiredNumber(input: Record<string, unknown>, name: string): number {
  */
 const writeBilling: ToolDefinition = {
   name: 'tcms_write_billing',
+  module: 'billing',
   title: 'Set a budget, record a cost, draft an invoice, issue it',
   description:
     '`set-budget` and `clear-budget` set or remove a project\'s ceiling, in HOURS or in MONEY — a '
@@ -3548,6 +3554,7 @@ const writeBilling: ToolDefinition = {
  */
 const writeRateCard: ToolDefinition = {
   name: 'tcms_write_rate_card',
+  module: 'billing',
   title: "Set or remove a client's rate card",
   description:
     '`set` replaces a client\'s rate card **and every entry on it** — the entries you send are the '

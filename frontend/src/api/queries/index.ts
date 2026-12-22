@@ -36,6 +36,7 @@ export {
   useMyPermissions,
   useMyPermissionsAcross,
   useMySocialIdentities,
+  useSetCompanyModules,
   useSignOutOtherSessions,
   useSocialProviders,
   useSsoProviders,

@@ -1,5 +1,7 @@
 import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import { useStaffingCapacity } from '../../api/queries';
+import { cn } from '../../lib/cn';
+import { useModules } from '../../auth/useModules';
 import { useCanInCompany } from '../../auth/useCan';
 import { DataRegion, GridSkeleton } from '../../components/DataRegion';
 import { PageHeader, Panel } from '../../components/PageHeader';
@@ -58,6 +60,7 @@ export function StaffingPage() {
   const allowed = gate.can('staffing:directory');
 
   const view = useStaffingCapacity(from, to);
+  const timeOn = useModules().isOn('time');
 
   const setRange = (next: Range) => {
     setParams((current) => {
@@ -207,7 +210,7 @@ export function StaffingPage() {
           </Panel>
 
           {view.data && (
-            <div className="mt-4 grid gap-4 lg:grid-cols-3">
+            <div className={cn('mt-4 grid gap-4', timeOn ? 'lg:grid-cols-3' : 'lg:grid-cols-2')}>
               <OverAllocatedPanel
                 people={view.data.overAllocated}
                 testId={`${TEST_ID}.OverAllocated`}
@@ -217,7 +220,9 @@ export function StaffingPage() {
                 windowFrom={view.data.from}
                 testId={`${TEST_ID}.Free`}
               />
-              <UtilisationPanel people={view.data.people} testId={`${TEST_ID}.Utilisation`} />
+              {timeOn && (
+                <UtilisationPanel people={view.data.people} testId={`${TEST_ID}.Utilisation`} />
+              )}
             </div>
           )}
         </>

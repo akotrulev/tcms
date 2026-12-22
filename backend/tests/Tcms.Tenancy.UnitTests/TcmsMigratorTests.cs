@@ -23,11 +23,12 @@ public sealed class TcmsMigratorTests
     }
 
     [Test]
-    public void Should_LoadV1ToV25InVersionOrder_When_ReadingTheCopiedScripts()
+    public void Should_LoadTheScriptsInVersionOrder_When_ReadingTheCopiedScripts()
     {
         var names = TcmsMigrator.LoadScripts(RealScripts).Select(script => MigrationScriptOrder.VersionOf(script.Name));
 
-        Assert.That(names, Is.EqualTo(Enumerable.Range(1, 25)));
+        // V26–V34 are held for the plans running beside 050 (its D6); 040 took V25.
+        Assert.That(names, Is.EqualTo(Enumerable.Range(1, 25).Append(35)));
     }
 
     [Test]

@@ -20,6 +20,7 @@ internal sealed class StaffingService(
     IPeopleDirectory people,
     CapacityReader capacity,
     TimeFacts timeFacts,
+    ICompanyModules modules,
     ICompanyContext companyContext,
     TimeProvider time)
 {
@@ -139,7 +140,10 @@ internal sealed class StaffingService(
         Guid[] ids = [.. shown.Select(member => member.Id)];
         var windows = await capacity.WindowsForAsync(ids, window, cancellationToken);
         var chips = await ChipsOfAsync(ids, cancellationToken);
-        var approved = await timeFacts.ApprovedHoursByAsync(ids, window.From, window.To, cancellationToken);
+        var timeOn = await modules.IsOnAsync(CompanyModule.Time, cancellationToken);
+        var approved = timeOn
+            ? await timeFacts.ApprovedHoursByAsync(ids, window.From, window.To, cancellationToken)
+            : null;
         var projects = await db.Set<ProjectEntity>()
             .Select(project => new { project.Id, project.Key, project.Name })
             .ToDictionaryAsync(project => project.Id, project => new ProjectLabel(project.Key, project.Name), cancellationToken);
@@ -150,7 +154,8 @@ internal sealed class StaffingService(
                 member,
                 windows[member.Id],
                 [.. chips[member.Id]],
-                approved.TryGetValue(member.Id, out var hours) ? hours : null,
+                timeOn,
+                approved?.TryGetValue(member.Id, out var hours) == true ? hours : null,
                 projects,
                 today)),
         ];
