@@ -46,7 +46,7 @@ contract, not to B2 (D11), so they run beside B2; FE2 follows FE1, and T1 runs b
 never runs beside FE1 or FE2, Q3 never beside T1, and no two `fe` tasks or two `ts` tasks run together
 (D10). G1 waits for B2, T1 and FE2, then DOC1.
 
-Every task is live.
+TD1 has landed; every other task is live.
 
 ---
 
@@ -57,6 +57,8 @@ Depends on: none
 Agent: tooling-engineer · Stack: ts
 
 You are `tooling-engineer`. Task C1 of docs/plans/050-operations-modules-switch.md: the contract: the switches, the new operation, the refusal.
+
+Picking up from: nothing built. Blocked 2026-12-22: plan 039 is built on `plan-queue/039-connect-ai-1d39f3` (`72062e4a`) but not merged into `master`. Owner: the user, who merges it and brings `master` into this plan's branch.
 
 Deliverable: `docs/specs/openapi.yaml` carries the spec's `## API surface`: the `CompanyModules` schema, the required `modules` on `EffectivePermissions`, `PUT /company/modules`, and `403` with type `module-off` on every operation tagged `time`, `staffing`, `clients` or `billing` and on `POST /projects`. Both TypeScript copies are regenerated, both fixture factories build `modules` with all four on, and both builds pass.
 
@@ -125,39 +127,6 @@ Commit: `feat(tenancy): company module switches, stored and read (050 B1)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
-### TD1 — the test plan (qa-test-planner, qa)
-
-````
-Depends on: none
-Agent: qa-test-planner · Stack: qa
-
-You are `qa-test-planner`. Task TD1 of docs/plans/050-operations-modules-switch.md: the test plan.
-
-Deliverable: `docs/test-plans/050-operations-modules.md` has a `TP-` scenario for each of AC1–AC18, each bound to its executor: Q1 (the API acceptance tests of B2) for AC2, AC5, AC6, AC16 and AC18, and for AC1, AC4, AC9, AC11, AC13 and AC17 as the API sees them; Q2 (the web journey tests) for AC3, AC7, AC8, AC10, AC12 and J1–J3, and for AC1, AC4, AC9, AC11, AC13 and AC17 as the screens show them; Q3 (the package tests) for AC14 and AC15; B2's own route test for the computed "every route carries the filter" check; the unit tests of B1, B2, T1, FE1 and FE2 for their branches; the harness looked up from the repo; Definition of Ready and Done. No scenario is carried out by hand.
-
-Read, in this order:
-1. CLAUDE.md.
-2. `docs/specs/2026-12-20-operations-modules-design.md`: `## Architecture`, `## Error handling`, `## Testing`, `## Acceptance criteria`, `## API surface`.
-3. The plan: §2, §4, D2–D5, D9, D10, task TD1.
-4. `backend/tests/Tcms.IntegrationTests/Harness/` and its `Time/`, `Staffing/`, `Crm/`, `Billing/` folders.
-5. The plan's "Close-out — every task".
-
-Build:
-- One scenario per criterion at least; the spec's "Where each module shows itself" table gets one row per module per surface kind (web, CLI, MCP, API).
-- A negative row for each module: what stays visible when it is off.
-
-Not in TD1: cases (TD2) and tests (Q1, Q2, Q3, B1, B2, T1, FE1, FE2).
-
-Traps:
-- "Nobody sees it" includes a company administrator, an instance administrator and an API token: each is a row.
-- A criterion split between the API and the screens (AC1, AC4, AC9, AC11, AC13, AC17) has one scenario for each half, bound to Q1 and Q2 by which task builds the behaviour (D9).
-
-Gate: none — a document; the agent's own review (every criterion traced, every executor resolves) is the check.
-
-Commit: `docs(test-plan): operations module switches (050 TD1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
 ### TD2 — the test cases (qa-test-case-designer, qa)
 
 ````
@@ -219,6 +188,8 @@ Not in Q1: screens (Q2), the CLI and MCP (Q3), fixing anything, running anything
 
 Traps:
 - A second company is needed for AC16.
+- Your rows are TP-015–TP-025 of the test plan, one method each, in `Category` with the `AC<k>`; TP-019 (AC6) has the 56 operations.
+- `GET /clients/{clientId}/billing` is tagged `clients` but served by `Tcms.Billing`: its row expects the refusal to name Billing, with Billing off (test plan OQ1).
 - Assert behaviour a stub cannot give: never `501`, never the not-implemented slug.
 - You run none of them: B2 is the first run, and it repairs wiring only.
 - Expected values are the literals of TD2's cases (the spec where TD2 has not landed), never computed.
@@ -266,6 +237,7 @@ Not in B2: CLI and MCP (T1), screens (FE1, FE2), the acceptance tests (Q1), the 
 
 Traps:
 - `time:approve` also gates staffing allocations: change no permission and no role.
+- `GET /clients/{clientId}/billing` is in `Tcms.Billing`: it carries Billing, not Clients (test plan OQ1).
 - `IClientDirectory.ExistsInCompanyAsync` is used when creating a project: refuse with `module-off` before it, not as "no such client".
 - A route mapped outside the group (a new one, or `PUT /projects/{id}/client`) is what the route test is for.
 - Modules may reference only what `ModuleRules.cs` allows; `ICompanyModules` lives in `Tcms.Tenancy` for that reason.
@@ -296,6 +268,7 @@ Read, in this order:
 6. The plan's "Close-out — every task".
 
 Traps:
+- Your rows are TP-001–TP-014 of the test plan, one test each: TP-001 J1, TP-002 J2, TP-003 J3, TP-004 AC1, TP-005 AC3, TP-006 AC4, TP-007 AC7, TP-008 AC8, TP-009 AC9, TP-010 AC10, TP-011 AC11, TP-012 AC12, TP-013 AC13, TP-014 AC17.
 - You run beside backend tasks and T1, never beside FE1 or FE2: `tsc -b` compiles the whole tree. Touch only this one file.
 - Drive the screens through the app's router at their routes (`/admin/modules` and a module's own address) with the existing render helper; import no file FE1 or FE2 creates (`auth/useModules.ts`, `features/admin/ModulesPage.tsx`), so the file compiles before they exist. Reach the page by its test ids (`Modules.Page`, `Modules.Time.Switch`, `Modules.Confirm.Button`, `ModuleOff.Page`, `ModuleOff.Manage`).
 - Fetch doubles come from `src/test/fixtures.ts` (C1 built `modules` with all four on); build a company with one off by overriding it, and anchor path-keyed arms (`/^\/me\/permissions$/`, `/^\/company\/modules$/`).
@@ -330,6 +303,7 @@ Read, in this order:
 6. The plan's "Close-out — every task".
 
 Traps:
+- Your rows are TP-026–TP-030 of the test plan, one test each: CLI TP-026, TP-027 (AC14); MCP TP-028, TP-029, TP-030 (AC15).
 - You never run beside T1: it waits for you. Build in the root script's order (`npm run build`), never `--workspaces`.
 - Drive the commands and tools through their entry points with fetch doubles from the fixtures (C1 built `modules`); import no file T1 creates. A `403` with type `module-off` comes from the contract's problem shape.
 - The expected sentence is the literal of the case or the spec: "<Module> is switched off for this company. A company administrator can switch it on under Administration → Modules."
@@ -665,6 +639,7 @@ None.
 - `CompanyModules` requires all four; `EffectivePermissions` requires `modules`.
 - `PUT /company/modules`, and `403` `module-off` on the four tags and `POST /projects`.
 - **Not in C1:** server code (B1, B2), tools (T1), screens (FE1, FE2).
+- **As built (2026-12-22):** nothing built; blocked. `git ls-files | grep __assist.sql` finds nothing on this branch (`2662f2e1`, same as `master`). `V24__assist.sql` is in `4e18e0bd`, on `plan-queue/039-connect-ai-1d39f3` only, which is not merged into `master`. The contract, both TypeScript copies and the fixtures are unchanged, and the gate was not run.
 
 ### B1 — V35, the module read, contract models, the 501 stub
 
@@ -687,6 +662,7 @@ None.
 **Gate: none** — a document; the agent's own review (every criterion traced, every executor resolves) is the check.
 
 - **Not in TD1:** cases (TD2), tests (Q1, Q2, Q3 and the implementation tasks' own).
+- **As built (2026-12-22):** `docs/test-plans/050-operations-modules.md`, 75 rows (`TP-001`–`TP-075`): TP-001–014 Q2, TP-015–025 Q1, TP-026–030 Q3, TP-031–050 the spec's table and what stays visible, TP-051–056 "nobody", TP-057–075 the implementation tasks' own; Ready, Done, OQ1–OQ8. Written beside C1 and B1; plan 039 merged (`7f3ad2c1`) during the task and the cited harness lines were re-read. Found: `GET /clients/{clientId}/billing` is tagged `clients` and served by `Tcms.Billing`; planned as Billing (OQ1), written into Q1's and B2's blocks. No file under test was run; no gate.
 
 ### TD2 — the test cases
 

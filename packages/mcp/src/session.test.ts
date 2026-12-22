@@ -14,6 +14,7 @@ import { describeFor, isListed } from './tool.js';
 import { whoami } from './whoami.js';
 import {
   AGENT_KEYS,
+  allModules,
   ME,
   PROJECT,
   agentRoutes,
@@ -165,7 +166,7 @@ describe('the capability summary', () => {
     const stub = api({
       '/me': { status: 200, body: ME },
       '/projects': { status: 200, body: [PROJECT] },
-      '/me/permissions': { status: 200, body: { projectId: PROJECT.id, permissions: [] } },
+      '/me/permissions': { status: 200, body: { projectId: PROJECT.id, permissions: [], modules: allModules() } },
     });
     const session = await sessionWith(stub);
     const text = renderInstructions(session.reach, TOOLS);
@@ -179,7 +180,7 @@ describe('the capability summary', () => {
     const stub = api({
       '/me': { status: 200, body: { ...ME, displayName: 'Ана Инженерова-Петровска' } },
       '/projects': { status: 200, body: [] },
-      '/me/permissions': { status: 200, body: { projectId: null, permissions: [] } },
+      '/me/permissions': { status: 200, body: { projectId: null, permissions: [], modules: allModules() } },
     });
     const session = await sessionWith(stub);
 

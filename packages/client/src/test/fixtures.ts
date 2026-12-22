@@ -172,6 +172,10 @@ export function project(overrides: Partial<Schemas['Project']> = {}): Schemas['P
   };
 }
 
+export function allModules(overrides: Partial<Schemas['CompanyModules']> = {}): Schemas['CompanyModules'] {
+  return { time: true, staffing: true, clients: true, billing: true, ...overrides };
+}
+
 export function permissions(
   keys: readonly string[],
   qualifiers: Readonly<Record<string, 'ALL' | 'OWN' | 'PLAN_SCOPE'>> = {},
@@ -183,6 +187,7 @@ export function permissions(
       key: key as Schemas['EffectivePermissions']['permissions'][number]['key'],
       qualifier: qualifiers[key] ?? 'ALL',
     })),
+    modules: allModules(),
   };
 }
 

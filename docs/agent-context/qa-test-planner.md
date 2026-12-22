@@ -1,9 +1,9 @@
 <!-- orientation-cache v1 -->
 # qa-test-planner — orientation cache
 
-**Last verified:** 2026-12-21 (039 TD1)
-**Baseline commit:** `0cfa8104` (039 T1 landed; TD1's files are uncommitted on top, the queue commits them)
-**Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c · `backend/Directory.Packages.props` 70bbcec95f01 · `frontend/package.json` e51ca813e349 · `packages/gateway/package.json` 7f1d946cbe27 · `docs/specs/2026-12-20-connect-ai-design.md` 07374cc59a1b (the first three unchanged since 037; 038's spec `ad4370b510a9`)
+**Last verified:** 2026-12-22 (050 TD1)
+**Baseline commit:** `7f3ad2c1` (merge of plan 039; TD1's files uncommitted on top, the queue commits them)
+**Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c · `backend/Directory.Packages.props` 70bbcec95f01 · `frontend/package.json` e51ca813e349 · `docs/specs/2026-12-20-operations-modules-design.md` 9d5597057a54
 
 A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the cited file every run.
 
@@ -67,8 +67,14 @@ A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the c
   `writeConformance.test.ts`.
 - Shape of a plan that works here: rows by `Q` class, each class green in the task whose gate runs it
   (035 D27); a traceability matrix AC → rows; `OQ` table with the assumption planned on.
+- Operations modules (050 TD1, planned not built): operator verbs `Harness/OperatorVerbFlow.cs`; instance admin `Seed.InstanceAdminAsync`
+  (`Harness/Seed.Identity.cs:177`); upgrade path `Harness/ScratchDatabase.cs:20`; "nothing written" `Harness/DemoSeedProbe.cs:167`
+  (`RowCountsAsync`); arranging `Harness/Seed.{Time,Staffing,Crm,Billing}.cs`. The four modules hold 56 contract operations
+  (time 12, staffing 15, clients 11, billing 18) and 13 MCP tools. `GET /clients/{clientId}/billing` is `clients` in the contract,
+  `Tcms.Billing` in code. Web precedent for a tagged entry: `needsAi` in `frontend/src/app/nav.ts`.
 
 ## Known unknowns
+- 050 test plan §12: OQ1–OQ8 (first: which module the client billing route names; OQ5 logged hours outside the four modules).
 - 034 test plan §12: nine open questions, product owner.
 - 035 test plan §12: OQ1–OQ10 (first: "File removed" signal, AC6's reach, AC16's claim, blob playback).
 - 036 test plan §12: OQ1–OQ18; for the owner: the import report has no field for unreleased versions (OQ1), Azure DevOps
@@ -89,6 +95,7 @@ A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the c
 - Supported-browser matrix is stated nowhere.
 
 ## Session log
+- 2026-12-22 · BUILD · 050 operations modules test plan (TD1): 75 rows, 8 open questions, AC1–AC18 and J1–J3 traced.
 - 2026-12-21 · BUILD · 039 connect AI test plan (TD1): 238 rows, 27 open questions, AC1–AC25 and J1–J4 traced; generated from one row list so the matrix and risk table cannot drift. T1 and H1 landed while it ran and the harness sections were re-read after.
 - 2026-12-21 · BUILD · 038 cards follow pull requests test plan (TD1): 161 rows, 24 open questions, AC1–AC21 and J1–J3 traced.
 - 2026-12-20 · BUILD · 037 three-column board test plan (TD1): 157 rows, 22 open questions.
