@@ -5,13 +5,14 @@ what changed without anyone typing them; a person or their assistant sets or cor
 person confirms what they have checked. Spec: `docs/specs/2026-12-20-issue-sorting-design.md` (system
 plan 024, F7).
 
-**Status:** Built: the contract, `V25`, the Area rename, the lists and the four values by hand with confirm (C1, B1,
-B2), sorting, the queue and area proposals (B3), the job and what queues it (B4), the MCP and CLI half (T1) and the
-screens (FE1, FE2), each as its own `As built` says. The evaluation (E1) is built. Next: G1. Red for G1 to resolve with the user: three Q2 cases
-(D26, D27) and two Q1 cases (D29). Red for G1 to fix: `MigrateVerbTests` still counts 24 migrations and `BoardSchemaTests` one
-classification dimension. Built and unverified:
-the sorting telemetry, nothing has run the parts together with a real gateway (G1), coverage is unmeasured, the demo seed
-has not been run, and the evaluation (AC21) is the owner's run: no real model has answered it.
+**Status:** Built and gated (C1–G1, 2026-12-22): the contract, `V25`, the Area rename, the lists and the four values by
+hand with confirm, sorting, the queue and area proposals, the job and its triggers, the MCP and CLI half, the screens and
+the evaluation suite. Next: DOC1. **Red, for the user to resolve:** D26 (`suggested` on a frozen issue, two cases), D27
+(a body on the proposals' 404) and D29 (`sortingPending` after a create with AI off, two cases); plan 038's 8 reds remain.
+**Not delivered:** a re-sort on a change of issue type (D23). **Built but unverified:** J1–J3 (fetch doubles only, never
+against the server); the spans `tracker.sorting.apply`, `.take`, `.request`, `.confirm` and the counters
+`tcms.tracker.sorting.requests` and `.fields` (no test asserts them); the one real run with plan 039's gateway; the demo
+seed; the image build with `SortIssues.md` (a text test only); `packages/gateway`'s tests; and AC21, the owner's run.
 
 **Runs after:** 039
 
@@ -273,6 +274,18 @@ names do (taken: `stack` and `summary` are printed, not gated, and the two injec
 The run sends one issue per call, so a miss names its issue; a real run hands over up to 20 at once, which this does not
 measure. With no tool connected, the user message carries what `take` would answer and asks for the `apply` arguments. No
 `temperature: 0`: the model takes no sampling parameters, so scores can move between runs (`--repeat 3` averages them).
+
+**D31 — Two misses of earlier tasks, fixed in G1 (2026-12-22).** `backend/Dockerfile.dockerignore` excludes
+`backend/**/*.md`, which left B4's embedded `Tcms.Assist/Jobs/SortIssues.md` out of the image's build context; it is now
+re-admitted by name, and `ImageContextTests` holds every embedded Markdown file to that. The report's row for a case with
+no area still read "(no feature)" (D14 named three strings; this is a fourth): now "(no area)". Both readings on the
+second: leave the label as D14 listed, or say Area everywhere AC14 does (taken).
+
+**D32 — Which branches the 80% floor counts (2026-12-22).** Task G1 says "the plan's changed files"; §4 says "the plan's
+code". Both readings: whole changed files (frontend 76.8%, CLI 58.3%, MCP 72.2%, the shortfall being code the plan did
+not write, such as the rest of the CLI's and the server's `reads.ts`); or the branches on the lines the plan added or
+changed (frontend 97.2%, CLI 95.8%, MCP 100%; taken). No test was added for code this plan did not touch. CLI and MCP
+were measured with `@vitest/coverage-v8` installed `--no-save`: their manifests do not carry it.
 
 ## Answered questions
 
@@ -893,6 +906,25 @@ built and `NODE_AUTH_TOKEN` is set, also `(cd packages/gateway && npm ci && npx 
 - **Not in G1:** feature work, product documentation (DOC1), the evaluation run, any hand check: nothing
   here starts the app, a browser or a stack.
 - **First (D8):** `scripts/plan-integrate.sh 040 start` — records this plan's own diff, merges `master` (contract resolved, the three copies regenerated), renumbers this plan's migration past `master`'s and lists the references to fix; exit 3 means conflicts wait. The coverage filters diff `refs/plan-queue/040/base` against `refs/plan-queue/040/head`. **Then the fold:** each Q project's tests and helpers move to `Tcms.IntegrationTests/Acceptance/Sorting/` with no assertion changes (a helper-name clash is a rename, never a merge of two bodies), the `QSuiteSetup` shims and the three projects are deleted, and `grep -rn "Acceptance.040Q" backend` finds nothing. **Last:** `scripts/plan-integrate.sh 040 done`, also before stopping BLOCKED.
+- **As built (2026-12-22):** `scripts/plan-integrate.sh 040 start`: `master` was already merged in, `V25` stays above
+  `master`'s `V24`, nothing renumbered. The three Q projects are folded into `Tcms.IntegrationTests/Acceptance/Sorting/`
+  (pure moves, no helper-name clash, shims and projects deleted; `grep -rn "Acceptance.040Q" backend` finds nothing).
+  - **Fixed:** the image context dropped `SortIssues.md` and the report still said "(no feature)" (D31, new
+    `ImageContextTests`); `backend/evals/` added to `Dockerfile.dockerignore`; old tests updated to the new counts and
+    names: `MigrateVerbTests` and `TcmsMigratorTests` (25 scripts), `BoardSchemaTests` and `ProjectKeyCounterTests`
+    (2 dimensions), `AggregateSelectionTests` (Area headings and row).
+  - **Gate:** build 0 warnings, format clean; every .NET project green but `Tcms.IntegrationTests`, 5,715 passed and 13
+    failed: the 5 Q cases of D26 (2), D27 (1) and D29 (2), and plan 038's 8 (`GitHubConnectionTests` W7 ×6, the `Ci` read,
+    the `WS8` fork row). Packages build, lint, 315 + 238 + 384 tests and `pack:release` green; frontend build, lint, smoke
+    1,707 and Vitest 3,915 green. `packages/gateway` not run (`NODE_AUTH_TOKEN` not set, not built); this plan changes only
+    its generated `tools.generated.json`.
+  - **Coverage, branches:** backend 91.3% (1,176 of 1,287) over the changed files, 92.7% over changed lines. Changed
+    lines: frontend 97.2% (137 of 141), CLI 95.8%, MCP 100%; whole changed files there are under the floor (D32).
+  - **Definition of Done:** P1 rows — every P1 `TP-` id is cited by a test; red are TP-007 (D29), TP-026/027 (D26) and
+    TP-036 (D27), and TP-051's type half has no test (D23). AC1–AC20 — each has a passing test by the test plan §10.1
+    binding; the AC → row matrix was not re-derived. AC21 — the suite exists (E1); the score is unverified. No acceptance
+    assertion changed in G1. Build, format, tests, `grep` and coverage (D32) as above. `Status:` lists the unverified. Open:
+    D26, D27, D29, the user's to resolve. §12 — OQ4–OQ7 stand as assumptions for DOC1's delivery note.
 
 ### DOC1 — the documentation and the delivery note
 
@@ -979,70 +1011,9 @@ B4's `SortIssues.md`, so it starts when B4 lands and runs beside T1, FE1 and FE2
 runs beside FE1 or FE2, Q5 never beside T1, and no two `fe` tasks or two `ts` tasks run together (D11). G1
 waits for B4, T1, E1 and FE2, then DOC1.
 
-C1, B1, B2, B3, B4, TD1, TD2, Q1, Q2, Q3, Q4, Q5, T1, E1, FE1 and FE2 have landed; the other two prompts are live.
+C1, B1, B2, B3, B4, TD1, TD2, Q1, Q2, Q3, Q4, Q5, T1, E1, FE1, FE2 and G1 have landed; DOC1's prompt is live.
 
 ---
-
-### G1 — the whole set, once (be-dotnet, be)
-
-````
-Depends on: B4, T1, E1, FE2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task G1 of docs/plans/040-issue-sorting.md.
-
-Deliverable: after `scripts/plan-integrate.sh 040 start` and the fold of Tcms.Acceptance.040Q1, …Q2 and
-…Q3 into backend/tests/Tcms.IntegrationTests/Acceptance/Sorting/, locally these are green: the .NET build
-with warnings as errors and every test project (the folded acceptance tests included), the frontend build,
-lint, smoke suite and full Vitest run, the packages build, lint, tests and release pack. Branch coverage
-≥ 80% over the plan's changed files in each stack. TD1's Definition of Done is checked line by line.
-Status records what is built but unverified: J1–J3 proven only by fetch-double RTL tests, never driven
-against the server, each telemetry signal (the span tracker.sorting.apply and the two counters) that no
-test asserts, the one real run with plan 039's gateway, and AC21.
-
-First (D8): `scripts/plan-integrate.sh 040 start`. It records this plan's own diff as refs/plan-queue/040/base..head, merges `master` into this branch and renumbers this plan's migration past `master`'s highest, listing the references to fix. Exit 3 means conflicts wait: resolve them as it prints — the contract by hand keeping both sides, then regenerate the three copies (never hand-merge a generated file); code keeps both sides' behaviour — and run it again. A conflict you cannot resolve keeping both: run `scripts/plan-integrate.sh 040 done`, then stop with `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
-Every coverage filter diffs refs/plan-queue/040/base against refs/plan-queue/040/head, never against HEAD: after the merge HEAD holds other plans' files.
-Then the fold, before any test runs: each Q project's tests and helpers move to
-backend/tests/Tcms.IntegrationTests/Acceptance/Sorting/ — a move, no assertion changes — and the
-QSuiteSetup shims and the three projects are deleted. A helper-name clash is a rename, never a merge of
-two bodies. `grep -rn "Acceptance.040Q" backend` finds nothing afterwards.
-Last, after your commit: `scripts/plan-integrate.sh 040 done`.
-
-Read, in this order:
-1. CLAUDE.md.
-2. docs/specs/parallel-work-rules.md: "Plans in parallel", "Tests one task ahead of the code".
-3. The plan: §4, D1–D6, D10, task G1 (its gate commands).
-4. docs/test-plans/040-issue-sorting.md, Definition of Done.
-5. The plan: "Close-out — every task".
-
-Traps:
-- The frontend gate is `npm run build`, never `tsc --noEmit`; lint is 0 warnings.
-- A render that trips an error boundary fails a Vitest test unless it says why; never build a QueryClient.
-- The packages build order is client → cli → mcp (`npm run build`).
-- Never run the whole set to check one fix.
-- In a Q test you repair wiring only, named in As built; a test you believe wrong stays red as a dated
-  D<n> with both readings.
-- No feature work, no product documentation, and no evaluation run.
-- Check nothing by hand: no app, browser or stack is started; what no test proves goes in Status as built
-  but unverified.
-- From B3: three folded Q2 cases are red on purpose, to resolve with the user: D26 (`suggested` on a frozen issue,
-  two cases) and D27 (a body on the proposals' 404).
-- From B4: two folded Q1 cases are red too, to resolve with the user: D29 (`sortingPending` after a create with AI off).
-  `MigrateVerbTests.Should_FindTheCopiedScripts_When_Built` expects 24 scripts and there are 25 (more after the
-  renumbering): fix the count. `Tcms.IntegrationTests` `BoardSchemaTests` expects 1 seeded `classification_dimension`
-  and `V25` seeds 2: fix that too. Its 8 plan-038 reds (`GitHubConnectionTests` W7, the `Ci` read, the `WS8` fork row)
-  predate this plan.
-- From E1: `backend/Dockerfile.dockerignore` admits all of `backend/`, so an installed `backend/evals/sorting/node_modules`
-  is sent with the image's build context (the image does not copy it). Add `backend/evals/` there.
-
-Gate (this is the last runnable task, so it runs the whole set once more across the plan, in run order):
-run the commands in task G1's block, then the coverage figures it names. Fix what you find by the fix
-loop: reproduce each failure with the narrowest filter, fix it there, rerun only what failed, then the
-whole set once to close; a failure that moves between runs is fixed in the code, never retried until
-green. A failure may belong to any earlier task.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
 
 ### DOC1 — the documentation and the delivery note (documenter, docs)
 
@@ -1067,6 +1038,10 @@ Read, in this order:
 Traps:
 - Trace the code; what was planned and not built goes in the delivery note's *Not delivered* table.
 - The evaluation's state goes in the delivery note.
+- From G1: not delivered is the re-sort on a change of issue type (D23). D26, D27 and D29 are open with the user; describe
+  what the code does (a frozen issue still lists a suggested stack, the proposals' 404 has no body, a create waits for
+  sorting even with AI off). Carry OQ4–OQ7 of the test plan §12 into the delivery note; the plan's `Status:` names what is
+  unverified. The report now says "Failures by area" and "(no area)".
 
 Gate: the documenter's doc lint over the documents you touched and over docs/deliveries.
 Close out per the plan's "Close-out — every task" before you stop.

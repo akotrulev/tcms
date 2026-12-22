@@ -35,9 +35,9 @@ public static class AggregateSelectionTests
             {
                 Assert.That(model.ContributingExecutions(), Is.EqualTo(8), "recorded executions");
                 Assert.That(model.CountsByLabel("Results"), Does.ContainKey("RETEST"));
-                Assert.That(model.CountsByLabel("Failures by feature"), Does.ContainKey("(no feature)"));
-                Assert.That(model.CountsByLabel("Failures by feature"), Does.ContainKey("Payments"));
-                Assert.That(model.CountsByLabel("Failures by feature"), Does.ContainKey("Refunds"));
+                Assert.That(model.CountsByLabel("Failures by area"), Does.ContainKey("(no area)"));
+                Assert.That(model.CountsByLabel("Failures by area"), Does.ContainKey("Payments"));
+                Assert.That(model.CountsByLabel("Failures by area"), Does.ContainKey("Refunds"));
             });
         }
     }
@@ -214,7 +214,7 @@ public static class AggregateSelectionTests
         {
             var model = await Reports.AggregateAsync(Whole);
 
-            Assert.That(model.CountsByLabel("Failures by feature")["(no feature)"], Is.EqualTo(4));
+            Assert.That(model.CountsByLabel("Failures by area")["(no area)"], Is.EqualTo(4));
         }
 
         [Test]
@@ -222,13 +222,13 @@ public static class AggregateSelectionTests
         {
             var model = await Reports.AggregateAsync(Whole);
 
-            var rows = model.CountsByLabel("Failures by feature");
+            var rows = model.CountsByLabel("Failures by area");
             Assert.Multiple(() =>
             {
                 Assert.That(rows["Payments"], Is.EqualTo(3), "Payments");
                 Assert.That(rows["Refunds"], Is.EqualTo(2), "Refunds");
                 Assert.That(rows.Values.Sum(), Is.GreaterThan(model.ContributingExecutions()), "the table's total");
-                Assert.That(model.NarrativeOf("Failures by feature"), Does.Contain("add up to more than the headline"));
+                Assert.That(model.NarrativeOf("Failures by area"), Does.Contain("add up to more than the headline"));
             });
         }
 
@@ -239,7 +239,7 @@ public static class AggregateSelectionTests
 
             var model = await Reports.AggregateAsync(Whole);
 
-            Assert.That(model.CountsByLabel("Failures by feature"), Does.ContainKey("Payments"));
+            Assert.That(model.CountsByLabel("Failures by area"), Does.ContainKey("Payments"));
         }
     }
 
