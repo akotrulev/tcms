@@ -1,11 +1,13 @@
 # AREA-002 — Company & Project Administration
 
-**Created:** 2026-08-03 · **Last updated:** 2026-12-20 (project roles only) · **Owned by:** `be-shared-business-documentation`
+**Created:** 2026-08-03 · **Last updated:** 2026-12-22 (module switches: a pointer only) · **Owned by:** `be-shared-business-documentation`
 **Derived from:** code by `be-documenter` @ `93444b2` on 2026-08-03
 
 Covers: `provisioning` module (company setup) and `project` module's `ProjectController` /
 `ProjectSettingsController` (project lifecycle, vocabularies, per-project review policy).
 Reviews themselves are AREA-005.
+Since 2026-12-22 a new company has Time, Staffing, Clients and Billing switched off; see
+[Operations modules](operations-modules.md).
 
 ## What this area is for
 

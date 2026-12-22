@@ -5,14 +5,16 @@ With one off, nobody there sees an entry, a panel or a field of it, its API, com
 refuse it, nothing is deleted, and switching it on shows everything again.
 Spec: `docs/specs/2026-12-20-operations-modules-design.md` (system plan 024, F15).
 
-**Status:** Built: C1, B1, TD1, TD2, Q1, B2, Q2, Q3, T1, FE1, FE2 and G1 (the whole set, 2026-12-22). Next: DOC1.
+**Status:** Delivered (2026-12-22): a company switches Time, Staffing, Clients and Billing on or off; off means hidden in
+the web app and refused by the API, the command line and MCP; nothing is deleted. Every task landed; the guide is
+`docs/business-model/areas/operations-modules.md` and the delivery note `docs/deliveries/050-operations-modules-switch.md`.
 Red, left for the user: one web test, AC7 (TP-007), on the command palette's search row only (D17). The integration
 suite also holds plan 038's eight standing reds (its D17, D20), untouched by this plan.
 **Built but unverified:** J1, J2 and J3 are proven only by fetch-double RTL tests and were never driven against the
 server; neither was any screen, the CLI or the MCP server, and nothing was looked at in a browser (the layout with a
 module off included). Telemetry no test asserts: the span `identity.company.set_modules` on its `saved` and
 `unchanged` paths and its company and user tags, the information log per change, and the `project.create` span's
-outcome `module_off`. Two saves at once (the row lock) are untested.
+outcome `module_off`. Two saves at once (the row lock) are untested. The guide's screenshots are still to be taken.
 
 **Runs after:** 039
 
@@ -50,44 +52,9 @@ contract, not to B2 (D11), so they run beside B2; FE2 follows FE1, and T1 runs b
 never runs beside FE1 or FE2, Q3 never beside T1, and no two `fe` tasks or two `ts` tasks run together
 (D10). G1 waits for B2, T1 and FE2, then DOC1.
 
-C1, B1, B2, TD1, TD2, Q1, Q3, T1, Q2, FE1, FE2 and G1 have landed; every other task is live.
+C1, B1, B2, TD1, TD2, Q1, Q3, T1, Q2, FE1, FE2, G1 and DOC1 have landed; no task is live.
 
 ---
-
-### DOC1 — the documentation and the delivery note (documenter, docs)
-
-````
-Depends on: G1
-Agent: documenter · Stack: docs
-
-You are `documenter`. Task DOC1 of docs/plans/050-operations-modules-switch.md: the documentation and the delivery note.
-
-Deliverable: `docs/features.md` and the guides in `docs/business-model/` describe the four switches, their defaults, the Billing rule and what each hides, as the code at HEAD does; `docs/deliveries/050-operations-modules-switch.md` states what people can do now, what works differently and which acceptance criteria were not delivered.
-
-First (D7): `git merge --no-edit master`. Resolve a conflict in `docs/` keeping both sides; a conflict outside `docs/` → `PLAN_QUEUE: BLOCKED integration conflict in <files>`. Document only this plan's feature, as HEAD holds it after the merge.
-
-Read, in this order:
-1. CLAUDE.md.
-2. `docs/specs/2026-12-20-operations-modules-design.md` for purpose, never as evidence of what was built.
-3. The plan: §1, D1–D5, every task's As built, task DOC1.
-4. The code the tasks landed: `CompanyModuleEndpoints`, the module filter, `auth/useModules.ts`, `features/admin/ModulesPage.tsx`.
-5. The plan's "Close-out — every task".
-
-Build:
-- The guides of the four areas each say the area needs its switch on.
-- Glossary rows *Operations module* and *Switched off* gain their "Called in code".
-- Say what works differently: a new company has all four off.
-
-Not in DOC1: code, the in-app guide.
-
-Traps:
-- What the plan intended and did not build goes in the delivery note's *Not delivered* table.
-
-Gate: own tests — the documenter's doc lint over the documents it touched and over `docs/deliveries/`.
-
-Commit: `docs: operations modules a company can switch off (050 DOC1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ---
 
@@ -208,6 +175,13 @@ is not seen.
 **D18 — Where B2 differs from its text (2026-12-22).** (a) `tcms.identity.module.refusals` counts the route filter's refusals only. `POST /projects` with a client is refused in `Tcms.Project`, which cannot reach `IdentityTelemetry`; it shows as the `project.create` span's outcome `module_off`. Readings: that is enough, or the counter moves to a foundation module both can see. (b) The spec does not say what `PUT /company/modules` answers when the session has no company open and the caller holds `company:settings` instance-wide: it answers `403` "Open a company before changing its modules." and writes nothing, rather than failing on the missing company.
 
 **D19 — Where G1 differs from its text (2026-12-22).** (a) The deliverable says every test project is green. `Tcms.IntegrationTests` closes with eight reds, all plan 038's recorded ones (its D17 and D20: six `GitHubConnectionTests` rows, `IssuePullRequestReadTests` for `Ci`, `W-S8`); they were on `master` before this plan and are left. `CLAUDE.md`'s "the integration suite has no allowed reds" is out of date on this. (b) `DraftSweepTests.Should_KeepTheFileAndItsBytes_When_ItIsClaimedWhileThePassRuns` (plan 035) went red on the first whole run. The sweep visits companies one at a time, oldest first, so reaching the test's company within the lock harness's 30 s depended on how many companies the shared database held; reproduced by seeding 40,000. The test now races the claim against its own company's sweep through `CompanyJobScope.RunInCompanyAsync`: wiring, no assertion, data or timeout changed. The whole pass across companies stays proven by the test beside it. (c) Coverage was collected as OpenCover, not the block's Cobertura, because ReportGenerator takes the larger branch count, not the union, when it merges Cobertura files. `packages/client` was measured too, and `packages/cli` has no changed source file. `@vitest/coverage-v8` was installed in `packages/` with `--no-save`: the workspace does not declare it. (d) `packages/mcp` measured 75% of branches over its changed files, most of the gap in the module read tools' argument arms, so G1 added tests for them.
+
+**D20 — Where DOC1 differs from its text (2026-12-22).** The block says the guides of the four areas each say the area
+needs its switch on. `docs/business-model/` has no guide for Time, Staffing, Clients or Billing. Readings: the four
+sections of `docs/features.md` are those guides, or four new guides are due. DOC1 put the statement in the four
+`features.md` sections and wrote one new guide for the switches, `areas/operations-modules.md` (AREA-014); what the four
+modules themselves do stays in no guide. Cost: a reader of the business model learns what each switch hides, not how the
+module works.
 
 ## Answered questions
 
@@ -439,6 +413,14 @@ Then read "Branch coverage" in `backend/TestResults/coverage/Summary.txt`. The f
 
 - **Not in DOC1:** code, the in-app guide.
 - **First (D7):** `git merge --no-edit master`; a conflict in `docs/` keeps both sides, one outside it stops `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
+
+- **As built (2026-12-22):** `git merge --no-edit master` answered *Already up to date*. New
+  `docs/business-model/areas/operations-modules.md` (AREA-014, questions Q1–Q3, screenshots pending) and
+  `docs/deliveries/050-operations-modules-switch.md`; `docs/features.md` gained **Operations modules** and a line in each
+  of the four sections; glossary, INDEX, system overview, active context and a pointer in the company administration
+  guide (D20). Doc lint: `docs/deliveries` and `docs/business-model` 0 errors; the warnings on the new guide are the
+  pending screenshots only. Not delivered in the note: the confirmation names no company (D13). Read from the code at
+  `116487d2`; no screen was opened.
 
 ## Close-out — every task
 

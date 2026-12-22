@@ -5,7 +5,8 @@ Populated 2026-08-03 by `be-documenter` from the backend implementation at `9344
 first-pass documentation run covering 6 confirmed functional areas. `work` (kanban board) and
 `/reports` are deliberately parked, not documented. ~~All of `work` parked~~ → its descriptions,
 comments and files are documented since 2026-12-20 (AREA-007, AREA-008); boards, statuses and Blocked since 2026-12-21 (AREA-011); the backlog
-and time are still not. Stacks and releases are documented since 2026-12-20 (AREA-009, AREA-010); pull requests since 2026-12-21 (AREA-012). Connecting AI is documented since 2026-12-22 (AREA-013).
+and time are still not. Stacks and releases are documented since 2026-12-20 (AREA-009, AREA-010); pull requests since 2026-12-21 (AREA-012). Connecting AI is documented since 2026-12-22 (AREA-013). The switches for Time, Staffing, Clients and Billing are
+documented since 2026-12-22 (AREA-014); what those four modules do is in no guide (see `docs/features.md`).
 
 ## Areas
 - [Identity & Access](areas/identity-access.md) — AREA-001 · Invited people, Everyone signed in, Members, Managers, Company Admins, Operators · Sign in, join a company, staff projects, connect assistants and pipelines · @ `b4ecdae7`
@@ -21,6 +22,7 @@ and time are still not. Stacks and releases are documented since 2026-12-20 (ARE
 - [Boards: follow the work from To do to In release](areas/boards.md) — AREA-011 · Members, Managers, Build pipelines · Move cards into a stack's open release, block and unblock, refine stories, shape the workflow · @ `8de907bc`
 - [Pull requests: cards follow the code](areas/pull-requests.md) — AREA-012 · Managers, Members · Connect GitHub, name an issue in a pull request, read what each change does · @ `2e535040`
 - [Connect AI: the assistant, your key and the server agent](areas/connect-ai.md) — AREA-013 · Everyone, Members, Managers, Operators · Own key, assistant, outside apps, server agent and AI work · @ `d4cacd93`
+- [Operations modules: switch Time, Staffing, Clients and Billing on or off](areas/operations-modules.md) — AREA-014 · Company Admins, Instance Admins, Everyone · Switch the four modules, and what each hides while off · @ `116487d2`
 
 ## Entities
 - [Case/suite authoring lifecycle](entities/case-and-suite-lifecycle.md) — ENT-001; DRAFT→IN_REVIEW→APPROVED→DEPRECATED; owners: Test Repository, Review

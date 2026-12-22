@@ -354,10 +354,12 @@ question was asked. Not built yet; spec `docs/specs/2026-12-20-what-happened-des
 ## Settled 2026-12-20 — plan 024 F15 (operations modules a company can switch off)
 
 Settled in the `/product:plan-feature` session for F15 on 2026-12-20, run in the queue: no direction
-question was asked. Not built yet; spec `docs/specs/2026-12-20-operations-modules-design.md`.
+question was asked. ~~Not built yet~~ → built (plan 050); spec `docs/specs/2026-12-20-operations-modules-design.md`.
 
 - **Operations module** — Time, Staffing, Clients or Billing: a part of the product a company switches on
-  or off for everybody in it. Called `CompanyModule` in code. Not a code module (`Tcms.<Module>`). Avoid:
+  or off for everybody in it. Called `CompanyModule` in code (`backend/src/Tcms.Tenancy/CompanyModules.cs`); the four
+  switches are `time_enabled`, `staffing_enabled`, `clients_enabled` and `billing_enabled` on `company`, `modules` on the wire. Not a code module (`Tcms.<Module>`). Avoid:
   feature (that is the classification), add-on, plan.
 - **Switched off** (an operations module) — nobody in the company sees or uses it, and nothing it holds is
-  deleted. Avoid: removed, uninstalled, disabled for a user (that is a permission).
+  deleted. Avoid: removed, uninstalled, disabled for a user (that is a permission). Called `module-off` (the refusal's
+  type), `ModuleEndpointFilter` on the server and `useModules().isOn` in the web app.
