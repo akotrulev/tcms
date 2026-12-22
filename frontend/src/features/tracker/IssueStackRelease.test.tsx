@@ -44,6 +44,7 @@ function mockReads(permissions: PermissionKey[] = MEMBER_KEYS, stacks = [backend
     }
     if (/^\/projects\/[^/]+\/settings$/.test(path)) return projectSettings({ projectId: 'p1' })
     if (/^\/projects\/[^/]+\/stacks(\?.*)?$/.test(path)) return stacks
+    if (/^\/projects\/[^/]+\/classification$/.test(path)) return []
     if (/^\/time\/rollup\//.test(path)) return aTimeRollup()
     if (/^\/issues\/[^/]+\/(comments|test-cases|doc-links)$/.test(path)) return []
     if (/^\/issues\/[^/]+$/.test(path)) return current

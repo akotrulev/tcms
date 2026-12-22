@@ -5,11 +5,13 @@ what changed without anyone typing them; a person or their assistant sets or cor
 person confirms what they have checked. Spec: `docs/specs/2026-12-20-issue-sorting-design.md` (system
 plan 024, F7).
 
-**Status:** Nothing built; nothing is built but unverified. Re-planned 2026-12-22 to plan format v7 (D10).
-**Runs after plan 039** (D7): Plan Queue starts it when that plan merges, beside plan 050. Next after that:
-C1 and B1, with TD1 and TD2 beside them, then Q1. Every acceptance test is unwritten. A real sorting run
-also needs plan 039's gateway; no task here does. The evaluation (AC21) is the owner's run and stays
-unverified until it is made.
+**Status:** Delivered (C1–DOC1, 2026-12-22): area, audience, stack and summary by hand and by sorting, confirm, the queue,
+area proposals, the job and its triggers, MCP and CLI, screens, the evaluation suite, the guide and the delivery note.
+**Red, for the user to resolve:** D26 (two cases), D27 (one), D29 (two); plan 038's 8 reds; 050's "AC7 TP-007" palette test
+(DOC1's `As built`). **Not delivered:** a re-sort on a change of issue type (D23); no issue history on the issue page (audit
+trail only). **Built but unverified:** J1–J3 against the server; the sorting spans and counters; the one real run with 039's
+gateway; the demo seed; the image build with `SortIssues.md`; `packages/gateway`'s tests; `IntegrationTests` after the merge
+with 050; screenshots; AC21, the owner's run.
 
 **Runs after:** 039
 
@@ -178,6 +180,112 @@ until the owner runs it.
 
 **D12 — Client tasks bind to the contract, not to the server tasks (2026-12-22).** T1, FE1 and FE2 read `openapi.yaml` and the fixtures C1 built, and their tests use fetch doubles checked against it, so none waits for the server task behind its endpoint; each shares no file and no build tree with B2–B4. G1 waits for B4, T1, E1 and FE2. Cost: until G1 nothing shows the web app or the CLI working against the real server; `Tcms.ContractTests` and the whole set in G1 are what catch a drift between the contract and the server.
 
+**D13 — TD1 names three halves D10 does not (2026-12-22).** D10: every criterion is bound to one Q task and split only where it says. Test plan §10.1 adds, marked †: AC20's "can use no other tool" is Q3's (TP-071, the job's tool list is B4's and Q2 cannot see it); AC6 and AC11 also have a web half in Q4, and AC6 a sorting half in Q2; AC4's "nothing is enqueued" is Q3's. Both readings stand for every other half.
+
+**D14 — The rendered report says Area (2026-12-22).** AC14 says the reports say Area; no task named the report document, whose heading, column and filter entry still read Feature (`Tcms.Reporting/AggregateExecutionReport.Sections.cs:166`, `:182`, `AggregateSelection.cs:144`). B1 renames the parameter, FE1 the screens. Q1 asserts the document (test plan TP-049, OQ2) and B2 changes the three strings.
+
+**D15 — The C# models follow in B1 (2026-12-22).** `CLAUDE.md` ("Working agreement"): a contract change
+regenerates all three copies in one commit. §3 and C1 here: C1 regenerates the two TypeScript copies, B1
+`ContractModels.g.cs`. The plan was followed; between C1 and B1 the C# models are behind the contract.
+
+**D16 — Dismiss has its own body schema, and C1 touched one test list (2026-12-22).** The spec's
+`AreaProposalDecision` names two shapes; the contract has `AreaProposalDecision` (accept) and
+`AreaProposalDismissal`. And `shapesContract.test.ts`, which §3 does not give C1, fails on a contract
+property neither adapter offers, so C1 listed T1's six under `UNOFFERED` with that reason.
+
+**D17 — TD2 also writes a test basis (2026-12-22).** The plan's TD2 names one file; the designer's convention, followed by the 034–039 suites, keeps the numbered conditions the cases cite in `docs/test-cases/040-issue-sorting-basis.md` beside the suite. Both documents are TD2's. Cost: none.
+
+**D18 — The in-app user guide lags the new tool until FE2 (2026-12-22).** `guideCopies.test.ts` (packages)
+compares `frontend/src/features/help/sections.tsx` with the tool registry. T1's deliverable adds a 52nd tool;
+its prompt limits it to `packages/` and the surface spec, with another task in `frontend/`. So two tests are
+red until the guide names `tcms_write_sorting` and says "52 tools": FE2's, added to its prompt block. Both
+readings: fix it in T1 (crosses the tree) or in the next `fe` task (taken).
+
+**D19 — Q4's AC12 test stays red until FE2 (2026-12-22).** FE1's deliverable names "AC12 …" as passing, and also
+says the issue page is not FE1's. The test is one `it`: its settings half passes, then it needs `Issue.AreaSelect` on
+the issue page. Both readings: build that control in FE1 (FE2's screen) or leave the test to FE2 (taken; added to its
+prompt).
+
+**D20 — `Tcms.ContractTests` carries a "stubbed until" list (2026-12-22).** B1's gate runs that project and its
+deliverable leaves seven operations on the `501` stub, which the suite refuses: every operation has a handler. As
+039 B1 did: `StubbedUntilPlan040` rows in `ContractConventionTests.Pairing.cs` (the seven operations' shapes, and
+`areaId`/`audienceId`/`summary` of the two issue bodies) and `ContractParameterBindingTests.cs`, and a count of 7 in
+`ContractRouteTableTests.cs`. B2 and B3 remove their rows. Both readings: stay red until B3, as 038 B1 did, or
+exempt by name (taken; the gate line lists the project).
+
+**D21 — The audiences are seeded by their own function (2026-12-22).** The spec names
+`tcms_seed_project_defaults`. `V25` adds `tcms_seed_project_audiences`, which that function and the backfill of
+existing projects both call, so the three names are written once. It writes the values only with the dimension, so a
+re-run of the seed restores none a Manager renamed or retired.
+
+**D22 — Area and Audience sit in their own panel; Stack stays where it was (2026-12-22).** The spec's S1 puts
+"Area, Audience and Stack in the details". Stack already has the "Stack and release" panel (plan 036), which an epic
+does not get, and an epic has an area and audience. Both readings: move all three into the Details list, or a panel
+of their own above "Stack and release" (taken). Cost: none.
+
+**D23 — AC2's "type" trigger has no test: no operation changes an issue's type (2026-12-22).** AC2 and TP-051 queue a
+sort on a change of type, but `IssueUpdate` in `openapi.yaml` has no `typeId` and no other operation sets one after
+create. Q3 tests the parent half of TP-051 only. Both readings: add `typeId` to the contract and the write service
+(not in this plan's deliverables), or treat "type" as covered once such an operation exists (taken, pending the
+owner); G1 records the half as not delivered and DOC1 lists it.
+
+**D24 — AC18 needs an edit trigger before B4 (2026-12-22).** AC18 is Q2's, so B3 turns it green, but §3 gives
+`Issues/IssueWriteService.cs` and the triggers to B4. Q2's `Should_WriteAndKeepWaiting_When_TheIssueChangedAfterItWasTaken`
+changes the title through `PATCH`, which only moves the revision if that edit calls `SortRequest.Mark`. Both readings:
+B3 wires the edit of the sorted text to `SortRequest.Mark` and B4 adds create, merge and the events (put in B3's
+prompt); or the test stays red until B4. Q2 did not move the revision past the API, which would prove nothing about AC18.
+
+**D25 — On a create, a null or blank value is not a write; `AppliesToTests` is narrow (2026-12-22).** Task B2 says
+`null` from a session is confirmed empty. On a PATCH it is. On a create the body cannot tell an absent member from a
+null one, and reading every absent one as confirmed empty would stop sorting from ever filling an issue a person filed,
+so only a non-null value (and a non-blank summary) is written there. Second: B2 changed nothing in `Tcms.Project`, so
+`AppliesToTests.cs` covers only the stored-value to contract mapping; the vocabulary answer itself is Q1's TP-045.
+Cost: none known.
+
+**D26 — A stack on a frozen issue still reads as suggested; TP-026/027 stays red (2026-12-22).**
+`Should_ChangeNothing_When_TheIssueIsInAFrozenRelease` expects `suggested` empty after `apply`. Its set-up places the
+issue in the release by SQL with a stack and `stack_confirmed` false, so the issue reads `[STACK]` before sorting runs.
+Both readings: a frozen issue lists nothing suggested (the test); or `suggested` lists every value no person confirmed
+(§2, the contract's description, B2), frozen or not (taken). `apply` itself wrote nothing: every other assertion of the two
+cases passes. G1 resolves it with the user.
+
+**D27 — A 404 has no body; TP-036 stays red (2026-12-22).** `Should_Answer404_When_NoIssueCarriesTheName` reads a `Problem`
+out of the 404 of `acceptAreaProposal` and `dismissAreaProposal`. Both readings: these two 404s carry a body (the test);
+or a 404 is bodiless, as `openapi.yaml`'s `NotFound` response, which both operations reference, says (taken). G1 resolves
+it with the user.
+
+**D28 — Two points the spec leaves open in the proposals (2026-12-22).** "Newest first": a proposal has no date of its own,
+so the group holding the most recently filed issue leads (the other reading, the most recently proposed, needs a column).
+Accept and dismiss act on every live issue carrying the name, one in a cut or closed release included: AC12 says every
+issue, and AC10 is about what sorting changes; the other reading leaves frozen issues carrying the proposal.
+
+**D29 — A create queues with AI off, so two Q1 cases are red (2026-12-22).**
+`Should_SaveAreaAndAudienceAsConfirmed_When_AMemberCreatesWithThemAndAiIsOff` and
+`Should_AddAndThenChangeAllFourByHand_When_AiIsOff` (TP-007) expect `sortingPending: false`. Both were written before a
+create marked anything. Both readings: with AI off, or once a person has given the values, an issue does not wait (Q1);
+or every create requests a sort and, with AI off, only the job is not enqueued (the spec's *Data flow*, §2 and Q3's
+TP-057, which expects `true`; taken). In the second case the four-values case also shows that a hand edit leaving nothing
+to fill does not end the wait: only `take` or `apply` does. G1 resolves it with the user.
+
+**D30 — What the evaluation gates, and how it asks (2026-12-22).** Task E1 gives 80% for area and audience and also says
+to assert the summary. Both readings: a broken summary or a followed injection fails the run; or only the two rates AC21
+names do (taken: `stack` and `summary` are printed, not gated, and the two injection issues count like any other case).
+The run sends one issue per call, so a miss names its issue; a real run hands over up to 20 at once, which this does not
+measure. With no tool connected, the user message carries what `take` would answer and asks for the `apply` arguments. No
+`temperature: 0`: the model takes no sampling parameters, so scores can move between runs (`--repeat 3` averages them).
+
+**D31 — Two misses of earlier tasks, fixed in G1 (2026-12-22).** `backend/Dockerfile.dockerignore` excludes
+`backend/**/*.md`, which left B4's embedded `Tcms.Assist/Jobs/SortIssues.md` out of the image's build context; it is now
+re-admitted by name, and `ImageContextTests` holds every embedded Markdown file to that. The report's row for a case with
+no area still read "(no feature)" (D14 named three strings; this is a fourth): now "(no area)". Both readings on the
+second: leave the label as D14 listed, or say Area everywhere AC14 does (taken).
+
+**D32 — Which branches the 80% floor counts (2026-12-22).** Task G1 says "the plan's changed files"; §4 says "the plan's
+code". Both readings: whole changed files (frontend 76.8%, CLI 58.3%, MCP 72.2%, the shortfall being code the plan did
+not write, such as the rest of the CLI's and the server's `reads.ts`); or the branches on the lines the plan added or
+changed (frontend 97.2%, CLI 95.8%, MCP 100%; taken). No test was added for code this plan did not touch. CLI and MCP
+were measured with `@vitest/coverage-v8` installed `--no-save`: their manifests do not carry it.
+
 ## Answered questions
 
 None: the interview asked no direction question.
@@ -189,7 +297,7 @@ None.
 ## Go-live checks
 
 Not tasks, and nothing waits for them; the owner's. **The evaluation:**
-`cd backend/evals/sorting && ANTHROPIC_API_KEY=… npx promptfoo eval`, passing at 80% for area and for
+`cd backend/evals/sorting && npm ci && ANTHROPIC_API_KEY=… npx promptfoo eval`, passing at 80% for area and for
 audience (AC21); record the date, model and scores in this file. **One real run:** with plan 039's gateway
 and a server agent, create an issue and watch it get its four values.
 
@@ -215,6 +323,18 @@ regenerated, both fixture factories build the new shapes, and the web app builds
 - Rename call sites: `features/cases/useCaseFilters.ts`, `CaseFilterBar.tsx`,
   `features/reports/GenerateReportDialog.tsx`, `api/types.ts`. Names only; labels are FE1's.
 - **Not in C1:** server code, CLI and MCP surface (T1), screens (FE1, FE2).
+- **As built (2026-12-22):** `openapi.yaml` has `confirmIssueSorting`, `takeSortingBatch`, `applySorting`,
+  `requestSorting`, `listAreaProposals`, `acceptAreaProposal`, `dismissAreaProposal` (tag `tracker`). Schemas
+  beyond the spec's names: `IssueSortingValue` (`{id, name}`), `SortingTake`, `SortingBatchIssue`,
+  `SortingAnswer`, `SortingResult`, `SortingSkip`, `SortingRequestResult`, `AreaProposalDismissal`;
+  `SortingField` as named. `revision` is an opaque string. `acceptAreaProposal` answers a `ClassificationValue`.
+  `Issue.required` gained `suggested` and `sortingPending`, `ClassificationDimension.required` `appliesTo`.
+  Fixtures: `anIssue` and `issue` carry the six new fields; `dimension` carries `appliesTo: 'CASE'`.
+  `shapesContract.test.ts` `UNOFFERED` holds six `IssueInput`/`IssueUpdate` lines for T1 to remove.
+  Gate green on the content of `f5456fd0` (the queue's TD1 commit, which carries C1's files): packages 3 files
+  / 13 tests; frontend build, then 31 files / 408 tests; also `npm run build` in `packages/` and both lints.
+  `ContractModels.g.cs` is not regenerated (B1's, §3), so no .NET check ran. First run stopped BLOCKED on
+  plan 039 not being on the branch; the user merged it and the branch was fast-forwarded to `7f3ad2c1`.
 
 ### B1 — V25, the Area rename, 501 stubs
 
@@ -241,6 +361,21 @@ stubs 18k; read-back 10k; churn ×1.2.
   `ALTER TABLE execution_fact RENAME COLUMN feature_ids TO area_ids` and its index.
 - Entities through `tools/scaffold.sh`, never by hand.
 - **Not in B1:** behaviour (B2–B4), `appliesTo` filtering (B2).
+- **As built (2026-12-22):** `backend/db/migrations/V25__issue_sorting.sql` (also `tcms_seed_project_audiences`, D21;
+  index `execution_fact_area_idx`); `Issue` and `ClassificationDimension` re-scaffolded; `ContractModels.g.cs`
+  regenerated. `DimensionKeys.Area`, `CaseListParameters.AreaId`, `AggregateSelection.AreaIds`,
+  `DashboardService.AreaLabels`; the dashboard's tile filters say `areaId`. `IssueViews` serves `suggested: []` and
+  `sortingPending: false`; `area`, `audience`, `summary`, `proposedArea` are served null (B2). The seven operations
+  answer `501` from the generic stub: no file in `Tcms.Tracker/Sorting/` yet. Existing tests followed the rename;
+  `Schema/IssueSortingMigrationTests.cs` (new) migrates a three-level tree across `V25`. D20.
+  Left for B2: `Seeding/DemoRepositorySeeder.cs:68` still looks up the `feature` dimension, so `seed-demo-data` seeds
+  no areas, and `DemoContent.WebFeatures` is two levels; a value write still takes a `parentId` under Area or
+  Audience, which are flat; report strings still say Feature (D14). A flattened name may exceed the 150 characters a
+  value edit accepts.
+  Gate green: build 0 warnings, `dotnet format` clean, ContractGen 23, Server unit 4, Architecture 153,
+  ContractTests 47; integration filter plus the four edited classes outside it 1593 of 1595, the two red being the
+  new migration class's own fixture, repaired and rerun 2 of 2. Also unit: Repository 672, Reporting 316, Tracker
+  946, Project 179. Coverage not measured (G1's).
 
 ### TD1 — the test plan
 
@@ -257,6 +392,7 @@ the check.
 
 - No scenario calls a real vendor except AC21's, which is the owner's go-live check.
 - **Not in TD1:** cases (TD2) and tests (Q1–Q5, B2–B4, T1, E1, FE1, FE2).
+- **As built (2026-12-22):** `docs/test-plans/040-issue-sorting.md` holds 91 scenarios (`TP-001`–`TP-084`, `TP-097`–`TP-103`; `TP-085`–`TP-096` unused), AC1–AC21 by executor and half in §10.1, ten open questions in §12; D13, D14. 039 was merged (`7f3ad2c1`) while it was written and its seams were re-read after. Gate: none; own review in §13. Nothing was built or run.
 
 ### TD2 — the test cases
 
@@ -271,6 +407,8 @@ examples as literals.
 - Include: a row per cell of *What sorting may write*; batch of 20 and 21; the third and fourth attempt;
   Member, Manager and token on confirm and on a proposal; a retired value.
 - **Not in TD2:** automation.
+- **As built (2026-12-22):** `docs/test-cases/040-issue-sorting.md`, `TC-SORT-001`–`080` (journeys 001–008, J1–J3 at 001–004; fields 074–078), each citing the spec's AC and its `TP-` id; AC → TC, J → TC, write-table, connection and TP → TC matrices at the end. No manual case for TP-099–103 (G1's). Basis `docs/test-cases/040-issue-sorting-basis.md` (D17). Ten questions Q-1–Q-10 end the suite; two are not decided by the spec and matter to B3: whether `apply` may write an issue that is not waiting (Q-3), and whether a signed-in caller of `apply` confirms what it writes (Q-4). Nothing was run (gate: none).
+
 
 ### Q1 — API acceptance tests: the lists and the values by hand
 
@@ -299,6 +437,15 @@ read-back 8k; churn ×1.2.
 - **Read-only from here:** B2 treats these tests as the spec and repairs wiring only.
 - **Not in Q1:** sorting, queueing and proposals (Q2), the job (Q3), UI (Q4), packages (Q5), running
   anything.
+- **As built (2026-12-22):** `backend/tests/Tcms.Acceptance.040Q1/`: `QSuiteSetup.cs`, `AreaAndAudienceListTests.cs`,
+  `IssueValuesByHandTests.cs` (fixtures `ByHand`, `ServerAgentToken` over 039's `AssistTest`, `AutomationStack` over
+  038's `PullRequestTest`), helpers `HandTest.cs`, `HandWorld.cs`, `HandSortingClient.cs`, `HandRows.cs` (the four
+  `*_confirmed` columns, the only place "confirmed empty" shows before sorting). 44 tests, each with AC, TP and TC-SORT
+  categories. Beyond the deliverable's wording: a CI and a server-agent token are refused confirm too (TP-016), and
+  TP-047/048 migrate a scratch database themselves, finding `V*__issue_sorting.sql` by name (D8). Assumed, not said by
+  the spec: an outsider's `PATCH` is `404` (as other issue writes); `issue.updated` changes name the field
+  (`audience`, any case; no shape asserted). Gate green: build 0 warnings, `--list-tests` lists 44; `dotnet format
+  --verify-no-changes` on the project clean. **Built and unverified:** none has been run (B2 is first).
 
 ### B2 — the lists and the values by hand
 
@@ -331,6 +478,23 @@ Do not run the unfiltered suites.
 - The demo seeder gives a few areas, audiences and summaries.
 - Design the unit tests branch by branch against the floor G1 measures; measure nothing.
 - **Not in B2:** `take`, `apply`, `request`, proposals (B3); queuing a sort (B4).
+- **As built (2026-12-22):** Q1's 44 tests passed on their first run; no wiring repair, no test touched.
+  `Tcms.Tracker/Issues/`: `SortingWrite` (body and PATCH reading, id and summary checks), `SortingMarks`
+  (`ByPerson`, `Suggested`, `Record`), `SortingState`, `SortingVocabulary`; `Issue.WriteSorting`, `MarkStack`,
+  `ConfirmSorting`, and `Issue.Apply` unconfirms a stack that changes, so automation never needs to say so; a person
+  naming a stack (create, PATCH, board drop) marks it in `IssueWriteService` and `TransitionService`. Confirm is
+  `IssueWriteService.ConfirmSortingAsync` mapped by `Sorting/SortingEndpoints.MapSortingEndpoints` (span
+  `tracker.sorting.confirm`). `issue.updated` names each of `area`, `audience`, `summary` (and `stackConfirmed`) whose
+  value or mark changed; `issue.sorting_confirmed` lists `fields`, and nothing is written when nothing was suggested.
+  `ClassificationVocabulary` (Repository) leaves out `ISSUE` lists. The report says `Failures by area`, `Area`,
+  `Areas`. `DemoContent.WebAreas` is flat; `DemoBoardSeeder` gives three cards an area and audience, two a summary.
+  Contract stubs left: six. Nothing changed in `Tcms.Project` (B1 already serves `appliesTo`); a `parentId` under Area
+  or Audience is still accepted, as no test asked. An issue that had a stack before `V25` reads it as suggested (the
+  column default). D25.
+  Gate green: build 0 warnings, format clean, `SortingMarks` 33, `AppliesTo` Project 3 and Repository 2, Q1 44,
+  Architecture 153; also `ContractTests` 47, Tracker unit (issue, board, release and related filters) 758, Server
+  seeding 147, Reporting aggregate 11, Repository case 321. **Built and unverified:** `seed-demo-data` was not run.
+  Coverage not measured (G1's).
 
 ### Q2 — API acceptance tests: sorting, the queue and area proposals
 
@@ -356,6 +520,16 @@ project as the pattern ~8k. Project and shim 3k; three classes and helpers 20k; 
   vendor.
 - **Read-only from here:** B3 treats these tests as the spec and repairs wiring only.
 - **Not in Q2:** hand edits (Q1), the job and its events (Q3), UI (Q4), packages (Q5), running anything.
+- **As built (2026-12-22):** `backend/tests/Tcms.Acceptance.040Q2/`, 63 tests listed, none run. The three classes plus
+  a fourth, `SortingAgentTests : AssistTest` (AC19's and AC20's server-agent halves: its credential needs plan 039's
+  AI host). Helpers: `ApplyTest`, `ApplyWorld`/`ApplySeeder`, `ApplyClient`, `ApplyFlow`, `ApplyAnswers`, `ApplyProbe`.
+  The wait is staged by SQL (`ApplyProbe.WaitingAsync`), so `take` and `apply` tests need no create or edit trigger;
+  so are `merge_waiting` (TP-025) and the delivering pull request row (TP-076). Not asserted: the `#assumption` cases
+  Q-1 (TC-SORT-072) and the meaning of `queued` for an issue already waiting (the contract says newly, TC-SORT-039 says
+  all marked: the tests clear the wait first); a frozen issue's `skipped` asserts the reason only, not one row per field.
+  D24. Gate: `dotnet build tests/Tcms.Acceptance.040Q2 --no-dependencies` 0 warnings, 0 errors; `dotnet test
+  tests/Tcms.Acceptance.040Q2 --no-build --list-tests` exit 0; `dotnet format` on the project clean. Unverified: every
+  test, until B3 runs them.
 
 ### B3 — sorting and area proposals
 
@@ -385,6 +559,20 @@ Do not run the unfiltered suites.
   alone.
 - Design the unit tests branch by branch against the floor G1 measures; measure nothing.
 - **Not in B3:** the job and the events (B4).
+- **As built (2026-12-22):** `Tcms.Tracker/Sorting/`: `SortRequest` (`Mark(issue, release, now)`, static, false for a cut or
+  closed release; `MaxAttempts` 3, `IsWaiting`, `Count`), `SortingRules` and `SortingDecision` (pure), `SortingBatches`,
+  `SortingService` (take, apply, request), `AreaProposalService`, `SortingQueries`, `SortingReply`; the six routes in
+  `SortingEndpoints`. `Issues/SortedText` and `IssueWriteService`: a PATCH that changes the title, description, a
+  criterion's text or the parent calls `SortRequest.Mark` (D24). `Issue.Behaviour.cs`: `WaitForSorting`,
+  `CountSortAttempt`, `StopWaitingForSorting`, `Sort`, `AcceptProposedArea`, `DismissProposedArea`; queueing does not bump
+  `lock_version`, a sorted or decided value does. The revision is `sort_requested_at` round-trip formatted. History:
+  `issue.sorted` (and `issue.stack_set`), `issue.area_proposal_accepted`, `issue.area_proposal_dismissed`. Telemetry: spans
+  `tracker.sorting.take`, `.apply`, `.request`, `tracker.area_proposal.decide`; counters
+  `tcms.tracker.sorting.requests` and `tcms.tracker.sorting.fields` (`field`, `outcome`): **built and unverified**, no test
+  asserts them. `StubbedUntilPlan040` is gone and the route table expects no stub. No wiring repair; no Q test touched.
+  Gate: build 0 warnings, format clean, `SortingRules|SortRequest|SortingBatch` 46/46, Architecture 153, Contract 47,
+  Q1 44/44. **Q2 60/63; three stay red as tests believed wrong:** `Should_Answer404_When_NoIssueCarriesTheName` (D27) and
+  both cases of `Should_ChangeNothing_When_TheIssueIsInAFrozenRelease` (D26). Coverage not measured (G1's).
 
 ### Q3 — API acceptance tests: the job and what queues it
 
@@ -408,6 +596,14 @@ churn ×1.2.
   is played by calls to `take` and `apply`.
 - **Read-only from here:** B4 treats these tests as the spec and repairs wiring only.
 - **Not in Q3:** the queue and apply rules (Q2), UI (Q4), packages (Q5), any model call, running anything.
+- **As built (2026-12-22):** `backend/tests/Tcms.Acceptance.040Q3/`: `SortingJobTests.cs` (20 cases: AC1 TP-004, TP-005;
+  AC2 TP-050–056; AC3 TP-006; AC4 TP-057; AC17 TP-055, TP-067; AC20 TP-071), base `JobSortingTest.cs` (over 039's
+  `AssistTest`; drains the AI host's outbox by hand), `JobSortingClient.cs` (take, apply, request, labels), `QSuiteSetup.cs`,
+  the project file; not in `Tcms.slnx`. Gate green: `dotnet build … --no-dependencies` 0 warnings, 0 errors;
+  `--list-tests` lists the 20; `dotnet format … --verify-no-changes` clean. **None has been run**, so their wiring is
+  unverified. No test for a type change (D23). Written while `Tcms.Acceptance.040Q1/` was not yet there to copy, so
+  the project follows `parallel-work-rules.md`. `docs/agent-context/qa-api-dotnet.md` left as it was (§3 gives the task
+  its project only).
 
 ### B4 — the job and what queues it
 
@@ -439,6 +635,25 @@ Do not run the unfiltered suites.
   by a test or as built but unverified.
 - Design the unit tests branch by branch against the floor G1 measures; measure nothing.
 - **Not in B4:** the MCP tool (T1).
+- **As built (2026-12-22):** `SortRequest.Mark(issue, release, now, outbox)` records
+  `tracker.issue_sort_requested`; `MarkAll` (used by "sort unsorted") records one per project. Create
+  (`Issues/IssueWriteService.cs`) and a newly merged delivering link (`PullRequests/PullRequestHandler.cs`, on
+  `LinkStep.Merged`, epics and forks included, any base branch) now call it. `Tcms.Assist`: `SortIssuesKind.cs`,
+  `SortRequestedHandler.cs`, `Jobs/SortIssues.md` (embedded). `Tcms.Tracker`: `Sorting/SortingContinuation.cs` handles
+  `assist.issues_sorted` and asks again while an issue waits. Each module reads the payload as its own `SortingSignal`.
+- Q3: 20 of 20 green, no wiring repair. `QueueTrigger` and `SortIssuesKind` unit tests, the whole Tracker (1037) and
+  Assist (153) unit projects, the architecture tests (153) and the contract tests (47) green; build with 0 warnings,
+  format clean. Also repaired: `Tracker.UnitTests/TrackerServices.cs` lacked the `IClassificationValueWriteService` that
+  B3's `AreaProposalService` needs, so 76 tests failed to build their host.
+- Run beyond the gate: Q1 has 2 reds (D29), Q2 the 3 known ones (D26, D27), `Server.UnitTests` 1
+  (`Should_FindTheCopiedScripts_When_Built` expects 24 scripts, there are 25 since B1's `V25`; not fixed here). The
+  `IntegrationTests` filter `.Tracker.` + `PullRequest` + `.Assist.`: 1086 green, 9 red: plan 038's 8 (its D17, D20) and
+  `BoardSchemaTests.Should_SeedTheBlock_When_AProjectIsSeeded("classification_dimension",1)`, which now reads 2 since
+  `V25` seeds Audience (B1's; not fixed here). The rest of that project was not run.
+- Built but unverified: span `tracker.sorting.apply` and counters `tcms.tracker.sorting.requests` and
+  `tcms.tracker.sorting.fields` (no test asserts any); `SortingContinuation`'s and the create and merge paths have no
+  unit test, only Q3. A `DONE` run that never calls `take` counts no attempt, so it is asked for again, bounded only by
+  the server agent's monthly budget (the spec's rule as written).
 
 ### Q4 — web journey tests: J1–J3 and the screens' criteria
 
@@ -471,6 +686,15 @@ the list shows 8 tests. It runs none.
 - **Read-only from here:** FE1 and FE2 treat these tests as the spec and repair wiring only (a label or a
   role name they chose differently from `## Experience`).
 - **Not in Q4:** component tests (FE1, FE2), package tests (Q5), the server.
+- **As built (2026-12-22):** `frontend/src/features/tracker/SortingJourneys.test.tsx` holds the 8 tests
+  (J1 TP-001, J2 TP-002, J3 TP-003, AC4 TP-008, AC5 TP-001, AC12 TP-058, AC14 TP-059, AC16 TP-065), each
+  rendering `AppRouter` at its route with `api` doubles. The gate ran green: `npm ci`, `npx tsc -b`,
+  `npm run lint`, `npx vitest list` (8 lines); `packages/client` `citedFiles.test.ts` 3 passed. **None has
+  been run**, so their wiring is unverified. Where the plan and the spec name no control, the file assumes
+  the shapes listed in its header and in the FE1 and FE2 prompts. It types `AreaProposal` from
+  `api/schema`, `api/types.ts` having no alias. Not committed by this task (the queue commits), and
+  `docs/agent-context/fe-react.md` left as it was (the prompt limits the task to the one file).
+
 
 ### Q5 — package acceptance tests: the CLI and the MCP server
 
@@ -494,6 +718,15 @@ It runs none.
   file T1 creates. Expected bodies are literals checked against `openapi.yaml`.
 - **Read-only from here:** T1 treats these tests as the spec and repairs wiring only.
 - **Not in Q5:** the web (Q4), the server, T1's own unit tests.
+- **As built (2026-12-22):** `packages/cli/src/sorting.acceptance.test.ts` (14 tests) and
+  `packages/mcp/src/sorting.acceptance.test.ts` (14 tests); no file of T1's is imported. The gate ran green:
+  `npm ci`, `npm run build`, `npm run lint --workspaces`, and both `npx vitest list` commands listed all
+  28. **None has been run.** Names the tests fix for T1: CLI flags `--area`, `--audience`, `--summary` on
+  `issue create` and `issue edit`, an unknown name exiting `2`; `tcms_write_issue` inputs `area`,
+  `audience`, `summary`; `tcms_write_sorting` actions exactly `take`, `apply`, with `limit` and `results`.
+  `issue show` prints `Area`, `Audience` and `Summary` rows, a suggested one marked on its row or named on a
+  `Suggested` row. Not committed by this task (the queue commits), and
+  `docs/agent-context/tooling-engineer.md` left as it was (the prompt limits the task to the two files).
 
 ### T1 — the CLI and the MCP server
 
@@ -516,6 +749,17 @@ Do not run the unfiltered suites.
 - `npm run gen:tool-scopes -w @tcms/mcp`; the new tool is a write tool.
 - Design the unit tests branch by branch against the floor G1 measures; measure nothing.
 - **Not in T1:** a CLI command to confirm (a token cannot); the server (it binds to the contract).
+- **As built (2026-12-22):** `tcms_write_sorting` (`take`, `apply`; `issue:write`) is `packages/mcp/src/sorting.ts`;
+  52 tools. Names resolve in `packages/client/src/core/sorting.ts` (`sortingValueToSet`, shared by both
+  surfaces); `area`, `audience`, `summary` are `ISSUE_SHAPE` fields, and `issue edit` takes `--area`,
+  `--audience`, `--summary`. `tcms_read_issue` with `issue`, `issue show` and `issue context` show them and
+  `suggested`; the issue **lists** do not (`IssueSummary` has no such field). Surface spec §3.16;
+  `tools.generated.json` regenerated; C1's six `UNOFFERED` lines removed. Pins moved: 51 → 52 tools
+  (`writes.test.ts`), the raised result ceiling (`server.test.ts`), two `writeConformance.test.ts` arms.
+  Q5's 28 tests passed with no wiring repair. Gate green: build, lints, cli 231, mcp 29, client 10.
+  **Red outside the gate:** 2 tests of `packages/mcp/src/guideCopies.test.ts` (D18). **Built and unverified:**
+  nothing has called the real server (D12); the gateway's own tests were not run (not installed here).
+  Not committed by this task (the queue commits); `docs/agent-context/tooling-engineer.md` left as it was.
 
 ### E1 — the evaluation
 
@@ -535,6 +779,14 @@ ends failed on the assertions (an echo answers nothing right), which proves they
 - Include: empty area list, pending proposals to reuse, a description that tries to give instructions, an
   issue with too little text.
 - **Not in E1:** running it against a vendor (the owner's go-live check).
+- **As built (2026-12-22):** `backend/evals/sorting/`: `cases.json` (30 issues over three list sets: `shop`, `clinic` and
+  `new`, whose area list is empty), `prompt.cjs` (reads `Tcms.Assist/Jobs/SortIssues.md` at run time), `tests.cjs`,
+  `assertions.cjs` (metrics `area`, `audience`, `stack`, `summary`), `gate.cjs` (the 80% rates), `promptfooconfig.yaml`,
+  `package.json` pinning `promptfoo` 0.128.0 with its lockfile: `npm ci` there first. No LLM judge. Gate: `validate` exit 0;
+  `eval --providers echo` 0.0% area and audience, 30 of 30 failed, exit 100. Pass side checked against a local stand-in for
+  the Messages API (not committed): 30/30 exit 0, 24/30 areas right = 80.0% exit 0, 23/30 = 76.7% exit 100; the request
+  carried `claude-sonnet-5-5` and no temperature. D30. Unverified: no real model has answered, so AC21 and the wording of
+  the expected answers are untested.
 
 ### FE1 — the lists, the proposals and the Area naming
 
@@ -558,6 +810,19 @@ Do not run the unfiltered suites.
   `.ProposalDismissButton`.
 - Design the component tests branch by branch against the floor G1 measures; measure nothing.
 - **Not in FE1:** the issue page and AI work (FE2), the journey tests (Q4 wrote them).
+- **As built (2026-12-22):** Proposals: `features/settings/ClassificationProposals.tsx`, above the lists; hooks
+  `useAreaProposals`, `useAcceptAreaProposal`, `useDismissAreaProposal` (`api/queries/projects.ts`), key
+  `keys.areaProposals`, types `AreaProposal`, `AreaProposalDecision`. Also `Classification.Proposal`, `.ProposalName`,
+  `.Proposals.Retry`. Choosing under "Use existing…" posts at once (Q4 names that): where a browser changes a closed
+  select by arrow key, the arrow decides. `caseDimensions()` (`lib/classification.ts`) keeps `ISSUE` lists out of the
+  case form. The picker no longer indents and the filter no longer pads options: no tree. Test ids renamed:
+  `Cases.Filters.Feature` → `.Area`, `Reports.Generate.Features` → `.Areas`; `Dashboard.ByFeature` kept.
+  `CaseDetailPage.tsx` says Areas too. **Wiring repairs in `SortingJourneys.test.tsx`** (no assertion changed): the
+  read double gained `case-verifications`, which the case list already read; AC14 opens the filter popover
+  (`openFilters`) before looking for "Filter by area". Gate: build and lint clean; 5 files / 58 tests; the filtered
+  journeys 2 passed (J2, AC14), **1 red (AC12, D19)**. Beyond the gate: `src/features/{settings,cases,reports,dashboard}`,
+  `src/lib`, `src/api` 88 files / 1822 tests; `citedFiles` and `tierClaims` 10 tests. Unverified: nothing run against a
+  real server or in a browser.
 
 ### FE2 — the issue and the queue button
 
@@ -581,6 +846,19 @@ Do not run the unfiltered suites.
   `.AddProposedAreaButton`, `.SortingPending`, `AiWork.SortUnsortedButton`.
 - Design the component tests branch by branch against the floor G1 measures; measure nothing.
 - **Not in FE2:** the lists and proposals (FE1), the journey tests (Q4 wrote them).
+- **As built (2026-12-22):** S1 is `features/tracker/SortingPanel.tsx` (panel "Area and audience", with the
+  proposed area, **Confirm** and the wait), `IssueSummaryLine.tsx` (under the title), `SuggestedMark.tsx`, the
+  Stack mark in `StackField.tsx`, and Area and Audience selects on `IssueNewPage.tsx`
+  (`IssueNew.Area`, `.Audience`, `.ListsFailed`). S3 is `AiWork.SortUnsortedButton` in `AiWorkPage.tsx`, answering
+  "Queued N issues." or "None needed it."; after a request that queued something the job list is polled for 30 s
+  (`useAiJobs`' `pollUntil`). Hooks: `useConfirmIssueSorting`, `useRequestSorting` (`api/queries/issues.ts`). Added
+  ids: `Issue.Sorting`, `.Sorting.Failed`, `.Sorting.RetryButton`, `.Summary.Input`, `.Summary.SaveButton`,
+  `.Summary.CancelButton`. D18's guide text is done (52 tools). D22. Q4's tests needed no wiring repair.
+  `IssueDetailPage`, `IssueNewPage` and `IssueStackRelease` test doubles gained a `/classification` arm. Gate:
+  build and lint clean; IssueDetailPage, IssueNewPage, SortingPanel and AiWorkPage 4 files / 101 tests; journeys
+  "J1 |J3 |AC4 |AC5 |AC12 |AC16 " 6 passed, 2 skipped by the filter. Beyond the gate: IssueStackRelease, help, api,
+  TaskPanels, assistant and app 29 files / 1116 tests; `guideCopies` 3, `citedFiles` and `tierClaims` 10. Unverified:
+  nothing run against a real server or in a browser, the 30 s poll for the queued job included (no test).
 
 ### G1 — the whole set, once
 
@@ -627,6 +905,25 @@ built and `NODE_AUTH_TOKEN` is set, also `(cd packages/gateway && npm ci && npx 
 - **Not in G1:** feature work, product documentation (DOC1), the evaluation run, any hand check: nothing
   here starts the app, a browser or a stack.
 - **First (D8):** `scripts/plan-integrate.sh 040 start` — records this plan's own diff, merges `master` (contract resolved, the three copies regenerated), renumbers this plan's migration past `master`'s and lists the references to fix; exit 3 means conflicts wait. The coverage filters diff `refs/plan-queue/040/base` against `refs/plan-queue/040/head`. **Then the fold:** each Q project's tests and helpers move to `Tcms.IntegrationTests/Acceptance/Sorting/` with no assertion changes (a helper-name clash is a rename, never a merge of two bodies), the `QSuiteSetup` shims and the three projects are deleted, and `grep -rn "Acceptance.040Q" backend` finds nothing. **Last:** `scripts/plan-integrate.sh 040 done`, also before stopping BLOCKED.
+- **As built (2026-12-22):** `scripts/plan-integrate.sh 040 start`: `master` was already merged in, `V25` stays above
+  `master`'s `V24`, nothing renumbered. The three Q projects are folded into `Tcms.IntegrationTests/Acceptance/Sorting/`
+  (pure moves, no helper-name clash, shims and projects deleted; `grep -rn "Acceptance.040Q" backend` finds nothing).
+  - **Fixed:** the image context dropped `SortIssues.md` and the report still said "(no feature)" (D31, new
+    `ImageContextTests`); `backend/evals/` added to `Dockerfile.dockerignore`; old tests updated to the new counts and
+    names: `MigrateVerbTests` and `TcmsMigratorTests` (25 scripts), `BoardSchemaTests` and `ProjectKeyCounterTests`
+    (2 dimensions), `AggregateSelectionTests` (Area headings and row).
+  - **Gate:** build 0 warnings, format clean; every .NET project green but `Tcms.IntegrationTests`, 5,715 passed and 13
+    failed: the 5 Q cases of D26 (2), D27 (1) and D29 (2), and plan 038's 8 (`GitHubConnectionTests` W7 ×6, the `Ci` read,
+    the `WS8` fork row). Packages build, lint, 315 + 238 + 384 tests and `pack:release` green; frontend build, lint, smoke
+    1,707 and Vitest 3,915 green. `packages/gateway` not run (`NODE_AUTH_TOKEN` not set, not built); this plan changes only
+    its generated `tools.generated.json`.
+  - **Coverage, branches:** backend 91.3% (1,176 of 1,287) over the changed files, 92.7% over changed lines. Changed
+    lines: frontend 97.2% (137 of 141), CLI 95.8%, MCP 100%; whole changed files there are under the floor (D32).
+  - **Definition of Done:** P1 rows — every P1 `TP-` id is cited by a test; red are TP-007 (D29), TP-026/027 (D26) and
+    TP-036 (D27), and TP-051's type half has no test (D23). AC1–AC20 — each has a passing test by the test plan §10.1
+    binding; the AC → row matrix was not re-derived. AC21 — the suite exists (E1); the score is unverified. No acceptance
+    assertion changed in G1. Build, format, tests, `grep` and coverage (D32) as above. `Status:` lists the unverified. Open:
+    D26, D27, D29, the user's to resolve. §12 — OQ4–OQ7 stand as assumptions for DOC1's delivery note.
 
 ### DOC1 — the documentation and the delivery note
 
@@ -642,7 +939,16 @@ what people can do now, what works differently and which criteria were not deliv
 - No screenshots are taken (no task starts the app): the delivery note says `**Screenshots:** pending`.
 - Add the go-live checks' state, the evaluation first, to the delivery note.
 - **First (D8):** `git merge --no-edit master`; a conflict in `docs/` keeps both sides, one outside it stops `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
-
+- **As built (2026-12-22):** `master` (`c4256e70`, plan 050) merged as `f642756d`. It conflicted outside `docs/`
+  (`TcmsMigratorTests.cs`, `schema.d.ts`), so the task first stopped as the prompt says; the user then said to merge. Resolved:
+  scripts `V1`–`V25` and `V35`; `schema.d.ts` regenerated; surface spec §3.16 for issue sorting (§3.15 is 050's);
+  `MigrateVerbTests` counts 26; two 050 test doubles answer `/projects/p1/classification`. Gates on the merge: backend build,
+  format and every no-Docker project green; packages build and tests green; frontend build, lint and 3994 of 3995 tests.
+  `IntegrationTests` not run. **Red, test believed wrong, left as it is:** 050's `ModulesJourneys.test.tsx` "AC7 TP-007": the
+  palette's "Search all test cases for “Timesheet”" row repeats the typed word; it fails the same on `master` alone.
+  Written: `docs/business-model/areas/issue-sorting.md` (AREA-015), `decisions/sorting-write-rules.md` (DEC-003), Feature → Area
+  in two guides, glossary, overview, index, `docs/features.md`, `docs/deliveries/040-issue-sorting.md`. Doc lint: 0 errors in
+  `business-model` and `deliveries`. Screenshots pending.
 
 ## Close-out — every task
 
@@ -713,684 +1019,4 @@ B4's `SortIssues.md`, so it starts when B4 lands and runs beside T1, FE1 and FE2
 runs beside FE1 or FE2, Q5 never beside T1, and no two `fe` tasks or two `ts` tasks run together (D11). G1
 waits for B4, T1, E1 and FE2, then DOC1.
 
-All eighteen prompts are live.
-
----
-
-### C1 — the contract (tooling-engineer, ts)
-
-````
-Depends on: none
-Agent: tooling-engineer · Stack: ts
-
-You are `tooling-engineer`. Task C1 of docs/plans/040-issue-sorting.md.
-Deliverable: openapi.yaml carries the spec's `## API surface`: the seven operations of its endpoint map,
-its shared schemas, the new Issue, IssueInput, IssueUpdate and ClassificationDimension fields, and
-areaId/areaIds in place of featureId/featureIds. Both TypeScript copies regenerated, both fixture
-factories build the new shapes, and the web app builds.
-
-Read, in this order:
-1. CLAUDE.md ("Working agreement").
-2. The plan: §2, §4, D1, D2, D6, task C1.
-3. The spec docs/specs/2026-12-20-issue-sorting-design.md: `## API surface`.
-4. openapi.yaml: the issue, classification, case-list and report sections.
-5. The plan: "Close-out — every task".
-
-Traps:
-- First check plans 036, 038 and 039 B1–B3 are built (plan §4); if not, stop as it says.
-- Every new schema and inline object needs its `required` array.
-- Rename the frontend call sites of the two parameters (names only, not labels).
-- Regenerate both TypeScript copies: `npm run gen:api` in frontend/ and in packages/client/.
-
-Gate:
-  (cd packages && npm ci && npm run build -w @tcms/client && npx vitest run --root client src/test/contractPairing.test.ts src/test/shapesContract.test.ts src/test/citedFiles.test.ts)
-  (cd frontend && npm ci && npm run build && npx vitest run src/features/cases src/features/reports)
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### B1 — V25, the Area rename, 501 stubs (be-dotnet, be)
-
-````
-Depends on: C1
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B1 of docs/plans/040-issue-sorting.md.
-Deliverable: V25__issue_sorting.sql creates what the spec's `## Data model` says; the backend reads and
-filters Area where it read Feature (areaId, areaIds, area_ids); the seven new operations answer 501; the
-build and the schema tests are green.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: §2, §4, D1, D6, task B1.
-3. The spec docs/specs/2026-12-20-issue-sorting-design.md: `## Data model`, `## API surface`'s endpoint map.
-4. The latest body of tcms_seed_project_defaults; DimensionKeys.cs, CaseService.cs, DashboardService.cs,
-   AggregateSelection.cs, AggregateExecutionReport.Queries.cs, ExecutionSource.Facts.cs.
-5. The plan: "Close-out — every task".
-
-Traps:
-- Plan 036's V19 replaced V13's seed function: replace the latest body, not V13's.
-- Flatten in one UPDATE from a recursive CTE, so names are read before any parent is cleared.
-- Gherkin "features" (Tcms.Repository/Features) are something else: do not rename them.
-- Entities only through tools/scaffold.sh.
-
-Gate:
-  cd backend && dotnet run --project tools/Tcms.ContractGen && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test tests/Tcms.ContractGen.Tests
-  dotnet test tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~ContractStub|FullyQualifiedName~ContractDocument"
-  dotnet test tests/Tcms.ArchitectureTests
-  dotnet test tests/Tcms.ContractTests
-  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Schema.|FullyQualifiedName~.Tenancy.|FullyQualifiedName~.Reporting.|FullyQualifiedName~.Repository."
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### TD1 — the test plan (qa-test-planner, qa)
-
-````
-Depends on: none
-Agent: qa-test-planner · Stack: qa
-
-You are `qa-test-planner`. Task TD1 of docs/plans/040-issue-sorting.md.
-Deliverable: docs/test-plans/040-issue-sorting.md: versions under test, AC1–AC21 each with a TP- scenario
-and the task that carries it out (Q1, Q2, Q3, Q4, Q5, E1, or G1 for what only the whole set shows), with
-the criteria D10 splits named half by half, the harness looked up from the repo, Definition of Ready and
-Done.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: §2, §4, D1–D6, D10, D11, task TD1, "Go-live checks".
-3. The spec docs/specs/2026-12-20-issue-sorting-design.md: `## Acceptance criteria`, `## Data flow`,
-   `## Error handling`.
-4. backend/tests/Tcms.IntegrationTests/Harness/.
-5. The plan: "Close-out — every task".
-
-Traps:
-- No scenario calls a real vendor except AC21's, which is the owner's go-live check.
-- Every criterion resolves to one executor; a criterion D10 splits names each half's executor.
-- Nothing here is checked by hand: no walk, no local stack.
-
-Gate: none — a document; your own review (every criterion traced, every executor resolves) is the check.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### TD2 — the test cases (qa-test-case-designer, qa)
-
-````
-Depends on: TD1
-Agent: qa-test-case-designer · Stack: qa
-
-You are `qa-test-case-designer`. Task TD2 of docs/plans/040-issue-sorting.md.
-Deliverable: docs/test-cases/040-issue-sorting.md: a journey case for J1–J3 and cases for every criterion,
-each citing docs/specs/2026-12-20-issue-sorting-design.md AC<k> and its TP- id.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: §2, task TD2.
-3. docs/test-plans/040-issue-sorting.md.
-4. The spec: `## Acceptance criteria`, `## Data flow`, `## Error handling`, `## Experience`'s journeys.
-5. The plan: "Close-out — every task".
-
-Traps:
-- Cover each cell of "What sorting may write", batches of 20 and 21, the third and fourth attempt, and
-  confirm and proposals as Member, Manager and token.
-
-Gate: none — documents.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q1 — API acceptance tests: the lists and the values by hand (qa-api-dotnet, qa)
-
-````
-Depends on: TD1, B1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q1 of docs/plans/040-issue-sorting.md (skills include
-`qa-dotnet:test-first`).
-
-Deliverable: backend/tests/Tcms.Acceptance.040Q1/, a temporary project, holds acceptance tests in the
-namespace Tcms.IntegrationTests.Acceptance.Sorting, each citing its AC<k> and TP- id, for the criteria D10
-binds to Q1: AC4 (API half), AC5 (API writes), AC6, AC7 (a Member confirms; an assistant token cannot),
-AC13, AC14 (API half), AC15 and AC19 (hand edits and confirm). They build and list, at least one per
-criterion; none is run and none asserts 501 or the not-implemented slug.
-
-Read, in this order:
-1. CLAUDE.md ("Commands", the backend lines).
-2. docs/specs/parallel-work-rules.md: "Tests one task ahead of the code (plan format v7, 2026-12-22)".
-3. The plan: §2, D10, task Q1.
-4. docs/test-plans/040-issue-sorting.md, and docs/test-cases/040-issue-sorting.md if it has landed.
-5. The spec: `## Acceptance criteria`, `## API surface`, `## Data flow`.
-6. backend/tests/Tcms.IntegrationTests/Harness/ and one folder under Acceptance/ as a pattern.
-7. The plan: "Close-out — every task".
-
-Classes: AreaAndAudienceListTests (AC13, AC14, AC15); IssueValuesByHandTests (AC4, AC5, AC6, AC7, AC19).
-
-Traps:
-- The project references ../Tcms.IntegrationTests/Tcms.IntegrationTests.csproj, holds one QSuiteSetup
-  ([SetUpFixture] calling new SuiteSetup().StartAsync() and StopAsync()), keeps its helpers inside the
-  project named Hand…, is not in Tcms.slnx, and writes nothing under Harness/.
-- If the harness has no build output, build tests/Tcms.IntegrationTests once; never Tcms.slnx.
-- Expected values are the literals of TD2's cases (the spec where TD2 has not landed).
-- Assert behaviour a stub cannot give: never 501, never the not-implemented slug.
-- You run none of them: B2 is the first run. Sorting, the queue and proposals are Q2's, the job is Q3's,
-  UI is Q4's, packages are Q5's.
-
-Gate: own tests
-  cd backend && dotnet build tests/Tcms.Acceptance.040Q1 --no-dependencies
-  dotnet test tests/Tcms.Acceptance.040Q1 --no-build --list-tests
-Run none of them.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### B2 — the lists and the values by hand (be-dotnet, be)
-
-````
-Depends on: Q1, B1
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B2 of docs/plans/040-issue-sorting.md.
-Deliverable: createIssue and updateIssue take area, audience and summary and record confirmed marks;
-confirmIssueSorting works; the vocabulary answers appliesTo and a case write refuses a value of an
-issue-only list; Q1's acceptance tests pass, and SortingMarksTests.cs, AppliesToTests.cs and
-CaseAppliesToTests.cs cover the branches.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: §2, D10, task B2.
-3. The spec: `## Data flow`, `## API surface`, `## Data model`.
-4. backend/tests/Tcms.Acceptance.040Q1/ (the tests you turn green; read-only).
-5. Tcms.Tracker/Issues/ (IssueWriteService, IssueEdit, IssuePatch, IssueViews, the bodies),
-   Tcms.Project's vocabulary, Tcms.Repository/Cases/CaseClassifications.cs.
-6. The plan: "Close-out — every task".
-
-Traps:
-- A present PATCH member is a write even when unchanged; null from a session is confirmed empty.
-- Confirmed means no token (ITokenContext.Token is null) and a user; never anything a caller sends.
-- The stack mark follows every write of plan 036's stack; automation never confirms.
-- A retired value reads as no value and no mark.
-- Design the unit tests branch by branch (the 80% floor is G1's to measure); measure no coverage here.
-- Q2 is written beside you in its own project, outside Tcms.slnx: leave tests/Tcms.Acceptance.040Q2 alone.
-- take, apply, request and proposals are B3's; queuing a sort is B4's.
-
-Gate: own tests
-  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test tests/Tcms.Tracker.UnitTests --filter "FullyQualifiedName~SortingMarks"
-  dotnet test tests/Tcms.Project.UnitTests --filter "FullyQualifiedName~AppliesTo"
-  dotnet test tests/Tcms.Repository.UnitTests --filter "FullyQualifiedName~AppliesTo"
-  dotnet test tests/Tcms.Acceptance.040Q1
-  dotnet test tests/Tcms.ArchitectureTests
-Do not run the unfiltered suites.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q2 — API acceptance tests: sorting, the queue and area proposals (qa-api-dotnet, qa)
-
-````
-Depends on: TD1, B1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q2 of docs/plans/040-issue-sorting.md (skills include
-`qa-dotnet:test-first`).
-
-Deliverable: backend/tests/Tcms.Acceptance.040Q2/, a temporary project, holds acceptance tests in the
-namespace Tcms.IntegrationTests.Acceptance.Sorting, each citing its AC<k> and TP- id, for the criteria D10
-binds to Q2: AC8, AC9, AC10, AC11, AC12 (API half), AC16 (API half), AC17 (the batch of 20 and the 21st),
-AC18, AC19 (sorting rows and who it acted as) and AC20. They build and list, at least one per criterion;
-none is run and none asserts 501 or the not-implemented slug.
-
-Read, in this order:
-1. CLAUDE.md ("Commands", the backend lines).
-2. docs/specs/parallel-work-rules.md: "Tests one task ahead of the code (plan format v7, 2026-12-22)".
-3. The plan: §2, D10, task Q2.
-4. docs/test-plans/040-issue-sorting.md, and docs/test-cases/040-issue-sorting.md if it has landed.
-5. The spec: `## Acceptance criteria`, `## API surface`, `## Data flow`, `## Error handling`.
-6. backend/tests/Tcms.Acceptance.040Q1/ as the pattern; backend/tests/Tcms.IntegrationTests/Harness/.
-7. The plan: "Close-out — every task".
-
-Classes: SortingQueueTests (AC16, AC17, AC20); SortingApplyTests (AC8, AC9, AC10, AC18, AC19);
-AreaProposalTests (AC11, AC12).
-
-Traps:
-- Shape the project as Q1's, with helpers named Apply…, so G1's fold meets no clash.
-- B2 is mid-edit beside you: build only this project, against the harness's last build; never
-  Tcms.slnx, never tests/Tcms.IntegrationTests.
-- The model is played by calls to take and apply; a token is an assistant token; no test calls a vendor.
-- Assert behaviour a stub cannot give: never 501, never the not-implemented slug.
-- You run none of them: B3 is the first run. Hand edits are Q1's, the job is Q3's, UI is Q4's, packages
-  are Q5's.
-
-Gate: own tests
-  cd backend && dotnet build tests/Tcms.Acceptance.040Q2 --no-dependencies
-  dotnet test tests/Tcms.Acceptance.040Q2 --no-build --list-tests
-Run none of them.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### B3 — sorting and area proposals (be-dotnet, be)
-
-````
-Depends on: Q2, B2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B3 of docs/plans/040-issue-sorting.md.
-Deliverable: takeSortingBatch, applySorting, requestSorting and the three proposal operations work as the
-spec says, with SortRequest.Mark as the one way an issue starts waiting; Q2's acceptance tests pass, and
-SortingRulesTests.cs, SortRequestTests.cs and SortingBatchTests.cs cover the branches.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: §2, D10, task B3.
-3. The spec: `## Data flow` ("What sorting may write"), `## Error handling`, `## API surface`.
-4. backend/tests/Tcms.Acceptance.040Q2/ (the tests you turn green; read-only).
-5. B2's files in Tcms.Tracker/Issues/ and Sorting/; Tcms.Project's IClassificationValueWriteService.
-6. The plan: "Close-out — every task".
-
-Traps:
-- SortingRules is pure; one unit-test row per cell of the table.
-- Issue text is untrusted: the API enforces the rules, whatever a model sends.
-- take counts the attempt in the transaction it reads in.
-- A revision that moved leaves the issue waiting.
-- An accept goes through Project's write service, so permission and name rules apply.
-- Design the unit tests branch by branch (the 80% floor is G1's to measure); measure no coverage here.
-- Q3 is written beside you in its own project, outside Tcms.slnx: leave tests/Tcms.Acceptance.040Q3 alone.
-- The job and the events are B4's.
-
-Gate: own tests
-  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test tests/Tcms.Tracker.UnitTests --filter "FullyQualifiedName~SortingRules|FullyQualifiedName~SortRequest|FullyQualifiedName~SortingBatch"
-  dotnet test tests/Tcms.Acceptance.040Q2
-  dotnet test tests/Tcms.ArchitectureTests
-Do not run the unfiltered suites.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q3 — API acceptance tests: the job and what queues it (qa-api-dotnet, qa)
-
-````
-Depends on: TD1, B1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q3 of docs/plans/040-issue-sorting.md (skills include
-`qa-dotnet:test-first`).
-
-Deliverable: backend/tests/Tcms.Acceptance.040Q3/, a temporary project, holds SortingJobTests in the
-namespace Tcms.IntegrationTests.Acceptance.Sorting, each test citing its AC<k> and TP- id, for the
-criteria D10 binds to Q3: AC1, AC2 (each trigger, and the status move, comment, rank, label and import
-that queue nothing), AC3's API half and AC17's further runs. They build and list, at least one per
-criterion; none is run and none asserts 501 or the not-implemented slug.
-
-Read, in this order:
-1. CLAUDE.md ("Commands", the backend lines).
-2. docs/specs/parallel-work-rules.md: "Tests one task ahead of the code (plan format v7, 2026-12-22)".
-3. The plan: §2, D10, task Q3.
-4. docs/test-plans/040-issue-sorting.md, and docs/test-cases/040-issue-sorting.md if it has landed.
-5. The spec: `## Acceptance criteria`, `## Data flow`.
-6. backend/tests/Tcms.Acceptance.040Q1/ as the pattern; backend/tests/Tcms.IntegrationTests/Harness/ and
-   Acceptance/Assist/'s job helpers.
-7. The plan: "Close-out — every task".
-
-Traps:
-- Shape the project as Q1's, with helpers named Job….
-- B3 is mid-edit beside you: build only this project, against the harness's last build; never
-  Tcms.slnx, never tests/Tcms.IntegrationTests.
-- The server agent, AI on and off and the job listing come from the harness plan 039's Q1 built; the
-  model is played by calls to take and apply; no test calls a vendor.
-- Assert behaviour a stub cannot give: never 501, never the not-implemented slug.
-- You run none of them: B4 is the first run. The queue and apply rules are Q2's, UI is Q4's, packages
-  are Q5's.
-
-Gate: own tests
-  cd backend && dotnet build tests/Tcms.Acceptance.040Q3 --no-dependencies
-  dotnet test tests/Tcms.Acceptance.040Q3 --no-build --list-tests
-Run none of them.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### B4 — the job and what queues it (be-dotnet, be)
-
-````
-Depends on: Q3, B3
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B4 of docs/plans/040-issue-sorting.md.
-Deliverable: creating, editing or merging raises the sort request, Tcms.Assist enqueues one issues.sort job
-per project when AI is on, a finished run that leaves issues waiting enqueues another, and Q3's
-acceptance tests pass; QueueTriggerTests.cs and SortIssuesKindTests.cs cover the branches.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: §2 (names), D10, task B4 (what SortIssues.md must say).
-3. The spec: `## Data flow`.
-4. backend/tests/Tcms.Acceptance.040Q3/ (the tests you turn green; read-only).
-5. Tcms.Assist's IAiJobKind, IAiJobs and agent.check; Tcms.Tracker/PullRequests/PullRequestHandler.cs;
-   one IOutboxHandler.
-6. The plan: "Close-out — every task".
-
-Traps:
-- Tracker and Assist talk only by the two events; Assist reads no tracker table.
-- A status move, comment, rank or label queues nothing; imports queue nothing.
-- The completion raises assist.issues_sorted only for a DONE run.
-- With AI off, nothing is enqueued.
-- Name the span tracker.sorting.apply and the two counters in As built: asserted by a test, or built but
-  unverified.
-- Design the unit tests branch by branch (the 80% floor is G1's to measure); measure no coverage here.
-- Q4 and Q5 are written beside you in their own trees (frontend/, packages/): touch only backend/.
-
-Gate: own tests
-  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test tests/Tcms.Assist.UnitTests --filter "FullyQualifiedName~SortIssuesKind"
-  dotnet test tests/Tcms.Tracker.UnitTests --filter "FullyQualifiedName~QueueTrigger"
-  dotnet test tests/Tcms.Acceptance.040Q3
-  dotnet test tests/Tcms.ArchitectureTests
-Do not run the unfiltered suites.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q4 — web journey tests: J1–J3 and the screens' criteria (fe-react, fe)
-
-````
-Depends on: TD1, C1
-Agent: fe-react · Stack: fe
-
-You are `fe-react`. Task Q4 of docs/plans/040-issue-sorting.md.
-
-Deliverable: frontend/src/features/tracker/SortingJourneys.test.tsx holds Vitest + RTL journey tests, each
-citing its AC<k> or J<n> and its TP- id, titled "J1 …" (open an issue, read the four values, Confirm),
-"J2 …" (a proposed area: Add, rename, map or dismiss), "J3 …" (AI work, Sort unsorted issues, the waiting
-row, Run on my key), "AC4 …" (AI off: no screen mentions sorting), "AC5 …" (a Member sets and corrects the
-four values on the issue page), "AC12 …" (a Member sees no proposal action and can still give one issue an
-existing area), "AC14 …" (the case form, filters, dashboard and reports say Area, no tree) and "AC16 …"
-(the queue button). They compile and list, 8 of them; none is run and none asserts a placeholder.
-
-Read, in this order:
-1. CLAUDE.md ("Frontend", "Test-harness rules the suites enforce").
-2. The plan: D10, D11, task Q4.
-3. docs/test-plans/040-issue-sorting.md, and docs/test-cases/040-issue-sorting.md if it has landed.
-4. The spec: `## Experience` (S1–S3, J1–J3), `## Acceptance criteria` AC4, AC5, AC12, AC14, AC16.
-5. An existing page test (features/tracker/), src/test/fixtures.ts and the router-render helper it uses,
-   as patterns.
-6. The plan: "Close-out — every task".
-
-Traps:
-- You run beside backend tasks only, never beside FE1 or FE2: tsc -b compiles the whole tree.
-- Drive the screens through the app's router at their routes with the existing render helper; import no
-  file FE1 or FE2 creates, so the file compiles before they exist.
-- Find controls by the test ids the plan names (Issue.Summary, .AreaSelect, .AudienceSelect,
-  .ConfirmSortingButton, .ProposedArea, .AddProposedAreaButton, .SortingPending,
-  AiWork.SortUnsortedButton, Classification.ProposalList, .ProposalAcceptButton, .ProposalMapSelect,
-  .ProposalDismissButton).
-- Fetch doubles come from src/test/fixtures.ts (C1 built the new shapes); anchor path-keyed arms so a
-  sub-resource is not caught by a prefix.
-- Never build your own QueryClient; a render into an error boundary needs renderingIntoAnErrorBoundary().
-- You run none of them: FE1 turns "J2 …", "AC12 …" and "AC14 …" green, FE2 the other five.
-- Touch only this one file.
-
-Gate: own tests
-  (cd frontend && npm ci && npx tsc -b && npm run lint && npx vitest list src/features/tracker/SortingJourneys.test.tsx)
-The list shows 8 tests. Run none of them.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q5 — package acceptance tests: the CLI and the MCP server (tooling-engineer, ts)
-
-````
-Depends on: TD1, C1
-Agent: tooling-engineer · Stack: ts
-
-You are `tooling-engineer`. Task Q5 of docs/plans/040-issue-sorting.md.
-
-Deliverable: packages/cli/src/sorting.acceptance.test.ts (the issue create and edit commands take area,
-audience and summary by name and refuse an unknown name with the list; issue reads show the values and
-which are suggested) and packages/mcp/src/sorting.acceptance.test.ts (tcms_write_issue takes the same by
-name; tcms_write_sorting take and apply pass names through; it is a write tool; no confirm action is
-offered), each citing AC5 or the surface spec and its TP- id, through the contract's fetch doubles. They
-build and list; none is run.
-
-Read, in this order:
-1. CLAUDE.md ("The TS client, the CLI and the MCP server").
-2. The plan: D10, D11, task Q5.
-3. docs/test-plans/040-issue-sorting.md, and docs/test-cases/040-issue-sorting.md if it has landed.
-4. The spec: `## API surface`, AC5; docs/specs/2026-08-08-mcp-tool-and-command-surface.md.
-5. An existing CLI and MCP issue test, and packages/client/src/test/fixtures.ts, as patterns.
-6. The plan: "Close-out — every task".
-
-Traps:
-- You never run beside T1: build in the root script's order (npm run build), never --workspaces.
-- Drive the commands and tools through their entry points with fetch doubles from the fixtures; import no
-  file T1 creates, so the files compile before it exists.
-- Expected bodies are literals checked against openapi.yaml, never built by copying the CLI's own code.
-- A token cannot confirm: assert no confirm action is offered.
-- You run none of them: T1 is the first run. Touch only these two files.
-
-Gate: own tests
-  (cd packages && npm ci && npm run build && npm run lint --workspaces && npx vitest list --root cli src/sorting.acceptance.test.ts && npx vitest list --root mcp src/sorting.acceptance.test.ts)
-Run none of them.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### T1 — the CLI and the MCP server (tooling-engineer, ts)
-
-````
-Depends on: Q5, C1
-Agent: tooling-engineer · Stack: ts
-
-You are `tooling-engineer`. Task T1 of docs/plans/040-issue-sorting.md.
-Deliverable: tcms_write_sorting (take, apply) exists; tcms_write_issue and the CLI's issue create and edit
-take area, audience and summary by name; issue reads show them and which are suggested; the gateway's
-tool-scope file is regenerated. Q5's acceptance tests pass, sorting.test.ts beside each package's sources
-covers the branches, and docs/specs/2026-08-08-mcp-tool-and-command-surface.md lists the change.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: D10, D12, task T1.
-3. The spec: `## API surface`.
-4. packages/cli/src/sorting.acceptance.test.ts and packages/mcp/src/sorting.acceptance.test.ts (the tests
-   you turn green; read-only).
-5. packages/mcp/src/writes.ts and reads.ts (the issue tools), the CLI's issue commands,
-   docs/specs/2026-08-08-mcp-tool-and-command-surface.md.
-6. The plan: "Close-out — every task".
-
-Traps:
-- You bind to the contract, not to the server: B4 may still be running; touch nothing under backend/.
-- Tools take names, not UUIDs; an unknown name is refused with the list.
-- Another task may be running in frontend/: stage and touch only packages/ and the surface spec.
-- Regenerate packages/gateway/src/tools.generated.json with `npm run gen:tool-scopes -w @tcms/mcp`.
-- Build the packages in the root script's order (`npm run build`), never `--workspaces`.
-- Design the unit tests branch by branch (the 80% floor is G1's to measure); measure no coverage here.
-
-Gate: own tests
-  (cd packages && npm ci && npm run build && npm run lint --workspaces && npx vitest run --root cli src/reads.test.ts src/writes.test.ts src/writeConformance.test.ts src/sorting && npx vitest run --root mcp src/sorting && npx vitest run --root client src/test/contractPairing.test.ts src/test/shapesContract.test.ts)
-Do not run the unfiltered suites.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### E1 — the evaluation (qa-llm-dotnet, qa)
-
-````
-Depends on: B4
-Agent: qa-llm-dotnet · Stack: qa
-
-You are `qa-llm-dotnet`. Task E1 of docs/plans/040-issue-sorting.md.
-Deliverable: backend/evals/sorting/ holds 30 issues with their lists and expected area, audience and stack,
-and a promptfooconfig.yaml that sends SortIssues.md to claude-sonnet-5-5 and fails below 80% for area or
-for audience.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: D4, D10, task E1, "Go-live checks".
-3. backend/src/Tcms.Assist/Jobs/SortIssues.md.
-4. The spec: `## Data flow`, the shared schemas SortingBatch and SortingAnswers.
-5. The plan: "Close-out — every task".
-
-Traps:
-- Never call a vendor: the gate uses the echo provider.
-- Read the instructions from the file the job reads; do not copy them.
-- This suite is the evidence for AC21 and has no Q task; the owner runs it against the vendor.
-
-Gate: own tests
-  cd backend/evals/sorting && npx promptfoo validate && npx promptfoo eval --providers echo
-  (ends failed on the assertions, which proves they can fail)
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### FE1 — the lists, the proposals and the Area naming (fe-react, fe)
-
-````
-Depends on: Q4, C1
-Agent: fe-react · Stack: fe
-
-You are `fe-react`. Task FE1 of docs/plans/040-issue-sorting.md.
-Deliverable: spec screen S2 works; the case form, case filters, dashboard and reports say Area, offer only
-lists that apply to cases and show no tree. Q4's "J2 …", "AC12 …" and "AC14 …" tests pass, and component
-tests of your own cover the proposal region, the picker filter and the labels.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. CLAUDE.md ("Frontend").
-2. The plan: §2, D10, D11, D12, task FE1.
-3. The spec: `## Experience` (S2, J2), `## API surface`.
-4. frontend/src/features/tracker/SortingJourneys.test.tsx (the tests you turn green; read-only).
-5. features/settings/ClassificationSettingsPage.tsx and ClassificationValueDialog.tsx,
-   features/cases/ClassificationPicker.tsx and CaseFilterBar.tsx,
-   features/reports/GenerateReportDialog.tsx, api/queries/projects.ts.
-6. The plan: "Close-out — every task".
-
-Traps:
-- You bind to the contract, not to the server: B4 may still be running; touch nothing under backend/.
-- Proposal actions need project:settings; their failed read leaves the lists working.
-- Filter pickers by appliesTo, not by a dimension's name.
-- You write no journey test: Q4 wrote them. A label or role Q4 names differently from what you built is a
-  wiring repair to name in As built, never a change of its assertion.
-- Never build your own QueryClient in a test.
-- Design the component tests branch by branch (the 80% floor is G1's to measure); measure no coverage here.
-- Another task may be running in packages/: touch only frontend/.
-
-Gate: own tests
-  (cd frontend && npm ci && npm run build && npm run lint && npx vitest run src/features/settings/ClassificationSettingsPage src/features/settings/ClassificationProposals src/features/cases/ClassificationPicker src/features/cases/CaseFilterBar src/features/reports/GenerateReportDialog && npx vitest run src/features/tracker/SortingJourneys.test.tsx -t "J2 |AC12 |AC14 ")
-Do not run the unfiltered suites.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### FE2 — the issue and the queue button (fe-react, fe)
-
-````
-Depends on: Q4, FE1
-Agent: fe-react · Stack: fe
-
-You are `fe-react`. Task FE2 of docs/plans/040-issue-sorting.md.
-Deliverable: spec screens S1 and S3 work: a Member reads, sets and confirms an issue's four values, creates
-an issue with an area and audience, and queues unsorted issues from AI work. Q4's "J1 …", "J3 …", "AC4 …",
-"AC5 …" and "AC16 …" tests pass, and component tests of your own cover the issue page's values, the
-confirm button and the queue button.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. CLAUDE.md ("Frontend").
-2. The plan: §2, D10, D11, D12, task FE2.
-3. The spec: `## Experience` (S1, S3, J1, J3), `## API surface`.
-4. frontend/src/features/tracker/SortingJourneys.test.tsx (the tests you turn green; read-only).
-5. features/tracker/IssueDetailPage.tsx, IssueNewPage.tsx, TaskPanels.tsx, StoryPanels.tsx, and the AI
-   work page under features/assistant/.
-6. The plan: "Close-out — every task".
-
-Traps:
-- You bind to the contract, not to the server: B4 may still be running; touch nothing under backend/.
-- Send only the fields the person changed, or an untouched suggestion becomes confirmed.
-- "Waiting to be sorted" shows only with AI on and sortingPending.
-- You write no journey test: Q4 wrote them; a wiring repair is named in As built, never an assertion.
-- Design the component tests branch by branch (the 80% floor is G1's to measure); measure no coverage here.
-- Another task may be running in packages/: touch only frontend/.
-
-Gate: own tests
-  (cd frontend && npm run build && npm run lint && npx vitest run src/features/tracker/IssueDetailPage src/features/tracker/IssueNewPage src/features/tracker/SortingPanel src/features/assistant/AiWorkPage && npx vitest run src/features/tracker/SortingJourneys.test.tsx -t "J1 |J3 |AC4 |AC5 |AC16 ")
-Do not run the unfiltered suites.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### G1 — the whole set, once (be-dotnet, be)
-
-````
-Depends on: B4, T1, E1, FE2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task G1 of docs/plans/040-issue-sorting.md.
-
-Deliverable: after `scripts/plan-integrate.sh 040 start` and the fold of Tcms.Acceptance.040Q1, …Q2 and
-…Q3 into backend/tests/Tcms.IntegrationTests/Acceptance/Sorting/, locally these are green: the .NET build
-with warnings as errors and every test project (the folded acceptance tests included), the frontend build,
-lint, smoke suite and full Vitest run, the packages build, lint, tests and release pack. Branch coverage
-≥ 80% over the plan's changed files in each stack. TD1's Definition of Done is checked line by line.
-Status records what is built but unverified: J1–J3 proven only by fetch-double RTL tests, never driven
-against the server, each telemetry signal (the span tracker.sorting.apply and the two counters) that no
-test asserts, the one real run with plan 039's gateway, and AC21.
-
-First (D8): `scripts/plan-integrate.sh 040 start`. It records this plan's own diff as refs/plan-queue/040/base..head, merges `master` into this branch and renumbers this plan's migration past `master`'s highest, listing the references to fix. Exit 3 means conflicts wait: resolve them as it prints — the contract by hand keeping both sides, then regenerate the three copies (never hand-merge a generated file); code keeps both sides' behaviour — and run it again. A conflict you cannot resolve keeping both: run `scripts/plan-integrate.sh 040 done`, then stop with `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
-Every coverage filter diffs refs/plan-queue/040/base against refs/plan-queue/040/head, never against HEAD: after the merge HEAD holds other plans' files.
-Then the fold, before any test runs: each Q project's tests and helpers move to
-backend/tests/Tcms.IntegrationTests/Acceptance/Sorting/ — a move, no assertion changes — and the
-QSuiteSetup shims and the three projects are deleted. A helper-name clash is a rename, never a merge of
-two bodies. `grep -rn "Acceptance.040Q" backend` finds nothing afterwards.
-Last, after your commit: `scripts/plan-integrate.sh 040 done`.
-
-Read, in this order:
-1. CLAUDE.md.
-2. docs/specs/parallel-work-rules.md: "Plans in parallel", "Tests one task ahead of the code".
-3. The plan: §4, D1–D6, D10, task G1 (its gate commands).
-4. docs/test-plans/040-issue-sorting.md, Definition of Done.
-5. The plan: "Close-out — every task".
-
-Traps:
-- The frontend gate is `npm run build`, never `tsc --noEmit`; lint is 0 warnings.
-- A render that trips an error boundary fails a Vitest test unless it says why; never build a QueryClient.
-- The packages build order is client → cli → mcp (`npm run build`).
-- Never run the whole set to check one fix.
-- In a Q test you repair wiring only, named in As built; a test you believe wrong stays red as a dated
-  D<n> with both readings.
-- No feature work, no product documentation, and no evaluation run.
-- Check nothing by hand: no app, browser or stack is started; what no test proves goes in Status as built
-  but unverified.
-
-Gate (this is the last runnable task, so it runs the whole set once more across the plan, in run order):
-run the commands in task G1's block, then the coverage figures it names. Fix what you find by the fix
-loop: reproduce each failure with the narrowest filter, fix it there, rerun only what failed, then the
-whole set once to close; a failure that moves between runs is fixed in the code, never retried until
-green. A failure may belong to any earlier task.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-
-### DOC1 — the documentation and the delivery note (documenter, docs)
-
-````
-Depends on: G1
-Agent: documenter · Stack: docs
-
-You are `documenter`. Task DOC1 of docs/plans/040-issue-sorting.md.
-Deliverable: docs/business-model/ describes areas, audiences and sorting as the code at HEAD does them,
-docs/features.md says Area where it said Feature, and docs/deliveries/040-issue-sorting.md says what people
-can do now, what works differently and which criteria were not delivered.
-
-First (D8): `git merge --no-edit master`. Resolve a conflict in `docs/` keeping both sides; a conflict outside `docs/` → `PLAN_QUEUE: BLOCKED integration conflict in <files>`. Document only this plan's feature, as HEAD holds it after the merge.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: task DOC1, the `As built` notes, "Go-live checks".
-3. The spec, as the source of purpose, never as evidence.
-4. docs/business-model/INDEX.md and the areas the plan's tasks touched.
-5. The plan: "Close-out — every task".
-
-Traps:
-- Trace the code; what was planned and not built goes in the delivery note's *Not delivered* table.
-- The evaluation's state goes in the delivery note.
-
-Gate: the documenter's doc lint over the documents you touched and over docs/deliveries.
-Close out per the plan's "Close-out — every task" before you stop.
-````
+C1, B1, B2, B3, B4, TD1, TD2, Q1, Q2, Q3, Q4, Q5, T1, E1, FE1, FE2, G1 and DOC1 have landed.

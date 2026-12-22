@@ -41,7 +41,7 @@ statuses are named, and whether/how peer review is enforced per project.
    has to be able to see, because there's no target yet — it's gated purely on the caller
    holding `project:create` in the open company. `#observed`.
 5. **View and extend a project's classification vocabulary** (Test Type / Test Level / Execution
-   Phase — company-wide; Feature — project-owned) — `GET /projects/{id}/classification`,
+   Phase — company-wide; ~~Feature~~ → Area and Audience — project-owned) — `GET /projects/{id}/classification`,
    `POST/PUT/DELETE .../classification/values`. `ProjectController.java:140-226` `#observed`.
 6. **View a project's configurable execution statuses.** `GET /projects/{id}/statuses` —
    seeded with six defaults per project, extensible. `ProjectController.java:228-242` `#observed`.
@@ -56,12 +56,12 @@ statuses are named, and whether/how peer review is enforced per project.
   rationale, high confidence).
 - **A project's classification vocabulary is split by ownership on purpose.** Test
   Type/Level/Phase belong to the *company* (so a client's several projects stay comparable to
-  each other); the Feature tree belongs to the *project* (two different client products
-  legitimately have different feature breakdowns). `ProjectController.java:140-150` `#observed`,
+  each other); the ~~Feature tree belongs~~ → Area and Audience lists belong to the *project* (two
+  different client products legitimately have different areas). See [Issue sorting](issue-sorting.md). `ProjectController.java:140-150` `#observed`,
   matches `docs/specs/2026-07-30-tcms-roles-permissions-naming.md` B3.
 - **The permission needed to add a classification value depends on which vocabulary it belongs
   to, not on a fixed key**: the company-wide axes need `company:vocabulary` at company scope;
-  the project's own Feature tree needs `project:settings`. `ProjectController.java:161-168`
+  the project's own ~~Feature tree needs~~ → Area and Audience lists need `project:settings`. `ProjectController.java:161-168`
   `#observed`. The 403 message deliberately does not say which of the two was missing, so as
   not to disclose which axis belongs to whom. `ProjectController.java:296-310` `#observed`.
 - **A classification value cannot be retired while it still has live children** — refused with a

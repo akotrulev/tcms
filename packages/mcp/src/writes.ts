@@ -127,6 +127,7 @@ import {
   requireExplicitVersion,
   requireProposableCase,
   resolveId,
+  sortingValueToSet,
   stackForMove,
   stackToSet,
   suiteInputFrom,
@@ -151,6 +152,7 @@ import {
 } from './input.js';
 import { boardIn, commentRow, fileRow, labelIdsIn, memberIdIn, releaseIn, stacksIn } from './reads.js';
 import type { Session } from './session.js';
+import { writeSorting } from './sorting.js';
 import type { ToolDefinition } from './tool.js';
 
 /* ----------------------------------------------------------------- helpers ---- */
@@ -1606,6 +1608,27 @@ async function stackIdFor(
   return stackToSet(await stacksIn(session, true), wanted)?.id ?? null;
 }
 
+/**
+ * The area and audience an issue call names, as the ids the contract takes. Absent leaves a field
+ * alone, null clears it; the classification is read once and only when a name was given.
+ */
+async function sortingIdsFor(
+  session: Session,
+  input: Record<string, unknown>,
+): Promise<{ areaId: string | null | undefined; audienceId: string | null | undefined }> {
+  const area = nullableStr(input, 'area');
+  const audience = nullableStr(input, 'audience');
+  const classification = typeof area === 'string' || typeof audience === 'string'
+    ? await session.client.GET('/projects/{projectId}/classification', {
+      params: { path: { projectId: session.projectId() } }, tcms: session.request,
+    })
+    : [];
+  return {
+    areaId: area === undefined ? undefined : sortingValueToSet(classification, 'area', area),
+    audienceId: audience === undefined ? undefined : sortingValueToSet(classification, 'audience', audience),
+  };
+}
+
 /** What `release` spells — see {@link releasePlanFor}. Absent means leave it. */
 function releasePlanOf(input: Record<string, unknown>): ReleasePlan | undefined {
   const wanted = nullableStr(input, 'release');
@@ -1802,6 +1825,8 @@ const writeIssue: ToolDefinition = {
           agentEligible: bool(input, 'agentEligible'),
           stackId: await stackIdFor(session, input),
           release: plan?.intent,
+          ...await sortingIdsFor(session, input),
+          summary: nullableStr(input, 'summary'),
         }) as components['schemas']['IssueInput'],
         tcms: { ...tcms, ...createIntent({ key: session.callId }) },
       });
@@ -1834,6 +1859,8 @@ const writeIssue: ToolDefinition = {
         agentEligible: bool(input, 'agentEligible'),
         stackId: await stackIdFor(session, input),
         release: plan?.intent,
+        ...await sortingIdsFor(session, input),
+        summary: nullableStr(input, 'summary'),
       }) as components['schemas']['IssueUpdate'];
 
       // `in` alone has nothing to PATCH, and an empty PATCH is the server's to answer, not ours to send.
@@ -3633,4 +3660,5 @@ export const WRITE_TOOLS: readonly ToolDefinition[] = [
   writeClient,
   writeBilling,
   writeRateCard,
+  writeSorting,
 ];

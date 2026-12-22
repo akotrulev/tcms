@@ -56,6 +56,7 @@ import {
   releaseWordOf,
   requireProposableCase,
   resolveId,
+  sortingValueToSet,
   stackForMove,
   stackToSet,
   usageFor,
@@ -82,7 +83,15 @@ import {
   type Command,
   type CommandContext,
 } from './context.js';
-import { boardOf, labelIds, memberIdOf, releaseOf, stackOf, stacksOf } from './reads.js';
+import {
+  boardOf,
+  labelIds,
+  memberIdOf,
+  releaseOf,
+  stackOf,
+  stacksOf,
+  sortingRows,
+} from './reads.js';
 import { fields, show, showAuthor, table, type Output } from './output.js';
 
 type TestCaseInput = components['schemas']['TestCaseInput'];
@@ -1717,6 +1726,26 @@ function namedInWorkflow<T extends { id: string; name: string }>(
   return found;
 }
 
+/**
+ * `--area` and `--audience` as the ids the contract takes. Absent leaves a field alone, `none` or an
+ * empty string clears it; the classification is read once and only when a flag was given.
+ */
+async function sortingIdsFor(
+  context: CommandContext,
+): Promise<{ areaId: string | null | undefined; audienceId: string | null | undefined }> {
+  const area = nullableText(context.options['area']);
+  const audience = nullableText(context.options['audience']);
+  const classification = typeof area === 'string' || typeof audience === 'string'
+    ? await context.client.GET('/projects/{projectId}/classification', {
+      params: { path: { projectId: await projectOf(context) } }, tcms: context.request,
+    })
+    : [];
+  return {
+    areaId: area === undefined ? undefined : sortingValueToSet(classification, 'area', area),
+    audienceId: audience === undefined ? undefined : sortingValueToSet(classification, 'audience', audience),
+  };
+}
+
 const issueCreate: Command = {
   name: 'issue create',
   summary: 'Raise an epic, story, bug, spike or task',
@@ -1745,6 +1774,8 @@ const issueCreate: Command = {
     const wantedRelease = first(options['release']);
     const plan = wantedRelease === undefined ? undefined : releasePlanFor(releaseWordOf(wantedRelease));
 
+    const sorting = await sortingIdsFor(context);
+
     const intent = createIntent({ key: text(options['idempotency-key']) });
     let created = await client.POST('/issues', {
       body: present({
@@ -1764,6 +1795,8 @@ const issueCreate: Command = {
         // Rendered as a flag by `optionSpecFor` from the catalogue field; absent means false, and
         // `present` drops it rather than sending `false` explicitly — the contract defaults it.
         agentEligible: flag(options['agent-eligible']) ? true : undefined,
+        ...sorting,
+        summary: nullableText(options['summary']),
       }) as components['schemas']['IssueInput'],
       tcms: { ...request, ...intent },
     });
@@ -2424,9 +2457,17 @@ const releaseEdit: Command = {
  */
 const issueEdit: Command = {
   name: 'issue edit',
-  summary: 'Set an issue\'s stack, and where it stands in that stack\'s open release',
-  usage: 'tcms issue edit ACME-118 [--stack Backend|none] [--release target|in|none]',
-  options: { stack: { type: 'string' }, release: { type: 'string' } },
+  summary: 'Set an issue\'s area, audience, summary, stack and place in that stack\'s open release',
+  usage:
+    'tcms issue edit ACME-118 [--area NAME|none] [--audience NAME|none] [--summary TEXT]\n'
+    + '                [--stack Backend|none] [--release target|in|none]',
+  options: {
+    area: { type: 'string' },
+    audience: { type: 'string' },
+    summary: { type: 'string' },
+    stack: { type: 'string' },
+    release: { type: 'string' },
+  },
   write: { kind: 'edit', permission: 'issue:write' },
   run: async (context) => {
     const { client, out, json, options, request } = context;
@@ -2434,8 +2475,13 @@ const issueEdit: Command = {
     const wantedStack = first(options['stack']);
     const wantedRelease = first(options['release']);
 
-    if (wantedStack === undefined && wantedRelease === undefined) {
-      throw new UsageError('Give --stack NAME|none, --release target|in|none, or both.');
+    const summary = nullableText(options['summary']);
+
+    if (['area', 'audience', 'summary', 'stack', 'release'].every((name) => options[name] === undefined)) {
+      throw new UsageError(
+        'Give at least one of --area NAME, --audience NAME, --summary TEXT, --stack NAME|none, '
+          + '--release target|in|none.',
+      );
     }
 
     const plan = wantedRelease === undefined ? undefined : releasePlanFor(releaseWordOf(wantedRelease));
@@ -2443,17 +2489,18 @@ const issueEdit: Command = {
       ? undefined
       : clearsStack(wantedStack) ? null : stackToSet(await stacksOf(context, true), wantedStack)?.id ?? null;
 
+    const sorting = await sortingIdsFor(context);
+    const body = present({
+      ...sorting,
+      summary,
+      stackId,
+      release: plan?.intent,
+    }) as components['schemas']['IssueUpdate'];
+
     let issue: components['schemas']['Issue'] | undefined;
     // `in` alone has no body to send, and an empty PATCH is the server's to refuse, not ours to send.
-    if (stackId !== undefined || plan?.intent !== undefined) {
-      issue = await client.PATCH('/issues/{key}', {
-        params: { path: { key } },
-        body: present({
-          stackId,
-          release: plan?.intent,
-        }) as components['schemas']['IssueUpdate'],
-        tcms: request,
-      });
+    if (Object.keys(body).length > 0) {
+      issue = await client.PATCH('/issues/{key}', { params: { path: { key } }, body, tcms: request });
     }
     if (plan?.include) {
       issue = await client.POST('/issues/{key}/release/include', {
@@ -2468,6 +2515,7 @@ const issueEdit: Command = {
 
     reportWrite(out, json, issue, [
       ['Issue', `${show(issue?.key)} — ${show(issue?.title)}`],
+      ...(issue ? sortingRows(issue) : []),
       ['Stack', show(issue?.stack?.name)],
       ['Release', issue?.release
         ? `${show(issue.release.version)} — ${issue.releaseState === 'IN' ? 'in the release' : 'targeting'}`

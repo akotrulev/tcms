@@ -7,6 +7,7 @@ import { Field } from '../../components/kit/Field';
 import { NativeSelect } from '../../components/ui/native-select';
 import { isFrozen } from './issueFrozen';
 import { refusalText } from '../../lib/refusalText';
+import { SuggestedMark } from './SuggestedMark';
 
 /**
  * The one picker both issue forms use: **active** stacks plus "— none —".
@@ -71,10 +72,11 @@ export function StackField({ issue }: { issue: Issue }) {
   const stacks = useStacks(issue.projectId);
   const update = useUpdateIssue(issue.key);
   const [refusal, setRefusal] = useState<string | null>(null);
+  const mark = issue.suggested.includes('STACK') ? <SuggestedMark /> : undefined;
 
   if (isFrozen(issue)) {
     return (
-      <Field label="Stack" htmlFor="Issue-stack">
+      <Field label="Stack" htmlFor="Issue-stack" help={mark}>
         <span id="Issue-stack" data-testid="Issue.Stack.Frozen" className="text-[12.5px] text-ink-2">
           {issue.stack?.name ?? '—'}
         </span>
@@ -85,7 +87,7 @@ export function StackField({ issue }: { issue: Issue }) {
   return (
     <PermissionGate projectId={issue.projectId} permission="issue:write">
       {({ allowed, reason }) => (
-        <Field label="Stack" htmlFor="Issue-stack" error={refusal ?? undefined}>
+        <Field label="Stack" htmlFor="Issue-stack" error={refusal ?? undefined} help={mark}>
           <StackSelect
             id="Issue-stack"
             stacks={stacks.data ?? []}

@@ -25,7 +25,7 @@ internal sealed partial class AggregateExecutionReport(
     /// <summary>What a result filed under no suite prints as.</summary>
     public const string NotFiled = "(not filed)";
 
-    private const string Unclassified = "(no feature)";
+    private const string Unclassified = "(no area)";
 
     private const string WithinOneCell = "Within one configuration and version";
 

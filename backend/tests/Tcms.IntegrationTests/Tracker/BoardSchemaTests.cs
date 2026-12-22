@@ -57,7 +57,7 @@ public sealed class BoardSchemaTests : InProcessTest
         });
     }
 
-    [TestCase("classification_dimension", 1)]
+    [TestCase("classification_dimension", 2)]
     [TestCase("case_status", 7)]
     [TestCase("configuration", 1)]
     [TestCase("doc_space", 1)]

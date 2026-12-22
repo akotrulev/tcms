@@ -111,6 +111,9 @@ export type ProjectInput = S['ProjectInput'];
 export type ClassificationDimension = S['ClassificationDimension'];
 export type ClassificationValue = S['ClassificationValue'];
 export type ClassificationValueInput = S['ClassificationValueInput'];
+export type AreaProposal = S['AreaProposal'];
+export type AreaProposalDecision = S['AreaProposalDecision'];
+export type SortingRequestResult = S['SortingRequestResult'];
 export type CaseStatus = S['CaseStatus'];
 /**
  * One repository a project spans, and how it is built — **reference data (015 D16)**.
@@ -1298,7 +1301,7 @@ export interface CaseFilters {
    */
   id?: string[];
   suiteId?: string;
-  featureId?: string;
+  areaId?: string;
   testTypeId?: string;
   testLevelId?: string;
   /** One owner. Exists so the dashboard's by-owner bars link to the cases they counted (§6o). */

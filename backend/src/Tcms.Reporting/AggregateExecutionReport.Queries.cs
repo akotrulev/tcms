@@ -16,7 +16,7 @@ internal sealed partial class AggregateExecutionReport
         WITH selected AS (
             SELECT f.execution_id, f.case_id, f.case_version_id, f.configuration_id,
                    f.status_kind, f.counts_as_pass, f.executed_at, f.suite_path,
-                   f.feature_ids, f.automation_status, f.source
+                   f.area_ids, f.automation_status, f.source
               FROM execution_fact f
              WHERE f.project_id = @projectId
 
@@ -139,9 +139,9 @@ internal sealed partial class AggregateExecutionReport
                    count(*) FILTER (WHERE r.status_kind = 'FAILED')  AS "Failed"
               FROM resolved r
               LEFT JOIN LATERAL unnest(
-                       CASE WHEN r.feature_ids IS NULL OR cardinality(r.feature_ids) = 0
+                       CASE WHEN r.area_ids IS NULL OR cardinality(r.area_ids) = 0
                             THEN ARRAY[NULL]::uuid[]
-                            ELSE r.feature_ids END) AS fid ON true
+                            ELSE r.area_ids END) AS fid ON true
              GROUP BY fid
              ORDER BY count(*) FILTER (WHERE r.status_kind = 'FAILED') DESC, 1
             """,

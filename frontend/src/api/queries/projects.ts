@@ -8,6 +8,8 @@ import {
 } from '@tanstack/react-query';
 import { TIMEOUTS, api } from '../client';
 import type {
+  AreaProposal,
+  AreaProposalDecision,
   CaseStatus,
   ClassificationDimension,
   ClassificationValue,
@@ -219,6 +221,44 @@ export function useRetireClassificationValue(
       api.del<void>(`${base(projectId)}/classification/values/${valueId}`),
     meta: { handled: true },
     onSuccess: () => client.invalidateQueries({ queryKey: keys.classification(projectId) }),
+  });
+}
+
+export function useAreaProposals(projectId: string): UseQueryResult<AreaProposal[]> {
+  return useQuery({
+    queryKey: keys.areaProposals(projectId),
+    queryFn: ({ signal }) => api.get<AreaProposal[]>(`${base(projectId)}/area-proposals`, { signal }),
+  });
+}
+
+/**
+ * A decision changes the proposals, and accepting also adds an area and sets it on issues. The
+ * proposals are re-read on failure too: a `404` means somebody else already decided.
+ */
+export function useAcceptAreaProposal(
+  projectId: string,
+): UseMutationResult<ClassificationValue, Error, AreaProposalDecision> {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (decision: AreaProposalDecision) =>
+      api.post<ClassificationValue>(`${base(projectId)}/area-proposals/accept`, decision),
+    onSuccess: () =>
+      Promise.all(
+        [keys.classification(projectId), keys.issuesRoot(projectId), keys.issueRoot].map((queryKey) =>
+          client.invalidateQueries({ queryKey }),
+        ),
+      ),
+    onSettled: () => client.invalidateQueries({ queryKey: keys.areaProposals(projectId) }),
+  });
+}
+
+export function useDismissAreaProposal(projectId: string): UseMutationResult<void, Error, string> {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (name: string) =>
+      api.post<void>(`${base(projectId)}/area-proposals/dismiss`, { name }),
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.issueRoot }),
+    onSettled: () => client.invalidateQueries({ queryKey: keys.areaProposals(projectId) }),
   });
 }
 

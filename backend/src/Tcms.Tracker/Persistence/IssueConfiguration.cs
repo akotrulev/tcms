@@ -29,6 +29,8 @@ internal sealed class IssueConfiguration : IEntityTypeConfiguration<Issue>
 
         builder.HasIndex(e => new { e.CompanyId, e.ProjectId, e.ReleaseId }, "ix_issue_release");
 
+        builder.HasIndex(e => new { e.CompanyId, e.ProjectId, e.SortRequestedAt }, "ix_issue_sort_queue").HasFilter("(sort_requested_at IS NOT NULL)");
+
         builder.HasIndex(e => new { e.CompanyId, e.ProjectId, e.StackId }, "ix_issue_stack");
 
         builder.HasIndex(e => new { e.CompanyId, e.IssueKey }, "uq_issue_key").IsUnique();
@@ -152,6 +154,36 @@ internal sealed class IssueConfiguration : IEntityTypeConfiguration<Issue>
 
         builder.Property(e => e.MergeWaiting)
             .HasColumnName("merge_waiting");
+
+        builder.Property(e => e.AreaId)
+            .HasColumnName("area_id");
+
+        builder.Property(e => e.AudienceId)
+            .HasColumnName("audience_id");
+
+        builder.Property(e => e.Summary)
+            .HasColumnName("summary");
+
+        builder.Property(e => e.ProposedArea)
+            .HasColumnName("proposed_area");
+
+        builder.Property(e => e.AreaConfirmed)
+            .HasColumnName("area_confirmed");
+
+        builder.Property(e => e.AudienceConfirmed)
+            .HasColumnName("audience_confirmed");
+
+        builder.Property(e => e.StackConfirmed)
+            .HasColumnName("stack_confirmed");
+
+        builder.Property(e => e.SummaryConfirmed)
+            .HasColumnName("summary_confirmed");
+
+        builder.Property(e => e.SortRequestedAt)
+            .HasColumnName("sort_requested_at");
+
+        builder.Property(e => e.SortAttempts)
+            .HasColumnName("sort_attempts");
 
         builder.HasOne<Issue>().WithMany()
             .HasForeignKey(d => d.ParentId)

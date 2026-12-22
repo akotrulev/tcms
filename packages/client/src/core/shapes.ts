@@ -1187,6 +1187,38 @@ export const ISSUE_SHAPE: EntityShape = {
         + '`epic-has-no-stack`, `release-frozen` (the issue is in a cut or closed release), '
         + '`release-wrong-stack`, `release-not-open`.',
     },
+    {
+      name: 'area',
+      type: 'string',
+      nullable: true,
+      contract: 'areaId',
+      actions: ['create', 'update'],
+      example: 'Payments',
+      describe: 'An area NAME of this project (tcms_orient lists them), not a UUID. Null clears it.',
+      note:
+        'An unknown name is refused with the list this project has. On the command line `none` or '
+        + 'an empty string clears it.',
+    },
+    {
+      name: 'audience',
+      type: 'string',
+      nullable: true,
+      contract: 'audienceId',
+      actions: ['create', 'update'],
+      example: 'Internal',
+      describe: 'Who the change is for: an audience NAME of this project, not a UUID. Null clears it.',
+      note:
+        'An unknown name is refused with the list this project has. On the command line `none` or '
+        + 'an empty string clears it.',
+    },
+    {
+      name: 'summary',
+      type: 'string',
+      nullable: true,
+      actions: ['create', 'update'],
+      example: 'Refunds are no longer paid twice.',
+      describe: 'One plain line saying what changes, at most 200 characters. Null clears it.',
+    },
     { name: 'priority', type: 'string', enum: PRIORITY, enumOf: 'Priority', actions: ['create', 'update'], describe: 'How urgent it is.' },
     {
       name: 'estimateHours',

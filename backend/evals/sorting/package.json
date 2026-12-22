@@ -1,0 +1,7 @@
+{
+  "name": "tcms-sorting-eval",
+  "private": true,
+  "description": "Evaluation of backend/src/Tcms.Assist/Jobs/SortIssues.md (plan 040 E1, AC21)",
+  "engines": { "node": "^22.22.2 || ^24.15.0 || >=26" },
+  "devDependencies": { "promptfoo": "0.128.0" }
+}

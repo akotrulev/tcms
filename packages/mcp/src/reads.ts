@@ -683,6 +683,9 @@ function projected(detail: components['schemas']['Issue']): Record<string, unkno
     allowedTransitions: detail.allowedTransitions.map(nameOf),
     watchers: detail.watchers.map((watcher) => watcher.displayName),
     attachments: detail.attachments.map(fileRow),
+    // `suggested` stays as served: it names which of these nobody has checked yet.
+    area: detail.area?.name ?? null,
+    audience: detail.audience?.name ?? null,
     pullRequests: detail.pullRequests.map(pullRequestRow),
     // The code stays, and what it asks of a person is beside it.
     mergeWaitingMeans: detail.mergeWaiting ? mergeWaitingSentence(detail.mergeWaiting) : null,
@@ -715,7 +718,8 @@ const readIssue: ToolDefinition = {
     + 'request has not moved the issue to Done, or null, with `mergeWaitingMeans` saying what a '
     + 'person has to do. Its files are in '
     + '`attachments`; look at one with '
-    + 'tcms_issue_file_read. **Start here when you have been asked to do some '
+    + 'tcms_issue_file_read. `area`, `audience` and `summary` say what the change is; `suggested` '
+    + 'names those (and STACK) that nobody has confirmed. **Start here when you have been asked to do some '
     + 'work**: `queue` lists what has been flagged for you, and `context` on one of them fetches '
     + 'everything needed to do it in a single read.',
   gate: { mode: 'all', permissions: ['project:read'] },

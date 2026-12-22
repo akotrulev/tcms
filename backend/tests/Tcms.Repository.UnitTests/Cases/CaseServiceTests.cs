@@ -14,7 +14,7 @@ public sealed class CaseServiceTests
     private static readonly IReadOnlyList<ClassificationDimension> Vocabulary =
     [
         Dimension(
-            DimensionKeys.Feature,
+            DimensionKeys.Area,
             new ClassificationValue(null, Payments, "Payments", null, "payments"),
             new ClassificationValue(null, Refunds, "Refunds", Payments, "payments.refunds"),
             new ClassificationValue(null, Partial, "Partial refund", Refunds, "payments.refunds.partial")),
@@ -22,36 +22,36 @@ public sealed class CaseServiceTests
     ];
 
     private static ClassificationDimension Dimension(string key, params ClassificationValue[] values) =>
-        new(ClassificationDimensionCardinality.MULTI, true, Guid.Parse("0193f000-0000-7000-8000-0000000000d1"), key, false, key, values);
+        new(ClassificationDimensionAppliesTo.BOTH, ClassificationDimensionCardinality.MULTI, true, Guid.Parse("0193f000-0000-7000-8000-0000000000d1"), key, false, key, values);
 
     [Test]
     public void Should_BeUnfiltered_When_NoValueIsNamed()
     {
-        Assert.That(CaseService.SubtreeOf(null, DimensionKeys.Feature, Vocabulary), Is.Null);
+        Assert.That(CaseService.SubtreeOf(null, DimensionKeys.Area, Vocabulary), Is.Null);
     }
 
     [Test]
     public void Should_IncludeEveryDescendant_When_AParentFeatureIsNamed()
     {
-        Assert.That(CaseService.SubtreeOf(Payments, DimensionKeys.Feature, Vocabulary), Is.EquivalentTo(new[] { Payments, Refunds, Partial }));
+        Assert.That(CaseService.SubtreeOf(Payments, DimensionKeys.Area, Vocabulary), Is.EquivalentTo(new[] { Payments, Refunds, Partial }));
     }
 
     [Test]
     public void Should_IncludeOnlyTheLeaf_When_ALeafFeatureIsNamed()
     {
-        Assert.That(CaseService.SubtreeOf(Partial, DimensionKeys.Feature, Vocabulary), Is.EqualTo(new[] { Partial }));
+        Assert.That(CaseService.SubtreeOf(Partial, DimensionKeys.Area, Vocabulary), Is.EqualTo(new[] { Partial }));
     }
 
     [Test]
     public void Should_MatchNothing_When_TheValueBelongsToAnotherDimension()
     {
-        Assert.That(CaseService.SubtreeOf(Smoke, DimensionKeys.Feature, Vocabulary), Is.Empty);
+        Assert.That(CaseService.SubtreeOf(Smoke, DimensionKeys.Area, Vocabulary), Is.Empty);
     }
 
     [Test]
     public void Should_MatchNothing_When_TheValueNamesNothingLive()
     {
-        Assert.That(CaseService.SubtreeOf(Guid.Parse("0193f000-0000-7000-8000-0000000000ff"), DimensionKeys.Feature, Vocabulary), Is.Empty);
+        Assert.That(CaseService.SubtreeOf(Guid.Parse("0193f000-0000-7000-8000-0000000000ff"), DimensionKeys.Area, Vocabulary), Is.Empty);
     }
 
     [Test]

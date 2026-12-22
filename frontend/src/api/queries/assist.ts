@@ -49,7 +49,8 @@ export function useServerAgent(projectId: string): UseQueryResult<ServerAgent> {
   });
 }
 
-export function useAiJobs(projectId: string, page: number): UseQueryResult<AiJobPage> {
+/** `pollUntil` keeps reading past a quiet list: a requested job is queued a moment after the request. */
+export function useAiJobs(projectId: string, page: number, pollUntil = 0): UseQueryResult<AiJobPage> {
   return useQuery({
     queryKey: keys.aiJobs(projectId, page),
     queryFn: async ({ signal }) => {
@@ -60,7 +61,8 @@ export function useAiJobs(projectId: string, page: number): UseQueryResult<AiJob
       if (!Array.isArray(jobs?.items)) throw new ApiError(502, 'The AI work list was not understood.');
       return jobs;
     },
-    refetchInterval: (query) => (query.state.data?.items.some(inFlight) ? AI_JOB_POLL_MS : false),
+    refetchInterval: (query) =>
+      query.state.data?.items.some(inFlight) || Date.now() < pollUntil ? AI_JOB_POLL_MS : false,
   });
 }
 

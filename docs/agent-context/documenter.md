@@ -1,7 +1,7 @@
 <!-- orientation-cache v1 -->
 # documenter — orientation cache
 
-**Last verified:** 2026-12-22 (050 DOC1; only the module switches re-read) · **Baseline commit:** `116487d2` (050 G1; DOC1's work is committed on top by the queue)
+**Last verified:** 2026-12-22 (040 DOC1; only issue sorting re-read) · **Baseline commit:** `f642756d` (merge of 050; DOC1's work is committed on top by the queue)
 
 Trust this as a lead, not evidence; `CLAUDE.md` outranks it.
 
@@ -42,6 +42,7 @@ Trust this as a lead, not evidence; `CLAUDE.md` outranks it.
   needs the patch re-anchored; check with `publish.sh --out` from a scratch clone whose `master` holds the change.
 
 ## Session log
+- 2026-12-22 · 040 DOC1 · merged master (user's go-ahead); new guide issue-sorting (AREA-015), DEC-003, delivery note 040; high water AREA-015, DEC-003; screens `features/tracker/SortingPanel.tsx`, `IssueSummaryLine.tsx`, `features/settings/ClassificationProposals.tsx`, `features/assistant/AiWorkPage.tsx`; rules `Tcms.Tracker/Sorting/`; screenshots pending; plan filed.
 - 2026-12-22 · 050 DOC1 · new guide operations-modules, delivery note 050, features.md section, glossary Called in code; screenshots pending; plan filed.
 - 2026-12-22 · 039 DOC1 · new guide connect-ai (AREA-013), ENT-005, delivery note 039, CLAUDE.md (profile assist, gateway CI job; `public.patch` re-anchored), features.md; screenshots pending; plan filed. The lint rejects inline code and `database` in delivery notes.
 - 2026-12-21 · 038 DOC1 · new guide pull-requests (AREA-012; work and boards are full); stacks-setup text and Q2 updated (a repository's stack is now read); boards See also; glossary F5 Called in code plus Branch name; features.md section, assistants, repositories, CLI and MCP lines; delivery note 038 (with the eight red tests listed as awaiting a rewrite); screenshots pending; plan not filed (H1 below). The doc lint's source-file and jargon rules reject `send.py`, `Payload URL` and `JSON` even in a fenced block: say *the sender script* and *the address*.

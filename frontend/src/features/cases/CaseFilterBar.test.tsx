@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -35,13 +35,13 @@ function makeState(overrides: Partial<CaseFilterState> = {}): CaseFilterState {
   compiler the object already IS the type, so the next required field the contract gains is a
   runtime failure in every test that reads it rather than one build error here.
 */
-const FEATURE: ClassificationDimension = {
-  id: 'dim-feature',
-  key: 'feature',
-  name: 'Feature',
+const AREA: ClassificationDimension = {
+  id: 'dim-area',
+  key: 'area',
+  name: 'Area',
   cardinality: 'SINGLE',
   hierarchical: false,
-  locked: false,
+  locked: false, appliesTo: 'CASE',
   values: [
     {
       id: 'f1',
@@ -66,7 +66,7 @@ function renderBar(props: Partial<Parameters<typeof CaseFilterBar>[0]> = {}) {
     <CaseFilterBar
       state={makeState()}
       facets={FACETS}
-      dimensions={[FEATURE]}
+      dimensions={[AREA]}
       total={86}
       {...props}
     />,
@@ -161,6 +161,42 @@ describe('rule 4 — nothing configured, nothing shown', () => {
   it('drops a classification select whose dimension nobody has configured', async () => {
     renderBar({ dimensions: [] });
     await openFilters(userEvent.setup(), 'Cases.Filters');
-    expect(screen.queryByTestId('Cases.Filters.Feature')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('Cases.Filters.Area')).not.toBeInTheDocument();
+  });
+});
+
+describe('CaseFilterBar — the Area list', () => {
+  it('offers each area by its own name, with no indent', async () => {
+    renderBar({
+      dimensions: [
+        {
+          ...AREA,
+          values: [{ id: 'f2', parentId: null, name: 'Payments › Refunds', path: 'a.b', color: null }],
+        },
+      ],
+    });
+    await openFilters(userEvent.setup(), 'Cases.Filters');
+
+    const filter = screen.getByRole('combobox', { name: 'Filter by area' });
+    expect(within(filter).getByRole('option', { name: 'Area: any' })).toBeInTheDocument();
+    expect(within(filter).getByRole('option', { name: 'Payments › Refunds' }).textContent).toBe(
+      'Payments › Refunds',
+    );
+  });
+
+  it('narrows by the chosen area', async () => {
+    const setFilter = vi.fn();
+    renderBar({ state: makeState({ setFilter }) });
+    await openFilters(userEvent.setup(), 'Cases.Filters');
+
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Filter by area' }), 'f1');
+
+    expect(setFilter).toHaveBeenCalledWith('areaId', 'f1');
+  });
+
+  it('names the applied area on its chip', () => {
+    renderBar({ state: makeState({ filters: { page: 0, size: 25, areaId: 'f1' }, hasActiveFilters: true }) });
+
+    expect(screen.getByText('Area · Checkout')).toBeInTheDocument();
   });
 });

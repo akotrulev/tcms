@@ -25,8 +25,8 @@ public sealed class CaseEditSetTests
     private static ClassificationVocabulary Vocabulary() =>
         ClassificationVocabulary.Of(
         [
-            new ClassificationDimension(ClassificationDimensionCardinality.SINGLE, false, Dimension, "test-type", false, "Test Type", [Value(ValueA), Value(ValueB)]),
-            new ClassificationDimension(ClassificationDimensionCardinality.MULTI, false, Priorities, "feature", false, "Feature", [Value(Loose)]),
+            new ClassificationDimension(ClassificationDimensionAppliesTo.CASE, ClassificationDimensionCardinality.SINGLE, false, Dimension, "test-type", false, "Test Type", [Value(ValueA), Value(ValueB)]),
+            new ClassificationDimension(ClassificationDimensionAppliesTo.BOTH, ClassificationDimensionCardinality.MULTI, false, Priorities, "area", false, "Area", [Value(Loose)]),
         ]);
 
     private static ClassificationValue Value(Guid id) => new(null, id, "value", null, "value");

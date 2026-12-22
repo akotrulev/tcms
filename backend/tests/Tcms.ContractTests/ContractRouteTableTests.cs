@@ -74,7 +74,7 @@ public sealed class ContractRouteTableTests
         Assert.Multiple(() =>
         {
             Assert.That(api, Has.Count.EqualTo(contract.Count));
-            Assert.That(stubbed, Is.Empty, "every operation in the contract has a handler");
+            Assert.That(stubbed, Is.Empty);
         });
     }
 

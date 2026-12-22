@@ -63,7 +63,7 @@ internal sealed class CaseService(
             unfiledOnly ? [] : [.. liveSuites.Select(suite => suite.Id)],
             includeUnfiled,
             true,
-            SubtreeOf(request.FeatureId, DimensionKeys.Feature, vocabularies),
+            SubtreeOf(request.AreaId, DimensionKeys.Area, vocabularies),
             SubtreeOf(request.TestTypeId, DimensionKeys.TestType, vocabularies),
             SubtreeOf(request.TestLevelId, DimensionKeys.TestLevel, vocabularies));
 
@@ -88,9 +88,9 @@ internal sealed class CaseService(
             await search.TallyHealthAsync(request, caseScope, cancellationToken));
 
     /// <summary>
-    /// One classification filter's value and its descendants (the contract: "includes descendant features by default"): picking
+    /// One classification filter's value and its descendants (the contract: "includes descendants by default"): picking
     /// "Payments" and being shown nothing, because every case sits under a leaf, reads as a broken filter. The id is looked up in
-    /// its own dimension only, so a Test Type id given as <c>featureId</c> matches nothing. Null is unfiltered, empty is "named
+    /// its own dimension only, so a Test Type id given as <c>areaId</c> matches nothing. Null is unfiltered, empty is "named
     /// nothing live" (a retired value, another dimension's, another client's and one that never existed all look alike, which
     /// keeps the parameter from being an oracle).
     /// </summary>

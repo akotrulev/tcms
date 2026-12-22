@@ -22,7 +22,7 @@ namespace Tcms.IntegrationTests.Project;
 [TestFixture]
 public sealed class ProjectConfigurationEndpointTests : ApiTest
 {
-    private static readonly string[] AllFourDimensions = ["test_type", "test_level", "execution_phase", "feature"];
+    private static readonly string[] AllFiveDimensions = ["test_type", "test_level", "execution_phase", "area", "audience"];
 
     private Guid acmeBanking;
     private Guid acmeMobile;
@@ -67,23 +67,23 @@ public sealed class ProjectConfigurationEndpointTests : ApiTest
     }
 
     [Test]
-    public async Task Classification_Should_ServeAllFourDimensions_When_TheProjectAlsoHasItsOwn()
+    public async Task Classification_Should_ServeAllFiveDimensions_When_TheProjectAlsoHasItsOwn()
     {
         var dimensions = await Api.Classification(lead).DimensionsAsync(acmeBanking, Cancellation);
 
-        Assert.That(dimensions.Select(dimension => dimension.Key), Is.EqualTo(AllFourDimensions), "the company's three and the project's Feature");
+        Assert.That(dimensions.Select(dimension => dimension.Key), Is.EqualTo(AllFiveDimensions), "the company's three and the project's Area and Audience");
     }
 
     [Test]
-    public async Task Classification_Should_LockTheCompanysAndNotTheFeature_When_Served()
+    public async Task Classification_Should_LockTheCompanysAndNotTheArea_When_Served()
     {
         var testType = await Api.Classification(lead).DimensionAsync(acmeBanking, "test_type", Cancellation);
-        var feature = await Api.Classification(lead).DimensionAsync(acmeBanking, "feature", Cancellation);
+        var area = await Api.Classification(lead).DimensionAsync(acmeBanking, "area", Cancellation);
 
         Assert.Multiple(() =>
         {
             Assert.That(testType.Locked, Is.True, "locked keeps a client's projects comparable");
-            Assert.That(feature.Locked, Is.False, "a Feature tree is meant to be edited");
+            Assert.That(area.Locked, Is.False, "the Area list is meant to be edited");
         });
     }
 
@@ -98,7 +98,7 @@ public sealed class ProjectConfigurationEndpointTests : ApiTest
             Assert.That(byKey["test_type"].Cardinality, Is.EqualTo(ClassificationDimensionCardinality.SINGLE));
             Assert.That(byKey["execution_phase"].Cardinality, Is.EqualTo(ClassificationDimensionCardinality.MULTI), "Smoke and Regression at once");
             Assert.That(byKey["test_type"].Hierarchical, Is.False);
-            Assert.That(byKey["feature"].Hierarchical, Is.True);
+            Assert.That(byKey["area"].Hierarchical, Is.False);
         });
     }
 
@@ -119,21 +119,21 @@ public sealed class ProjectConfigurationEndpointTests : ApiTest
         var response = await Api.Classification(admin).DimensionsRawAsync(acmeMobile, Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), response.Content);
-        var feature = ApiClient.Deserialize<List<ClassificationDimension>>(response).Single(dimension => dimension.Key == "feature");
+        var area = ApiClient.Deserialize<List<ClassificationDimension>>(response).Single(dimension => dimension.Key == "area");
         Assert.Multiple(() =>
         {
-            Assert.That(new ServedJson(response.Content!).NamesOfItemKeyed("feature"), Does.Contain("values"), "never absent");
-            Assert.That(feature.Values, Is.Not.Null.And.Empty, "never null");
+            Assert.That(new ServedJson(response.Content!).NamesOfItemKeyed("area"), Does.Contain("values"), "never absent");
+            Assert.That(area.Values, Is.Not.Null.And.Empty, "never null");
         });
     }
 
     [Test]
-    public async Task Classification_Should_CarryParentIdAndPath_When_AFeatureHasAChild()
+    public async Task Classification_Should_CarryParentIdAndPath_When_AnAreaValueHasAChild()
     {
-        var feature = await Api.Classification(lead).DimensionAsync(acmeBanking, "feature", Cancellation);
+        var area = await Api.Classification(lead).DimensionAsync(acmeBanking, "area", Cancellation);
 
-        var root = feature.Values.Single(value => value.Name == "Payments");
-        var child = feature.Values.Single(value => value.Name == "Refunds");
+        var root = area.Values.Single(value => value.Name == "Payments");
+        var child = area.Values.Single(value => value.Name == "Refunds");
         Assert.Multiple(() =>
         {
             Assert.That(root.ParentId, Is.Null, "a root has no parent");
@@ -146,15 +146,15 @@ public sealed class ProjectConfigurationEndpointTests : ApiTest
     [Test]
     public async Task Classification_Should_LeaveOutTheRetiredValue_When_Served()
     {
-        var feature = await Api.Classification(lead).DimensionAsync(acmeBanking, "feature", Cancellation);
+        var area = await Api.Classification(lead).DimensionAsync(acmeBanking, "area", Cancellation);
 
-        Assert.That(feature.Values.Select(value => value.Name), Is.EqualTo(new[] { "Payments", "Refunds" }), "Legacy Onboarding is retired");
+        Assert.That(area.Values.Select(value => value.Name), Is.EqualTo(new[] { "Payments", "Refunds" }), "Legacy Onboarding is retired");
     }
 
     [Test]
     public async Task Classification_Should_LeaveOutTheSiblingsFeature_When_BothShareTheKey()
     {
-        var mobileFeature = await Api.Classification(admin).DimensionAsync(acmeMobile, "feature", Cancellation);
+        var mobileFeature = await Api.Classification(admin).DimensionAsync(acmeMobile, "area", Cancellation);
 
         var banking = await Api.Classification(admin).DimensionsAsync(acmeBanking, Cancellation);
 
@@ -169,7 +169,7 @@ public sealed class ProjectConfigurationEndpointTests : ApiTest
 
         Assert.Multiple(() =>
         {
-            Assert.That(umbras.Select(dimension => dimension.Key), Is.EqualTo(AllFourDimensions), "the other side is populated");
+            Assert.That(umbras.Select(dimension => dimension.Key), Is.EqualTo(AllFiveDimensions), "the other side is populated");
             Assert.That(acmes.Select(dimension => dimension.Id), Is.Not.Empty);
             Assert.That(acmes.Select(dimension => dimension.Id).Intersect(umbras.Select(dimension => dimension.Id)), Is.Empty, "company_id is all that separates them");
         });
@@ -185,7 +185,7 @@ public sealed class ProjectConfigurationEndpointTests : ApiTest
         Assert.Multiple(() =>
         {
             Assert.That(
-                served.NamesOfItemKeyed("feature"),
+                served.NamesOfItemKeyed("area"),
                 Is.SupersetOf(new[] { "id", "key", "name", "cardinality", "hierarchical", "locked", "values" }),
                 "ClassificationDimension's required list");
             Assert.That(served.NestedItemNames("values"), Is.SupersetOf(new[] { "id", "name", "path" }), "ClassificationValue's required list");

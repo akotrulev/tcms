@@ -785,6 +785,29 @@ function asData(value: string): string {
   return value.replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').trim();
 }
 
+/**
+ * The area, audience and summary rows of an issue. A value nobody has confirmed says so on its own
+ * row, and an area the sorting proposed but the project does not have is a row of its own.
+ */
+export function sortingRows(issue: components['schemas']['Issue']): [string, string][] {
+  const cell = (value: string | null | undefined, field: components['schemas']['SortingField']) => {
+    if (!value) return show(value);
+    return issue.suggested.includes(field) ? `${asData(value)} (suggested)` : asData(value);
+  };
+  return [
+    ['Area', cell(issue.area?.name, 'AREA')],
+    ...(issue.proposedArea ? [['Proposed area', asData(issue.proposedArea)] as [string, string]] : []),
+    ['Audience', cell(issue.audience?.name, 'AUDIENCE')],
+    ['Summary', cell(issue.summary, 'SUMMARY')],
+  ];
+}
+
+/** An issue's stack, marked like {@link sortingRows} when nobody has confirmed it. */
+function stackRow(issue: components['schemas']['Issue']): [string, string] {
+  const name = show(issue.stack?.name);
+  return ['Stack', issue.stack && issue.suggested.includes('STACK') ? `${name} (suggested)` : name];
+}
+
 /** A release as a table cell: the version and whether the work is in it or only planned for it. */
 function releaseCell(version: string | null | undefined, state: string | null | undefined): string {
   if (!version) return '—';
@@ -896,7 +919,8 @@ const issueShow: Command = {
       ['Priority', show(issue.priority)],
       ['Estimate', show(issue.estimateHours)],
       ['Due', show(issue.dueDate)],
-      ['Stack', show(issue.stack?.name)],
+      ...sortingRows(issue),
+      stackRow(issue),
       ['Release', releaseStanding(issue)],
       // A mark on the card, not a status — so it is a row of its own rather than part of Status.
       ['Blocked', blockedSentence(issue.blocked)],
@@ -1102,7 +1126,8 @@ const issueContext: Command = {
     fields(out, [
       ['Task', `${show(found.issue.key)} — ${show(found.issue.title)}`],
       ['Status', show(found.issue.status.name)],
-      ['Stack', show(found.issue.stack?.name)],
+      ...sortingRows(found.issue),
+      stackRow(found.issue),
       ['Release', releaseStanding(found.issue)],
       // The NAMES again, because `issue move --status` is the next command a reader types. Under
       // the review gate a DONE status is simply absent from this list rather than present and

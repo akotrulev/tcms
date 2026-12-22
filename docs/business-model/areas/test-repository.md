@@ -32,7 +32,7 @@ consistent instead of copy-pasted.
 3. **Change a suite's lifecycle status** (draft → in review → approved → deprecated) —
    `SuiteStatusService` (per orientation cache, §75).
 4. **Search, filter and page test cases.** `GET /projects/{id}/cases` — rich filter set (suite,
-   feature, type, level, owner, lifecycle status, automation status, priority, health signal,
+   ~~feature~~ → area, type, level, owner, lifecycle status, automation status, priority, health signal,
    release, full text) with facet counts. `CaseController.java:91-130` `#observed`. An
    unparseable filter value is a 400, never a silently-dropped filter.
    `CaseController.java:46-52` `#observed`.
@@ -52,7 +52,7 @@ consistent instead of copy-pasted.
 10. **Bulk-act on a selection of cases**, both preview and commit modes: move to suite, set
     lifecycle status, set automation status, set owner, tag, retag, condition, delete —
     `POST /cases/bulk`. `CaseController.java:300-341` `#observed`.
-11. **Classify a case** against the project's vocabulary (Feature, Test Type, Test Level, etc.)
+11. **Classify a case** against the project's vocabulary (~~Feature~~ → Area, several allowed; Test Type, Test Level, etc.; never Audience)
     — bounded to values the case's own detail view was actually served, so a client can never
     silently un-assign a retired value it was never shown. `#inferred` from orientation cache
     (§68), not independently re-read this session.

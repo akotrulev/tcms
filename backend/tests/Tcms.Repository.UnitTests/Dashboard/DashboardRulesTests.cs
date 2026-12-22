@@ -57,18 +57,18 @@ public sealed class DashboardRulesTests
     }
 
     [Test]
-    public void Should_JoinAncestorNamesWithAChevron_When_AFeatureHasParents()
+    public void Should_JoinAncestorNamesWithAChevron_When_AnAreaHasParents()
     {
         var payments = Guid.Parse("0193f000-0000-7000-8000-00000000f001");
         var refunds = Guid.Parse("0193f000-0000-7000-8000-00000000f002");
         var other = Guid.Parse("0193f000-0000-7000-8000-00000000f003");
-        var labels = DashboardService.FeatureLabels([Dimension("feature", Value(payments, null, "Payments"), Value(refunds, payments, "Refunds")), Dimension("test_type", Value(other, null, "Smoke"))]);
+        var labels = DashboardService.AreaLabels([Dimension("area", Value(payments, null, "Payments"), Value(refunds, payments, "Refunds")), Dimension("test_type", Value(other, null, "Smoke"))]);
 
         Assert.Multiple(() =>
         {
             Assert.That(labels[payments], Is.EqualTo("Payments"));
             Assert.That(labels[refunds], Is.EqualTo("Payments › Refunds"));
-            Assert.That(labels.ContainsKey(other), Is.False, "only the Feature dimension is a dashboard bar");
+            Assert.That(labels.ContainsKey(other), Is.False, "only the Area dimension is a dashboard bar");
         });
     }
 
@@ -78,7 +78,7 @@ public sealed class DashboardRulesTests
         var first = Guid.Parse("0193f000-0000-7000-8000-00000000f011");
         var second = Guid.Parse("0193f000-0000-7000-8000-00000000f012");
 
-        var labels = DashboardService.FeatureLabels([Dimension("feature", Value(first, second, "A"), Value(second, first, "B"))]);
+        var labels = DashboardService.AreaLabels([Dimension("area", Value(first, second, "A"), Value(second, first, "B"))]);
 
         Assert.That(labels[first].Split(" › ").Length, Is.LessThanOrEqualTo(3), "a malformed vocabulary labels a bar and does not hang the page");
     }
@@ -87,5 +87,5 @@ public sealed class DashboardRulesTests
         new(null, id, name, parent, name);
 
     private static ClassificationDimension Dimension(string key, params ClassificationValue[] values) =>
-        new(ClassificationDimensionCardinality.SINGLE, true, Guid.Parse("0193f000-0000-7000-8000-00000000f0ff"), key, false, key, values);
+        new(ClassificationDimensionAppliesTo.CASE, ClassificationDimensionCardinality.SINGLE, true, Guid.Parse("0193f000-0000-7000-8000-00000000f0ff"), key, false, key, values);
 }

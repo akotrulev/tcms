@@ -28,7 +28,7 @@ export const DEFAULT_SIZE = 25;
 const FILTER_PARAMS = [
   'q',
   'suiteId',
-  'featureId',
+  'areaId',
   'testTypeId',
   'testLevelId',
   'ownerId',
@@ -66,7 +66,7 @@ export function useCaseFilters(): CaseFilterState {
     return {
       q: params.get('q') ?? undefined,
       suiteId: params.get('suiteId') ?? undefined,
-      featureId: params.get('featureId') ?? undefined,
+      areaId: params.get('areaId') ?? undefined,
       testTypeId: params.get('testTypeId') ?? undefined,
       testLevelId: params.get('testLevelId') ?? undefined,
       ownerId: params.get('ownerId') ?? undefined,

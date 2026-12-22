@@ -34,7 +34,6 @@ public sealed partial class ContractConventionTests
         ["Tcms.Repository.Proposals.AiProposalView"] = "serves the proposed case as filed, which is not validated",
     };
 
-
     /// <summary>Members that disagree with their schema on purpose. Pinned both ways: a closed gap fails the build.</summary>
     private static readonly IReadOnlyDictionary<string, string> DivergenceByDecision = new Dictionary<string, string>(StringComparer.Ordinal)
     {

@@ -47,7 +47,7 @@ public sealed class CaseScopeTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(scope.FeatureIds, Is.Empty);
+            Assert.That(scope.AreaIds, Is.Empty);
             Assert.That(scope.TestTypeIds, Is.Null);
         });
     }

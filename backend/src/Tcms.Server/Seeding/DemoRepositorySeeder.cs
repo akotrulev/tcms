@@ -7,7 +7,7 @@ using Tcms.Repository.Suites;
 namespace Tcms.Server.Seeding;
 
 /// <summary>
-/// One project's settings, feature tree, condition library, suites and cases (the first half of the Java
+/// One project's settings, areas, condition library, suites and cases (the first half of the Java
 /// <c>DemoProjectSeeder</c>).
 /// </summary>
 /// <remarks>
@@ -31,10 +31,10 @@ public sealed partial class DemoRepositorySeeder(
         var full = spec.Depth == DemoSeedPlan.Depth.Full;
 
         await ApplySettingsAsync(cast, spec.Key, projectId, full, cancellationToken);
-        var features = full ? await FeaturesAsync(cast, projectId, cancellationToken) : [];
+        var areas = full ? await AreasAsync(cast, projectId, cancellationToken) : [];
         var conditionIds = full ? await ConditionsAsync(cast, projectId, cancellationToken) : [];
         var suiteIds = await SuitesAsync(cast, projectId, spec.Key, conditionIds, cancellationToken);
-        var cases = await CasesAsync(cast, projectId, spec.Key, suiteIds, features, conditionIds, full, cancellationToken);
+        var cases = await CasesAsync(cast, projectId, spec.Key, suiteIds, areas, conditionIds, full, cancellationToken);
         return new DemoRepository(suiteIds, cases);
     }
 
@@ -59,33 +59,29 @@ public sealed partial class DemoRepositorySeeder(
         }
     }
 
-    private async Task<OrderedDictionary<string, Guid>> FeaturesAsync(
+    private async Task<OrderedDictionary<string, Guid>> AreasAsync(
         DemoCast cast, Guid projectId, CancellationToken cancellationToken)
     {
-        var byPath = new OrderedDictionary<string, Guid>(StringComparer.Ordinal);
+        var byName = new OrderedDictionary<string, Guid>(StringComparer.Ordinal);
         store.Forget();
         var vocabulary = await classification.VocabularyAsync(projectId, cancellationToken);
-        if (vocabulary.FirstOrDefault(dimension => dimension.Key == "feature") is not { } feature)
+        if (vocabulary.FirstOrDefault(dimension => dimension.Key == "area") is not { } areas)
         {
-            return byPath;
+            return byName;
         }
 
-        foreach (var path in DemoContent.WebFeatures)
+        foreach (var name in DemoContent.WebAreas)
         {
-            var slash = path.LastIndexOf('/');
-            var name = path[(slash + 1)..];
-            Guid? parentId = slash >= 0 && byPath.TryGetValue(path[..slash], out var parent) ? parent : null;
-
             store.Forget();
             var outcome = await classificationValues.CreateAsync(
-                cast.AdminId, projectId, new ClassificationValueBody(feature.Id, name, parentId, null), cancellationToken);
+                cast.AdminId, projectId, new ClassificationValueBody(areas.Id, name, null, null), cancellationToken);
             if (outcome is ClassificationWrite.Created created)
             {
-                byPath[path] = created.View.Id;
+                byName[name] = created.View.Id;
             }
         }
 
-        return byPath;
+        return byName;
     }
 
     private async Task<OrderedDictionary<string, Guid>> ConditionsAsync(
@@ -160,17 +156,17 @@ public sealed partial class DemoRepositorySeeder(
         Guid projectId,
         string projectKey,
         OrderedDictionary<string, Guid> suiteIds,
-        OrderedDictionary<string, Guid> features,
+        OrderedDictionary<string, Guid> areas,
         OrderedDictionary<string, Guid> conditionIds,
         bool full,
         CancellationToken cancellationToken)
     {
         var created = new List<TestCase>();
-        var featureIds = features.Values.ToArray();
+        var areaIds = areas.Values.ToArray();
         foreach (var (index, spec) in CasesFor(projectKey).Index())
         {
             var author = index % 3 == 0 ? cast.Tester : cast.Engineer;
-            Guid?[] classifications = featureIds.Length == 0 ? [] : [featureIds[index % featureIds.Length]];
+            Guid?[] classifications = areaIds.Length == 0 ? [] : [areaIds[index % areaIds.Length]];
 
             // A library reference: a case refuses an inline condition body, since nothing in the product can render one.
             ConditionRefBody[] preconditions = full && index == 1 && conditionIds.Count > 0

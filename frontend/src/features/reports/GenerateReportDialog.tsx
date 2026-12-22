@@ -182,7 +182,7 @@ const ReportSchema = z
     saveAs: z.string(),
     policy: z.enum(POLICIES),
     planIds: z.array(z.string()),
-    featureIds: z.array(z.string()),
+    areaIds: z.array(z.string()),
     // `yyyy-mm-dd` as typed, or empty. Converted to instants at submit — see `aggregateParameters`.
     from: z.string(),
     to: z.string(),
@@ -234,7 +234,7 @@ const TYPES = [
   {
     value: AGGREGATE,
     label: 'Aggregate execution report',
-    hint: 'Many runs at once, narrowed by plan, feature and date, under one aggregation policy.',
+    hint: 'Many runs at once, narrowed by plan, area and date, under one aggregation policy.',
   },
   {
     value: COVERAGE,
@@ -312,7 +312,7 @@ function dayAfter(date: string): string {
 function aggregateParameters(values: ReportFormInput): Record<string, unknown> {
   const parameters: Record<string, unknown> = { policy: values.policy };
   if (values.planIds.length > 0) parameters.planIds = values.planIds;
-  if (values.featureIds.length > 0) parameters.featureIds = values.featureIds;
+  if (values.areaIds.length > 0) parameters.areaIds = values.areaIds;
   if (values.from !== '') parameters.from = startOfDay(values.from);
   if (values.to !== '') parameters.to = dayAfter(values.to);
   return parameters;
@@ -406,7 +406,7 @@ export function GenerateReportDialog({
       saveAs: '',
       policy: 'LATEST',
       planIds: [],
-      featureIds: [],
+      areaIds: [],
       from: '',
       to: '',
     },
@@ -533,14 +533,14 @@ export function GenerateReportDialog({
    */
   const documents = pages.data ?? [];
   /**
-   * The project's own Feature tree, by its contract key.
+   * The project's own Area list, by its contract key.
    *
-   * `execution_fact.feature_ids` holds classification values of this dimension and no other, so
+   * `execution_fact.area_ids` holds classification values of this dimension and no other, so
    * offering the company's Test Type or Test Level here would be a picker whose every choice
    * matches nothing. Absent while the read is in flight, and absent for a project whose vocabulary
-   * has no features — the control says so instead of rendering an empty menu.
+   * has no areas — the control says so instead of rendering an empty menu.
    */
-  const features = (dimensions.data ?? []).find((dimension) => dimension.key === 'feature');
+  const areas = (dimensions.data ?? []).find((dimension) => dimension.key === 'area');
 
   return (
     <Dialog open={open} onOpenChange={(next: boolean) => !next && onClose()}>
@@ -750,35 +750,32 @@ export function GenerateReportDialog({
                 />
                 <Controller
                   control={control}
-                  name="featureIds"
+                  name="areaIds"
                   render={({ field }) => (
                     <Field
-                      label="Features"
-                      htmlFor="report-features"
+                      label="Areas"
+                      htmlFor="report-areas"
                       // Union, not intersection — the contract's reading, said here because the
                       // opposite one is what a person assumes when they tick two boxes.
                       help={
-                        features && features.values.length > 0
-                          ? 'Cases classified under any of these. Every feature when none is chosen.'
-                          : 'This project has no features in its vocabulary yet.'
+                        areas && areas.values.length > 0
+                          ? 'Cases classified under any of these. Every area when none is chosen.'
+                          : 'This project has no areas yet.'
                       }
                     >
                       <MultiPicker
-                        id="report-features"
-                        disabled={!features || features.values.length === 0}
-                        options={features?.values ?? []}
+                        id="report-areas"
+                        disabled={!areas || areas.values.length === 0}
+                        options={areas?.values ?? []}
                         optionKey={(value) => value.id}
-                        /* The path, so two features of the same name under different parents are
-                           distinguishable — the picker is a filter and picking the wrong one
-                           produces a plausible report of the wrong thing. */
-                        optionLabel={(value) => value.path.split('.').join(' / ')}
-                        optionText={(value) => value.path.split('.').join(' / ')}
-                        selected={(features?.values ?? []).filter((value) =>
+                        optionLabel={(value) => value.name}
+                        optionText={(value) => value.name}
+                        selected={(areas?.values ?? []).filter((value) =>
                           field.value.includes(value.id),
                         )}
                         onChange={(next) => field.onChange(next.map((value) => value.id))}
                         onBlur={field.onBlur}
-                        data-testid={`${TestId}.Features`}
+                        data-testid={`${TestId}.Areas`}
                       />
                     </Field>
                   )}

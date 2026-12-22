@@ -1,5 +1,6 @@
 using Tcms.Http.Contract;
 using Tcms.Tracker.Issues;
+using Tcms.Tracker.Sorting;
 
 namespace Tcms.Tracker.Persistence;
 
@@ -114,6 +115,125 @@ public sealed partial class Issue
     }
 
     /// <summary>
+    /// The area, audience and summary a create or PATCH sent, each marked <paramref name="confirmed"/> or not. An area given
+    /// by hand answers any proposed one. Part of the write it accompanies, so it bumps nothing of its own.
+    /// </summary>
+    internal void WriteSorting(SortingWrite write, bool confirmed)
+    {
+        ArgumentNullException.ThrowIfNull(write);
+        if (write.AreaSent)
+        {
+            AreaId = write.AreaId;
+            AreaConfirmed = confirmed;
+            ProposedArea = write.AreaId is null ? ProposedArea : null;
+        }
+
+        if (write.AudienceSent)
+        {
+            AudienceId = write.AudienceId;
+            AudienceConfirmed = confirmed;
+        }
+
+        if (write.SummarySent)
+        {
+            Summary = write.Summary;
+            SummaryConfirmed = confirmed;
+        }
+    }
+
+    /// <summary>
+    /// Starts, or starts over, the wait to be sorted: the instant is also the revision an answer echoes. No
+    /// <see cref="LockVersion"/> bump, so queueing never refuses somebody's edit as stale. Only <c>SortRequest.Mark</c> calls it.
+    /// </summary>
+    internal void WaitForSorting(DateTimeOffset now)
+    {
+        SortRequestedAt = now.UtcDateTime;
+        SortAttempts = 0;
+    }
+
+    /// <summary>A sorting run was handed the issue.</summary>
+    internal void CountSortAttempt() => SortAttempts++;
+
+    internal void StopWaitingForSorting()
+    {
+        SortRequestedAt = null;
+        SortAttempts = 0;
+    }
+
+    /// <summary>
+    /// What sorting's rules allowed, always unconfirmed. The stack is not here: it is a placement, so <see cref="Place"/> writes it.
+    /// </summary>
+    internal void Sort(SortingDecision decision, Guid actorId, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(decision);
+        if (decision.AreaId is { } area)
+        {
+            AreaId = area;
+            AreaConfirmed = false;
+            ProposedArea = null;
+        }
+
+        if (decision.AudienceId is { } audience)
+        {
+            AudienceId = audience;
+            AudienceConfirmed = false;
+        }
+
+        if (decision.Summary is { } summary)
+        {
+            Summary = summary;
+            SummaryConfirmed = false;
+        }
+
+        ProposedArea = decision.ProposedArea ?? ProposedArea;
+        Touch(actorId, now);
+    }
+
+    /// <summary>A Manager accepted the proposed name as this area. The value stays suggested.</summary>
+    internal void AcceptProposedArea(Guid areaId, Guid actorId, DateTimeOffset now)
+    {
+        AreaId = areaId;
+        AreaConfirmed = false;
+        ProposedArea = null;
+        Touch(actorId, now);
+    }
+
+    internal void DismissProposedArea(Guid actorId, DateTimeOffset now)
+    {
+        ProposedArea = null;
+        Touch(actorId, now);
+    }
+
+    private void Touch(Guid actorId, DateTimeOffset now)
+    {
+        UpdatedBy = actorId;
+        UpdatedAt = now.UtcDateTime;
+        LockVersion++;
+    }
+
+    /// <summary>The mark of a stack somebody named. A change of stack by any other route leaves it unconfirmed.</summary>
+    internal void MarkStack(bool confirmed) => StackConfirmed = confirmed;
+
+    /// <summary>A person confirms the <paramref name="suggested"/> values as they stand; with none, nothing changes.</summary>
+    internal bool ConfirmSorting(IReadOnlyList<SortingField> suggested, Guid actorId, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(suggested);
+        if (suggested.Count == 0)
+        {
+            return false;
+        }
+
+        AreaConfirmed |= suggested.Contains(SortingField.AREA);
+        AudienceConfirmed |= suggested.Contains(SortingField.AUDIENCE);
+        StackConfirmed |= suggested.Contains(SortingField.STACK);
+        SummaryConfirmed |= suggested.Contains(SortingField.SUMMARY);
+        UpdatedBy = actorId;
+        UpdatedAt = now.UtcDateTime;
+        LockVersion++;
+        return true;
+    }
+
+    /// <summary>
     /// The move of stack, target release and "in the release" on its own, which <c>include</c> and <c>exclude</c> are. A row that is
     /// already in the same release keeps the moment it went in; one moved to another release is in it from now.
     /// </summary>
@@ -220,6 +340,7 @@ public sealed partial class Issue
     private void Apply(IssuePlacement placement, DateTimeOffset now)
     {
         var sameRelease = placement.ReleaseId == ReleaseId;
+        StackConfirmed &= placement.StackId == StackId;
         StackId = placement.StackId;
         ReleaseId = placement.ReleaseId;
         ReleaseIncludedAt = placement.ReleaseId is null || !placement.Included

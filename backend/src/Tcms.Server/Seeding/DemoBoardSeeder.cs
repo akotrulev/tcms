@@ -1,4 +1,5 @@
 using Tcms.Http.Contract;
+using Tcms.Project;
 using Tcms.Tracker;
 using Tcms.Tracker.Issues;
 using Tcms.Tracker.PullRequests;
@@ -12,6 +13,7 @@ public sealed class DemoBoardSeeder(
     ITransitionService transitions,
     IIssueBlockService blocks,
     IPullRequestSeed pullRequests,
+    IProjectClassification classification,
     TimeProvider time)
 {
     private const string TaskType = "Task";
@@ -35,6 +37,7 @@ public sealed class DemoBoardSeeder(
         }
 
         var today = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
+        var vocabulary = await classification.VocabularyAsync(projectId, cancellationToken);
         List<string> keys = [];
         foreach (var card in full ? FullBoard(cast) : ThinBoard(cast))
         {
@@ -56,7 +59,10 @@ public sealed class DemoBoardSeeder(
                     null,
                     keys.Count % 2 == 0,
                     null,
-                    null),
+                    null,
+                    ValueNamed(vocabulary, "area", card.Area),
+                    ValueNamed(vocabulary, "audience", card.Audience),
+                    card.Summary),
                 DemoIdempotency.Key(projectId, "card", card.Title),
                 cancellationToken);
             if (written is not IssueWrite.Created created)
@@ -98,14 +104,17 @@ public sealed class DemoBoardSeeder(
     [
         new("Automate the gift-card checkout case", "Needs the sandbox to support partial captures.",
             Priority.HIGH, "Working", cast.Engineer, 9, "The sandbox does not support partial captures yet.",
-            new DemoPull(101, PullRequestState.DRAFT, "gift-card-author")),
+            new DemoPull(101, PullRequestState.DRAFT, "gift-card-author"),
+            Area: "Checkout", Audience: "Internal", Summary: "The gift-card checkout is tested automatically"),
         new("Rewrite the search filter cases after the facet change",
-            "The facet names all changed; the cases still name the old ones.", Priority.MEDIUM, "Working", cast.Tester, 4, null, new DemoPull(102, PullRequestState.OPEN, "search-author")),
+            "The facet names all changed; the cases still name the old ones.", Priority.MEDIUM, "Working", cast.Tester, 4, null, new DemoPull(102, PullRequestState.OPEN, "search-author"),
+            Area: "Search", Audience: "Internal", Summary: "Search filter tests match the new filter names"),
         new("Review the release test plan", "Needs a second pair of eyes before the release meeting.",
             Priority.HIGH, "In review", cast.Lead, 2, null, new DemoPull(103, PullRequestState.MERGED, "plan-author"),
             MergeWaitingReason.NEEDS_SECOND_PERSON),
         new("Retire the duplicated smoke cases", "Three of them test the same thing twice.", Priority.LOW, null, cast.Engineer, 21),
-        new("Write the accessibility sweep charter", null, Priority.MEDIUM, null, cast.Tester, 14),
+        new("Write the accessibility sweep charter", null, Priority.MEDIUM, null, cast.Tester, 14,
+            Area: "Storefront", Audience: "Customer facing"),
         new("Move the nightly run to the new agent pool", "Done — the schedule now points at pool B.",
             Priority.MEDIUM, "Done", cast.Engineer, -3, null, new DemoPull(98, PullRequestState.MERGED, "pool-author")),
     ];
@@ -140,6 +149,10 @@ public sealed class DemoBoardSeeder(
         await transitions.MoveAsync(actorId, key, statusId, cancellationToken)
             is TrackerGate<TransitionOutcome>.Allowed { Value: TransitionOutcome.Moved };
 
+    /// <summary>Null when the card names none, or the project's list does not hold it.</summary>
+    private static Guid? ValueNamed(IReadOnlyList<ClassificationDimension> vocabulary, string dimension, string? name) =>
+        vocabulary.FirstOrDefault(candidate => candidate.Key == dimension)?.Values.FirstOrDefault(value => value.Name == name)?.Id;
+
     private sealed record Card(
         string Title,
         string? Description,
@@ -149,7 +162,10 @@ public sealed class DemoBoardSeeder(
         int DueInDays,
         string? BlockedReason = null,
         DemoPull? Pull = null,
-        MergeWaitingReason? Waiting = null);
+        MergeWaitingReason? Waiting = null,
+        string? Area = null,
+        string? Audience = null,
+        string? Summary = null);
 
     private sealed record DemoPull(int Number, PullRequestState State, string Author);
 }

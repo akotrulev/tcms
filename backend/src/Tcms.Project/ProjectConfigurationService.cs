@@ -13,7 +13,7 @@ namespace Tcms.Project;
 
 /// <summary>
 /// A project's two vocabularies, behind the project read gate — the Java <c>ProjectConfigurationService</c>: the
-/// classification dimensions that apply to it (the company's shared axes and its own Feature tree, indistinguishable on the
+/// classification dimensions that apply to it (the company's shared axes and its own Area and Audience lists, indistinguishable on the
 /// wire) and its execution statuses. Null is the bodiless 404 for all three unreachable reasons alike.
 /// </summary>
 internal sealed class ProjectConfigurationService(TcmsDbContext db, ProjectGate gate)
@@ -78,6 +78,7 @@ internal sealed class ProjectConfigurationService(TcmsDbContext db, ProjectGate 
 
     private static DimensionView ViewOf(DimensionEntity dimension, IEnumerable<ValueEntity> values) =>
         new(
+            appliesTo: ContractEnum.Parse<ClassificationDimensionAppliesTo>(dimension.AppliesTo),
             cardinality: ContractEnum.Parse<ClassificationDimensionCardinality>(dimension.Cardinality),
             hierarchical: dimension.Hierarchical,
             id: dimension.Id,

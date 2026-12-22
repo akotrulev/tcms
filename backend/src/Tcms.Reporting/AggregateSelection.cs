@@ -16,7 +16,7 @@ internal sealed record AggregateSelection(
     AggregationPolicy Policy,
     IReadOnlyList<Guid> PlanIds,
     IReadOnlyList<Guid> ConfigurationIds,
-    IReadOnlyList<Guid> FeatureIds,
+    IReadOnlyList<Guid> AreaIds,
     IReadOnlyList<string> SuitePaths,
     IReadOnlyList<string> AutomationStatuses,
     IReadOnlyList<string> Sources,
@@ -24,7 +24,7 @@ internal sealed record AggregateSelection(
     DateTimeOffset? To)
 {
     public bool IsWholeProject =>
-        PlanIds.Count == 0 && ConfigurationIds.Count == 0 && FeatureIds.Count == 0 && SuitePaths.Count == 0
+        PlanIds.Count == 0 && ConfigurationIds.Count == 0 && AreaIds.Count == 0 && SuitePaths.Count == 0
         && AutomationStatuses.Count == 0 && Sources.Count == 0 && From is null && To is null;
 
     /// <exception cref="ArgumentException">An unknown policy, a malformed facet or a range that covers nothing.</exception>
@@ -43,7 +43,7 @@ internal sealed record AggregateSelection(
             policy,
             parameters.IdList("planIds"),
             parameters.IdList("configurationIds"),
-            parameters.IdList("featureIds"),
+            parameters.IdList("areaIds"),
             parameters.TextList("suitePaths"),
             parameters.TextList("automationStatuses"),
             parameters.TextList("sources"),
@@ -78,9 +78,9 @@ internal sealed record AggregateSelection(
             sql.Append(" AND f.source = ANY(@sources)");
         }
 
-        if (FeatureIds.Count > 0)
+        if (AreaIds.Count > 0)
         {
-            sql.Append(" AND f.feature_ids && @featureIds");
+            sql.Append(" AND f.area_ids && @areaIds");
         }
 
         if (SuitePaths.Count > 0)
@@ -111,7 +111,7 @@ internal sealed record AggregateSelection(
         AddArray(parameters, "configurationIds", ConfigurationIds);
         AddArray(parameters, "automationStatuses", AutomationStatuses);
         AddArray(parameters, "sources", Sources);
-        AddArray(parameters, "featureIds", FeatureIds);
+        AddArray(parameters, "areaIds", AreaIds);
         parameters.AddRange(SuitePaths.Select((path, i) => new NpgsqlParameter<string>(FormattableString.Invariant($"suitePath{i}"), path)));
         if (From is { } from)
         {
@@ -141,7 +141,7 @@ internal sealed record AggregateSelection(
 
         AddCount(entries, "Plans", PlanIds.Count);
         AddCount(entries, "Configurations", ConfigurationIds.Count);
-        AddCount(entries, "Features", FeatureIds.Count);
+        AddCount(entries, "Areas", AreaIds.Count);
         AddList(entries, "Suites", SuitePaths);
         AddList(entries, "Automation status", AutomationStatuses);
         AddList(entries, "Source", Sources);

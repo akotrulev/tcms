@@ -3,7 +3,8 @@ using Tcms.Http.Contract;
 namespace Tcms.Repository.Cases;
 
 /// <summary>
-/// What a project's classification offers, as a write needs it (the Java <c>ClassificationVocabulary</c>): which dimension a value
+/// What a project's classification offers a test case, as a write needs it (the Java <c>ClassificationVocabulary</c>); a list that
+/// classifies issues only is left out, so its values are refused like any unknown one: which dimension a value
 /// belongs to, which dimensions take one value, and their names. A value absent from it is retired, another project's, or nothing at
 /// all, and the three are one message on purpose: distinguishing them would confirm the existence of a value the caller may not use.
 /// </summary>
@@ -23,7 +24,7 @@ internal sealed record ClassificationVocabulary(
         var byValue = new Dictionary<Guid, Guid>();
         var single = new HashSet<Guid>();
         var names = new Dictionary<Guid, string>();
-        foreach (var dimension in dimensions)
+        foreach (var dimension in dimensions.Where(dimension => dimension.AppliesTo != ClassificationDimensionAppliesTo.ISSUE))
         {
             names[dimension.Id] = dimension.Name;
             if (dimension.Cardinality == ClassificationDimensionCardinality.SINGLE)

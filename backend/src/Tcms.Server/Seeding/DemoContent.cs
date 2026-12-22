@@ -24,16 +24,16 @@ public static class DemoContent
         new("Smoke", "The twenty minutes that decide whether a build is worth testing further.", ["smoke"]),
     ];
 
-    /// <summary>Two levels: <c>feature</c> is the one hierarchical dimension, and a flat list never exercises the path column.</summary>
-    public static readonly IReadOnlyList<string> WebFeatures =
+    /// <summary>The project's areas: a flat list, as the Area dimension is.</summary>
+    public static readonly IReadOnlyList<string> WebAreas =
     [
         "Storefront",
-        "Storefront/Cart",
-        "Storefront/Checkout",
-        "Storefront/Search",
+        "Cart",
+        "Checkout",
+        "Search",
         "Accounts",
-        "Accounts/Sign-in",
-        "Accounts/Profile",
+        "Sign-in",
+        "Profile",
         "Fulfilment",
     ];
 

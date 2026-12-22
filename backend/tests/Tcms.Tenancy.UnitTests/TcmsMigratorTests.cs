@@ -27,8 +27,8 @@ public sealed class TcmsMigratorTests
     {
         var names = TcmsMigrator.LoadScripts(RealScripts).Select(script => MigrationScriptOrder.VersionOf(script.Name));
 
-        // V25–V34 are held for the plans running beside 050 (its D6); 050 G1 renumbers V35 after merging them.
-        Assert.That(names, Is.EqualTo(Enumerable.Range(1, 24).Append(35)));
+        // V26–V34 are held for the plans running beside 050 (its D6); 040 took V25.
+        Assert.That(names, Is.EqualTo(Enumerable.Range(1, 25).Append(35)));
     }
 
     [Test]

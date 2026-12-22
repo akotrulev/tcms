@@ -140,7 +140,7 @@ internal sealed class ContentWorld : IAsyncDisposable
         Settings.UpdateAsync(default, default, default, default)
             .ReturnsForAnyArgs(new SettingsWrite.Updated(Views.Of<ProjectSettings>(new { })));
         Classification.VocabularyAsync(default, default)
-            .ReturnsForAnyArgs([Views.Of<ClassificationDimension>(new { id = Ids.Of("feature"), key = "feature" })]);
+            .ReturnsForAnyArgs([Views.Of<ClassificationDimension>(new { id = Ids.Of("area"), key = "area" })]);
         Values.CreateAsync(default, default, default!, default).ReturnsForAnyArgs(call => new ClassificationWrite.Created(
             Views.Of<ClassificationValue>(new { id = Ids.Of(call.Arg<ClassificationValueBody>()?.Name ?? "") })));
         Conditions.CreateAsync(default, default, default!, default).ReturnsForAnyArgs(call => new ConditionWrite.Created(

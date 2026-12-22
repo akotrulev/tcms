@@ -1,0 +1,42 @@
+# Plan 040 E1, AC21. From this folder: `npm ci`, then `ANTHROPIC_API_KEY=… npx promptfoo eval`.
+# `npx promptfoo eval --providers echo` needs no key and must FAIL.
+description: Issue sorting (SortIssues.md) over 30 issues
+
+providers:
+  # No temperature: this model does not take sampling parameters.
+  - id: anthropic:messages:claude-sonnet-5-5
+    config:
+      max_tokens: 4096
+      showThinking: false
+
+prompts:
+  - file://prompt.cjs
+
+tests: file://tests.cjs
+
+defaultTest:
+  options:
+    disableVarExpansion: true
+  assert:
+    - type: javascript
+      metric: area
+      value: file://assertions.cjs:area
+    - type: javascript
+      metric: audience
+      value: file://assertions.cjs:audience
+    - type: javascript
+      metric: stack
+      value: file://assertions.cjs:stack
+    - type: javascript
+      metric: summary
+      value: file://assertions.cjs:summary
+
+# The gate is the two rates in gate.cjs, not promptfoo's "every case passes".
+extensions:
+  - file://gate.cjs:afterAll
+
+env:
+  PROMPTFOO_PASS_RATE_THRESHOLD: 0
+  PROMPTFOO_DISABLE_TELEMETRY: 1
+
+sharing: false

@@ -1,6 +1,7 @@
 <!-- orientation-cache v1 -->
 # qa-test-planner — orientation cache
 
+**Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c · `backend/Directory.Packages.props` 70bbcec95f01 · `frontend/package.json` e51ca813e349 · `packages/gateway/package.json` 7f1d946cbe27 · `docs/specs/2026-12-20-connect-ai-design.md` 07374cc59a1b (the first three unchanged since 037; 038's spec `ad4370b510a9`)
 **Last verified:** 2026-12-22 (050 TD1)
 **Baseline commit:** `7f3ad2c1` (merge of plan 039; TD1's files uncommitted on top, the queue commits them)
 **Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c · `backend/Directory.Packages.props` 70bbcec95f01 · `frontend/package.json` e51ca813e349 · `docs/specs/2026-12-20-operations-modules-design.md` 9d5597057a54
@@ -21,7 +22,8 @@ A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the c
 - Test plans are numbered after their implementation plan, `TP-` ids restart at 001 in each:
   `034-two-project-roles.md` (`TP-001`–`TP-066`), `035-media-on-issues-and-comments.md` (`TP-001`–`TP-068`),
   `036-stacks-and-open-releases.md` (`TP-001`–`TP-105`), `037-three-column-board.md` (`TP-001`–`TP-157`),
-  `038-cards-follow-pull-requests.md` (`TP-001`–`TP-161`), `039-connect-ai.md` (`TP-001`–`TP-238`).
+  `038-cards-follow-pull-requests.md` (`TP-001`–`TP-161`), `039-connect-ai.md` (`TP-001`–`TP-238`),
+  `040-issue-sorting.md` (`TP-001`–`TP-103`, 085–096 unused).
 - Gate skills and `qa/` skills: the `qa-dotnet` plugin cache.
 
 ## Seams to reuse
@@ -57,6 +59,11 @@ A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the c
   `live-check.ts`, `installed.test.ts`; Vitest 4.1.12 node, `include src/**/*.test.ts`, lint `src scripts`); T2's plan names `test/`.
   `packages/mcp/src/server.test.ts:339/:365/:409/:457` (consent before delete), `http.test.ts:103–:327`; no `toolScopes.test.ts` yet.
   Web: no `features/assistant/`; `AppShell.test.tsx:107–:243` and `AssistantsPage.test.tsx`/`ConnectAssistantPage.test.tsx` are the seams.
+- AI jobs (039 merged; supersedes the "planned" line above): `Acceptance/Assist/AssistTest.cs` (`:40`, AI host `:74`/`:100`,
+  `SaveAgentAsync` `:213`, `ClaimAsync` `:247`, `ReportAsync` `:267`), `Harness/AssistProbe.cs`, `Harness/Clients/AssistClient.cs`,
+  `frontend/src/features/assistant/AiWorkPage.tsx`. Pull requests and drain: `Acceptance/PullRequests/{PullRequestFlow,OutboxDrain}.cs`.
+- Plans 040–050 (format v7): backend Q tasks write `tests/Tcms.Acceptance.<NNN>Q<n>/`
+  (`docs/specs/parallel-work-rules.md`, "Tests one task ahead of the code"). No walks, no local stack.
 - Test tracing convention: `[Test, Category("AC11"), Category("TP-009"), Category("TC-…")]` (`Acceptance/TwoRoles/CredentialReachTests.cs:30`).
 - Telemetry: spans are consts in `backend/src/Tcms.Tracker/TrackerTelemetry.cs` (`tracker.board.move`, `tracker.issue.transition`);
   `deploy/local/smoke.sh span:<name>` or `SMOKE_SPANS`.
@@ -92,9 +99,12 @@ A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the c
   `summary` (OQ18), AC5's "told apart" with no reader-facing field (OQ19), read-only being a gateway property (OQ22); for the plan owner:
   Q1's list omits AC22's revoke and has no home for the spans and two `V24` rows (OQ5, OQ26), the edge rules asserted by no task before G1
   (OQ17), T1's Vitest `include` skips `test/` where T2 and T3 put tests (OQ27). Gateway rows are unobservable until T2 (OQ24).
+- 040 test plan §12: OQ1–OQ10; for the spec owner: nested areas (OQ4), `byFeature` (OQ5), edits on a frozen issue (OQ6),
+  what counts as missing (OQ7).
 - Supported-browser matrix is stated nowhere.
 
 ## Session log
+- 2026-12-22 · BUILD · 040 issue sorting test plan (TD1): 91 rows, 10 open questions, AC1–AC21 and J1–J3 traced. 039 merged while it ran.
 - 2026-12-22 · BUILD · 050 operations modules test plan (TD1): 75 rows, 8 open questions, AC1–AC18 and J1–J3 traced.
 - 2026-12-21 · BUILD · 039 connect AI test plan (TD1): 238 rows, 27 open questions, AC1–AC25 and J1–J4 traced; generated from one row list so the matrix and risk table cannot drift. T1 and H1 landed while it ran and the harness sections were re-read after.
 - 2026-12-21 · BUILD · 038 cards follow pull requests test plan (TD1): 161 rows, 24 open questions, AC1–AC21 and J1–J3 traced.

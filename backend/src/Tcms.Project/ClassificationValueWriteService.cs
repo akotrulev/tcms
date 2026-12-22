@@ -11,7 +11,7 @@ namespace Tcms.Project;
 
 /// <summary>
 /// Adding, renaming and retiring a classification value — the Java <c>ClassificationValueWriteService</c>. The permission is
-/// read from the stored dimension, never named by the request: the project's own Feature tree needs <c>project:settings</c>,
+/// read from the stored dimension, never named by the request: the project's own Area and Audience lists needs <c>project:settings</c>,
 /// the company's shared axes <c>company:vocabulary</c> at company scope. A dimension or value this project does not have is
 /// a 404, decided before any permission is asked.
 /// </summary>

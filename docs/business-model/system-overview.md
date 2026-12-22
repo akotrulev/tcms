@@ -21,7 +21,7 @@ the `company_id`/RLS pattern referenced throughout every controller read this se
 `docs/specs/2026-07-30-tcms-erd.md` §0.1 (authoritative, referenced not re-verified line by
 line this session).
 
-## The ~~six~~ → fourteen functional areas
+## The ~~six~~ → ~~fourteen~~ → fifteen functional areas
 
 | Area | File | Covers |
 |---|---|---|
@@ -39,6 +39,7 @@ line this session).
 | AREA-012 | [Pull requests: cards follow the code](areas/pull-requests.md) | A Manager connects a GitHub repository; a pull request that names an issue moves its card to In review and into the open release, and a merge that cannot finish the issue marks the card with the reason |
 | AREA-013 | [Connect AI](areas/connect-ai.md) | A person's own model key and the assistant, outside apps connecting by address, a Manager's server agent and the list of AI work, for everyone, Members, Managers and operators; off until an operator switches it on |
 | AREA-014 | [Operations modules](areas/operations-modules.md) | A Company Admin or Instance Admin switches Time, Staffing, Clients and Billing on or off; a new company has all four off |
+| AREA-015 | [Issue sorting](areas/issue-sorting.md) | Every issue gets an area, an audience, a stack and a one-line summary, by hand or by AI; a person confirms, and a Manager decides proposed areas |
 
 **Parked, not documented:** ~~the `work` module (kanban board / work items)~~ → its backlog and time (descriptions, comments and files are AREA-007, 2026-12-20; boards, statuses and Blocked are AREA-011, 2026-12-21; pull requests are AREA-012, 2026-12-21) — flagged by
 the requester as in-flight/uncommitted on 2026-08-03; and `/reports` — designed but not implemented

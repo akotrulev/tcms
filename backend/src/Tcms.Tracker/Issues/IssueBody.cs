@@ -22,4 +22,7 @@ public sealed record IssueBody(
     IssueReleaseIntent? Release,
     bool? AgentEligible,
     IReadOnlyList<string?>? AcceptanceCriteria,
-    Guid? StatusId);
+    Guid? StatusId,
+    Guid? AreaId = null,
+    Guid? AudienceId = null,
+    string? Summary = null);

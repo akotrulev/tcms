@@ -62,7 +62,7 @@ public sealed class ProjectKeyCounterTests : ApiTest
         var issueTypes = await ProjectRows.RowsInProjectAsync(company, "issue_type", created.Id, Cancellation);
         Assert.Multiple(() =>
         {
-            Assert.That(dimensions, Is.EqualTo(1L), "classification_dimension");
+            Assert.That(dimensions, Is.EqualTo(2L), "classification_dimension");
             Assert.That(statuses, Is.EqualTo(7L), "case_status");
             Assert.That(configurations, Is.EqualTo(1L), "configuration");
             Assert.That(docSpaces, Is.EqualTo(1L), "doc_space");

@@ -100,6 +100,7 @@ function answer(modules: EffectivePermissions['modules'], path: string): unknown
 
   if (/^\/me\/permissions/.test(path)) return { ...heldPermissions(KEYS), modules }
   if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
+  if (/^\/projects\/p1\/classification$/.test(path)) return []
   if (/^\/projects(\?|$)/.test(path)) return [project]
   if (/^\/projects\/p1$/.test(path)) return project
   if (/\/dashboard(\?|$)/.test(path)) return EMPTY_DASHBOARD

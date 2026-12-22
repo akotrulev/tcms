@@ -20,4 +20,7 @@ internal sealed record IssueUpdateBody(
     IssueReleaseIntent? Release,
     bool? AgentEligible,
     string? PrUrl,
-    IReadOnlyList<CriterionBody?>? AcceptanceCriteria);
+    IReadOnlyList<CriterionBody?>? AcceptanceCriteria,
+    Guid? AreaId = null,
+    Guid? AudienceId = null,
+    string? Summary = null);

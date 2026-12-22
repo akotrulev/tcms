@@ -57,9 +57,9 @@ public sealed class ClassificationValueWriteEndpointTests : ApiTest
         await Seed.ProjectGrantAsync(acme, RoleIds.Member, engineerId, banking, Cancellation);
         await Seed.CompanyGrantAsync(acme, RoleIds.CompanyAdmin, adminId, Cancellation);
 
-        featureDimension = await ProjectRows.DimensionIdAsync(acme, banking, "feature", Cancellation);
+        featureDimension = await ProjectRows.DimensionIdAsync(acme, banking, "area", Cancellation);
         testTypeDimension = await ProjectRows.DimensionIdAsync(acme, banking, "test_type", Cancellation);
-        mobileFeature = await ProjectRows.DimensionIdAsync(acme, mobile, "feature", Cancellation);
+        mobileFeature = await ProjectRows.DimensionIdAsync(acme, mobile, "area", Cancellation);
         inputs = new ClassificationInputs(featureDimension, testTypeDimension);
 
         lead = await IssuedSessionAsync(leadId, acme);
@@ -154,7 +154,7 @@ public sealed class ClassificationValueWriteEndpointTests : ApiTest
         var parent = await Api.Classification(lead).CreateValueAsync(banking, inputs.Feature("Cards"), HttpStatusCode.Created, Cancellation);
         var child = await Api.Classification(lead).CreateValueAsync(banking, inputs.Feature("Chargebacks", parent.Id), HttpStatusCode.Created, Cancellation);
 
-        var feature = await Api.Classification(lead).DimensionAsync(banking, "feature", Cancellation);
+        var feature = await Api.Classification(lead).DimensionAsync(banking, "area", Cancellation);
 
         var servedParent = feature.Values.Single(value => value.Id == parent.Id);
         var servedChild = feature.Values.Single(value => value.Id == child.Id);
@@ -358,7 +358,7 @@ public sealed class ClassificationValueWriteEndpointTests : ApiTest
         var response = await Api.Classification(lead).RetireValueRawAsync(banking, value.Id, Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NoContent), response.Content);
-        var feature = await Api.Classification(lead).DimensionAsync(banking, "feature", Cancellation);
+        var feature = await Api.Classification(lead).DimensionAsync(banking, "area", Cancellation);
         Assert.That(feature.Values.Select(served => served.Id), Does.Not.Contain(value.Id));
     }
 

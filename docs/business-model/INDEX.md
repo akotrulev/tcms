@@ -6,7 +6,7 @@ first-pass documentation run covering 6 confirmed functional areas. `work` (kanb
 `/reports` are deliberately parked, not documented. ~~All of `work` parked~~ → its descriptions,
 comments and files are documented since 2026-12-20 (AREA-007, AREA-008); boards, statuses and Blocked since 2026-12-21 (AREA-011); the backlog
 and time are still not. Stacks and releases are documented since 2026-12-20 (AREA-009, AREA-010); pull requests since 2026-12-21 (AREA-012). Connecting AI is documented since 2026-12-22 (AREA-013). The switches for Time, Staffing, Clients and Billing are
-documented since 2026-12-22 (AREA-014); what those four modules do is in no guide (see `docs/features.md`).
+documented since 2026-12-22 (AREA-014); issue sorting since 2026-12-22 (AREA-015); what those four modules do is in no guide (see `docs/features.md`).
 
 ## Areas
 - [Identity & Access](areas/identity-access.md) — AREA-001 · Invited people, Everyone signed in, Members, Managers, Company Admins, Operators · Sign in, join a company, staff projects, connect assistants and pipelines · @ `b4ecdae7`
@@ -23,6 +23,7 @@ documented since 2026-12-22 (AREA-014); what those four modules do is in no guid
 - [Pull requests: cards follow the code](areas/pull-requests.md) — AREA-012 · Managers, Members · Connect GitHub, name an issue in a pull request, read what each change does · @ `2e535040`
 - [Connect AI: the assistant, your key and the server agent](areas/connect-ai.md) — AREA-013 · Everyone, Members, Managers, Operators · Own key, assistant, outside apps, server agent and AI work · @ `d4cacd93`
 - [Operations modules: switch Time, Staffing, Clients and Billing on or off](areas/operations-modules.md) — AREA-014 · Company Admins, Instance Admins, Everyone · Switch the four modules, and what each hides while off · @ `116487d2`
+- [Issue sorting: area, audience, stack and a plain summary](areas/issue-sorting.md) — AREA-015 · Members, Managers · Set, confirm and queue the four values, keep the lists, decide proposed areas · @ `f642756d`
 
 ## Entities
 - [Case/suite authoring lifecycle](entities/case-and-suite-lifecycle.md) — ENT-001; DRAFT→IN_REVIEW→APPROVED→DEPRECATED; owners: Test Repository, Review
@@ -40,10 +41,11 @@ documented since 2026-12-22 (AREA-014); what those four modules do is in no guid
 ## Decisions
 - [Permission scope resolution](decisions/permission-scope-resolution.md) — DEC-001; hit policy first-applicable-with-override; contributed by all six areas' write gates
 - [Review tier gate](decisions/review-tier-gate.md) — DEC-002; hit policy first-applicable; contributed by Review & Collaboration
+- [What a sorting run may write](decisions/sorting-write-rules.md) — DEC-003; hit policy first-applicable; contributed by Issue sorting
 
 ## Cross-cutting
 - [Glossary](glossary.md) — canonical terms; "project" ≠ "feature," "company" not "tenant"
-- [System overview](system-overview.md) — 13 areas documented; parked: the backlog and time of `work`, and `/reports`
+- [System overview](system-overview.md) — 15 areas documented; parked: the backlog and time of `work`, and `/reports`
 - [Active context](active-context.md) — last touched 2026-12-21 (plan 038, then 039); open questions in one list, plus each guide's own
 
 No `interaction-map.md` yet — no cross-area conflict sweep has been run against this model

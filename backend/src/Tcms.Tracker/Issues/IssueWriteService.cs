@@ -12,6 +12,7 @@ using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 using Tcms.Tracker.Attachments;
 using Tcms.Tracker.Releases;
+using Tcms.Tracker.Sorting;
 using Tcms.Tracker.Workflow;
 using AuditEventEntity = Tcms.Tenancy.Persistence.AuditEvent;
 using IssueRow = Tcms.Tracker.Persistence.Issue;
@@ -31,6 +32,7 @@ internal sealed class IssueWriteService(
     TransitionService transitions,
     IProjectKeys keys,
     IProjectAccess access,
+    IProjectClassification classification,
     ICompanyMembershipRepository memberships,
     IOutbox outbox,
     ICompanyContext companyContext,
@@ -80,6 +82,37 @@ internal sealed class IssueWriteService(
         TracedAsync(TrackerTelemetry.IssueUpdateSpan, userId, activity =>
             OnIssueAsync(userId, key, WriteIssue, activity, (project, issue) =>
                 ApplyUpdateAsync(userId, project, issue, request, patch, cancellationToken), cancellationToken));
+
+    /// <summary>
+    /// Confirms every suggested value of one issue. Signed-in people only: any token is refused. With nothing suggested the
+    /// issue is answered as it is and no history is written.
+    /// </summary>
+    public Task<IssueWrite> ConfirmSortingAsync(Guid userId, string key, CancellationToken cancellationToken) =>
+        TracedAsync(TrackerTelemetry.SortingConfirmSpan, userId, activity =>
+            OnIssueAsync(userId, key, WriteIssue, activity, async (project, issue) =>
+            {
+                if (!SortingMarks.ByPerson(userId, token.Token))
+                {
+                    return new IssueWrite.Forbidden();
+                }
+
+                var vocabulary = await VocabularyAsync(project.Id, cancellationToken);
+                var suggested = SortingMarks.Suggested(SortingState.Of(issue), vocabulary);
+                var now = time.GetUtcNow();
+                if (issue.ConfirmSorting(suggested, userId, now))
+                {
+                    var fields = new JsonArray([.. suggested.Select(field => JsonValue.Create(field.ToString()))]);
+                    Audit(
+                        project, userId, issue, "issue.sorting_confirmed",
+                        new JsonObject { ["key"] = issue.IssueKey, ["fields"] = fields }, now);
+                    if (!await SavedAsync(cancellationToken))
+                    {
+                        return new IssueWrite.Stale();
+                    }
+                }
+
+                return new IssueWrite.Updated(await views.ViewOfAsync(userId, issue, project, cancellationToken));
+            }, cancellationToken));
 
     /// <summary>Soft delete, refused while anything hangs off the issue: the choice between a cascade and orphans is not made here.</summary>
     public Task<IssueWrite> DeleteAsync(Guid userId, string key, CancellationToken cancellationToken) =>
@@ -159,6 +192,13 @@ internal sealed class IssueWriteService(
             return new IssueWrite.Invalid(errors);
         }
 
+        var sorting = SortingWrite.OfCreate(body);
+        var vocabulary = await VocabularyNamedByAsync(sorting, project.Id, cancellationToken);
+        if (sorting.Errors(vocabulary) is { } sortingErrors)
+        {
+            return new IssueWrite.Invalid(sortingErrors);
+        }
+
         var start = StartOf(catalogue, type!, body.StatusId, project.Id);
         if (start is null)
         {
@@ -184,6 +224,15 @@ internal sealed class IssueWriteService(
         var created = IssueRow.Create(
             ids.NewId(), CompanyId, project.Id, allocated.KeyAt(0), allocated.SeqAt(0), type.Id, start.Id, parent?.Id, edit,
             placed.Placement, body.AgentEligible == true, userId, intent, now);
+        var byPerson = SortingMarks.ByPerson(userId, token.Token);
+        created.WriteSorting(sorting, byPerson);
+        if (body.StackId is not null)
+        {
+            created.MarkStack(byPerson);
+        }
+
+        var requested = SortRequest.Mark(
+            created, await db.ReleaseSlotAsync(created.ReleaseId, cancellationToken), now, outbox);
         db.Add(created);
         await AuditAsync(project, userId, created, "issue.created", now, cancellationToken);
         AuditPlacement(project, userId, created, IssuePlacement.None, placed, now);
@@ -205,10 +254,18 @@ internal sealed class IssueWriteService(
             userId, project.Id, created.Description, AttachmentOwner.Issue, created.Id, cancellationToken);
         var view = await views.ViewOfAsync(userId, created, project, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        SortRequest.Count(requested ? 1 : 0);
         TrackerTelemetry.IssuesCreated.Add(
             1, new KeyValuePair<string, object?>(TrackerTelemetry.LevelTag, type.Level.ToString().ToLowerInvariant()));
         return new IssueWrite.Created(view);
     }
+
+    private async Task<SortingVocabulary> VocabularyAsync(Guid projectId, CancellationToken cancellationToken) =>
+        SortingVocabulary.Of(await classification.VocabularyAsync(projectId, cancellationToken));
+
+    private async Task<SortingVocabulary> VocabularyNamedByAsync(
+        SortingWrite write, Guid projectId, CancellationToken cancellationToken) =>
+        write.NamesAValue ? await VocabularyAsync(projectId, cancellationToken) : SortingVocabulary.None;
 
     /// <summary>The status a new issue starts in: the one asked for, else the type's start by role and position. Null when the id is not the project's.</summary>
     private static Persistence.IssueStatus? StartOf(IssueCatalogue catalogue, IssueTypeRow type, Guid? statusId, Guid projectId)
@@ -266,6 +323,15 @@ internal sealed class IssueWriteService(
                 FieldErrors.One("prUrl", $"Keep the pull request link to {MaxPrUrl} characters or fewer."));
         }
 
+        var sorting = SortingWrite.OfPatch(request, patch);
+        var vocabulary = sorting.AreaSent || sorting.AudienceSent
+            ? await VocabularyAsync(project.Id, cancellationToken)
+            : SortingVocabulary.None;
+        if (sorting.Errors(vocabulary) is { } sortingErrors)
+        {
+            return new IssueWrite.Invalid(sortingErrors);
+        }
+
         var agentEligible = patch.Has("agentEligible") ? request.AgentEligible == true : issue.AgentEligible;
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var before = IssuePlacement.Of(issue);
@@ -281,9 +347,22 @@ internal sealed class IssueWriteService(
         var wasAssignedTo = issue.AssigneeId;
         var prUrlChanged = !string.Equals(prUrl, issue.PrUrl, StringComparison.Ordinal);
         var eligibilityChanged = agentEligible != issue.AgentEligible;
+        var marked = SortingState.Of(issue);
+        var sortedText = SortedText.Of(issue);
         issue.ApplyEdit(edit, placed.Placement, parent?.Id, prUrl, agentEligible, userId, now);
+        var byPerson = SortingMarks.ByPerson(userId, token.Token);
+        issue.WriteSorting(sorting, byPerson);
+        if (patch.Has("stackId"))
+        {
+            issue.MarkStack(byPerson);
+        }
 
-        await AuditAsync(project, userId, issue, "issue.updated", now, cancellationToken);
+        var requested = sortedText != SortedText.Of(issue)
+            && SortRequest.Mark(issue, await db.ReleaseSlotAsync(issue.ReleaseId, cancellationToken), now, outbox);
+        await outbox.RecordCoalescedAsync(OutboxEvents.IssuesChanged, cancellationToken);
+        var changes = new JsonObject { ["key"] = issue.IssueKey, ["title"] = issue.Title };
+        SortingMarks.Record(changes, marked, SortingState.Of(issue), vocabulary);
+        Audit(project, userId, issue, "issue.updated", changes, now);
         AuditPlacement(project, userId, issue, before, placed, now);
         if (prUrlChanged)
         {
@@ -313,6 +392,7 @@ internal sealed class IssueWriteService(
         var view = await views.ViewOfAsync(userId, issue, project, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         CountPlacement(before, placed.Placement);
+        SortRequest.Count(requested ? 1 : 0);
         return new IssueWrite.Updated(view);
     }
 

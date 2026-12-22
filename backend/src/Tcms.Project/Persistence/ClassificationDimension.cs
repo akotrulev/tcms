@@ -17,7 +17,7 @@ public sealed partial class ClassificationDimension : ICompanyOwned
     public Guid CompanyId { get; private set; }
 
     /// <summary>
-    /// NULL = COMPANY-level dimension, shared across that company&apos;s projects. Test Type / Level / Phase are seeded company-level and locked so reporting is comparable across a client&apos;s projects; Feature is per-project (plan §6d). Company-level rather than instance-level is the multi-company correction: each client gets its own COPY of the seeded vocabulary, because one client renaming &quot;Compatibility&quot; must not rename it for another. Cross-company reporting is a non-goal, so nothing is lost.
+    /// NULL = COMPANY-level dimension, shared across that company&apos;s projects. Test Type / Level / Phase are seeded company-level and locked so reporting is comparable across a client&apos;s projects; Area and Audience are per-project. Company-level rather than instance-level is the multi-company correction: each client gets its own COPY of the seeded vocabulary, because one client renaming &quot;Compatibility&quot; must not rename it for another. Cross-company reporting is a non-goal, so nothing is lost.
     /// </summary>
     public Guid? ProjectId { get; private set; }
 
@@ -34,4 +34,9 @@ public sealed partial class ClassificationDimension : ICompanyOwned
     public bool Locked { get; private set; }
 
     public int Position { get; private set; }
+
+    /// <summary>
+    /// What the dimension classifies: CASE, ISSUE or BOTH (plan 040).
+    /// </summary>
+    public string AppliesTo { get; private set; }
 }

@@ -865,6 +865,23 @@ const INVOCATIONS: Record<string, Invocation> = {
     path: '/issues/ACME-124',
     routes: { 'PATCH /issues/ACME-124': { status: 200, body: ISSUE } },
   },
+  'tcms_write_sorting.take': {
+    tool: 'tcms_write_sorting',
+    input: { action: 'take' },
+    path: '/sorting/take',
+    routes: {
+      'POST /sorting/take': {
+        status: 200,
+        body: { areas: [], proposedAreas: [], audiences: [], stacks: [], remaining: 0, issues: [] },
+      },
+    },
+  },
+  'tcms_write_sorting.apply': {
+    tool: 'tcms_write_sorting',
+    input: { action: 'apply', results: [{ key: 'ACME-124' }] },
+    path: '/sorting/apply',
+    routes: { 'POST /sorting/apply': { status: 200, body: { results: [] } } },
+  },
   'tcms_write_release.update': {
     tool: 'tcms_write_release',
     input: { action: 'update', stack: 'Backend', release: '2.4', targetDate: '2026-11-21' },

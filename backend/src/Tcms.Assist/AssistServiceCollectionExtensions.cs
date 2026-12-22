@@ -21,6 +21,8 @@ public static class AssistServiceCollectionExtensions
         services.TryAddScoped<ServerAgentService>();
         services.TryAddScoped<AssistantSessionService>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IAiJobKind, AgentCheckJobKind>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IAiJobKind, SortIssuesKind>());
+        services.AddOutboxHandler<SortingSignal, SortRequestedHandler>(OutboxEvents.IssueSortRequested);
         services.TryAddScoped<AiJobKinds>();
         services.TryAddScoped<IAiJobs, AiJobQueue>();
         services.TryAddScoped<AiJobReader>();

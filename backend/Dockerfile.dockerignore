@@ -5,14 +5,16 @@
 !docs/specs/openapi.yaml
 
 # Not part of the image: local build output, tests (the image never runs them), the developer tools
-# (ContractGen, Scaffold) and docs.
+# (ContractGen, Scaffold), the evaluation and docs.
 backend/**/bin/
 backend/**/obj/
 backend/TestResults/
 backend/tests/
 backend/tools/
+backend/evals/
 backend/.config/
 backend/**/*.md
+!backend/src/Tcms.Assist/Jobs/SortIssues.md
 backend/Dockerfile*
 backend/**/.env
 backend/**/.env.*

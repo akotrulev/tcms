@@ -37,7 +37,7 @@ internal static class CaseSpecifications
         cases = ByIds(cases, request);
         cases = Tagged(db, cases, request);
         cases = KeyOrText(cases, request);
-        cases = Classified(db, cases, scope.FeatureIds);
+        cases = Classified(db, cases, scope.AreaIds);
         cases = Classified(db, cases, scope.TestTypeIds);
         cases = Classified(db, cases, scope.TestLevelIds);
         cases = OwnedBy(cases, request);
@@ -121,7 +121,7 @@ internal static class CaseSpecifications
 
     /// <summary>
     /// A membership test, never a join: a case carries one row per classification, so a join would list a case three times for
-    /// three features. Null is unfiltered; empty is "the id named nothing live", which matches nothing.
+    /// three areas. Null is unfiltered; empty is "the id named nothing live", which matches nothing.
     /// </summary>
     private static IQueryable<TestCase> Classified(TcmsDbContext db, IQueryable<TestCase> cases, IReadOnlyList<Guid>? valueIds)
     {

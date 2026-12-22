@@ -11,6 +11,9 @@
     <ProjectReference Include="../Tcms.Project/Tcms.Project.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Jobs/SortIssues.md" LogicalName="Tcms.Assist.Jobs.SortIssues.md" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="Tcms.Assist.UnitTests" />
     <InternalsVisibleTo Include="Tcms.IntegrationTests" />
   </ItemGroup>

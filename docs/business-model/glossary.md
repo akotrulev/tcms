@@ -8,11 +8,11 @@ Authoritative source for names/scopes: `docs/specs/2026-07-30-tcms-roles-permiss
 - **Company** — a separate client organisation; the hard isolation boundary. Never call this a
   "tenant" in business-facing text — the product's own vocabulary is "company."
 - **Project** — one whole client product or engagement under test. **Not** a feature area — a
-  common misreading the spec explicitly warns against. "Payments" is a Feature or a suite
+  common misreading the spec explicitly warns against. "Payments" is an Area or a suite
   folder, never a project.
 - **Suite** — a folder in a project's test-case tree.
-- **Feature (classification)** — a project-owned, hierarchical classification axis, distinct
-  from a suite folder, e.g. `Payments › Refunds › Partial refund`.
+- ~~**Feature (classification)** — a project-owned, hierarchical classification axis~~ → **Area**
+  (plan 040): one flat list per project, distinct from a suite folder. See *Area* below.
 - **Test Type / Test Level / Execution Phase** — company-wide classification vocabularies,
   shared across a client's projects so they stay comparable to each other.
 - **Display key** (`TC-1`, `TS-1`, `TP-1`, `TR-1`, `DOC-1`) — a human-facing, company-scoped
@@ -51,11 +51,12 @@ Each term was stated or chosen by the product owner in the `/product:plan-system
   Manager's. One of the two project roles. Called `Member` in code (role; `Role.MemberId`). Avoid:
   Test Engineer, Viewer, contributor.
 - **Area** — one of a project's functional areas (`Payments`, `Onboarding`). One list per project,
-  used by issues, test cases and the sections of a cut release, so the three line up.
+  used by issues, test cases and the sections of a cut release, so the three line up. Built (plan 040)
+  for issues and test cases; called `area` in code (classification dimension).
   ~~Feature (classification)~~ → Area: the existing case classification becomes this list.
   Avoid: Feature (classification), functional area, component, section.
 - **Audience** — who a change reaches: customer facing, operator facing or internal. Carried by an
-  issue and used to group a cut release. Avoid: level.
+  issue and used to group a cut release. Built (plan 040); called `audience` in code. Avoid: level.
 - **Stack** — one separately released part of a project's product (`Backend`, `Frontend`,
   `Mobile`). A project configures its own list; every buildable issue carries exactly one, and
   each stack has exactly one open release at a time. Avoid: component, platform, track.
@@ -192,6 +193,9 @@ Called in code: `Tcms.Assist` (`ServerAgent`, `AiJob`), `packages/gateway`.
   product's tools. Avoid: proxy, AI server.
 
 ## Settled 2026-12-20 — plan 024 F7 (issue sorting)
+
+Built by plan 040. Called in code: *Sorting* `Tcms.Tracker/Sorting`, job `issues.sort`; *Summary* `summary`;
+*Suggested* and *Confirmed* `suggested` and the `*_confirmed` columns; *Proposed area* `proposedArea`.
 
 - **Sorting** — giving an issue its area, audience, stack and summary, by AI. Avoid: triage, tagging,
   classification (that is a test case's).

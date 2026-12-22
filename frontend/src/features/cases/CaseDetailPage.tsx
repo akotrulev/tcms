@@ -576,13 +576,13 @@ export function CaseDetailPage() {
                       <RailRow readOnly label="Test level" value={data.testLevel ?? EM_DASH} />
                       <RailRow
                         readOnly
-                        label="Features"
+                        label="Areas"
                         value={
                           data.features.length ? (
                             <span className="flex flex-wrap justify-end gap-1">
-                              {data.features.map((feature) => (
-                                <Badge key={feature} tone="plain">
-                                  {feature}
+                              {data.features.map((area) => (
+                                <Badge key={area} tone="plain">
+                                  {area}
                                 </Badge>
                               ))}
                             </span>
@@ -594,7 +594,7 @@ export function CaseDetailPage() {
                     </>
                   ) : (
                     <p className="m-0 text-[12.5px] leading-[1.55] text-ink-4">
-                      This project has no test types, levels or features defined, so there is
+                      This project has no test types, levels or areas defined, so there is
                       nothing to show.
                     </p>
                   )}

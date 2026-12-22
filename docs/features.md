@@ -88,8 +88,9 @@ stay. More: [the guide](business-model/areas/operations-modules.md).
   never assumes "Passed" and "Failed" — but the six are seeded at provisioning and
   ~~naming your own~~ is not built: `GET /projects/{projectId}/statuses` is the only verb in
   the contract, and there is no screen. Listed under Phase 1 below.
-- Define your own classification dimensions and values — Priority, Component, whatever the client
-  calls them — including nested values
+- ~~Define your own classification dimensions and values, including nested values~~ → Keep the lists
+  cases and issues are classified on: **Area** and **Audience** per project (one flat list each; Area
+  replaces the former Feature classification), and Test Type, Test Level and Execution Phase across the company
 - Turn review and approval gating on or off per project, and choose what it applies to
 - Bind the project to an issue tracker — a Jira Cloud, Jira DC or Azure DevOps site and the
   project key or team project inside it. The binding holds no credential; the settings page
@@ -564,6 +565,15 @@ And around them:
 - The product tells you which report types and formats *this* server can actually produce, rather
   than offering a choice that will fail
 - Reports carry freshness information so you know how current the data is
+
+## Issue sorting
+
+- Every issue carries an **Area**, an **Audience**, a stack and a one-line plain summary, set by hand on
+  its page, on the new-issue form, through an assistant or on the command line
+- With AI connected, a new or changed issue is queued and sorted in runs of up to 20: values appear marked
+  **Suggested**, and a signed-in person confirms them in one action. Confirmed values are never replaced
+- AI never adds an area: it proposes one, and a Manager adds it, maps it to an existing area or dismisses it
+- **Sort unsorted issues** on AI work queues the older and imported ones
 
 ## Stacks and releases
 

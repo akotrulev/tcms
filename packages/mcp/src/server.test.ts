@@ -157,10 +157,13 @@ describe('tools/list', () => {
       ~~Three.~~ → **four since 022 T3b**, and `tcms_process` is the same argument a second time:
       a process guide is one authored document whose TRAPS are at the end of each step, so a
       truncation drops exactly the half a model could not have worked out for itself.
+
+      Five since plan 040: a `tcms_write_sorting` `take` is up to 20 issues with their descriptions,
+      and every one handed out has had an attempt counted, so a cut answer loses work.
     */
     const raised = tools.filter((tool) => tool._meta?.['anthropic/maxResultSizeChars']);
     expect(raised.map((tool) => tool.name).sort())
-      .toEqual(['tcms_open_case', 'tcms_open_doc_page', 'tcms_process', 'tcms_shape']);
+      .toEqual(['tcms_open_case', 'tcms_open_doc_page', 'tcms_process', 'tcms_shape', 'tcms_write_sorting']);
   });
 
   it('marks the tools that remove something, because that is what makes a host prompt', async () => {

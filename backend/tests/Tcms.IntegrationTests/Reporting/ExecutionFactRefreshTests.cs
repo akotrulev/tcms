@@ -129,7 +129,7 @@ public static class ExecutionFactRefreshTests
 
             var fact = await Rows.FactAsync(World.Acme.Company, World.Rich, Cancellation);
 
-            Assert.That(fact.FeatureIds, Is.EquivalentTo(new[] { World.Billing, World.Search }));
+            Assert.That(fact.AreaIds, Is.EquivalentTo(new[] { World.Billing, World.Search }));
         }
 
         [Test]
@@ -139,7 +139,7 @@ public static class ExecutionFactRefreshTests
 
             var fact = await Rows.FactAsync(World.Acme.Company, World.Amended, Cancellation);
 
-            Assert.That(fact.FeatureIds, Is.Empty);
+            Assert.That(fact.AreaIds, Is.Empty);
         }
     }
 
@@ -181,7 +181,7 @@ public static class ExecutionFactRefreshTests
 
             Assert.Multiple(() =>
             {
-                Assert.That(fact.FeatureIds, Is.EqualTo(new[] { World.Billing }), "feature_ids");
+                Assert.That(fact.AreaIds, Is.EqualTo(new[] { World.Billing }), "area_ids");
                 Assert.That(fact.AutomationStatus, Is.EqualTo("MANUAL"), "automation_status");
                 Assert.That(fact.SuiteId, Is.EqualTo(World.Suite), "suite_id");
                 Assert.That(fact.SuitePath, Is.EqualTo("s1"), "suite_path");

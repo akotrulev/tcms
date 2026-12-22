@@ -19,7 +19,7 @@ internal sealed record CaseScope
         IReadOnlyCollection<Guid> liveSuiteIds,
         bool includeUnfiled,
         bool boundByTree,
-        IReadOnlyCollection<Guid>? featureIds,
+        IReadOnlyCollection<Guid>? areaIds,
         IReadOnlyCollection<Guid>? testTypeIds,
         IReadOnlyCollection<Guid>? testLevelIds)
     {
@@ -40,7 +40,7 @@ internal sealed record CaseScope
         LiveSuiteIds = [.. liveSuiteIds];
         IncludeUnfiled = includeUnfiled;
         BoundByTree = boundByTree;
-        FeatureIds = featureIds is null ? null : [.. featureIds];
+        AreaIds = areaIds is null ? null : [.. areaIds];
         TestTypeIds = testTypeIds is null ? null : [.. testTypeIds];
         TestLevelIds = testLevelIds is null ? null : [.. testLevelIds];
     }
@@ -55,8 +55,8 @@ internal sealed record CaseScope
 
     public bool BoundByTree { get; }
 
-    /// <summary>The Feature filter's value and descendants; null when unfiltered, empty when the id named nothing live: no predicate versus a predicate that matches nothing.</summary>
-    public IReadOnlyList<Guid>? FeatureIds { get; }
+    /// <summary>The Area filter's value and descendants; null when unfiltered, empty when the id named nothing live: no predicate versus a predicate that matches nothing.</summary>
+    public IReadOnlyList<Guid>? AreaIds { get; }
 
     public IReadOnlyList<Guid>? TestTypeIds { get; }
 

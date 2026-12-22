@@ -102,7 +102,7 @@ export function DashboardBody({ data, projectId }: { data: RepositoryDashboard; 
 
       <div className="grid gap-3.5 lg:grid-cols-2">
         <FigurePanel
-          title="By feature"
+          title="By area"
           subtitle="cases, split by where they are in authoring"
           testId="Dashboard.ByFeature"
         >
@@ -111,7 +111,7 @@ export function DashboardBody({ data, projectId }: { data: RepositoryDashboard; 
             casesPath={casesPath}
             testId="Dashboard.ByFeature"
             legend={LIFECYCLE_LEGEND}
-            emptyMessage="No case has been given a feature yet. Features are a per-project vocabulary you define, and cases are classified against it."
+            emptyMessage="No case has been given an area yet. Areas are a per-project list you define, and cases are classified against it."
           />
         </FigurePanel>
         <FigurePanel
@@ -130,9 +130,9 @@ export function DashboardBody({ data, projectId }: { data: RepositoryDashboard; 
       </div>
 
       {/*
-        The third breakdown (005 N3/S8) — one bar per Feature split by **the outcome of each case's
+        The third breakdown (005 N3/S8) — one bar per Area split by **the outcome of each case's
         last execution**, which is a different question from the two above and the reason it is a
-        figure of its own rather than a toggle on "By feature": those split by authoring status
+        figure of its own rather than a toggle on "By area": those split by authoring status
         (is this case written and approved), this splits by result (does it pass). A control that
         swapped between them would make one figure answer two questions and hide whichever the
         reader was not looking at.
@@ -160,7 +160,7 @@ export function DashboardBody({ data, projectId }: { data: RepositoryDashboard; 
             key === 'NEVER_RUN' ? 'transparent' : (statusVar[key as StatusKind] ?? 'transparent')
           }
           legend={LAST_RUN_LEGEND}
-          emptyMessage="No case has a feature and a recorded result yet."
+          emptyMessage="No case has an area and a recorded result yet."
         />
       </FigurePanel>
     </div>
@@ -182,7 +182,7 @@ const LAST_RUN_LEGEND: { label: string; color: string | null }[] = [
 /**
  * The four lifecycle entries, for the same reason `LAST_RUN_LEGEND` exists one screen-section up.
  *
- * `By feature` and `By owner` are four-colour stacks and carried no key at all — the reader saw
+ * `By area` and `By owner` are four-colour stacks and carried no key at all — the reader saw
  * amber, green and periwinkle and was told nothing (renders audit 6.2). Each segment does have an
  * `aria-label` and a `title`, and a hover-only key is not a legend: it does not exist for a touch
  * reader at all, and rule 8's *"a count is a link to its rows"* assumes the reader knows which
@@ -376,7 +376,7 @@ function BreakdownList({
   /*
     A breakdown with no rows renders an empty bordered box — a figure with a heading and nothing
     under it, which reads as a failed load rather than as "nobody has classified anything yet".
-    Live data reaches this immediately: a project's Feature vocabulary starts empty by design
+    Live data reaches this immediately: a project's Area list starts empty by design
     (inventing a client's taxonomy is how a controlled vocabulary gets worked around), so this is
     the FIRST state of the panel on every real project, not an edge case.
   */
@@ -407,7 +407,7 @@ function BreakdownList({
               {row.segments.map((segment) => {
                 // §180: a segment's key is a LifecycleStatus, and both its words and its colour
                 // come from this side now. `row.label` above is the opposite case and stays as it
-                // arrives — a feature path or a person's name is data only the server can resolve.
+                // arrives — an area name or a person's name is data only the server can resolve.
                 const segmentLabel = labelForKey(segmentLabels, segment.key);
                 return (
                   <RouterLink

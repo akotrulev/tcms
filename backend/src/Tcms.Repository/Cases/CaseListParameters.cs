@@ -13,7 +13,7 @@ internal sealed record CaseListParameters(
     string? Q,
     [property: FromQuery(Name = "id")] Guid[]? Ids,
     Guid? SuiteId,
-    Guid? FeatureId,
+    Guid? AreaId,
     Guid? TestTypeId,
     Guid? TestLevelId,
     Guid? OwnerId,
@@ -30,6 +30,6 @@ internal sealed record CaseListParameters(
 {
     public CaseQuery ToQuery() =>
         new(
-            Q, Ids, SuiteId, FeatureId, TestTypeId, TestLevelId, OwnerId, LifecycleStatus, AutomationStatus, Priority, HealthSignal, Tags,
+            Q, Ids, SuiteId, AreaId, TestTypeId, TestLevelId, OwnerId, LifecycleStatus, AutomationStatus, Priority, HealthSignal, Tags,
             Unfiled ?? false, ReleaseVersion, Page ?? 0, Size ?? CaseQuery.DefaultSize, Sort);
 }

@@ -167,6 +167,7 @@ function answer(world: World, path: string): unknown {
     }
   }
   if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
+  if (/^\/projects\/p1\/classification$/.test(path)) return []
   if (path === '/users') return []
   if (/^\/projects(\?|$)/.test(path)) return [project]
   if (/^\/projects\/[^/]+$/.test(path)) return project

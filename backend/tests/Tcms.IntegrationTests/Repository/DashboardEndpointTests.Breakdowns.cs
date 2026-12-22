@@ -67,7 +67,7 @@ public sealed partial class DashboardEndpointTests
         Assert.Multiple(() =>
         {
             Assert.That(DashboardPanels.FilterValue(segment.Filter, "healthSignal"), Is.EqualTo("NEVER_EXECUTED"), "the one segment whose filter reproduces it: never-executed is a signal the case list binds");
-            Assert.That(DashboardPanels.FilterValue(segment.Filter, "featureId"), Is.EqualTo(world.FeatureRefunds.ToString("D")));
+            Assert.That(DashboardPanels.FilterValue(segment.Filter, "areaId"), Is.EqualTo(world.FeatureRefunds.ToString("D")));
         });
     }
 
