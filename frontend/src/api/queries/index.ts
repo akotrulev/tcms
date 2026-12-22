@@ -317,17 +317,23 @@ export {
   write the edge readiness is computed over — the file that owns readiness owns them.
 */
 export {
+  useAddWaitingIssue,
   useCaseVerifications,
+  useCutPreview,
+  useCutRelease,
   useExcludeFromRelease,
   useIncludeInRelease,
   useIssueTestCases,
+  useMoveReleaseIssue,
   useOpenReleases,
   usePutIssueTestCases,
   useReadiness,
   useRelease,
+  useReleaseContents,
   useReleaseIssues,
   useReleases,
   useRoadmap,
+  useSetReleaseArea,
   useUpdateRelease,
 } from './releases';
 /*

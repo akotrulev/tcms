@@ -47,6 +47,26 @@ public sealed class ScaffoldedMappingTests
     }
 
     [Test]
+    public async Task Should_InsertNeverSplitAsNull_When_TheColumnHasADefault()
+    {
+        await using var provider = ProjectServices.Build();
+        await using var scope = provider.CreateAsyncScope();
+
+        var limit = Model(scope).FindEntityType(typeof(ProjectSettings))?.FindProperty(nameof(ProjectSettings.ReleaseAreaLimit));
+
+        Assert.That(limit?.ValueGenerated, Is.EqualTo(ValueGenerated.Never));
+    }
+
+    [Test]
+    public void Should_SplitAtNine_When_ASettingsRowIsNew()
+    {
+        var created = ProjectSettings.Initial(
+            new Guid("54a00000-0000-4000-8000-000000000001"), new Guid("54a00000-0000-4000-8000-000000000002"), DateTimeOffset.UnixEpoch);
+
+        Assert.That(created.ReleaseAreaLimit, Is.EqualTo((short)9));
+    }
+
+    [Test]
     public async Task Should_MakeLockVersionTheConcurrencyToken_When_TheTableHasOne()
     {
         await using var provider = ProjectServices.Build();

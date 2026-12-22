@@ -5,9 +5,21 @@ moment, and testers get one page of the cut release grouped by audience and area
 plain summary and each area with an owner, large areas split into parts. Spec:
 `docs/specs/2026-12-20-cut-a-release-design.md` (system plan 024, F8).
 
-**Status:** Nothing built; nothing is built but unverified. Re-planned 2026-12-22 to plan format v7 (D10).
-**Runs after plan 040** (D7): Plan Queue starts it when that plan merges, beside plan 050. Next after
-that: C1 and B1, with TD1 and TD2 beside them, then Q1. Every acceptance test is unwritten.
+**Status:** Delivered (2026-12-22): every task has landed. A Manager cuts a stack's open release on the web or the
+command line, holding issues back; testers get the cut release by audience and area with owners and parts; the limit is
+a project setting; the guide is `docs/business-model/areas/release-testing.md` and the delivery note
+`docs/deliveries/041-cut-a-release.md`. The migration is `V36`, branch coverage is .NET 91.2%, web 91.1% and packages
+95.6% of the changed lines (D27). Red, all from earlier plans and left for the user (D26): 13 integration tests (038
+D17, D20; 040 D26, D27, D29) and one web test (050 D17). Built but unverified: J1–J3 are proven only by fetch-double
+RTL tests, never driven against the server; no web page, CLI or MCP command has called it, and nothing was looked at in
+a browser (the guide's screenshots are pending); no test asserts the span `tracker.release.cut`, the counter
+`tcms.tracker.releases.cut`, the cut's log line or the areas' one; only a merge is raced against a cut (no include,
+edit, exclude, move, delete or stack archive during one, and no two area writes at once); a move in an area with no
+`release_area` row, and a retired area there, against a database; `packages/gateway` was not run. Open for the user or
+the spec owner: D25 (a parent change on a cut release is not refused), OQ4 (a plain Manager has no credential for
+AC15's command-line cut) and AC16's history, which no screen shows. Minor defects accepted: renaming a part whose owner
+has left the project is refused `400`; `release cut` has no `Idempotency-Key`, so repeating it after a lost answer cuts
+the next release; a closed release imported after a cut leaves the next cut no owner to carry.
 
 **Runs after:** 040
 
@@ -46,7 +58,7 @@ follows is what tasks must agree on.
 
 | Thing | Name |
 |---|---|
-| Migration | `V26__release_cut.sql` |
+| Migration | ~~`V26__release_cut.sql`~~ → `V36__release_cut.sql` (renumbered by G1, D8) |
 | Table, columns | `release_area`; `release.cut_by`; `issue.release_part`, `issue.release_part_area_id`; `project_settings.release_area_limit` |
 | Unique index | `uq_release_area` (`company_id`, `release_id`, `area_id`, `part`) `NULLS NOT DISTINCT` |
 | Operations | `getCutPreview`, `cutRelease`, `getReleaseContents`, `setReleaseArea`, `moveReleaseIssue` |
@@ -192,6 +204,122 @@ traps.
 
 **D12 — Client tasks bind to the contract, not to B3 (2026-12-22).** T1, FE1 and FE2 read `openapi.yaml` and the fixtures C1 built, and their tests use fetch doubles checked against it, so none waits for the server task behind its endpoint; each shares no file and no build tree with B3. G1 waits for B3, T1 and FE2. Cost: until G1 nothing shows the web app or the CLI working against the real server; `Tcms.ContractTests` and the whole set in G1 are what catch a drift between the contract and the server.
 
+**D13 — Cut and area inputs are required and nullable (2026-12-22, C1).** The spec's `## Shared schemas`
+writes `nextVersion?` and `nextTargetDate?` (and `areaId?`, `ownerId?`, `name?`), and also says nullable
+members are required and nullable. Read as optional, a client may leave them out; read as required, it
+sends `null`. C1 took the second for `CutInput` and `ReleaseAreaInput`: it is the plan's rule, and
+`setReleaseArea` states the owner and name "as they should now be", where an absent member has no safe
+reading. `releaseAreaLimit` in the settings update stays optional, as the spec says. Cost: every caller of
+`cutRelease` sends all four members.
+
+**D14 — The contents list what is in the release, not what only targets it (2026-12-22, C1).** The spec
+says the issues are "the counted set" and defines it over issues *in* the release; plan 036 B4's counted
+set, which B2 is told to reuse, holds targeting and in. The contract says **in** (`releaseState` `IN`), an
+open release included: targeting issues move at the cut, the preview counts them as `targetingCount`, and
+`seenKeys` would otherwise name issues that do not go to testing. So a task that is in while its story only
+targets is listed on its own. Cost: B2 applies the counted predicate over the `IN` issues only.
+
+**D15 — `YamlDotNet` 18.1.2 (2026-12-22, B1).** The solution was red on arrival: advisory
+GHSA-r5w3-c3gf-w53h (updated 2026-12-21, patched in 18.1.2) failed restore with `NU1903` for the pinned
+18.1.1 and for NSwag's transitive 16.3.0, so the contract generator could not run. A red build is normally
+reported, not absorbed; B1 took it because its gate needs that build. `Directory.Packages.props` pins
+18.1.2 and `tools/Tcms.ContractGen` references it directly. Cost: two files outside §3's row; `master`
+has the same red until this merges, and G1's merge keeps the higher version if `master` bumped it too.
+
+**D16 — Until B2, a settings update accepts `releaseAreaLimit` and stores nothing (2026-12-22, B1).** §3
+gives the settings body and service to B2, while B1's block has the body gain the member. B1 added it as a
+`JsonElement` (absent, `null` and a number are three answers) and left validation and the write to B2.
+Cost: between B1 and B2 a sent limit is silently ignored.
+
+**D17 — The cut page names a floor for the parts, not their number (2026-12-22, FE1).** Spec S1 says "will
+split into n parts". The split keeps one parent's issues together and `ReleaseIssue` names no parent, so the
+page cannot compute it. It says "<area> will split into at least n parts", n being the issues going to testing
+over the limit, rounded up. Adding the parent or the part count to the preview is a contract change. Cost: the
+cut can make more parts than the figure shown.
+
+**D18 — "Nothing to cut" on the board is asked of the whole stack (2026-12-22, FE1).** Spec S3 says the
+button is disabled when the group is empty. With swimlanes a group is one lane's share, and under a filter a
+group can be empty only because its cards are hidden. It is disabled when no lane holds a card of that stack
+in release and no filter is applied. Cost: under a filter it can lead to a cut page that says "Nothing to
+cut".
+
+**D19 — MCP reads the contents grouped and paged, not as served (2026-12-22, T1).** The plan says
+`tcms_read_release` "returns the contents". One reading is `ReleaseContents` verbatim, as `readiness` is
+answered; the other is the page's grouping with names, which the spec's AC15 asks for ("grouped as the
+page is") and whose names are what `set-area` takes. T1 took the second, with the issues paged in page
+order (default 25, the tool's `page`/`size`), and `move-part` answers only where the issue landed. The
+command line's `--json` stays verbatim, and on a cut or closed release `release show --json` prints
+`ReleaseContents` in place of the readiness. Cost: an assistant reading a large release pages it.
+
+**D20 — No request changes an issue's type, so its refusal is not tested (2026-12-22, Q2).** The spec's
+`## Error handling`, TP-026 and TC-CUT-039 say changing an issue of a cut release to an epic is
+`422 release-frozen`; `IssueUpdate` has no `typeId` (`openapi.yaml:21903`). One reading: the list cannot change
+that way, so there is nothing to build or assert. The other: the contract should take a type change and refuse
+it here, which is a contract change no task of this plan makes. Q2 took the first. Cost: a later type change
+could reach a cut release with no acceptance test to stop it.
+
+**D21 — "part n of m" counts to the area's highest part number (2026-12-22, FE2).** Spec S2 says "part n of
+m" and the contract lets a part left empty be removed while the others keep their numbers. m can be the number of
+parts listed, or the highest number. FE2 took the highest, as T1's `groupContents` does, so the page and the
+command line agree and "Part 3" in the move menu matches the heading. Cost: after part 2 of 3 empties, two parts
+read "of 3".
+
+**D22 — The cut locks the stack and the release's issues too, not only the release row (2026-12-22, B2).**
+§2 step 1 locks the release row `FOR UPDATE`. One reading: that one lock is enough, as the membership lock
+covers every writer. The other: an archive takes the stack `FOR UPDATE` and then deletes the open release,
+while the cut would take the release and then insert one referencing the stack, which can deadlock (test plan
+OQ5). B2 took the second: stack `FOR SHARE`, then the release row, then the release's issues
+`FOR NO KEY UPDATE`, so a title edit waits instead of turning the cut into `409`. Cost: a writer that holds
+an issue row and then asks for the release row (`PullRequestHandler`) can deadlock with the cut once B3 adds
+the share lock; Postgres then aborts one of the two.
+
+**D23 — The membership lock also covers what leaves a release, and reads the issue again (2026-12-22, B3).**
+§2 names writes that put an issue into the open release or target it. One reading: only those. The other:
+exclude, a move out of the `DONE` status, `release: NONE`, a stack change and delete too, since the cut does not
+bump the `lock_version` of a task listed under its story, so a removal that read the release before the cut
+committed would take the task out of the cut list. B3 took the second: the lock is followed by a reload of the
+issue; every person's transition, include, exclude and delete takes it, an edit when it sends `stackId` or
+`release`. `PullRequestHandler` takes every active stack's lock before its issue locks, which orders it against
+the cut (D22's deadlock). A story with children in a cut release is refused `422 release-frozen` before the
+`409`. Cost: a card moved while a cut of its stack runs waits for it, and a pull-request delivery waits for a
+cut of any stack of its project.
+
+**D24 — Area and part writes (2026-12-22, B3).** A part number that emptied and lies below the highest is a
+`400`, not reused: the contract allows a part of the area or one above its highest. An area with no
+`release_area` row (issues corrected into it after the cut) gets part 1 beside the new one on its first move,
+or those staying would read as the new part. A retired area is `400` on `areaId`. Both writes lock the release
+row `FOR NO KEY UPDATE`, so two take turns. Neither writes history or an audit row: one reading is that every
+write is audited, the other that §2 names rows for the cut only; B3 took the second. Cost: who set an owner or
+moved an issue is only in a log line, which names neither.
+
+**D25 — A parent change on a cut release is not refused (2026-12-22, B3; for the user).** The spec refuses a
+change of stack, release or type, and a delete; it does not name `PATCH` `parentKey`. One reading: AC8's fixed
+list covers it, since moving a sub-task under another story, or out, changes which issues are listed. The other:
+a parent is not membership. B3 took the second and added no refusal. Cost: on a cut release's page a parent edit
+can turn a listed issue into a task under its story, or the reverse.
+
+**D26 — The older reds stay red (2026-12-22, G1).** The deliverable says every test project and the full Vitest run
+are green. One reading: G1 makes them green, editing whatever test or code that takes. The other: a red that an earlier
+plan recorded as a test it believes wrong is read-only here and the user's to resolve. G1 took the second. The 13 in
+`Tcms.IntegrationTests` are 038's D17 (six `GitHubConnectionTests` rows) and D20 (`IssuePullRequestReadTests` for `Ci`,
+`WS8`), and 040's D26 (two frozen-release rows), D27 (one bodiless `404`) and D29 (two AI-off rows), each failing the way
+its decision says. The web one is 050's D17 (AC7 TP-007), red on `master` `562a0ff2` too (run on an exported copy).
+`CLAUDE.md`'s "the integration suite has no allowed reds" is out of date on this. Cost: `tests.yml` stays red nightly,
+and the Definition of Done's "all green" line is not met.
+
+**D27 — Which branches the 80% floor counts (2026-12-22, G1).** G1 says "the plan's changed files"; §4 says "the plan's
+code". Whole changed files: .NET 91.25% (897/983), web 91.07% (612/672), packages 71.75% (1,379/1,922): client 100%,
+MCP 82.4%, CLI 63.8%, the CLI's shortfall being older code in `reads.ts`, `context.ts` and `main.ts`. Lines the plan
+added or changed: .NET 91.24% (323/354), web 97.5% (351/360), packages 95.63% (197/206). G1 took the lines for the
+packages, as 040 D32 did, and added no test for code this plan did not write. Cost: the CLI's whole files stay under
+the floor.
+
+**D28 — The cut has a guide of its own (2026-12-22, DOC1).** The deliverable says "the release guide in
+`docs/business-model/`" describes the cut. One reading: `areas/releases.md` carries it. The other: that guide is at
+the 2,500-word limit, and the guide rules split it by person. DOC1 took the second: `areas/release-testing.md`
+(AREA-016) holds the cut, the cut release's page, owners, parts and the limit; `releases.md` has its stale lines
+corrected and links it. Cost: a reader of the releases guide follows one link.
+
 ## Answered questions
 
 None: the interview asked no direction question; the spec's `## Defaults taken` and `## Engineering
@@ -223,6 +351,25 @@ until B1; record that under As built.
   nullable. Each operation's description names its permission and its problem types (plan §2).
 - `cd frontend && npm run gen:api`; `cd packages/client && npm run gen:api`.
 - **Not in C1:** server code, CLI and MCP surface (T1), screens (FE1, FE2).
+- **As built (2026-12-22):** `docs/specs/openapi.yaml`: paths `/releases/{releaseId}/cut-preview`, `/cut`,
+  `/contents`, `/areas`, `/issues/{key}/part` (`openapi.yaml:11910`–`12063`), operation ids as §2; schemas
+  `ReleaseContents`, `ReleaseArea`, `ReleaseIssue`, `CutPreview`, `CutInput`, `CutResult`,
+  `ReleaseAreaInput`, `ReleasePartInput` (`openapi.yaml:23013`–`23186`); `audiences[]` and `areas[]` reuse
+  `IssueSortingValue`; `cutBy` on `Release` and `ReleaseSummary`; `releaseAreaLimit` on both settings
+  schemas; `422` on `deleteIssue`. Each new operation's description reads ``Requires `key` `` (so
+  `writeConformance.test.ts` checks T1's arms against it) and names its problem types; all five declare
+  `400`. The release prose saying no release leaves `OPEN` yet is struck through. Choices: D13 (required
+  nullable inputs), D14 (which issues the contents list). A `key` that is no issue of the release is `404`
+  on `moveReleaseIssue` (validation catalogue V5.5). Both TypeScript copies regenerated. Fixtures:
+  `releaseContents`, `releaseArea`, `releaseIssue`, `cutPreview`, `cutInput`, `cutResult`,
+  `releaseAreaInput`, `releasePartInput` (packages) and the same with an `a` prefix (frontend);
+  `projectSettings` defaults `releaseAreaLimit: 9`. Outside §3's row: eight aliases in
+  `frontend/src/api/types.ts`, and `releaseAreaLimit: 9` in `ReviewSettingsPage.test.tsx`'s typed factory
+  (`tsc -b` needs it). Both `contractBodies.ts` untouched; no packages `projectSettings` factory exists.
+  Gate: client build and 3 files / 13 tests passed; web build passed, 26 files / 322 tests; also lint 0
+  (web, client), `responseCredentials` and `tierClaims` 9 tests, and every new factory passed
+  `violationsOf` in a throwaway test (12 passed, then deleted). Built and unverified: no server answers
+  these operations. `Tcms.ContractGen.Tests` is expected red until B1 regenerates the C# models; not run.
 
 ### B1 — V26, scaffolded entities, contract models, 501 stubs
 
@@ -248,6 +395,26 @@ read-back 10k; churn ×1.2.
   builds.
 - The ERD (`docs/specs/2026-07-30-tcms-erd.md`) gains `release_area` and the four columns.
 - **Not in B1:** behaviour (B2, B3).
+- **As built (2026-12-22):** `backend/db/migrations/V26__release_cut.sql`: `release_area` (forced
+  `company_isolation`, `uq_release_area … NULLS NOT DISTINCT`, `ck_release_area_part`,
+  `ck_release_area_name_length`), `release.cut_by`, `issue.release_part` (`ck_issue_release_part`) and
+  `release_part_area_id`, `project_settings.release_area_limit`
+  (`ck_project_settings_release_area_limit`). Scaffolded: new `ReleaseArea.cs` and its configuration;
+  `Release`, `Issue`, `ProjectSettings` re-scaffolded. No `ReleaseArea.Behaviour.cs` (B2). By hand:
+  `ProjectSettings.DefaultReleaseAreaLimit` = 9 set by `Initial`, and
+  `ProjectSettingsValuesConfiguration` (`ValueGeneratedNever`, so "never split" inserts as null). The
+  settings view reads the stored limit (9 with no row); `ProjectSettingsBody.ReleaseAreaLimit` is a
+  `JsonElement`, default absent, so the seeding callers did not change (D16). `ReleaseService` passes
+  `cutBy: null` in both views (B3). Contract models regenerated; the five operations are the generic
+  `501` stubs, listed in `Tcms.ContractTests` (`StubbedUntilPlan041`, eight `DivergenceByDecision` rows,
+  stubbed count 5). Test call sites fixed for the new positional members (`CloseGuardFlow`, `BoardStage`,
+  `ProjectEndpointTests`, `ReleaseRouteTests`; `BurnUpServiceTests` aliases `ReleaseIssue`, which the
+  contract now also declares), pinned counts moved (27 scripts, 116 policies, the table lists), ERD §7c.
+  `YamlDotNet` 18.1.1/16.3.0 → 18.1.2 (D15). Gate: build 0 warnings, format clean, ContractGen 23,
+  ContractStub/ContractDocument 4, Architecture 155, Schema+Tenancy 210 (`ReleaseAreaSchemaTests` 8; the
+  duplicate "No area" case failed with `NULLS NOT DISTINCT` removed, then restored). Also: every
+  `*.UnitTests` project and `Tcms.ContractTests` (47) green. Not run: the rest of
+  `Tcms.IntegrationTests`. Built and unverified: the settings view's `releaseAreaLimit` over HTTP.
 
 ### TD1 — the test plan
 
@@ -266,6 +433,14 @@ the check.
 - A criterion bound to Q1 or Q2 names the class it belongs to; AC8's racing merge names the way the cut's
   transaction is held open.
 - **Not in TD1:** cases (TD2) and tests (Q1–Q4, B2, T1, FE1, FE2).
+- **As built (2026-12-22):** `docs/test-plans/041-cut-a-release.md`: rows `TP-001`–`TP-062` (next free
+  `TP-063`), AC1–AC18 and J1–J3 traced in §10.1; the acceptance tests by class in §10.2 (Q1 18, Q2 8,
+  Q3 6, Q4 9); the split's table is `TP-042`–`TP-046` (B2); the racing merge is `TP-028` with the hold
+  method in §8 (a `FOR UPDATE` on an issue the cut moves late, `Harness/RunRowLock.cs`); Ready and Done in
+  §11. Open for the spec owner (§12): OQ4, a Manager has no credential for AC15's command-line cut
+  (`ApiTokenService.cs:145`); OQ5, a cut racing a stack archive. OQ3 (no history action is named for a
+  targeting issue moved on) is B2's to name. D13 and D14 landed while it was written and are followed.
+  Nothing was built or run: gate none.
 
 ### TD2 — the test cases
 
@@ -283,6 +458,16 @@ handling`, `## Experience` ~14k; suite 8k; read-back 6k; churn ×1.2.
   carried, previous owner gone from the project, area new this release; a title edit and an added issue
   between preview and confirm.
 - **Not in TD2:** automation.
+- **As built (2026-12-22):** `docs/test-cases/041-cut-a-release.md`: `TC-CUT-001`–`065` (journeys 9, rules
+  and calculations 28, states 12, data/interaction/concurrency 13, field 3; P1 41, P2 21, P3 3); every
+  AC1–AC18, J1–J3 and `TP-001`–`TP-058` has a case (its "Coverage Summary"), worked figures W-1–W-8. Beside
+  it, `041-cut-a-release-basis.md` (the designer's usual companion, not in §3's row). `TP-059`–`TP-062` are
+  G1's gate and are not carried, save the release figures (TC-CUT-056). Open for the spec owner (basis
+  Q-1–Q-12), the two majors: Q-1, §2's membership lock does not cover a delete or **Move out** sent while a
+  cut runs, so AC8 may be broken (TC-CUT-057); Q-2, re-parenting an issue of a cut release is not frozen
+  and changes the listed rows (TC-CUT-042). `#assumption` literals a Q task may meet: `targetingCount` does
+  not count a targeting task under an included story (Q-3, TC-CUT-014 b); a part's name is not carried
+  (Q-11). Written before the behaviour; nothing was run (gate none).
 
 ### Q1 — API acceptance tests: the preview, the cut, the contents
 
@@ -313,6 +498,16 @@ helpers 12k; read-back 6k; churn ×1.2.
 - **Read-only from here:** B2 treats these tests as the spec and repairs wiring only.
 - **Not in Q1:** AC8, AC11's set and clear and AC13's naming and moving (Q2), UI (Q3), packages (Q4), the
   split's unit table (B2), running anything.
+- **As built (2026-12-22):** `backend/tests/Tcms.Acceptance.041Q1/`: `CutTests` (9: TP-004–007, 011–014,
+  024), `CutPreviewTests` (3: TP-008–010), `ReleaseContentsTests` (4: TP-015, 021–023), `AreaSplitTests` (2:
+  TP-016, 017). Helpers: `CutTest` (on `Acceptance/Stacks/StacksTest`), `CutClient`, `CutBodies`, `CutShop`
+  (TD2's `R-SHOP`; its "Shoppers" and "Staff" are the seeded `Customer facing` and `Operator facing`). The
+  csproj sets `IsTestProject`, so the test analyzers apply before the fold. Gate:
+  `dotnet build … --no-dependencies` 0 warnings, 0 errors; `--list-tests` lists 18;
+  `dotnet format whitespace --folder` clean. None has run: built and unverified. Not asserted by any of
+  them: `cutBy` on `Release` and `ReleaseSummary` (B3's; "who cut it" is read from `ReleaseContents.cutBy`),
+  and TD2's assumption Q-3 about `targetingCount` under an included story. What they pin beyond §2's words is
+  listed in B2's prompt.
 
 ### B2 — the preview, the cut and the split
 
@@ -341,6 +536,27 @@ Do not run the unfiltered suites.
 - `ReleaseContents` for an open release has no release areas and every issue in part 1.
 - Design `AreaSplit` and `CutRules` tests branch by branch against the floor G1 measures; measure nothing.
 - **Not in B2:** owners set by hand and parts moved (B3), the frozen delete, the membership lock (B3).
+- **As built (2026-12-22):** `Tcms.Tracker/Releases/`: `ReleaseCutService` (+ `CutOutcome`),
+  `ReleaseContentsReader`, `CutRules`, `AreaSplit`, `SortingLists`, `CutBody`, `ReleaseCutEndpoints`
+  (mapped in `TcmsApp.cs`); `CountedSet.InReleaseIdsAsync` is 036's predicate over the `IN` issues (D14);
+  writers `Release.MarkCut`, `Issue.CarryTo` and `GivePart`, `ReleaseArea.AtCut`; `ReleaseService.ViewOfAsync`
+  is now internal; `ProblemResults.ReleaseNotOpen`, `ReleaseChanged`, `ReleaseEmpty`. `Tcms.Project`:
+  `IReleaseAreaLimits`, and the settings update keeps an absent `releaseAreaLimit`, stores `null` or 1–100,
+  else `400`. Signals: span `tracker.release.cut` (company, user, project; outcome `cut`, `refused`, `stale`,
+  `denied` or `unreachable`), counter `tcms.tracker.releases.cut` (no tags), one Information log, "Release
+  {ReleaseId} of project {ProjectId} cut: {Tested} to testing, {HeldBack} held back, {MovedOn} moved on; next
+  release {NextReleaseId}". History: `issue.release_cut`, `issue.release_held_back`, and for a targeting issue
+  that moved on (OQ3) the existing `issue.release_targeted` with its usual fields; audit `release.cut`. OQ5:
+  the stack share lock makes a cut and an archive wait for each other (D22); a cut that waited finds no
+  release and answers `404`. Q1: 18 of 18 on the first run, no wiring repair. Also changed: the three stub
+  lists in `Tcms.ContractTests` (2 stubs left), `TrackerServices.cs`, `SettingsEditTests.cs`; new
+  `ReleaseCutAnswerTests` and `SortingListsTests`. Gate: build 0 warnings, 0 errors; format exit 0;
+  `AreaSplit|CutRules` 42 passed; 041Q1 18; architecture 155; contract 47; also the whole Tracker (1102),
+  Project (191) and Server (304) unit projects. Coverage not measured (G1). Built and unverified: the span,
+  counter and log line (no test asserts them); the lock order and OQ5 (no concurrent test); until B3 adds the
+  membership lock, a write that puts an issue into the open release during a cut can land in the cut one.
+  A closed release imported after a cut is the stack's latest by `cut_at` and has no areas, so the next cut
+  carries no owner.
 
 ### Q2 — API acceptance tests: the frozen list, owners and parts
 
@@ -365,6 +581,15 @@ shim 3k; two classes and helpers 8k; read-back 5k; churn ×1.2.
 - A merge sent while a cut's transaction is open uses the way TD1 names to hold the transaction.
 - **Read-only from here:** B3 treats these tests as the spec and repairs wiring only.
 - **Not in Q2:** the cut itself (Q1), UI (Q3), packages (Q4), running anything.
+- **As built (2026-12-22):** `backend/tests/Tcms.Acceptance.041Q2/`: `FrozenListTests` (TP-025–028, on
+  `PullRequestTest`) and `ReleaseAreaTests` (TP-029–032), with `AreaTest`, `AreaClient`, `AreaBodies`,
+  `AreaRefusal`, `AreaShops`, `AreaFrozenSeeder` and `QSuiteSetup`. TP-026 asserts the stack and release
+  changes, not the type change (D20). Not automated, as no row lists them: TC-CUT-043 steps 4 (a Member's
+  assistant sets an owner) and 6 (a CI credential gets `403`), and TC-CUT-044 (an owner who leaves stays
+  named). Gate: `dotnet build tests/Tcms.Acceptance.041Q2 --no-dependencies` 0 warnings, 0 errors;
+  `--list-tests` shows 8; also `dotnet format whitespace … --folder --verify-no-changes` exit 0 (the style and
+  analyzer passes not run). Built and unverified: none of the eight has run, so a wrong path or fixture shows
+  first in B3; TP-028's two waits (the cut on the held row, the merge behind the cut) are untried.
 
 ### B3 — owners and parts, the frozen list, the racing merge
 
@@ -388,6 +613,28 @@ Do not run the unfiltered suites.
   composed query may wrap it in a subquery.
 - A part left with no issue is deleted with its owner and name; numbers are not renumbered.
 - **Not in B3:** the screens, CLI, MCP.
+- **As built (2026-12-22):** `Tcms.Tracker/Releases/`: `ReleaseAreaService` (+ `ReleaseAreaOutcome`),
+  `ReleaseAreaRules`, `ReleaseAreaBody`, `ReleasePartBody`, `ReleaseAreaEndpoints` (mapped in `TcmsApp.cs`);
+  `ProblemResults.ReleaseNotCut`, `NotAReleaseIssue`; `ReleaseArea.AtCut` is renamed `Create`, beside
+  `Describe`. `cutBy`: `ReleaseService.ViewOf`, `SummaryOf`. Delete: `IssueReleaseRules.DeleteRefusal`. The lock:
+  `ReleaseMembership.LockedOpenReleaseAsync` (the second read), `ReleaseMembershipQueries.HoldMembershipAsync`
+  and `HoldMembershipOfAsync`; EF sends `SELECT id AS "Value" FROM release WHERE stack_id = @p0 AND status =
+  'OPEN' FOR SHARE`, unwrapped (asserted). **Every writer that takes it, by grep:** create and edit with a
+  target or stack (`Issues/IssuePlacementQueries.cs:23`, reached from `IssueWriteService.cs:546`); an edit
+  sending `stackId` or `release` (`IssueWriteService.cs:312`); include and exclude (`:429`, `:461`); delete
+  (`:122`); transition and board move (`Workflow/TransitionService.cs:111`, `:283`, `:297` through
+  `ReleaseMembershipQueries.cs:62`); the pull-request handler (`PullRequests/PullRequestHandler.cs:108`, `:317`,
+  `:332`). Not sorting (it gives a stack only to an issue with none) nor the importer (closed releases only).
+  D23–D25. The last two stubs and their rows in `Tcms.ContractTests` are gone. Signal: one Information log,
+  "Areas of release {ReleaseId} of project {ProjectId} changed: {Change}" (`Set` or `Moved`); no span or metric.
+  Q2: 8 of 8 on the first run, no wiring repair. Unit: `ReleaseAreaServiceTests`, `ReleaseMembershipTests` and
+  `ReleaseViewTests` (`cutBy`); 21 of them seen failing with the behaviour broken. Gate: build 0 warnings, 0
+  errors; format exit 0; `ReleaseAreaService|ReleaseMembership` 52 passed (`ReleaseView` 3); 041Q2 8;
+  architecture 155; contract 47. Coverage not measured (G1). Built and unverified: only a merge is raced against
+  a cut (an include, edit, exclude, move or delete during one is not, nor two area writes at once, nor the
+  handler's lock order against the cut, D22); a move in an area with no `release_area` row and a retired area,
+  against a database; the log line; and no older plan's integration test has run since every issue writer
+  changed.
 
 ### Q3 — web journey tests: J1–J3 and the page criteria
 
@@ -414,6 +661,15 @@ the list shows 6 tests. It runs none.
 - **Read-only from here:** FE1 and FE2 treat these tests as the spec and repair wiring only (a label or a
   role name they chose differently from `## Experience`).
 - **Not in Q3:** component tests (FE1, FE2), package tests (Q4), the server.
+- **As built (2026-12-22):** `frontend/src/features/releases/CutJourneys.test.tsx`, six tests in the order
+  J1 (TP-001), Member (TP-018), AC9 (TP-019), AC10 (TP-020), J2 (TP-002), J3 (TP-003). The data is TD2's
+  R-SHOP with its W-1 and W-2 figures; SHP-5's title is "Card without its number", so a key search is told
+  from a title one. J1 types next version `3.0.0` and no date. J3 also moves SHP-7 to a new part and names
+  Checkout "Card flows" (TP-003 traces AC13). Not asserted: search over tasks and counts under filters
+  (TD2 Q-6), and TC-CUT-012's typed cut address for a Member (not in TP-018). Where the spec names no
+  control, the tests assume what the file's header and the FE1 and FE2 prompts say. Gate: `npm ci`,
+  `tsc -b` and `npm run lint` exit 0; `vitest list` shows 6. Built and unverified: none of the six has
+  run, so a wrong path, fixture or label shows first in FE1 or FE2.
 
 ### Q4 — package acceptance tests: the CLI and the MCP server
 
@@ -438,6 +694,17 @@ the lists show 5 and 4 tests. It runs none.
   file T1 creates.
 - **Read-only from here:** T1 treats these tests as the spec and repairs wiring only.
 - **Not in Q4:** the web (Q3), the server, T1's own unit tests.
+- **As built (2026-12-22):** `packages/cli/src/releaseCut.acceptance.test.ts` (5, TP-033–037 in that order)
+  and `packages/mcp/src/releaseCut.acceptance.test.ts` (4, TP-038–041). Gate: `npm ci`, `npm run build`,
+  lint 0 in the three packages, `vitest list` 5 and 4. The plan named no syntax for the two new CLI commands
+  or the MCP arguments, so these tests fix it: `release area STACK VERSION --area NAME --part N --owner NAME
+  --name TEXT`; `release move-part STACK VERSION KEY --part N`; `--hold` repeated, once a key;
+  `tcms_read_release {stack, version, contents: true}` (a flag like `readiness`: `{stack, version}` alone
+  keeps answering the release, as `packages/mcp/src/reads.test.ts` asserts); `tcms_write_release`
+  `{action: set-area, stack, release, area, part, owner, name}` and `{action: move-part, stack, release,
+  issue, part}`. Areas and owners are given by name. TP-041 also grants the token `release:cut`, and the
+  cut is still not offered. Built and unverified: none of the nine has run, so a wrong path or fixture
+  shows first in T1.
 
 ### T1 — the CLI and the MCP server
 
@@ -460,6 +727,21 @@ Do not run the unfiltered suites.
 - MCP gets no cut: an assistant holds no `release:cut`.
 - `packages/gateway/src/tools.generated.json`, when it exists, is regenerated the way plan 040 T1 did.
 - **Not in T1:** the web app; the server (it binds to the contract).
+- **As built (2026-12-22):** CLI: `release cut` (`packages/cli/src/writes.ts:2461`, `release:cut`, asks after
+  printing the preview; no terminal and no `--yes` exits `130`), `release area` (`:2542`), `release
+  move-part` (`:2605`); `release show` of a cut or closed release adds the grouped list
+  (`cli/src/releaseContents.ts`). `CommandContext` gained `confirm`, with `Declined` beside `UsageError`.
+  MCP: `tcms_read_release {contents}` (`packages/mcp/src/reads.ts:1568`), `tcms_write_release` `set-area` and
+  `move-part` (`mcp/src/writes.ts`), still 52 tools. Shared: `packages/client/src/core/releaseContents.ts`
+  (`groupContents`, `releaseAreaBody`, `releaseOwnerToSet`). Surface spec §3.17; three `tcms release …`
+  lines in `help/sections.tsx`; D19. `tools.generated.json` compared with the built registry and unchanged.
+  Q4's 9 tests passed with no wiring repair. Pin moved: `mcp/src/writes.test.ts` expected `update` as the
+  only arm. Gate: build, lint, cli 241, mcp 23, client 10; also run, as tests of files touched: mcp 339 (7
+  files), cli `guideCopies` + `main` 63, client `citedFiles` + `tierClaims` 10.
+  **Seen, not T1's:** renaming a part whose owner has since left the project sends that owner back, which the
+  contract answers `400`; the owner must be replaced or cleared first (the web page will meet the same).
+  `release cut` has no `Idempotency-Key` in the contract: repeated after a lost answer it cuts the next
+  release. **Built and unverified:** nothing has called the real server; the gateway's tests were not run.
 
 ### FE1 — the cut page, the Cut button, the limit
 
@@ -481,6 +763,22 @@ Do not run the unfiltered suites.
 - One `keys` factory in `keys.ts`; a cut invalidates the releases, stacks, board and release queries.
 - Ticks survive a `release-changed` reload for the keys still listed.
 - **Not in FE1:** the cut release's page (FE2), the journey tests (Q3 wrote them).
+- **As built (2026-12-22):** S1 is `features/releases/CutReleasePage.tsx` (with `CutIssueList.tsx`,
+  `CutWaitingList.tsx` and the pure `releaseGroups.ts`) at `/projects/:projectId/releases/:releaseId/cut`
+  (`app/router.tsx`, `app/routeMeta.ts`); S3 is `features/board/CutButton.tsx`, drawn in the group head through
+  `Swimlane`'s new `groupAction` prop; the release page's button is `Release.Cut` ("Cut release"); S4 is
+  `features/settings/AreaLimitPanel.tsx`. `api/queries/releases.ts` holds a hook for all five operations, FE2's
+  three included (`useReleaseContents`, `useSetReleaseArea`, `useMoveReleaseIssue`, the writes `meta.handled`);
+  `keys.cutPreview` is a root of its own. Ids beyond the spec's: `CutRelease.Summary`, `.Cancel`, `.Changed`,
+  `.Error`, `.Refused`, `.Warning.<NoArea|NoAudience|Unconfirmed|ProposedArea|Unsorted>`,
+  `.WaitingStackSelect`, `Stacks.AreaLimitSave`. The footer reads "This cut: n go to testing …": J1 asks for
+  no digit before the first figure, and the last row can end in one. A Needs-a-look filter is `?look=` in the
+  address. A waiting issue with no stack is `PATCH`ed with the chosen stack, then included. No wiring repair
+  to Q3's tests; one older Stacks test gained a `/settings` arm. Gate: `npm ci`, `npm run build`, `npm run
+  lint` exit 0; the four paths 135 passed; "J1 …" and "Member …" 2 passed, FE2's 4 skipped. Also run:
+  `releaseGroups.test.ts`, `api/queries/releaseCut.test.tsx`, `ReleaseDetailPage.test.tsx` and the
+  source-scanning checks, green. Not committed by this task: tasks were running beside it. Built and
+  unverified: nothing run against a server or looked at in a browser.
 
 ### FE2 — the cut release's page
 
@@ -501,6 +799,22 @@ Do not run the unfiltered suites.
 - Grouping and filtering are pure functions with their own tests; the component only renders them.
 - One area can appear under two audiences: it shows the same owner in both, and changing one changes both.
 - **Not in FE2:** verdicts and states (F10), the dependency warning (F9), the journey tests (Q3).
+- **As built (2026-12-22):** S2 is `features/releases/ReleaseContentsView.tsx:46`, with `ReleaseAreaGroup.tsx` and
+  `ReleaseContentsRow.tsx`, drawn by `ReleaseDetailPage.tsx` for a `CUT` or `CLOSED` release in place of the two
+  lists (`ReleaseIssueLists` now serves an open one only, its frozen branch removed). `releaseFilters.ts`
+  (`filterIssues`) and `releaseGroups.ts` (`AreaGroup.parts`, `partNumbers`, `releaseAreaAt`, `listedId`) are the
+  pure functions. Filters are `?audience=`, `?area=` (`none` for No audience / No area), `?owner=` (`mine`,
+  `nobody`, a user id), `?q=`; audiences collapse. The header reads "cut by <name> on <date>". A part name field
+  is drawn for a split area or a named one; D21 says what "of m" counts. A 403 on a write shows the server's
+  `detail`. `lib/labels.ts` (§3) needed nothing. Ids beyond the spec's: `ReleaseContents.Audience`,
+  `.AudienceToggle`, `.IssueLink`, `.TaskLink`, `.TasksToggle`, `.MoveToPartItem`, `.NewPartItem`, `.Total`,
+  `.Clear`, `.Empty`, `.NoMatch`, `.Content`. No wiring repair to Q3's tests: all 6 passed on their first run with
+  this view. One older test changed, not a Q task's: `ReleaseDetailPage.test.tsx` "offers neither move on a cut
+  release" expected the two lists S2 replaces, and is now "gives way to the grouped contents". Gate: `npm run
+  build`, `npm run lint` exit 0; `ReleaseContentsView` + `releaseFilters` 40 passed; `CutJourneys` 6 passed. Also
+  run: `features/releases`, `features/board`, `app`, `components`, `lib`, `test`, `api` 2180 passed, branch
+  coverage 96.9% over the five S2 files; client `citedFiles` + `tierClaims` 10. **Built and unverified:** nothing
+  run against a server or looked at in a browser; no design or accessibility audit of the screen.
 
 ### G1 — the whole set, once
 
@@ -545,6 +859,23 @@ wrong stays red as a dated `D<n>` with both readings, and the user resolves it.
 - **Not in G1:** feature work, product documentation (DOC1), any hand check: nothing here starts the app,
   a browser or a stack.
 - **First (D8):** `scripts/plan-integrate.sh 041 start` — records this plan's own diff, merges `master` (contract resolved, the three copies regenerated), renumbers this plan's migration past `master`'s and lists the references to fix; exit 3 means conflicts wait. The coverage filters diff `refs/plan-queue/041/base` against `refs/plan-queue/041/head`. **Then the fold:** each Q project's tests and helpers move to `Tcms.IntegrationTests/Acceptance/Cut/` with no assertion changes (a helper-name clash is a rename, never a merge of two bodies), the `QSuiteSetup` shims and both projects are deleted, and `grep -rn "Acceptance.041Q" backend` finds nothing. **Last:** `scripts/plan-integrate.sh 041 done`, also before stopping BLOCKED.
+- **As built (2026-12-22):** `scripts/plan-integrate.sh 041 start`: `master` (`562a0ff2`) was already merged in, no
+  conflict; `V26__release_cut.sql` → `V36__release_cut.sql`, with `TcmsMigratorTests` (`Range(1, 25)`, 35, 36) and the
+  spec's migration row following. Fold: 16 files to `backend/tests/Tcms.IntegrationTests/Acceptance/Cut/` as pure
+  renames, no rename of a helper, shims and projects deleted, `grep -rn "Acceptance.041Q" backend` empty. No product
+  code changed; one test added, `packages/client/src/core/releaseContents.test.ts` (19; the file ran only through the
+  CLI's and MCP's `dist` import, so its own package counted 0%).
+  Gate: build 0 warnings, format clean; 23 Docker-free projects 5,866 passed; `Tcms.IntegrationTests` 5,945 of 5,958 in
+  50 min (D26), the 26 folded Cut tests green; packages build, lint, cli 346, client 258, mcp 449, `pack:release`; web
+  build, lint, smoke 1,785, Vitest 4,111 of 4,112 (D26); coverage D27. Measured otherwise than the block: OpenCover, not
+  Cobertura (a Cobertura merge takes the larger branch count, not the union); `packages/client` measured too;
+  `@vitest/coverage-v8` installed `--no-save` in `packages/`. Not committed by this task: the queue commits.
+  **Definition of Done:** P1 rows — each with a task executor ran green; TP-059 and TP-061 hold D26's reds. AC1–AC18 —
+  each has a passing acceptance test; Q1 18, Q2 8, Q3 6, Q4 9. No acceptance test skipped or re-asserted. TP-028 green;
+  every writer that can join an open release calls the membership lock (grep of the callers; sorting gives a stack only
+  to an issue with none). Build and format met; "every test project green" not met (D26). Coverage met (D27). `grep` met.
+  `Status:` names the unverified. Open: OQ4, which TD1 §13 rates major; D25; D26. §12: OQ1, OQ2, OQ6 answered; OQ3 and
+  OQ5 answered by B2; OQ7 and OQ8 stand in `Status:`; OQ4 is open, for DOC1's delivery note.
 
 ### DOC1 — the documentation and the delivery note
 
@@ -564,6 +895,16 @@ HEAD ~14k; changes 8k; read-back 6k; churn ×1.2.
   code".
 - This task deletes the last prompt block, so it files the plan (Close-out step 8).
 - **First (D8):** `git merge --no-edit master`; a conflict in `docs/` keeps both sides, one outside it stops `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
+- **As built (2026-12-22):** `git merge --no-edit master` answered "Already up to date". New
+  `docs/business-model/areas/release-testing.md` (AREA-016, D28) and `entities/release-lifecycle.md` (ENT-006);
+  `areas/releases.md`, `stacks-setup.md`, `boards.md`, `issue-sorting.md`, `glossary.md` (the four rows and *Release
+  cut* gain "Called in code"), `INDEX.md`, `system-overview.md`, `active-context.md`, `docs/features.md`
+  (*Cutting a release*) and `docs/deliveries/041-cut-a-release.md` updated or written from the code at `efbc4415`.
+  Not delivered, as the note says: AC8 (a parent change, D25), AC15 (OQ4: the token a Company Admin issues also names
+  that admin as the cutter, since a token's owner is its issuer) and AC16 (no screen shows an issue's history).
+  Gate: `doc-lint.py --dir docs/business-model` 0 errors (17 warnings: pending screenshots and product names);
+  `--dir docs/deliveries` 0 errors. Screenshots pending: no app or browser was run. Seen while tracing, not changed:
+  `frontend/src/lib/permissions.ts:116` still names `release:cut` "mark a release released".
 
 ## Close-out — every task
 
@@ -630,621 +971,4 @@ beside B3; FE2 follows FE1, and T1 runs beside FE1 and FE2. Q3 never runs beside
 beside T1, and no two `fe` tasks or two `ts` tasks run together (D11). G1 waits for B3, T1 and FE2, then
 DOC1.
 
-All fifteen prompts are live.
-
----
-
-### C1 — the contract: the cut, the release's contents, owners, parts, the limit (tooling-engineer, ts)
-
-````
-Depends on: none
-Agent: tooling-engineer · Stack: ts
-
-You are `tooling-engineer`. Task C1 of docs/plans/041-cut-a-release.md.
-
-Deliverable: docs/specs/openapi.yaml carries the spec's `## API surface`: the five operations of its
-endpoint map, its shared schemas, cutBy on Release and ReleaseSummary, releaseAreaLimit on
-ProjectSettings (required) and ProjectSettingsUpdate (optional), and 422 on deleteIssue. Both TypeScript
-copies are regenerated, both fixture factories build the new shapes, and the web app builds.
-
-Read, in this order:
-1. CLAUDE.md ("Working agreement").
-2. The plan: §2 (names, problem types), task C1.
-3. docs/specs/2026-12-20-cut-a-release-design.md: `## API surface`, `## Error handling`.
-4. docs/specs/openapi.yaml: the release paths and schemas, /projects/{projectId}/settings, deleteIssue.
-5. The plan: "Close-out — every task".
-
-Traps:
-- This plan waits for plans 036, 037, 038 and 040: with no `Stack` or `SortingField` schema in
-  openapi.yaml, stop with "PLAN_QUEUE: BLOCKED plans 036, 037, 038 and 040 are not built".
-- Every schema and inline object needs `required`; nullable members are required and nullable.
-- releaseAreaLimit is optional in the update: absent keeps the stored value, null turns splitting off. Say
-  so in its description.
-- Regenerate both copies (frontend and packages/client). The C# models are B1's.
-
-Gate: own tests
-  (cd packages && npm ci && npm run build -w @tcms/client && npx vitest run --root client src/test/contractPairing.test.ts src/test/shapesContract.test.ts src/test/citedFiles.test.ts)
-  (cd frontend && npm ci && npm run build && npx vitest run src/features/settings src/features/releases)
-Do not run the unfiltered suites.
-
-Commit: `feat(contract): cut a release, its contents, owners and parts (041 C1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### B1 — V26, scaffolded entities, contract models, 501 stubs (be-dotnet, be)
-
-````
-Depends on: C1
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B1 of docs/plans/041-cut-a-release.md.
-
-Deliverable: backend/db/migrations/V26__release_cut.sql creates what the spec's `## Data model` says and
-applies after V25; release_area is forced-RLS and passes SchemaConventionTests; uq_release_area refuses a
-second "No area" part 1 of one release (a test in Schema/); the C# models are regenerated; the five new
-operations answer 501; the build is green.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: §2, D1, D2, task B1.
-3. The spec: `## Data model`.
-4. backend/db/migrations/V19__stacks.sql (the RLS block and grants to copy), V1's project_settings,
-   backend/tests/Tcms.Server.UnitTests/ContractStubEndpointsTests.cs.
-5. The plan: "Close-out — every task".
-
-Traps:
-- Without backend/db/migrations/V*__issue_sorting.sql, stop with
-  "PLAN_QUEUE: BLOCKED plans 036, 037, 038 and 040 are not built".
-- The unique index is NULLS NOT DISTINCT, or "No area" gets two part 1 rows.
-- Entities through tools/scaffold.sh, never by hand.
-- ProjectSettingsBody is a positional record: its callers in Tcms.Server/Seeding must change with it.
-- Update the ERD (docs/specs/2026-07-30-tcms-erd.md).
-
-Gate: own tests
-  cd backend && dotnet run --project tools/Tcms.ContractGen && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test tests/Tcms.ContractGen.Tests
-  dotnet test tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~ContractStub|FullyQualifiedName~ContractDocument"
-  dotnet test tests/Tcms.ArchitectureTests
-  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Schema.|FullyQualifiedName~.Tenancy."
-
-Commit: `feat(tracker): V26 release areas and the cut's columns, 501 stubs (041 B1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### TD1 — the test plan (qa-test-planner, qa)
-
-````
-Depends on: none
-Agent: qa-test-planner · Stack: qa
-
-You are `qa-test-planner`. Task TD1 of docs/plans/041-cut-a-release.md.
-
-Deliverable: docs/test-plans/041-cut-a-release.md has a TP- scenario for each of AC1–AC18, each bound to
-its executor (Q1 or Q2 for the API-observable ones; B2's unit table for the split; Q4 for AC15; Q3 for
-AC9 and AC10 as the page shows them and for J1–J3), the harness looked up from the repo, Definition of
-Ready and Done.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: §2, §4, D3, D10, D11, task TD1.
-3. docs/specs/2026-12-20-cut-a-release-design.md: `## Acceptance criteria`, `## Testing`,
-   `## API surface`.
-4. backend/tests/Tcms.IntegrationTests/Harness/ and the newest Acceptance/ folder.
-5. The plan: "Close-out — every task".
-
-Traps:
-- There is no browser e2e project and nobody drives a journey by hand: UI criteria are Vitest + RTL tests (Q3).
-- A scenario bound to Q1 or Q2 names its class (plan task Q1, Q2); the split's table is B2's unit test.
-- AC8's racing merge needs its own scenario with a named way to hold the cut's transaction open.
-
-Gate: none — a document; your own review is the check.
-
-Commit: `docs(qa): test plan for cutting a release (041 TD1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### TD2 — the test cases (qa-test-case-designer, qa)
-
-````
-Depends on: TD1
-Agent: qa-test-case-designer · Stack: qa
-
-You are `qa-test-case-designer`. Task TD2 of docs/plans/041-cut-a-release.md.
-
-Deliverable: docs/test-cases/041-cut-a-release.md holds a case for every one of AC1–AC18 and a journey
-case for J1–J3, each citing docs/specs/2026-12-20-cut-a-release-design.md AC<k> and its TP- row, with
-worked examples as literals.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: §2 (the split and its table), task TD2.
-3. docs/test-plans/041-cut-a-release.md.
-4. The spec: `## Acceptance criteria`, `## Data flow`, `## Error handling`, `## Experience`.
-5. The plan: "Close-out — every task".
-
-Include: areas of 9, 10 and 19 issues at limit 9; limits 1, 100 and none; a story with tasks in,
-targeting and absent; holding back one issue, a story, everything; cutting with 0 and 1 issue; an owner
-carried, a previous owner gone from the project, a new area; a title edit and an added issue between
-preview and confirm.
-
-Gate: none — a suite of documents.
-
-Commit: `docs(qa): test cases for cutting a release (041 TD2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q1 — API acceptance tests: the preview, the cut, the contents (qa-api-dotnet, qa)
-
-````
-Depends on: TD1, B1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q1 of docs/plans/041-cut-a-release.md (skills include
-`qa-dotnet:test-first`).
-
-Deliverable: backend/tests/Tcms.Acceptance.041Q1/, a temporary project, holds 18 acceptance tests in the
-namespace Tcms.IntegrationTests.Acceptance.Cut, each citing its AC<k> and TP- id: AC1–AC7, AC9, AC11 (the
-owner carried at the cut), AC12, AC13 (the limit), AC14 and AC16–AC18, plus three refusals to cut (a
-Member, an assistant token, a CI token). They build and list, 18 of them; none is run and none asserts
-501 or the not-implemented slug.
-
-Read, in this order:
-1. CLAUDE.md ("Commands", the backend lines).
-2. docs/specs/parallel-work-rules.md: "Tests one task ahead of the code (plan format v7, 2026-12-22)".
-3. The plan: §2, D10, task Q1.
-4. docs/test-plans/041-cut-a-release.md, and docs/test-cases/041-cut-a-release.md if it has landed.
-5. The spec: `## Acceptance criteria`, `## API surface`, `## Error handling`.
-6. backend/tests/Tcms.IntegrationTests/Harness/, Acceptance/Stacks/ and Acceptance/Sorting/ as patterns.
-7. The plan: "Close-out — every task".
-
-Classes: CutTests (AC1, AC3, AC6, AC7, AC11's carried owner, AC18, and the three refusals),
-CutPreviewTests (AC2, AC4, AC5), ReleaseContentsTests (AC9, AC14, AC16, AC17), AreaSplitTests (AC12, and
-AC13's limit, through cutRelease and the settings endpoint).
-
-Traps:
-- The project references ../Tcms.IntegrationTests/Tcms.IntegrationTests.csproj, holds one QSuiteSetup
-  ([SetUpFixture] calling new SuiteSetup().StartAsync() and StopAsync()), keeps its helpers inside the
-  project named Cut…, is not in Tcms.slnx, and writes nothing under Harness/.
-- If the harness has no build output, build tests/Tcms.IntegrationTests once; never Tcms.slnx.
-- Expected values are the literals of TD2's cases (spec and plan §2's split table where TD2 has not
-  landed), never computed by a copy of the split.
-- Assert behaviour a stub cannot give: never 501, never the not-implemented slug.
-- You run none of them: B2 is the first run. AC8, AC11's set and clear and AC13's naming and moving are
-  Q2's; UI is Q3's; packages are Q4's.
-
-Gate: own tests
-  cd backend && dotnet build tests/Tcms.Acceptance.041Q1 --no-dependencies
-  dotnet test tests/Tcms.Acceptance.041Q1 --no-build --list-tests
-The list shows 18 tests. Run none of them.
-
-Commit: `test(cut): acceptance tests for the preview, the cut and the contents (041 Q1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### B2 — the preview, the cut and the split (be-dotnet, be)
-
-````
-Depends on: Q1, B1
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B2 of docs/plans/041-cut-a-release.md.
-
-Deliverable: getCutPreview, cutRelease and getReleaseContents work per plan §2; AreaSplit passes plan §2's
-table in tests/Tcms.Tracker.UnitTests/Releases/AreaSplitTests.cs and its branches are covered by
-CutRulesTests.cs; a cut emits the span tracker.release.cut and the counter tcms.tracker.releases.cut and
-logs one line (name them in As built); the project setting reads and writes releaseAreaLimit. Q1's 18
-acceptance tests pass.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: §2 (the cut's order, the split, the part rule), D10, task B2.
-3. The spec: `## Data flow`, `## API surface`, `## Error handling`.
-4. backend/tests/Tcms.Acceptance.041Q1/ (the tests you turn green; read-only).
-5. In backend/src/Tcms.Tracker: Releases/ReleaseService.cs, ReadinessService.cs (the counted set),
-   NextVersion.cs, WriteTransaction.cs; Tcms.Project/ProjectSettingsService.cs.
-6. The plan: "Close-out — every task".
-
-Traps:
-- uq_release_open_per_stack is checked row by row: save the old release as CUT before inserting the new.
-- The counted set is 036 B4's predicate; do not write a third one.
-- Tracker reads the limit through a public interface of Tcms.Project, never its entity.
-- Repository reads need a transaction, or RLS returns no rows.
-- An open release's contents have no release areas and every issue in part 1.
-- Design the AreaSplit and CutRules unit tests branch by branch (the 80% floor is G1's to measure);
-  measure no coverage here.
-- Q2 is written beside you in its own project, outside Tcms.slnx: leave tests/Tcms.Acceptance.041Q2 alone.
-- Owners set by hand and parts moved, the frozen delete and the membership lock are B3's.
-
-Gate: own tests
-  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test tests/Tcms.Tracker.UnitTests --filter "FullyQualifiedName~AreaSplit|FullyQualifiedName~CutRules"
-  dotnet test tests/Tcms.Acceptance.041Q1
-  dotnet test tests/Tcms.ArchitectureTests
-Do not run the unfiltered suites.
-
-Commit: `feat(tracker): cut a release, with its preview, contents and area split (041 B2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q2 — API acceptance tests: the frozen list, owners and parts (qa-api-dotnet, qa)
-
-````
-Depends on: TD1, B1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q2 of docs/plans/041-cut-a-release.md (skills include
-`qa-dotnet:test-first`).
-
-Deliverable: backend/tests/Tcms.Acceptance.041Q2/, a temporary project, holds 8 acceptance tests in the
-namespace Tcms.IntegrationTests.Acceptance.Cut, each citing its AC<k> and TP- id: AC8 four ways (include,
-stack change, delete, and a merge sent while a cut's transaction is open), AC11 twice (a Member takes an
-area, a Member clears it) and AC13 twice (name a part, move an issue to another or a new part). They build
-and list, 8 of them; none is run and none asserts 501 or the not-implemented slug.
-
-Read, in this order:
-1. CLAUDE.md ("Commands", the backend lines).
-2. docs/specs/parallel-work-rules.md: "Tests one task ahead of the code (plan format v7, 2026-12-22)".
-3. The plan: §2 (the part rule, the membership lock), D10, task Q2.
-4. docs/test-plans/041-cut-a-release.md, and docs/test-cases/041-cut-a-release.md if it has landed.
-5. The spec: `## Acceptance criteria` AC8, AC11, AC13, `## API surface`, `## Error handling`.
-6. backend/tests/Tcms.Acceptance.041Q1/ as the pattern for the project's shape.
-7. The plan: "Close-out — every task".
-
-Classes: FrozenListTests (AC8), ReleaseAreaTests (AC11, AC13). A test makes its cut through cutRelease,
-then asserts what the cut release then does.
-
-Traps:
-- Same project shape as Q1 (reference to Tcms.IntegrationTests, one QSuiteSetup, not in Tcms.slnx,
-  nothing under Harness/), with helpers named Area… so G1's fold meets no clash.
-- B2 is mid-edit beside you: build only this project, against the harness's last build; never
-  Tcms.slnx, never tests/Tcms.IntegrationTests.
-- A merge sent while a cut's transaction is open uses the way TD1 names to hold the transaction.
-- Expected values are the literals of TD2's cases (the spec where TD2 has not landed).
-- Assert behaviour a stub cannot give: never 501. You run none of them: B3 is the first run.
-
-Gate: own tests
-  cd backend && dotnet build tests/Tcms.Acceptance.041Q2 --no-dependencies
-  dotnet test tests/Tcms.Acceptance.041Q2 --no-build --list-tests
-The list shows 8 tests. Run none of them.
-
-Commit: `test(cut): acceptance tests for the frozen list, owners and parts (041 Q2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### B3 — owners and parts, the frozen list, the racing merge (be-dotnet, be)
-
-````
-Depends on: Q2, B2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B3 of docs/plans/041-cut-a-release.md.
-
-Deliverable: setReleaseArea and moveReleaseIssue work; Release and ReleaseSummary carry cutBy; deleting an
-issue of a cut or closed release answers 422 release-frozen; every membership write takes plan §2's lock.
-Q2's 8 acceptance tests pass, and ReleaseAreaServiceTests.cs and ReleaseMembershipTests.cs cover the
-branches.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: §2 (the part rule, the membership lock), D10, task B3.
-3. The spec: `## API surface`, `## Error handling`.
-4. backend/tests/Tcms.Acceptance.041Q2/ (the tests you turn green; read-only).
-5. backend/src/Tcms.Tracker: Releases/ReleaseMembership.cs, ReleaseService.cs, ReleaseCutService.cs,
-   Issues/IssueWriteService.cs (DeleteAsync, and the target and stack writes).
-6. The plan: "Close-out — every task".
-
-Traps:
-- FOR SHARE needs raw SQL, inside the writer's transaction; check the SQL EF sends.
-- After waiting on a cut, the locking read returns no row: read once more to find the new open release.
-- A part left with no issue is deleted; numbers are not renumbered.
-- Design the unit tests branch by branch (the 80% floor is G1's to measure); measure no coverage here.
-- Q3 and Q4 are written beside you, in frontend/ and packages/: touch neither.
-
-Gate: own tests
-  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test tests/Tcms.Tracker.UnitTests --filter "FullyQualifiedName~ReleaseAreaService|FullyQualifiedName~ReleaseMembership"
-  dotnet test tests/Tcms.Acceptance.041Q2
-  dotnet test tests/Tcms.ArchitectureTests
-Do not run the unfiltered suites.
-
-Commit: `feat(tracker): area owners and parts, and a cut list that cannot change (041 B3)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q3 — web journey tests: J1–J3 and the page criteria (fe-react, fe)
-
-````
-Depends on: TD1, C1
-Agent: fe-react · Stack: fe
-
-You are `fe-react`. Task Q3 of docs/plans/041-cut-a-release.md.
-
-Deliverable: frontend/src/features/releases/CutJourneys.test.tsx holds 6 Vitest + RTL journey tests, each
-citing its AC<k> or J<n> and its TP- id, titled "J1 …" (a Manager cuts from the board through the cut
-page, holds one back, and survives release-changed), "Member sees no Cut button", "AC9 …" (the cut
-release's page groups by audience and area with summaries), "AC10 …" (counts, filters and search in the
-URL), "J2 …" and "J3 …". They compile and list, 6 of them; none is run and none asserts a placeholder.
-
-Read, in this order:
-1. CLAUDE.md ("Frontend", "Test-harness rules the suites enforce").
-2. The plan: D10, D11, task Q3.
-3. docs/test-plans/041-cut-a-release.md, and docs/test-cases/041-cut-a-release.md if it has landed.
-4. The spec: `## Experience` (S1–S4, J1–J3), `## Acceptance criteria` AC9, AC10.
-5. An existing page test (frontend/src/features/releases/ReleaseDetailPage.test.tsx), src/test/fixtures.ts
-   and the router-render helper it uses, as patterns.
-6. The plan: "Close-out — every task".
-
-Traps:
-- You run beside backend tasks only, never beside FE1 or FE2: tsc -b compiles the whole tree.
-- Drive the screens through the app's router at their routes (/projects/:projectId/releases/:releaseId/cut
-  and the release's own page) with the existing render helper; import no file FE1 or FE2 creates, so the
-  file compiles before they exist.
-- Fetch doubles come from src/test/fixtures.ts (C1 built the new shapes); anchor path-keyed arms
-  (/^\/releases\/[^/]+$/) so a sub-resource is not caught by a prefix.
-- Never build your own QueryClient; a render into an error boundary needs renderingIntoAnErrorBoundary().
-- You run none of them: FE1 turns the J1 and Member tests green, FE2 the other four.
-- Touch only this one file.
-
-Gate: own tests
-  (cd frontend && npm ci && npx tsc -b && npm run lint && npx vitest list src/features/releases/CutJourneys.test.tsx)
-The list shows 6 tests. Run none of them.
-
-Commit: `test(web): journey tests for cutting a release and its page (041 Q3)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q4 — package acceptance tests: the CLI and the MCP server (tooling-engineer, ts)
-
-````
-Depends on: TD1, C1
-Agent: tooling-engineer · Stack: ts
-
-You are `tooling-engineer`. Task Q4 of docs/plans/041-cut-a-release.md.
-
-Deliverable: packages/cli/src/releaseCut.acceptance.test.ts (5 tests: release show groups a cut release
-as the page does; release cut --yes sends the cut body; release cut without --yes and with no terminal
-refuses; release area sets an owner and name; release move-part moves an issue) and
-packages/mcp/src/releaseCut.acceptance.test.ts (4 tests: tcms_read_release returns the contents,
-tcms_write_release set-area, move-part, and no cut action is offered), each citing AC15 or the surface
-spec and its TP- id, through the contract's fetch doubles. They build and list, 9 of them; none is run.
-
-Read, in this order:
-1. CLAUDE.md ("The TS client, the CLI and the MCP server").
-2. The plan: D10, D11, task Q4.
-3. docs/test-plans/041-cut-a-release.md, and docs/test-cases/041-cut-a-release.md if it has landed.
-4. The spec: `## API surface`, AC15; docs/specs/2026-08-08-mcp-tool-and-command-surface.md.
-5. An existing CLI and MCP release test, and packages/client/src/test/fixtures.ts, as patterns.
-6. The plan: "Close-out — every task".
-
-Traps:
-- You never run beside T1: build in the root script's order (npm run build), never --workspaces.
-- Drive the commands and tools through their entry points with fetch doubles from the fixtures; import no
-  file T1 creates, so the files compile before it exists.
-- Expected bodies are literals checked against openapi.yaml, never built by copying the CLI's own code.
-- MCP gets no cut: assert the cut action is not offered.
-- You run none of them: T1 is the first run. Touch only these two files.
-
-Gate: own tests
-  (cd packages && npm ci && npm run build && npm run lint --workspaces && npx vitest list --root cli src/releaseCut.acceptance.test.ts && npx vitest list --root mcp src/releaseCut.acceptance.test.ts)
-The lists show 5 and 4 tests. Run none of them.
-
-Commit: `test(cli,mcp): acceptance tests for cutting a release (041 Q4)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### T1 — the CLI and the MCP server (tooling-engineer, ts)
-
-````
-Depends on: Q4, C1
-Agent: tooling-engineer · Stack: ts
-
-You are `tooling-engineer`. Task T1 of docs/plans/041-cut-a-release.md.
-
-Deliverable: `tcms release cut STACK [--hold KEY…] [--next-version V] [--next-date D] [--yes]` prints the
-preview and cuts; `tcms release show` groups a cut release as the page does; `tcms release area` sets an
-owner and name; `tcms release move-part` moves an issue; `tcms_read_release` returns the contents and
-`tcms_write_release` gains `set-area` and `move-part`. Q4's 9 acceptance tests pass (AC15 through the
-contract fixtures), releaseCut.test.ts beside each package's sources covers the branches, and
-docs/specs/2026-08-08-mcp-tool-and-command-surface.md lists the change.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: D10, D12, task T1.
-3. The spec: `## API surface`, `## Error handling`.
-4. packages/cli/src/releaseCut.acceptance.test.ts and packages/mcp/src/releaseCut.acceptance.test.ts
-   (the tests you turn green; read-only).
-5. The release commands and tools in packages/cli/src/reads.ts, writes.ts, commands.ts and
-   packages/mcp/src/reads.ts, writes.ts.
-6. The plan: "Close-out — every task".
-
-Traps:
-- You bind to the contract, not to the server: B3 may still be running; touch nothing under backend/.
-- `release cut` asks before cutting; with no terminal it refuses without --yes.
-- MCP gets no cut: an assistant holds no release:cut.
-- Build the packages in the root script's order (`npm run build`), never `--workspaces`.
-- Regenerate packages/gateway/src/tools.generated.json when it exists, as plan 040 T1 did.
-- Another task may be running in frontend/: stage and touch only packages/ and the surface spec.
-- Design the unit tests branch by branch (the 80% floor is G1's to measure); measure no coverage here.
-
-Gate: own tests
-  (cd packages && npm ci && npm run build && npm run lint --workspaces && npx vitest run --root cli src/reads.test.ts src/writes.test.ts src/writeConformance.test.ts src/releaseCut && npx vitest run --root mcp src/releaseCut && npx vitest run --root client src/test/contractPairing.test.ts src/test/shapesContract.test.ts)
-Do not run the unfiltered suites.
-
-Commit: `feat(cli,mcp): cut a release and work its areas (041 T1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### FE1 — the cut page, the Cut button, the limit (fe-react, fe)
-
-````
-Depends on: Q3, C1
-Agent: fe-react · Stack: fe
-
-You are `fe-react`. Task FE1 of docs/plans/041-cut-a-release.md.
-
-Deliverable: spec screens S1, S3 and S4 work: a Manager cuts from the board or the release page through
-the cut page, holds issues back, adds a waiting one, sees what needs a look, and survives
-release-changed; Settings → Stacks sets the limit. Q3's "J1 …" and "Member sees no Cut button" tests pass,
-and component tests of your own cover the cut page, the board's Cut button and the limit field.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. CLAUDE.md ("Frontend").
-2. The plan: D10, D11, D12, task FE1.
-3. The spec: `## Experience` (S1, S3, S4, J1), `## Error handling`.
-4. frontend/src/features/releases/CutJourneys.test.tsx (the tests you turn green; read-only).
-5. frontend/src/features/releases/ReleaseDetailPage.tsx, features/board/ProjectBoardView.tsx (the In
-   release group head), features/settings/StacksSettingsPage.tsx, api/queries/releases.ts and keys.ts.
-6. The plan: "Close-out — every task".
-
-Traps:
-- You bind to the contract, not to the server: B3 may still be running; touch nothing under backend/.
-- Route /projects/:projectId/releases/:releaseId/cut; routeMeta.test.ts reads the route table.
-- One keys factory; a cut invalidates releases, stacks, board and release queries.
-- Ticks survive a release-changed reload for the keys still listed.
-- Never build your own QueryClient in a test.
-- You write no journey test: Q3 wrote them. A label or role Q3 names differently from what you built is a
-  wiring repair to name in As built, never a change of its assertion.
-- Another task may be running in packages/: touch only frontend/.
-
-Gate: own tests
-  (cd frontend && npm ci && npm run build && npm run lint && npx vitest run src/features/releases/CutReleasePage src/features/settings/StacksSettingsPage src/features/board/ProjectBoardView src/app/routeMeta && npx vitest run src/features/releases/CutJourneys.test.tsx -t "J1 |Member sees no Cut button")
-Do not run the unfiltered suites.
-
-Commit: `feat(web): cut a release from the board and the release page (041 FE1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### FE2 — the cut release's page (fe-react, fe)
-
-````
-Depends on: Q3, FE1
-Agent: fe-react · Stack: fe
-
-You are `fe-react`. Task FE2 of docs/plans/041-cut-a-release.md.
-
-Deliverable: spec screen S2 works for a cut or closed release: grouped by audience and area with counts,
-filters and search in the URL, "Mine" and "Nobody", owner and part name editing, move to another part,
-tasks under their story, No audience and No area last. Q3's four other tests ("AC9 …", "AC10 …", "J2 …",
-"J3 …") pass, and unit tests of the grouping and filtering functions and component tests of your own cover
-their branches.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. CLAUDE.md ("Frontend").
-2. The plan: D10, D11, D12, task FE2.
-3. The spec: `## Experience` (S2, J2, J3), `## Acceptance criteria` AC9–AC14.
-4. frontend/src/features/releases/CutJourneys.test.tsx (the tests you turn green; read-only).
-5. features/releases/ReleaseDetailPage.tsx as FE1 left it, lib/labels.ts, the issue page's suggested mark.
-6. The plan: "Close-out — every task".
-
-Traps:
-- Grouping and filtering are pure functions with their own tests.
-- One area under two audiences shows one owner; changing it changes both.
-- Filter state lives in the URL, not in state.
-- A cut release with no release areas (imported) still renders, one part per area, no owner control for a
-  closed one.
-- You write no journey test: Q3 wrote them; a wiring repair is named in As built, never an assertion.
-- Another task may be running in packages/: touch only frontend/.
-
-Gate: own tests
-  (cd frontend && npm run build && npm run lint && npx vitest run src/features/releases/ReleaseContentsView src/features/releases/releaseFilters && npx vitest run src/features/releases/CutJourneys.test.tsx)
-Do not run the unfiltered suites.
-
-Commit: `feat(web): the cut release, grouped for testers (041 FE2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### G1 — the whole set, once (be-dotnet, be)
-
-````
-Depends on: B3, T1, FE2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task G1 of docs/plans/041-cut-a-release.md.
-
-Deliverable: after `scripts/plan-integrate.sh 041 start` and the fold of Tcms.Acceptance.041Q1 and …Q2
-into backend/tests/Tcms.IntegrationTests/Acceptance/Cut/, locally these are green: the .NET build with
-warnings as errors and every test project (the folded acceptance tests included), the frontend build,
-lint, smoke suite and full Vitest run, the packages build, lint, tests and release pack. Branch coverage
-≥ 80% over the plan's changed files in each stack. TD1's Definition of Done is checked line by line.
-Status records what is built but unverified: J1–J3 proven only by fetch-double RTL tests, never driven
-against the server, and each telemetry signal (the span tracker.release.cut, its log line, the counter
-tcms.tracker.releases.cut) that no test asserts.
-
-First (D8): `scripts/plan-integrate.sh 041 start`. It records this plan's own diff as refs/plan-queue/041/base..head, merges `master` into this branch and renumbers this plan's migration past `master`'s highest, listing the references to fix. Exit 3 means conflicts wait: resolve them as it prints — the contract by hand keeping both sides, then regenerate the three copies (never hand-merge a generated file); code keeps both sides' behaviour — and run it again. A conflict you cannot resolve keeping both: run `scripts/plan-integrate.sh 041 done`, then stop with `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
-Every coverage filter diffs refs/plan-queue/041/base against refs/plan-queue/041/head, never against HEAD: after the merge HEAD holds other plans' files.
-Then the fold, before any test runs: each Q project's tests and helpers move to
-backend/tests/Tcms.IntegrationTests/Acceptance/Cut/ — a move, no assertion changes — and the QSuiteSetup
-shims and both projects are deleted. A helper-name clash is a rename, never a merge of two bodies.
-`grep -rn "Acceptance.041Q" backend` finds nothing afterwards.
-Last, after your commit: `scripts/plan-integrate.sh 041 done`.
-
-Read, in this order:
-1. CLAUDE.md.
-2. docs/specs/parallel-work-rules.md: "Plans in parallel", "Tests one task ahead of the code".
-3. The plan: §2, §4, D3–D5, D10, task G1 (its gate commands).
-4. TD1's Definition of Done in docs/test-plans/041-cut-a-release.md.
-5. The plan: "Close-out — every task".
-
-Traps:
-- The frontend gate is `npm run build`, never `tsc --noEmit`; lint is 0 warnings.
-- A render that trips an error boundary fails a Vitest test unless it says why; never build a QueryClient.
-- The packages build order is client → cli → mcp (`npm run build`).
-- Never run the whole set to check one fix.
-- In a Q test you repair wiring only, named in As built; a test you believe wrong stays red as a dated
-  D<n> with both readings.
-- Check nothing by hand: no app, browser or stack is started; what no test proves goes in Status as built
-  but unverified.
-
-Gate (this is the last runnable task, so it runs the whole set once more across the plan, in run order):
-run the commands in task G1's block, then the coverage figures it names. Fix what you find by the fix
-loop: reproduce each failure with the narrowest filter, fix it there, rerun only what failed, then the
-whole set once to close; a failure that moves between runs is fixed in the code, never retried until
-green. A failure may belong to any earlier task.
-
-Commit: `chore: cutting a release, gated whole (041 G1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### DOC1 — the documentation and the delivery note (documenter, docs)
-
-````
-Depends on: G1
-Agent: documenter · Stack: docs
-
-You are `documenter`. Task DOC1 of docs/plans/041-cut-a-release.md.
-
-Deliverable: docs/features.md and the release guide in docs/business-model/ describe the cut, holding
-back, the cut release's page, area owners and parts, the limit, and the CLI and MCP commands, as the code
-at HEAD does; docs/deliveries/041-cut-a-release.md states what people can do now, what works differently
-(a cut release's issues cannot be deleted; a cut is not undone) and which acceptance criteria were not
-delivered.
-
-First (D8): `git merge --no-edit master`. Resolve a conflict in `docs/` keeping both sides; a conflict outside `docs/` → `PLAN_QUEUE: BLOCKED integration conflict in <files>`. Document only this plan's feature, as HEAD holds it after the merge.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: every As built note, task DOC1.
-3. The spec: `## Goal`, `## Acceptance criteria` — for purpose, never as proof of what was built.
-4. docs/business-model/INDEX.md, the release guide, docs/features.md's release sections, then the code.
-5. The plan: "Close-out — every task".
-
-Traps:
-- What was not built is listed under Not delivered, never described as built.
-- The glossary rows Release area, Part, Area owner and Held back gain "Called in code".
-
-Gate: own tests — the documenter's doc lint over the documents you touched and over docs/deliveries/.
-
-Commit: `docs: cutting a release (041 DOC1)`.
-This task deletes the last prompt block: file the plan (Close-out step 8).
-Close out per the plan's "Close-out — every task" before you stop.
-````
+C1, B1, TD1, TD2, Q1, B2, Q2, B3, Q3, Q4, FE1, FE2, T1, G1 and DOC1 have landed; no prompt is left.

@@ -264,7 +264,7 @@ There is no `CUT → OPEN`.
 
 | Order | Migration | Contains | Depends on | Online-safe? |
 |---|---|---|---|---|
-| 1 | `V26__release_cut.sql` | `release_area` with RLS and grants, `release.cut_by`, the two `issue` columns, the limit | `V19`–`V25` | yes: additive |
+| 1 | ~~`V26__release_cut.sql`~~ → `V36__release_cut.sql` (renumbered 2026-12-22 past 050's `V35`, plan 041 D8) | `release_area` with RLS and grants, `release.cut_by`, the two `issue` columns, the limit | `V19`–`V25` | yes: additive |
 
 ### Open questions
 

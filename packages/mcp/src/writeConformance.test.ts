@@ -79,6 +79,9 @@ import {
   userRef,
   release as releaseFixture,
   releaseSummary,
+  releaseArea,
+  releaseContents,
+  releaseIssue,
   stack as stackFixture,
   suite,
   client as clientFixture,
@@ -219,7 +222,11 @@ const CREATE_WITHOUT_A_KEY: Record<string, string> = {
     + 'the wire to precondition on — the same wall the three above meet, and it arrives with the '
     + 'schema rather than after it (013 T1). Bounded by the endpoint being a true delta: two '
     + 'people editing one release lose only the fields they both named, and the set is three — a '
-    + 'version, a date and a description. It is the tool\'s only arm since plan 036.',
+    + 'version, a date and a description.',
+  'tcms_write_release.set-area':
+    'PUT /releases/{releaseId}/areas declares no If-Match and `ReleaseArea` carries no lockVersion '
+    + '(plan 041). The body is the owner and the name, and whichever the caller left out is read and '
+    + 'sent back, so two people changing one part at once lose the earlier change.',
   // ~~'tcms_report.generate' — POST …/reports/generate declares no Idempotency-Key and
   // ReportController takes no such header, so a retried 202 queues a second job.~~ → CLOSED by
   // V66 (audit E2): the endpoint declares the parameter and replays it, and the arm sends a key
@@ -887,6 +894,30 @@ const INVOCATIONS: Record<string, Invocation> = {
     input: { action: 'update', stack: 'Backend', release: '2.4', targetDate: '2026-11-21' },
     path: '/releases/rl-1',
     routes: { ...RELEASES, 'PATCH /releases/rl-1': { status: 200, body: RELEASE } },
+  },
+  'tcms_write_release.set-area': {
+    tool: 'tcms_write_release',
+    input: {
+      action: 'set-area', stack: 'Backend', release: '2.4', area: null, part: 1, name: 'Cards',
+    },
+    path: '/releases/rl-1/areas',
+    routes: {
+      ...RELEASES,
+      'GET /releases/rl-1/contents': { status: 200, body: releaseContents({ status: 'CUT' }) },
+      'PUT /releases/rl-1/areas': { status: 200, body: releaseArea({ name: 'Cards' }) },
+    },
+  },
+  'tcms_write_release.move-part': {
+    tool: 'tcms_write_release',
+    input: { action: 'move-part', stack: 'Backend', release: '2.4', issue: 'ACME-124', part: 2 },
+    path: '/releases/rl-1/issues/ACME-124/part',
+    routes: {
+      ...RELEASES,
+      'PUT /releases/rl-1/issues/ACME-124/part': {
+        status: 200,
+        body: releaseContents({ status: 'CUT', issues: [releaseIssue({ part: 2 })] }),
+      },
+    },
   },
   'tcms_write_backlog.rank': {
     tool: 'tcms_write_backlog',

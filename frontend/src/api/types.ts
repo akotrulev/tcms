@@ -898,6 +898,15 @@ export type RoadmapLane = S['RoadmapLane'];
  * `targetDate` are `422 release-frozen` once it is cut or closed.
  */
 export type ReleaseUpdate = S['ReleaseUpdate'];
+// tracker.release cut (plan 041) — the preview, the cut, a release's contents, owners and parts
+export type ReleaseContents = S['ReleaseContents'];
+export type ReleaseArea = S['ReleaseArea'];
+export type ReleaseIssue = S['ReleaseIssue'];
+export type CutPreview = S['CutPreview'];
+export type CutInput = S['CutInput'];
+export type CutResult = S['CutResult'];
+export type ReleaseAreaInput = S['ReleaseAreaInput'];
+export type ReleasePartInput = S['ReleasePartInput'];
 // tracker.stack (plan 036) — a project's product lines, each with one open release
 export type Stack = S['Stack'];
 export type StackRef = S['StackRef'];

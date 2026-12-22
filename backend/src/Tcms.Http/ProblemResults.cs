@@ -162,6 +162,36 @@ public static class ProblemResults
     public static ProblemResult ReleaseFrozen(string detail) =>
         Create(422, "That release is frozen", detail, type: "release-frozen");
 
+    /// <summary>Plan 041: a release is cut once, from <c>OPEN</c>.</summary>
+    public static ProblemResult ReleaseNotOpen() =>
+        Create(422, "That release is not open",
+            "Only a stack's open release can be cut, and this one is cut or closed already. Open the stack's open release to cut it.",
+            type: "release-not-open");
+
+    /// <summary>Plan 041: a cut confirms the issues the caller was shown, so another set refuses it.</summary>
+    public static ProblemResult ReleaseChanged() =>
+        Create(409, "The release's issues changed",
+            "Issues joined or left the release since you read it, so nothing was cut. Read the list again, then cut.",
+            type: "release-changed");
+
+    /// <summary>Plan 041: nothing would go to testing.</summary>
+    public static ProblemResult ReleaseEmpty() =>
+        Create(422, "There is nothing to cut",
+            "No issue would go to testing: the release holds none, or every one is held back.",
+            type: "release-empty");
+
+    /// <summary>Plan 041: owners and parts belong to a cut release.</summary>
+    public static ProblemResult ReleaseNotCut() =>
+        Create(422, "That release is not cut",
+            "Owners and parts are set once a release is cut, and this one is still open. Cut it first.",
+            type: "release-not-cut");
+
+    /// <summary>Plan 041: a task listed under its story is tested with it and has no part of its own.</summary>
+    public static ProblemResult NotAReleaseIssue() =>
+        Create(422, "That issue has no part of its own",
+            "It is a task listed under its story and is tested with it. Move the story instead.",
+            type: "not-a-release-issue");
+
     /// <summary>
     /// A lost update: the <c>If-Match</c> sent is not the stored version (Java <c>Problem.stale</c>).
     /// </summary>

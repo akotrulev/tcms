@@ -1,5 +1,27 @@
 # fe-react — orientation cache
 
+**041 FE2 seams (2026-12-22, DELTA, no version-lane change):** a `CUT` or `CLOSED` release's page draws
+`features/releases/ReleaseContentsView` (+ `ReleaseAreaGroup`, `ReleaseContentsRow`) instead of `ReleaseIssueLists`, so
+**a test drawing that page for one answers `/releases/<id>/contents` and `/projects/<id>/members`**. `releaseFilters.ts`
+(URL: `audience`, `area`, `owner`, `q`); `releaseGroups.ts` gained `AreaGroup.parts`, `partNumbers`, `releaseAreaAt`,
+`listedId`. Pending owner and name are held per area and part in the view, since one area under two audiences is one
+record. `formatDate` is ISO `yyyy-mm-dd`.
+
+**041 FE1 seams (2026-12-22, DELTA, no version-lane change):** new route `/projects/:projectId/releases/:releaseId/cut`
+(`features/releases/CutReleasePage` + `CutIssueList`, `CutWaitingList`; `release:cut` only, a Member gets a sentence and
+no preview read). `releaseGroups.ts`: `byAudienceAndArea(contents, issues)` (audience then area, none last, unknown id =
+none), `areaTotals`, `partsAtLeast`, `cutLooks`. `api/queries/releases.ts`: `useCutPreview` (`keys.cutPreview`, its
+**own root**, `gcTime: 0`, so a cut's `['releases']` sweep does not refetch it), `useCutRelease`, `useAddWaitingIssue`,
+`useReleaseContents` (`keys.releaseContents`), `useSetReleaseArea`, `useMoveReleaseIssue` (all writes `meta.handled`).
+`board/CutButton.tsx` reaches the release group head through `Swimlane`'s `groupAction` prop.
+`settings/AreaLimitPanel.tsx` is on Stacks, so **a test drawing that page for a Manager answers
+`/projects/<id>/settings`**. `releaseAreaLimit` is sent only by that panel; `fullSettingsUpdate` leaves it out.
+
+**041 Q3 seams (2026-12-22, DELTA, no version-lane change):** `features/releases/CutJourneys.test.tsx` renders the whole
+`AppRouter` on R-SHOP data (041's test cases) with one path-matched `api.get` double over the board, release list, release
+page and cut reads; an `AddressProbe` beside the router gives URL assertions without knowing parameter names. A card in the
+release column is `ProjectBoard.Lane.<lane>.Cell.<column>.Card.<key>`, its menu `….Move`.
+
 **040 FE2 seams (2026-12-22, DELTA):** `features/tracker/SortingPanel.tsx` + `IssueSummaryLine.tsx` on every issue page,
 so a test drawing it needs a `/classification` arm (and `/assist` when `sortingPending`). `useConfirmIssueSorting`,
 `useRequestSorting` in `api/queries/issues.ts`; `useAiJobs(projectId, page, pollUntil)`. A `PermissionGate` button is a

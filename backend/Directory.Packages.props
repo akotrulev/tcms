@@ -11,8 +11,9 @@
     <!-- tools/Tcms.ContractGen only -->
     <PackageVersion Include="NSwag.Core.Yaml" Version="14.8.0" />
     <PackageVersion Include="NJsonSchema.CodeGeneration.CSharp" Version="11.6.2" />
-    <!-- src/Tcms.Server: reads the embedded contract's paths to map the 501 stubs (plan 025 B2, D23) -->
-    <PackageVersion Include="YamlDotNet" Version="18.1.1" />
+    <!-- src/Tcms.Server: reads the embedded contract's paths to map the 501 stubs (plan 025 B2, D23). 18.1.2 is past
+         GHSA-r5w3-c3gf-w53h; tools/Tcms.ContractGen references it directly to lift NSwag's 16.3.0 (plan 041 B1) -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
     <!-- src/Tcms.Tenancy: the persistence layer (EF Core 10 matches net10.0) and the migrator (plan 025 B3, D5) -->
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <PackageVersion Include="dbup-postgresql" Version="7.0.1" />

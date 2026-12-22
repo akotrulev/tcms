@@ -28,11 +28,18 @@ import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tan
 import { TIMEOUTS, api, qs } from '../client';
 import type {
   CaseVerification,
+  CutInput,
+  CutPreview,
+  CutResult,
   Issue,
   IssueSummary,
   IssueTestCase,
   IssueTestCasesInput,
   Release,
+  ReleaseArea,
+  ReleaseAreaInput,
+  ReleaseContents,
+  ReleasePartInput,
   ReleaseReadiness,
   ReleaseSummary,
   ReleaseUpdate,
@@ -204,6 +211,125 @@ function settleMembership(client: ReturnType<typeof useQueryClient>, issue: Issu
   void client.invalidateQueries({ queryKey: keys.issuesRoot(issue.projectId) });
   void client.invalidateQueries({ queryKey: keys.backlogRoot(issue.projectId) });
   void client.invalidateQueries({ queryKey: keys.boardCardsRoot });
+}
+
+/**
+ * What cutting the release would do (plan 041) — `release:cut`, so the caller says whether to ask.
+ *
+ * Never served from cache: it is the confirmation of an irreversible write, and the write sends back
+ * exactly the keys this read showed.
+ */
+export function useCutPreview(
+  releaseId: string,
+  options: { enabled: boolean },
+): UseQueryResult<CutPreview> {
+  return useQuery({
+    queryKey: keys.cutPreview(releaseId),
+    queryFn: ({ signal }) =>
+      api.get<CutPreview>(`/releases/${releaseId}/cut-preview`, {
+        signal,
+        timeoutMs: TIMEOUTS.interactive,
+      }),
+    enabled: releaseId !== '' && options.enabled,
+    gcTime: 0,
+  });
+}
+
+/**
+ * Cut the release — `release:cut`. The release is frozen, the stack's next one opens and issues
+ * move to it, so every reader of releases, stacks, issues and boards is stale.
+ *
+ * `meta.handled`: `release-changed`, a taken version and the rest are answered on the cut page.
+ */
+export function useCutRelease(projectId: string, releaseId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CutInput) =>
+      api.post<CutResult>(`/releases/${releaseId}/cut`, input, { timeoutMs: TIMEOUTS.interactive }),
+    meta: { handled: true },
+    onSuccess: () => {
+      invalidateReleaseReaders(client, projectId);
+      void client.invalidateQueries({ queryKey: keys.releaseRoot });
+      void client.invalidateQueries({ queryKey: keys.stacksRoot(projectId) });
+      void client.invalidateQueries({ queryKey: keys.issuesRoot(projectId) });
+      void client.invalidateQueries({ queryKey: keys.issueRoot });
+      void client.invalidateQueries({ queryKey: keys.backlogRoot(projectId) });
+      void client.invalidateQueries({ queryKey: keys.boardCardsRoot });
+    },
+  });
+}
+
+/**
+ * Put a merged issue that is waiting outside into a release, from the cut page. An issue with no
+ * stack is given one first (`stackId`), then included in that stack's open release.
+ *
+ * Settled rather than succeeded: the stack may have been saved although the include was refused.
+ */
+export function useAddWaitingIssue(projectId: string, releaseId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ key, stackId }: { key: string; stackId: string | null }) => {
+      if (stackId !== null) {
+        await api.patch<Issue>(`/issues/${encodeURIComponent(key)}`, { stackId }, {
+          timeoutMs: TIMEOUTS.interactive,
+        });
+      }
+      return api.post<Issue>(`/issues/${encodeURIComponent(key)}/release/include`, {}, {
+        timeoutMs: TIMEOUTS.interactive,
+      });
+    },
+    meta: { handled: true },
+    onSuccess: (issue) => settleMembership(client, issue),
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: keys.cutPreview(releaseId) });
+      void client.invalidateQueries({ queryKey: keys.issueRoot });
+      void client.invalidateQueries({ queryKey: keys.issuesRoot(projectId) });
+    },
+  });
+}
+
+/** A release's issues with their areas, parts and owners (plan 041) — `project:contribute`. */
+export function useReleaseContents(releaseId: string): UseQueryResult<ReleaseContents> {
+  return useQuery({
+    queryKey: keys.releaseContents(releaseId),
+    queryFn: ({ signal }) =>
+      api.get<ReleaseContents>(`/releases/${releaseId}/contents`, {
+        signal,
+        timeoutMs: TIMEOUTS.interactive,
+      }),
+    enabled: releaseId !== '',
+  });
+}
+
+/**
+ * Set an area's owner and part name — both as they should now be, so the caller sends the one it is
+ * not changing at its current value. `meta.handled`: the refusal is shown beside the control.
+ */
+export function useSetReleaseArea(releaseId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: ReleaseAreaInput) =>
+      api.put<ReleaseArea>(`/releases/${releaseId}/areas`, input, {
+        timeoutMs: TIMEOUTS.interactive,
+      }),
+    meta: { handled: true },
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.releaseContents(releaseId) }),
+  });
+}
+
+/** Move an issue to another part of its area, or a new one. The answer is the whole contents. */
+export function useMoveReleaseIssue(releaseId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ key, input }: { key: string; input: ReleasePartInput }) =>
+      api.put<ReleaseContents>(
+        `/releases/${releaseId}/issues/${encodeURIComponent(key)}/part`,
+        input,
+        { timeoutMs: TIMEOUTS.interactive },
+      ),
+    meta: { handled: true },
+    onSuccess: (contents) => client.setQueryData(keys.releaseContents(releaseId), contents),
+  });
 }
 
 /**

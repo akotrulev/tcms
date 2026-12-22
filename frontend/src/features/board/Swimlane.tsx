@@ -1,6 +1,6 @@
 import { useDroppable } from '@dnd-kit/core';
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import { type CSSProperties } from 'react';
+import { type CSSProperties, type ReactNode } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import type {
   BoardIssueCard,
@@ -78,6 +78,7 @@ export function Swimlane({
   shape,
   columns,
   openReleases,
+  groupAction,
   cellId,
   groupCellId,
   collapsed,
@@ -102,6 +103,8 @@ export function Swimlane({
   columns: readonly ServerColumn[];
   /** Each active stack's open release — the release column's groups. */
   openReleases: readonly BoardOpenRelease[];
+  /** What a release group's head offers besides its name and count — the Cut button (041). */
+  groupAction?: (release: BoardOpenRelease) => ReactNode;
   cellId: (laneId: string, columnId: string) => string;
   groupCellId: (laneId: string, columnId: string, group: string) => string;
   collapsed: boolean;
@@ -272,6 +275,7 @@ export function Swimlane({
                 joined={!banded}
                 place={{ gridColumn: index + 1, gridRow: '1 / -1', alignSelf: 'stretch' }}
                 groupTestId={groupTestId}
+                groupAction={groupAction}
                 testId={`${testId}.Cell.${column.name}`}
                 {...cellProps}
               />
@@ -649,6 +653,7 @@ function ReleaseCell({
   canMove,
   moveRefusal,
   groupTestId,
+  groupAction,
   testId,
 }: {
   id: string;
@@ -664,6 +669,7 @@ function ReleaseCell({
   canMove: boolean;
   moveRefusal: string | undefined;
   groupTestId: string;
+  groupAction?: (release: BoardOpenRelease) => ReactNode;
   testId: string;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id });
@@ -693,6 +699,7 @@ function ReleaseCell({
           moveRefusal={moveRefusal}
           testId={`${groupTestId}.${group.key}`}
           cardTestId={`${testId}.Card`}
+          action={group.release ? groupAction?.(group.release) : undefined}
         />
       ))}
     </div>
@@ -712,6 +719,7 @@ function GroupBox({
   moveRefusal,
   testId,
   cardTestId,
+  action,
 }: {
   group: ReleaseGroup;
   id: string;
@@ -724,6 +732,7 @@ function GroupBox({
   moveRefusal: string | undefined;
   testId: string;
   cardTestId: string;
+  action?: ReactNode;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id });
   const title = group.release ? `${group.release.stackName} ${group.release.version}` : 'No release';
@@ -741,11 +750,12 @@ function GroupBox({
         isOver ? 'border-[color:var(--color-steel)] bg-wash-2' : 'border-line bg-wash-1',
       )}
     >
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <span className="text-[12px] font-semibold text-ink">{title}</span>
         <span data-testid={`${testId}.Count`} className="font-mono text-[11px] text-ink-3">
           {group.cards.length}
         </span>
+        {action}
       </div>
       {group.cards.length === 0 && (
         <p data-testid={`${testId}.Empty`} className="m-0 text-[11.5px] text-ink-4">

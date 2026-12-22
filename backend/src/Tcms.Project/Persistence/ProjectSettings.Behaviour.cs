@@ -9,6 +9,9 @@ public sealed partial class ProjectSettings
     /// <summary>Time tracking is on by default (016 D-g); hours somebody worked are not a display setting.</summary>
     public const bool DefaultTrackTime = true;
 
+    /// <summary>The largest part an area is split into until somebody chooses (plan 041); the column's own default.</summary>
+    public const short DefaultReleaseAreaLimit = 9;
+
     /// <summary>The settings of a project that has no row: every review opt-in off, no peer minimum, approvals retained.</summary>
     public static ReviewSettings Defaults { get; } =
         new(false, false, false, false, 0, false, EditAfterApprovalMode.Retain, false, false);
@@ -22,6 +25,7 @@ public sealed partial class ProjectSettings
             CompanyId = companyId,
             CreatedAt = now.UtcDateTime,
             EditAfterApproval = EditAfterApprovalMode.Retain,
+            ReleaseAreaLimit = DefaultReleaseAreaLimit,
         };
         created.Apply(Defaults, DefaultTrackTime, null, now);
         return created;
@@ -45,6 +49,9 @@ public sealed partial class ProjectSettings
         UpdatedAt = now.UtcDateTime;
         LockVersion++;
     }
+
+    /// <summary>Plan 041: null turns splitting off. Part of the write <see cref="Apply"/> makes, so it moves no version of its own.</summary>
+    public void LimitAreas(short? limit) => ReleaseAreaLimit = limit;
 
     public ReviewSettings ToSettings() =>
         new(

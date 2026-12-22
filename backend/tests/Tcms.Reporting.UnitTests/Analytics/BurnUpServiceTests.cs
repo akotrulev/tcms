@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.Extensions.Time.Testing;
 using Tcms.Http.Contract;
 using Tcms.Reporting.Analytics;
+using ReleaseIssue = Tcms.Reporting.Analytics.ReleaseIssue;
 
 namespace Tcms.Reporting.UnitTests.Analytics;
 

@@ -16,10 +16,9 @@ import { refusalText } from '../../lib/refusalText';
 const TEST_ID = 'Release.Issues';
 
 /**
- * The release's two lists: **In the release** and **Targeting**, from one read of the issues that
+ * An open release's two lists: **In the release** and **Targeting**, from one read of the issues that
  * target or are in it, split on `releaseState`. "Move in" and "Move out" (`issue:write`) switch an
- * issue between them; both are absent once the release is cut or closed, because the issues of a
- * frozen release do not move.
+ * issue between them. A cut or closed release draws `ReleaseContentsView` instead.
  *
  * A refusal is the server's own sentence (`release-frozen`, `release-not-open`) on a banner above
  * the lists; the lists themselves keep rendering.
@@ -30,7 +29,6 @@ export function ReleaseIssueLists({ projectId, release }: { projectId: string; r
   const exclude = useExcludeFromRelease();
   const [refusal, setRefusal] = useState<string | null>(null);
 
-  const open = release.status === 'OPEN';
   const pending = include.isPending || exclude.isPending;
   const move = (action: typeof include | typeof exclude, key: string) => {
     setRefusal(null);
@@ -56,11 +54,7 @@ export function ReleaseIssueLists({ projectId, release }: { projectId: string; r
               empty="Nothing is in this release yet."
               issues={rows.filter((issue) => issue.releaseState === 'IN')}
               projectId={projectId}
-              action={
-                open
-                  ? { label: 'Move out', pending, onAct: (key) => move(exclude, key) }
-                  : undefined
-              }
+              action={{ label: 'Move out', pending, onAct: (key) => move(exclude, key) }}
             />
             <IssueSection
               testId={`${TEST_ID}.Targeting`}
@@ -68,9 +62,7 @@ export function ReleaseIssueLists({ projectId, release }: { projectId: string; r
               empty="No issue is waiting to go in."
               issues={rows.filter((issue) => issue.releaseState === 'TARGETING')}
               projectId={projectId}
-              action={
-                open ? { label: 'Move in', pending, onAct: (key) => move(include, key) } : undefined
-              }
+              action={{ label: 'Move in', pending, onAct: (key) => move(include, key) }}
             />
           </div>
         )}
@@ -92,7 +84,7 @@ function IssueSection({
   empty: string;
   issues: readonly IssueSummary[];
   projectId: string;
-  action: { label: string; pending: boolean; onAct: (key: string) => void } | undefined;
+  action: { label: string; pending: boolean; onAct: (key: string) => void };
 }) {
   return (
     <section className="overflow-hidden rounded-lg border border-line bg-panel" data-testid={testId}>
@@ -112,9 +104,9 @@ function IssueSection({
             <TableRow>
               <TableHeaderCell>Issue</TableHeaderCell>
               <TableHeaderCell>Status</TableHeaderCell>
-              {action && <TableHeaderCell>
+              <TableHeaderCell>
                 <span className="sr-only">Action</span>
-              </TableHeaderCell>}
+              </TableHeaderCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -131,24 +123,22 @@ function IssueSection({
                   </RouterLink>
                 </TableCell>
                 <TableCell>{issue.status.name}</TableCell>
-                {action && (
-                  <TableCell>
-                    <PermissionGate projectId={projectId} permission="issue:write">
-                      {({ allowed, reason }) => (
-                        <Button
-                          size="sm"
-                          disabled={!allowed || action.pending}
-                          title={allowed ? undefined : reason}
-                          aria-label={`${action.label} ${issue.key}`}
-                          data-testid={`${testId}.Row.${action.label === 'Move in' ? 'MoveIn' : 'MoveOut'}`}
-                          onClick={() => action.onAct(issue.key)}
-                        >
-                          {action.label}
-                        </Button>
-                      )}
-                    </PermissionGate>
-                  </TableCell>
-                )}
+                <TableCell>
+                  <PermissionGate projectId={projectId} permission="issue:write">
+                    {({ allowed, reason }) => (
+                      <Button
+                        size="sm"
+                        disabled={!allowed || action.pending}
+                        title={allowed ? undefined : reason}
+                        aria-label={`${action.label} ${issue.key}`}
+                        data-testid={`${testId}.Row.${action.label === 'Move in' ? 'MoveIn' : 'MoveOut'}`}
+                        onClick={() => action.onAct(issue.key)}
+                      >
+                        {action.label}
+                      </Button>
+                    )}
+                  </PermissionGate>
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>

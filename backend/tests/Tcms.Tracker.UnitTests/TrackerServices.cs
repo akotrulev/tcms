@@ -34,6 +34,7 @@ internal static class TrackerServices
         services.AddScoped(_ => Substitute.For<IPeopleDirectory>());
         services.AddScoped(_ => Substitute.For<IProjectKeys>());
         services.AddScoped(_ => Substitute.For<IProjectClassification>());
+        services.AddScoped(_ => Substitute.For<IReleaseAreaLimits>());
         services.AddScoped(_ => Substitute.For<IClassificationValueWriteService>());
         services.AddScoped(_ => Substitute.For<IProjectRepositories>());
         services.AddScoped(_ => Substitute.For<ICompanyMembershipRepository>());

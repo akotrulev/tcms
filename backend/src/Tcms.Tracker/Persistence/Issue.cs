@@ -183,4 +183,14 @@ public sealed partial class Issue : ICompanyOwned
     /// Runs that took the issue without answering; reset by a new request.
     /// </summary>
     public short SortAttempts { get; private set; }
+
+    /// <summary>
+    /// The part of its area the cut, or a person, gave the issue; NULL until one did.
+    /// </summary>
+    public short? ReleasePart { get; private set; }
+
+    /// <summary>
+    /// The area the issue had when release_part was written. No foreign key: it is compared with issue.area_id and never joined, so that a part given under another area is ignored.
+    /// </summary>
+    public Guid? ReleasePartAreaId { get; private set; }
 }

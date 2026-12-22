@@ -193,8 +193,8 @@ Namespaced `tcms_*`. `projectId` and `companyId` **do not appear in any schema**
 | 26 | `tcms_read_issue` | `project:read` | `GET /issues`, `GET /issues/{key}`, `…/comments`, `…/doc-links` | 011 T5 — see §3.4 |
 | 27 | `tcms_read_board` | `project:read` | `GET /projects/{id}/boards`, `GET /boards/{id}`, `…/cards`, `GET /projects/{id}/backlog`, `…/labels` | 012 T5 — see §3.5 |
 | 28 | `tcms_write_backlog` | **any of** `project:contribute` / `project:settings` | `PUT /issues/{key}/rank`, `POST /projects/{id}/labels`, `PATCH`/`DELETE /labels/{id}` | 012 T5 — see §3.5 |
-| 29 | `tcms_read_release` | `project:contribute` | ~~`GET /projects/{id}/releases`, `GET /releases/{id}`, `…/readiness`, `GET /projects/{id}/roadmap`~~ → `GET …/stacks`, `GET …/releases?stackId`, `…/readiness`, `GET …/roadmap` | 013 T4, **changed by 036 T1** — see §3.14 |
-| 30 | `tcms_write_release` | ~~**any of** `project:contribute` / `release:cut`~~ → `project:contribute` | ~~`POST`/`PATCH`/`DELETE /releases`, `POST …/publish`~~ → `PATCH /releases/{id}` only | 013 T4, **`update` only since 036 T1** — see §3.14 |
+| 29 | `tcms_read_release` | `project:contribute` | ~~`GET /projects/{id}/releases`, `GET /releases/{id}`, `…/readiness`, `GET /projects/{id}/roadmap`~~ → `GET …/stacks`, `GET …/releases?stackId`, `…/readiness`, `GET …/roadmap`, `…/contents` | 013 T4, **changed by 036 T1** — see §3.14; `contents` since 041 T1 — §3.17 |
+| 30 | `tcms_write_release` | ~~**any of** `project:contribute` / `release:cut`~~ → `project:contribute` | ~~`POST`/`PATCH`/`DELETE /releases`, `POST …/publish`~~ → `PATCH /releases/{id}` ~~only~~, `PUT …/areas`, `PUT …/issues/{key}/part` | 013 T4, **`update` only since 036 T1** — see §3.14; `set-area`, `move-part` since 041 T1 — §3.17 |
 | 31 | `tcms_read_timesheet` | **any of** `time:log` / `time:approve` | `GET /timesheets/periods/current`, `GET /timesheets/periods`, `GET /timesheets/approvals` | 016 T1 — see §3.8 |
 | 32 | `tcms_read_time_rollup` | `project:read` | `GET /time/rollup/issues/{key}`, `GET /time/rollup/epics/{key}` | 016 T1 — see §3.8 |
 | 33 | `tcms_write_timesheet` | `time:log` | `POST /timesheets/entries`, `POST /timesheets/periods/{id}/submit` | 016 T1 — see §3.8 |
@@ -1577,6 +1577,85 @@ value (and a suggested `Stack`) marked `(suggested)`, and `Proposed area` when t
 - **No sorting commands on the CLI**: a shell has no model to write the answers.
 - **No request-sorting or area-proposal commands**: the design gives them to the web app.
 - Titles, descriptions and pull request titles in a batch are other people's text; the tool says they are data.
+
+### 3.17 Cutting a release (041 T1) — the cut is the command line's, arranging it is both
+
+Derived from `docs/specs/2026-12-20-cut-a-release-design.md` (`## API surface`, `## Error handling`) and
+the operations in `docs/specs/openapi.yaml`, with the code as built. Stack TypeScript,
+`@modelcontextprotocol/sdk` 1.32.1; no tool was added, so the count stays **52**. It **extends** §3.14 and
+inherits its envelope, error vocabulary and paging.
+
+| Capability | Intent | Kind | Source | Auth | Idempotent | Flow |
+|---|---|---|---|---|---|---|
+| `tcms release cut STACK [--hold KEY]… [--next-version V] [--next-date D] [--yes]` | Show what goes to testing, then cut the stack's open release and open the next | destructive | `packages/cli/src/writes.ts:2461` → `GET /releases/{id}/cut-preview`, `POST …/cut` | `release:cut` | no key; see below | F |
+| `tcms release show STACK [VERSION]` (delta) | A cut or closed release also lists its issues by audience, area and part | read | `packages/cli/src/reads.ts:1745` → `…/readiness`, `…/contents` | `project:contribute` | yes | F · G |
+| `tcms release area STACK VERSION --area NAME\|none --part N [--owner NAME\|none] [--name TEXT]` | Say who tests an area of a cut release, or name a part | write | `packages/cli/src/writes.ts:2542` → `PUT /releases/{id}/areas` | `project:contribute` | yes; edit, no `If-Match` | G |
+| `tcms release move-part STACK VERSION KEY --part N` | Move an issue to another part of its area, or a new one | write | `packages/cli/src/writes.ts:2605` → `PUT /releases/{id}/issues/{key}/part` | `project:contribute` | yes | G |
+| `tcms_read_release {stack, [version], contents}` | What is in a release for testing, grouped as its page is | read | `packages/mcp/src/reads.ts:1568` → `GET /releases/{id}/contents` | `project:contribute` | yes | G |
+| `tcms_write_release {set-area}` | As `release area` | write | `packages/mcp/src/writes.ts:2734` | `project:contribute` | yes; edit, no `If-Match` | G |
+| `tcms_write_release {move-part}` | As `release move-part` | write | `packages/mcp/src/writes.ts:2887` | `project:contribute` | yes | G |
+
+#### Inputs
+
+| Name | Type | Required | Constraints | Example | Notes |
+|---|---|---|---|---|---|
+| `STACK` / `stack` | string — a stack name | yes | case-insensitive | `Backend` | from `stack list` / `tcms_read_release` |
+| `VERSION` / `release` (write), `version` (read) | string | `release area`, `move-part`, `set-area`: yes | a version of that stack; `cut` takes none, it cuts the open release | `2.4` | from `release list` |
+| `--hold` | string — an issue key, repeatable | no | one of the keys the preview lists; anything else is refused before the cut | `ACME-130` | from the preview. A task goes with its story |
+| `--next-version` | string ≤ 40 | no | unused in the stack; absent sends `null`, the server proposes | `2.5` | |
+| `--next-date` | date | no | `YYYY-MM-DD`; absent sends `null`, no date | `2027-01-15` | |
+| `--yes` | boolean | with no terminal: yes | skips the question | | |
+| `--area` / `area` | string or null | yes | an area's name or path; `none` or null is "No area" | `Checkout` | from `contents` |
+| `--part` / `part` | integer ≥ 1 | yes | `set-area`: a part the release has (an unsplit area is 1); `move-part`: at most one above the highest | `2` | from `contents` |
+| `--owner` / `owner` | string or null | one of `owner`, `name` | a member's display name, email or id; `none` or null clears; two of one name are refused with emails | `Milo Tester` | left out, the current owner is sent back |
+| `--name` / `name` | string or null, 1–60 | one of `owner`, `name` | `''` or null clears | `Card flows` | left out, the current name is sent back |
+| `KEY` / `issue` | string — an issue key | `move-part`: yes | an issue of the release, not a task under its story | `ACME-101` | from `contents` |
+| `contents` | boolean | no | needs `stack`; refused together with `readiness` | `true` | `page`, `size` page the issues (default 25) |
+
+#### Outputs
+
+- `release cut` prints the preview (proposed or given next version, earlier releases still in testing,
+  merged work waiting outside, what needs a look with the keys, the list by audience and area, areas
+  over the limit, the three counts), asks, then prints the cut and the next release. `--json` prints the
+  `CutResult` as served; the preview goes to stderr when a question has to be answered, and is not printed
+  under `--json --yes`.
+- `release show` of a cut or closed release prints readiness, then the list. **`--json` of a cut or closed
+  release prints `ReleaseContents` as served**; of an open one, `ReleaseReadiness`, as before.
+- `tcms_read_release contents`: `stack`, `version`, `status`, `cutAt`, `cutBy`, `areaLimit`,
+  `audiences[] {audience, issueCount, areas[] {area, part, parts, name, owner, issueCount, issues[]}}` and
+  `page`, `size`, `total`, `hasMore`, `truncated`. Areas and owners are **names**, what the writes take;
+  `null` is "No audience" / "No area". Counts are the whole release's, the issue rows one page.
+- `set-area` answers the `ReleaseArea` as served; `move-part` answers
+  `{stack, version, issue, area, part}`, not the whole release the endpoint returns.
+
+#### Errors, and what to do next
+
+| When | Code (CLI exit) | Do next |
+|---|---|---|
+| No terminal and no `--yes`, or the answer is no | — (130) | pass `--yes`, or nothing |
+| `409 release-changed` | `conflict` (6) | run `release cut` again and read the new list |
+| `409 release-version-taken` | `conflict` (6) | another `--next-version` |
+| `422 release-not-open`, `release-empty` | `invalid_input` (2) | it is cut already, or there is nothing to cut |
+| `422 release-not-cut` (`area`, `move-part` on an open release) | `invalid_input` (2) | cut it first |
+| `422 release-frozen` (closed release) | `invalid_input` (2) | a closed release does not change |
+| `422 not-a-release-issue` | `invalid_input` (2) | move its story |
+| `400`: a part too high, or an owner without access | `invalid_input` (2) | read `contents`; pick a member. An owner who has left the project must be replaced or cleared before the part can be renamed |
+| Unknown stack, version, area, owner or held key | `invalid_input` (2), before any write | the message lists what there is |
+| `403` | `forbidden` (4) | a Manager cuts |
+
+#### Flows
+
+- **F — cut (CLI).** `release cut STACK` → read the list → answer → `release show STACK VERSION`.
+  **A cut is not undone**, and it declares no `Idempotency-Key`: after a lost answer, run
+  `release list --stack STACK --state cut` before cutting again, or the next release is cut too.
+- **G — arrange a cut release.** `tcms_read_release {stack, version, contents: true}` → `area`, `part`,
+  `key` → `tcms_write_release {set-area | move-part}`.
+
+#### Not exposed
+
+- **No cut on the MCP**: it costs `release:cut`, which an assistant does not hold, and it is not undone.
+- **No `cut-preview` command of its own**: `release cut` with no terminal and no `--yes` prints it and
+  changes nothing.
 
 ---
 

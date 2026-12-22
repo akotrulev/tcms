@@ -1,10 +1,9 @@
 <!-- orientation-cache v1 -->
 # qa-test-planner — orientation cache
 
-**Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c · `backend/Directory.Packages.props` 70bbcec95f01 · `frontend/package.json` e51ca813e349 · `packages/gateway/package.json` 7f1d946cbe27 · `docs/specs/2026-12-20-connect-ai-design.md` 07374cc59a1b (the first three unchanged since 037; 038's spec `ad4370b510a9`)
-**Last verified:** 2026-12-22 (050 TD1)
-**Baseline commit:** `7f3ad2c1` (merge of plan 039; TD1's files uncommitted on top, the queue commits them)
-**Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c · `backend/Directory.Packages.props` 70bbcec95f01 · `frontend/package.json` e51ca813e349 · `docs/specs/2026-12-20-operations-modules-design.md` 9d5597057a54
+**Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c · `backend/Directory.Packages.props` 70bbcec95f01 · `frontend/package.json` e51ca813e349 · `docs/specs/2026-12-20-cut-a-release-design.md` 4262cc4ab1ba
+**Last verified:** 2026-12-22 (041 TD1)
+**Baseline commit:** `562a0ff2` (merge of plan 040; 041 C1 and TD1 files uncommitted on top, the queue commits them)
 
 A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the cited file every run.
 
@@ -23,7 +22,7 @@ A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the c
   `034-two-project-roles.md` (`TP-001`–`TP-066`), `035-media-on-issues-and-comments.md` (`TP-001`–`TP-068`),
   `036-stacks-and-open-releases.md` (`TP-001`–`TP-105`), `037-three-column-board.md` (`TP-001`–`TP-157`),
   `038-cards-follow-pull-requests.md` (`TP-001`–`TP-161`), `039-connect-ai.md` (`TP-001`–`TP-238`),
-  `040-issue-sorting.md` (`TP-001`–`TP-103`, 085–096 unused).
+  `040-issue-sorting.md` (`TP-001`–`TP-103`, 085–096 unused), `041-cut-a-release.md` (`TP-001`–`TP-062`).
 - Gate skills and `qa/` skills: the `qa-dotnet` plugin cache.
 
 ## Seams to reuse
@@ -80,7 +79,16 @@ A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the c
   (time 12, staffing 15, clients 11, billing 18) and 13 MCP tools. `GET /clients/{clientId}/billing` is `clients` in the contract,
   `Tcms.Billing` in code. Web precedent for a tagged entry: `needsAi` in `frontend/src/app/nav.ts`.
 
+- Cut a release (041 TD1, contract landed, server planned): no `release_area` seed helper, no client for the five
+  operations. Reuse: `Acceptance/Stacks/{StacksTest,StackFlow}.cs`, `Harness/Seed.Stack.cs` (`CutReleaseRowAsync`),
+  `Harness/RunRowLock.cs` (holds any `@run` row; recursive waiter count, so it races a second request behind the
+  first), `Acceptance/PullRequests/{PullRequestTest,PullRequestFlow,OutboxDrain}.cs`, `Acceptance/Sorting/ApplyClient.cs`.
+  Counted set: `Tcms.Tracker/Releases/CountedSet.cs` holds targeting and in; 041 D14 lists `IN` only.
+
 ## Known unknowns
+- 041 test plan §12: for the spec owner OQ4 (no credential a plain Manager can mint holds `release:cut`;
+  `ApiTokenService.ValidateAsync` accepts any non-system role on `POST /api-tokens`), OQ5 (cut racing a stack archive);
+  for B2 OQ3 (history action of a targeting issue moved on).
 - 050 test plan §12: OQ1–OQ8 (first: which module the client billing route names; OQ5 logged hours outside the four modules).
 - 034 test plan §12: nine open questions, product owner.
 - 035 test plan §12: OQ1–OQ10 (first: "File removed" signal, AC6's reach, AC16's claim, blob playback).
@@ -104,6 +112,7 @@ A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the c
 - Supported-browser matrix is stated nowhere.
 
 ## Session log
+- 2026-12-22 · BUILD · 041 cut a release test plan (TD1): 62 rows, AC1–AC18 and J1–J3 traced; C1 landed while it ran (D13, D14).
 - 2026-12-22 · BUILD · 040 issue sorting test plan (TD1): 91 rows, 10 open questions, AC1–AC21 and J1–J3 traced. 039 merged while it ran.
 - 2026-12-22 · BUILD · 050 operations modules test plan (TD1): 75 rows, 8 open questions, AC1–AC18 and J1–J3 traced.
 - 2026-12-21 · BUILD · 039 connect AI test plan (TD1): 238 rows, 27 open questions, AC1–AC25 and J1–J4 traced; generated from one row list so the matrix and risk table cannot drift. T1 and H1 landed while it ran and the harness sections were re-read after.

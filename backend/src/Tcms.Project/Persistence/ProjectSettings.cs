@@ -70,4 +70,9 @@ public sealed partial class ProjectSettings : ICompanyOwned
     /// 016 D-g — &quot;Track time on this project&quot; (settings-general.html). ON by default. Off hides the surfaces; it never deletes an entry, because hours somebody worked are not a display setting.
     /// </summary>
     public bool TrackTime { get; private set; }
+
+    /// <summary>
+    /// The most issues one part of an area holds when a release is cut; NULL means an area is never split. A project with no settings row reads as 9.
+    /// </summary>
+    public short? ReleaseAreaLimit { get; private set; }
 }

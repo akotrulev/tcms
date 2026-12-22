@@ -118,6 +118,18 @@ internal sealed class IssueWriteService(
     public Task<IssueWrite> DeleteAsync(Guid userId, string key, CancellationToken cancellationToken) =>
         OnIssueAsync(userId, key, Contribute, null, async (project, issue) =>
         {
+            await using var transaction = await WriteTransaction.BeginAsync(db, cancellationToken);
+            if (!await db.HoldMembershipOfAsync(issue, null, cancellationToken))
+            {
+                return new IssueWrite.NotFound();
+            }
+
+            var release = await db.ReleaseSlotAsync(issue.ReleaseId, cancellationToken);
+            if (IssueReleaseRules.DeleteRefusal(release) is { } frozen)
+            {
+                return new IssueWrite.Refused(frozen.Type, frozen.Detail);
+            }
+
             var children = await db.LiveIssues().CountAsync(child => child.ParentId == issue.Id, cancellationToken);
             if (children > 0)
             {
@@ -133,6 +145,7 @@ internal sealed class IssueWriteService(
                 return new IssueWrite.Stale();
             }
 
+            await transaction.CommitAsync(cancellationToken);
             TrackerTelemetry.FilesRemovedBy(TrackerTelemetry.IssueDeletedReason, bytes.Count);
             files.DeleteBytes(bytes);
             return new IssueWrite.Deleted();
@@ -294,6 +307,13 @@ internal sealed class IssueWriteService(
         PatchBody patch,
         CancellationToken cancellationToken)
     {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        if ((patch.Has("stackId") || request.Release is not null)
+            && !await db.HoldMembershipOfAsync(issue, request.StackId, cancellationToken))
+        {
+            return new IssueWrite.NotFound();
+        }
+
         var catalogue = await IssueCatalogue.LoadAsync(db, [project.Id], cancellationToken);
         var parentKey = patch.Has("parentKey") ? request.ParentKey : await KeyOfParentAsync(issue, cancellationToken);
         var parent = await ParentOfAsync(parentKey, project.Id, cancellationToken);
@@ -333,7 +353,6 @@ internal sealed class IssueWriteService(
         }
 
         var agentEligible = patch.Has("agentEligible") ? request.AgentEligible == true : issue.AgentEligible;
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var before = IssuePlacement.Of(issue);
         var stack = patch.Has("stackId") ? (request.StackId is { } stackId ? StackChoice.Set(stackId) : StackChoice.Clear) : StackChoice.Unsaid;
         var placed = await DecidePlacementAsync(
@@ -439,6 +458,11 @@ internal sealed class IssueWriteService(
     {
         var catalogue = await IssueCatalogue.LoadAsync(db, [project.Id], cancellationToken);
         await using var transaction = await WriteTransaction.BeginAsync(db, cancellationToken);
+        if (!await db.HoldMembershipOfAsync(issue, null, cancellationToken))
+        {
+            return new IssueWrite.NotFound();
+        }
+
         var isEpic = catalogue.TypeRow(issue.TypeId)!.Level == IssueLevel.EPIC;
         var first = IssuePlacement.Of(issue);
         var decision = await decide(first, await db.ReleaseSlotAsync(first.ReleaseId, cancellationToken), isEpic);

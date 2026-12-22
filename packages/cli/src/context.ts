@@ -28,6 +28,12 @@ export interface CommandContext {
   /** Named options a command declares — `--suite`, `--tag`, `--size`. */
   options: Readonly<Record<string, string | boolean | (string | boolean)[] | undefined>>;
   request: TcmsRequestOptions;
+  /**
+   * Asks before doing something that cannot be undone: true at once under `--yes`, false when there
+   * is no terminal to ask at. A `delete` command never calls this — `main` asks for it before `run`;
+   * this is for a command that has to show something first (`release cut`).
+   */
+  confirm: (question: string) => Promise<boolean>;
 }
 
 /**
@@ -234,6 +240,14 @@ export function requireSomethingToDo(
 ): Record<string, unknown> {
   if (Object.keys(body).length === 0) throw new UsageError(`Nothing to change. ${hint}`);
   return body;
+}
+
+/** A question answered no, or with nobody to answer it. Nothing was changed. */
+export class Declined extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'Declined';
+  }
 }
 
 /** A mistake in how the command was typed, as opposed to a refusal from the server. */

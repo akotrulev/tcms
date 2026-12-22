@@ -33,6 +33,7 @@ public static class ProjectServiceCollectionExtensions
         services.AddScoped<IClassificationValueWriteService>(provider => provider.GetRequiredService<ClassificationValueWriteService>());
         services.AddScoped<ProjectSettingsService>();
         services.AddScoped<IProjectSettingsService>(provider => provider.GetRequiredService<ProjectSettingsService>());
+        services.AddScoped<IReleaseAreaLimits>(provider => provider.GetRequiredService<ProjectSettingsService>());
         services.AddScoped<ProjectRepoService>();
         services.AddScoped<IProjectRepositories>(provider => provider.GetRequiredService<ProjectRepoService>());
         services.AddScoped<ReviewService>();

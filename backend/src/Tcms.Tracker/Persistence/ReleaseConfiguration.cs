@@ -72,6 +72,9 @@ internal sealed class ReleaseConfiguration : IEntityTypeConfiguration<Release>
         builder.Property(e => e.ClosedAt)
             .HasColumnName("closed_at");
 
+        builder.Property(e => e.CutBy)
+            .HasColumnName("cut_by");
+
         builder.HasOne<Stack>().WithMany()
             .HasForeignKey(d => d.StackId)
             .HasConstraintName("release_stack_id_fkey");

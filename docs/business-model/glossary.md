@@ -62,12 +62,12 @@ Each term was stated or chosen by the product owner in the `/product:plan-system
   each stack has exactly one open release at a time. Avoid: component, platform, track.
 - **Release state** — Open (collecting issues as their work merges; on the dev environment) →
   Cut (list fixed; tested on stage) → Closed (in production and its smoke test passed).
-  Avoid: Planned, Released. ~~(the two states the code has today)~~ → the code has Open, Cut and Closed (`ReleaseStatus`, plan 036); only Open is reachable until F8 and F10.
+  Avoid: Planned, Released. ~~(the two states the code has today)~~ → the code has Open, Cut and Closed (`ReleaseStatus`, plan 036); ~~only Open is reachable until F8 and F10~~ → Open and Cut are reached on the screens (plan 041), Closed only by an import until F10.
 - **Release cut** — the moment one stack's open release has its list of issues fixed and is handed
   to testing; the stack's next release opens at the same moment.
   ~~The list is the issues assigned beforehand plus the finished ones a person confirms~~ →
   the list is whatever the open release holds, because an issue joins it when its work merges.
-  Avoid: release freeze, code freeze.
+  Avoid: release freeze, code freeze. Built (plan 041); called `cut` in code (`cutRelease`, permission `release:cut`, `release.cut_at`, `release.cut_by`). `backend/src/Tcms.Tracker/Releases/ReleaseCutService.cs`, `CutRules.cs`. #observed
 - **Ships together** — a dependency between issues of different stacks: one cannot work on an
   environment without the other, so their releases are cut and closed together.
 - **Verdict** — a tester's pass or fail on one issue in a cut release, with a note and evidence.
@@ -124,7 +124,7 @@ yet~~ → built by plan 035, read in code on 2026-12-20; spec
 
 Settled in the `/product:plan-feature` session for F3 on 2026-12-20: the stack rule and the start state
 by the product owner, the default stack and the rest decided from standard release practice at the
-owner's direction ("make it flexible"; "seed a default that can be changed"). ~~Not built yet~~ → built by plan 036 on 2026-12-20 (the open release only; the cut and the close are F8 and F10); spec `docs/specs/2026-12-20-stacks-and-open-releases-design.md`, guides `areas/releases.md` and `areas/stacks-setup.md`.
+owner's direction ("make it flexible"; "seed a default that can be changed"). ~~Not built yet~~ → built by plan 036 on 2026-12-20 (the open release only; the cut followed in plan 041, the close is F10); spec `docs/specs/2026-12-20-stacks-and-open-releases-design.md`, guides `areas/releases.md` and `areas/stacks-setup.md`.
 
 - **Stack** (sharpened) — an issue *may* carry one and must carry one to be in a release; an epic
   never carries one, so a story split across stacks stays untagged while its tasks carry theirs. A
@@ -211,17 +211,17 @@ Built by plan 040. Called in code: *Sorting* `Tcms.Tracker/Sorting`, job `issues
 ## Settled 2026-12-20 — plan 024 F8 (cut a release)
 
 Settled in the `/product:plan-feature` session for F8 on 2026-12-20, run in the queue: no direction
-question was asked. Not built yet; spec `docs/specs/2026-12-20-cut-a-release-design.md`.
+question was asked. ~~Not built yet~~ → built by plan 041 and read in code on 2026-12-22; spec `docs/specs/2026-12-20-cut-a-release-design.md`, guide `areas/release-testing.md`.
 
 - **Release area** — one area's share of one cut release, "No area" included, with its owner. An
   **Area** is the project's lasting list entry; a release area belongs to one release. Avoid: section,
-  bucket.
+  bucket. Called in code `ReleaseArea` (`release_area` table, one row for each area and part; null `area_id` is "No area"). `backend/src/Tcms.Tracker/Releases/ReleaseAreaService.cs`, `ReleaseContentsReader.cs`. #observed
 - **Part** — one share of a release area with more issues than one tester takes in a session; each has
-  its own owner and may be named. Avoid: batch, chunk, sub-area.
+  its own owner and may be named. Avoid: batch, chunk, sub-area. Called in code `part` (`release_area.part`, `issue.release_part` and `release_part_area_id`; the split is `AreaSplit`; the limit is `release_area_limit`, `releaseAreaLimit` on the project settings, default 9). `backend/src/Tcms.Tracker/Releases/AreaSplit.cs`. #observed
 - **Area owner** — the person responsible for testing a release area or one part of it. Avoid: assignee
-  (who built an issue).
+  (who built an issue). Called in code `owner` (`release_area.owner_id`, set through `setReleaseArea`). `backend/src/Tcms.Tracker/Releases/ReleaseAreaService.cs`. #observed
 - **Held back** — an issue the Manager moved from a cut to the stack's next release before confirming.
-  It stays done. Avoid: deferred, descoped.
+  It stays done. Avoid: deferred, descoped. Called in code `holdBack` (the cut's input) and `issue.release_held_back` (history); the move is `CutMove.HeldBack`. `backend/src/Tcms.Tracker/Releases/CutRules.cs`. #observed
 
 ## Settled 2026-12-20 — plan 024 F9 (issues that ship together)
 

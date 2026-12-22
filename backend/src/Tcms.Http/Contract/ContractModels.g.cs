@@ -760,7 +760,7 @@ namespace Tcms.Http.Contract
     public partial record ProjectSettings
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public ProjectSettings(bool @authorMayApproveOwnWork, EditAfterApproval @editAfterApproval, System.Guid @projectId, bool @requireApprovedCaseForRun, int @requiredPeerReviews, bool @reviewEnabledCase, bool @reviewEnabledDoc, bool @reviewEnabledIssue, bool @reviewEnabledPlan, bool @reviewEnabledSuite, bool @trackTime, System.DateTimeOffset? @updatedAt, UserRef? @updatedBy)
+        public ProjectSettings(bool @authorMayApproveOwnWork, EditAfterApproval @editAfterApproval, System.Guid @projectId, int? @releaseAreaLimit, bool @requireApprovedCaseForRun, int @requiredPeerReviews, bool @reviewEnabledCase, bool @reviewEnabledDoc, bool @reviewEnabledIssue, bool @reviewEnabledPlan, bool @reviewEnabledSuite, bool @trackTime, System.DateTimeOffset? @updatedAt, UserRef? @updatedBy)
         {
             this.ProjectId = @projectId;
             this.ReviewEnabledCase = @reviewEnabledCase;
@@ -773,6 +773,7 @@ namespace Tcms.Http.Contract
             this.RequireApprovedCaseForRun = @requireApprovedCaseForRun;
             this.ReviewEnabledIssue = @reviewEnabledIssue;
             this.TrackTime = @trackTime;
+            this.ReleaseAreaLimit = @releaseAreaLimit;
             this.UpdatedBy = @updatedBy;
             this.UpdatedAt = @updatedAt;
         }
@@ -893,6 +894,15 @@ namespace Tcms.Http.Contract
         public bool TrackTime { get; init; }
 
         /// <summary>
+        /// Plan 041. An area with more issues than this is split into parts of at most this many
+        /// <br/>when a release is cut. **9 unless changed**, a project with no settings row included;
+        /// <br/>`null` means never split. Releases already cut do not change with it.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("releaseAreaLimit")]
+        public int? ReleaseAreaLimit { get; init; }
+
+        /// <summary>
         /// Null for a project nobody has configured — which is most of them.
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("updatedBy")]
@@ -929,7 +939,7 @@ namespace Tcms.Http.Contract
     public partial record ProjectSettingsUpdate
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public ProjectSettingsUpdate(bool? @authorMayApproveOwnWork, EditAfterApproval @editAfterApproval, bool? @requireApprovedCaseForRun, int @requiredPeerReviews, bool? @reviewEnabledCase, bool? @reviewEnabledDoc, bool? @reviewEnabledIssue, bool? @reviewEnabledPlan, bool? @reviewEnabledSuite, bool? @trackTime)
+        public ProjectSettingsUpdate(bool? @authorMayApproveOwnWork, EditAfterApproval @editAfterApproval, int? @releaseAreaLimit, bool? @requireApprovedCaseForRun, int @requiredPeerReviews, bool? @reviewEnabledCase, bool? @reviewEnabledDoc, bool? @reviewEnabledIssue, bool? @reviewEnabledPlan, bool? @reviewEnabledSuite, bool? @trackTime)
         {
             this.ReviewEnabledCase = @reviewEnabledCase;
             this.ReviewEnabledSuite = @reviewEnabledSuite;
@@ -941,6 +951,7 @@ namespace Tcms.Http.Contract
             this.RequireApprovedCaseForRun = @requireApprovedCaseForRun;
             this.ReviewEnabledIssue = @reviewEnabledIssue;
             this.TrackTime = @trackTime;
+            this.ReleaseAreaLimit = @releaseAreaLimit;
         }
 
         [System.Text.Json.Serialization.JsonPropertyName("reviewEnabledCase")]
@@ -973,6 +984,15 @@ namespace Tcms.Http.Contract
 
         [System.Text.Json.Serialization.JsonPropertyName("trackTime")]
         public bool? TrackTime { get; init; }
+
+        /// <summary>
+        /// Plan 041. The one field where absent and `null` differ, so it has no default:
+        /// <br/>**absent keeps the stored value**, and **`null` turns splitting off**. A number is the
+        /// <br/>largest part an area may be split into at the next cut.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("releaseAreaLimit")]
+        public int? ReleaseAreaLimit { get; init; }
 
     }
 
@@ -14267,9 +14287,11 @@ namespace Tcms.Http.Contract
     /// <br/>version, target date and description are editable by `project:contribute`.
     /// <br/>
     /// <br/>`CUT` and `CLOSED` are **frozen**: the version and date are what testers and CI were told,
-    /// <br/>and no issue changes its stack or release (`release-frozen`). The transition out of `OPEN`
-    /// <br/>belongs to a later feature (the cut, `release:cut`); until it lands no release leaves `OPEN`,
-    /// <br/>except the `CLOSED` ones an import writes into the archived "Imported" stack.
+    /// <br/>and no issue changes its stack or release (`release-frozen`). The one transition out of `OPEN`
+    /// <br/>is the cut, `POST /releases/{releaseId}/cut` (`release:cut`, plan 041), and there is no way
+    /// <br/>back. ~~It belongs to a later feature; until it lands no release leaves `OPEN`~~ →
+    /// <br/>superseded 2026-12-22 (plan 041). An import also writes `CLOSED` releases into the archived
+    /// <br/>"Imported" stack.
     /// <br/>
     /// <br/>~~`PLANNED | RELEASED`, with **Mark released** as `POST /releases/{releaseId}/publish`~~ →
     /// <br/>superseded 2026-12-20 (plan 036): there is no publish operation.
@@ -14379,7 +14401,7 @@ namespace Tcms.Http.Contract
     public partial record Release
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public Release(System.DateTimeOffset? @closedAt, System.DateTimeOffset @createdAt, System.DateTimeOffset? @cutAt, string? @description, System.Guid @id, int @includedCount, System.Guid @projectId, System.Guid @stackId, string @stackName, ReleaseStatus @status, System.DateTimeOffset? @targetDate, int @targetingCount, System.DateTimeOffset? @updatedAt, string @version)
+        public Release(System.DateTimeOffset? @closedAt, System.DateTimeOffset @createdAt, System.DateTimeOffset? @cutAt, UserRef? @cutBy, string? @description, System.Guid @id, int @includedCount, System.Guid @projectId, System.Guid @stackId, string @stackName, ReleaseStatus @status, System.DateTimeOffset? @targetDate, int @targetingCount, System.DateTimeOffset? @updatedAt, string @version)
         {
             this.Id = @id;
             this.ProjectId = @projectId;
@@ -14390,6 +14412,7 @@ namespace Tcms.Http.Contract
             this.TargetDate = @targetDate;
             this.Status = @status;
             this.CutAt = @cutAt;
+            this.CutBy = @cutBy;
             this.ClosedAt = @closedAt;
             this.IncludedCount = @includedCount;
             this.TargetingCount = @targetingCount;
@@ -14447,6 +14470,14 @@ namespace Tcms.Http.Contract
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("cutAt")]
         public System.DateTimeOffset? CutAt { get; init; }
+
+        /// <summary>
+        /// Plan 041. Who cut it. Null while `OPEN`, and for a release an import wrote as `CLOSED`,
+        /// <br/>which nobody cut here.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("cutBy")]
+        public UserRef? CutBy { get; init; }
 
         /// <summary>
         /// Set when the release was closed; null exactly while it is not `CLOSED`.
@@ -14556,7 +14587,7 @@ namespace Tcms.Http.Contract
     public partial record ReleaseSummary
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public ReleaseSummary(System.DateTimeOffset? @closedAt, System.DateTimeOffset @createdAt, System.DateTimeOffset? @cutAt, string? @description, System.Guid @id, int @includedCount, ReadinessSummary @readiness, System.Guid @stackId, string @stackName, ReleaseStatus @status, System.DateTimeOffset? @targetDate, int @targetingCount, string @version)
+        public ReleaseSummary(System.DateTimeOffset? @closedAt, System.DateTimeOffset @createdAt, System.DateTimeOffset? @cutAt, UserRef? @cutBy, string? @description, System.Guid @id, int @includedCount, ReadinessSummary @readiness, System.Guid @stackId, string @stackName, ReleaseStatus @status, System.DateTimeOffset? @targetDate, int @targetingCount, string @version)
         {
             this.Id = @id;
             this.StackId = @stackId;
@@ -14566,6 +14597,7 @@ namespace Tcms.Http.Contract
             this.TargetDate = @targetDate;
             this.Status = @status;
             this.CutAt = @cutAt;
+            this.CutBy = @cutBy;
             this.ClosedAt = @closedAt;
             this.IncludedCount = @includedCount;
             this.TargetingCount = @targetingCount;
@@ -14598,6 +14630,12 @@ namespace Tcms.Http.Contract
 
         [System.Text.Json.Serialization.JsonPropertyName("cutAt")]
         public System.DateTimeOffset? CutAt { get; init; }
+
+        /// <summary>
+        /// Plan 041. Who cut it, as `Release.cutBy`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("cutBy")]
+        public UserRef? CutBy { get; init; }
 
         [System.Text.Json.Serialization.JsonPropertyName("closedAt")]
         public System.DateTimeOffset? ClosedAt { get; init; }
@@ -15031,7 +15069,7 @@ namespace Tcms.Http.Contract
     /// Every field optional; an absent key is "leave it".
     /// <br/>
     /// <br/>**`status` is not here, and neither is a stack.** A release stays in its stack, and leaves
-    /// <br/>`OPEN` only through the cut (a later feature, `release:cut`). `version` and `targetDate` are
+    /// <br/>`OPEN` only through the cut (`POST /releases/{releaseId}/cut`, `release:cut`). `version` and `targetDate` are
     /// <br/>refused with `422` `release-frozen` once the release is `CUT` or `CLOSED`.
     /// <br/>
     /// </summary>
@@ -15055,6 +15093,356 @@ namespace Tcms.Http.Contract
         [System.Text.Json.Serialization.JsonPropertyName("targetDate")]
         [System.Text.Json.Serialization.JsonConverter(typeof(DateFormatConverter))]
         public System.DateTimeOffset? TargetDate { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 041. A release as testers read it: its issues with their values, and its areas with
+    /// <br/>their owners. One response, not paged.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record ReleaseContents
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public ReleaseContents(int? @areaLimit, System.Collections.Generic.IReadOnlyList<IssueSortingValue> @areas, System.Collections.Generic.IReadOnlyList<IssueSortingValue> @audiences, System.DateTimeOffset? @cutAt, UserRef? @cutBy, System.Collections.Generic.IReadOnlyList<ReleaseIssue> @issues, System.Collections.Generic.IReadOnlyList<ReleaseArea> @releaseAreas, System.Guid @releaseId, System.Guid @stackId, string @stackName, ReleaseStatus @status, string @version)
+        {
+            this.ReleaseId = @releaseId;
+            this.StackId = @stackId;
+            this.StackName = @stackName;
+            this.Version = @version;
+            this.Status = @status;
+            this.CutAt = @cutAt;
+            this.CutBy = @cutBy;
+            this.AreaLimit = @areaLimit;
+            this.Audiences = @audiences;
+            this.Areas = @areas;
+            this.ReleaseAreas = @releaseAreas;
+            this.Issues = @issues;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("releaseId")]
+        public System.Guid ReleaseId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("stackId")]
+        public System.Guid StackId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("stackName")]
+        public string StackName { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("version")]
+        public string Version { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("status")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<ReleaseStatus>))]
+        public ReleaseStatus Status { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("cutAt")]
+        public System.DateTimeOffset? CutAt { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("cutBy")]
+        public UserRef? CutBy { get; init; }
+
+        /// <summary>
+        /// The project's `releaseAreaLimit` now; null means never split. A cut release's parts do not follow it.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("areaLimit")]
+        public int? AreaLimit { get; init; }
+
+        /// <summary>
+        /// The audiences some issue here has, in the order of the project's list.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("audiences")]
+        public System.Collections.Generic.IReadOnlyList<IssueSortingValue> Audiences { get; init; }
+
+        /// <summary>
+        /// The areas some issue here has, in the order of the project's list.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("areas")]
+        public System.Collections.Generic.IReadOnlyList<IssueSortingValue> Areas { get; init; }
+
+        /// <summary>
+        /// Each area, or part of one, with its owner and name. Empty while the release is `OPEN`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("releaseAreas")]
+        public System.Collections.Generic.IReadOnlyList<ReleaseArea> ReleaseAreas { get; init; }
+
+        /// <summary>
+        /// The counted set **in** the release (`releaseState` `IN`): every non-epic issue in it
+        /// <br/>whose parent is not in it too. An issue only targeting the release is not listed.
+        /// <br/>Ordered by audience, area, part, then issue number; no audience and no area come last.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("issues")]
+        public System.Collections.Generic.IReadOnlyList<ReleaseIssue> Issues { get; init; }
+
+    }
+
+    /// <summary>
+    /// One area's share of a cut release, or one part of it where the area was split.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record ReleaseArea
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public ReleaseArea(System.Guid? @areaId, string? @name, UserRef? @owner, int @part)
+        {
+            this.AreaId = @areaId;
+            this.Part = @part;
+            this.Name = @name;
+            this.Owner = @owner;
+        }
+
+        /// <summary>
+        /// Null is "No area".
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("areaId")]
+        public System.Guid? AreaId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("part")]
+        public int Part { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string? Name { get; init; }
+
+        /// <summary>
+        /// Stays named after leaving the project, until somebody else is set.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("owner")]
+        public UserRef? Owner { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record ReleaseIssue
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public ReleaseIssue(System.Guid? @areaId, UserRef? @assignee, System.Guid? @audienceId, string @key, int @part, Priority @priority, string? @proposedArea, bool @sortingPending, System.Collections.Generic.IReadOnlyList<SortingField> @suggested, string? @summary, System.Collections.Generic.IReadOnlyList<Tasks> @tasks, string @title, IssueTypeRef @type)
+        {
+            this.Key = @key;
+            this.Title = @title;
+            this.Type = @type;
+            this.Priority = @priority;
+            this.Summary = @summary;
+            this.Assignee = @assignee;
+            this.AreaId = @areaId;
+            this.AudienceId = @audienceId;
+            this.Part = @part;
+            this.Suggested = @suggested;
+            this.ProposedArea = @proposedArea;
+            this.SortingPending = @sortingPending;
+            this.Tasks = @tasks;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("key")]
+        public string Key { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("title")]
+        public string Title { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("type")]
+        public IssueTypeRef Type { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("priority")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<Priority>))]
+        public Priority Priority { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("summary")]
+        public string? Summary { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("assignee")]
+        public UserRef? Assignee { get; init; }
+
+        /// <summary>
+        /// One of `areas[].id`, or null for no area.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("areaId")]
+        public System.Guid? AreaId { get; init; }
+
+        /// <summary>
+        /// One of `audiences[].id`, or null for no audience.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("audienceId")]
+        public System.Guid? AudienceId { get; init; }
+
+        /// <summary>
+        /// The part of its area it is in. 1 while the release is `OPEN`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("part")]
+        public int Part { get; init; }
+
+        /// <summary>
+        /// The fields that have a value no person has confirmed.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("suggested")]
+        // TODO(system.text.json): Add ItemConverterType with enum converter when supported
+        public System.Collections.Generic.IReadOnlyList<SortingField> Suggested { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("proposedArea")]
+        public string? ProposedArea { get; init; }
+
+        /// <summary>
+        /// The issue is waiting to be sorted.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("sortingPending")]
+        public bool SortingPending { get; init; }
+
+        /// <summary>
+        /// The issue's tasks in the same release, tested with it.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("tasks")]
+        public System.Collections.Generic.IReadOnlyList<Tasks> Tasks { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record CutPreview
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public CutPreview(ReleaseContents @contents, System.Collections.Generic.IReadOnlyList<InTesting> @inTesting, string @nextVersion, int @targetingCount, System.Collections.Generic.IReadOnlyList<Waiting> @waiting)
+        {
+            this.Contents = @contents;
+            this.NextVersion = @nextVersion;
+            this.TargetingCount = @targetingCount;
+            this.Waiting = @waiting;
+            this.InTesting = @inTesting;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("contents")]
+        public ReleaseContents Contents { get; init; }
+
+        /// <summary>
+        /// The version proposed for the stack's next open release.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("nextVersion")]
+        public string NextVersion { get; init; }
+
+        /// <summary>
+        /// Counted issues only targeting the release. The cut moves them to the next one.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("targetingCount")]
+        public int TargetingCount { get; init; }
+
+        /// <summary>
+        /// Merged issues waiting outside the release — this stack's, and those with no stack.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("waiting")]
+        public System.Collections.Generic.IReadOnlyList<Waiting> Waiting { get; init; }
+
+        /// <summary>
+        /// The stack's earlier releases that are still `CUT`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("inTesting")]
+        public System.Collections.Generic.IReadOnlyList<InTesting> InTesting { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record CutInput
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public CutInput(System.Collections.Generic.IReadOnlyList<string> @holdBack, System.DateTimeOffset? @nextTargetDate, string? @nextVersion, System.Collections.Generic.IReadOnlyList<string> @seenKeys)
+        {
+            this.SeenKeys = @seenKeys;
+            this.HoldBack = @holdBack;
+            this.NextVersion = @nextVersion;
+            this.NextTargetDate = @nextTargetDate;
+        }
+
+        /// <summary>
+        /// The keys of the preview's `contents.issues`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("seenKeys")]
+        public System.Collections.Generic.IReadOnlyList<string> SeenKeys { get; init; }
+
+        /// <summary>
+        /// Keys from `seenKeys` to move to the next release, still in it. May be empty.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("holdBack")]
+        public System.Collections.Generic.IReadOnlyList<string> HoldBack { get; init; }
+
+        /// <summary>
+        /// Null takes the proposed version.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("nextVersion")]
+        public string? NextVersion { get; init; }
+
+        /// <summary>
+        /// The new open release's target date. Null gives it none.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("nextTargetDate")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(DateFormatConverter))]
+        public System.DateTimeOffset? NextTargetDate { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record CutResult
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public CutResult(ReleaseContents @contents, Release @next)
+        {
+            this.Contents = @contents;
+            this.Next = @next;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("contents")]
+        public ReleaseContents Contents { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("next")]
+        public Release Next { get; init; }
+
+    }
+
+    /// <summary>
+    /// One release area, and its owner and name as they should now be.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record ReleaseAreaInput
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public ReleaseAreaInput(System.Guid? @areaId, string? @name, System.Guid? @ownerId, int @part)
+        {
+            this.AreaId = @areaId;
+            this.Part = @part;
+            this.OwnerId = @ownerId;
+            this.Name = @name;
+        }
+
+        /// <summary>
+        /// Null is "No area".
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("areaId")]
+        public System.Guid? AreaId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("part")]
+        public int Part { get; init; }
+
+        /// <summary>
+        /// Null clears the owner.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("ownerId")]
+        public System.Guid? OwnerId { get; init; }
+
+        /// <summary>
+        /// Null clears the name.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string? Name { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record ReleasePartInput
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public ReleasePartInput(int @part)
+        {
+            this.Part = @part;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("part")]
+        public int Part { get; init; }
 
     }
 
@@ -22739,6 +23127,76 @@ namespace Tcms.Http.Contract
 
         [System.Text.Json.Serialization.JsonPropertyName("toStatusId")]
         public System.Guid ToStatusId { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record Tasks
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public Tasks(string @key, string @title, IssueTypeRef @type)
+        {
+            this.Key = @key;
+            this.Title = @title;
+            this.Type = @type;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("key")]
+        public string Key { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("title")]
+        public string Title { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("type")]
+        public IssueTypeRef Type { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record InTesting
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public InTesting(System.Guid @releaseId, string @version)
+        {
+            this.ReleaseId = @releaseId;
+            this.Version = @version;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("releaseId")]
+        public System.Guid ReleaseId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("version")]
+        public string Version { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record Waiting
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public Waiting(string @key, MergeWaitingReason @reason, System.Guid? @stackId, string @title)
+        {
+            this.Key = @key;
+            this.Title = @title;
+            this.Reason = @reason;
+            this.StackId = @stackId;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("key")]
+        public string Key { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("title")]
+        public string Title { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("reason")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<MergeWaitingReason>))]
+        public MergeWaitingReason Reason { get; init; }
+
+        /// <summary>
+        /// Null for an issue with no stack.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("stackId")]
+        public System.Guid? StackId { get; init; }
 
     }
 

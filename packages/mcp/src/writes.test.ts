@@ -1308,9 +1308,9 @@ describe('tcms_write_release', () => {
     expect(JSON.parse(stub.write('/releases/rl-1').body ?? '{}')).toEqual({ version: '2.5' });
   });
 
-  it('has only `update`: a stack opens its release, so there is nothing to create, delete or publish', async () => {
+  it('edits a release and arranges a cut one: there is nothing to create, delete, publish or cut', async () => {
     const actions = (tool('tcms_write_release').arms ?? []).map((arm) => arm.action);
-    expect(actions).toEqual(['update']);
+    expect(actions).toEqual(['update', 'set-area', 'move-part']);
 
     const stub = api(agentRoutes(ROUTES));
     await expect(run(stub, 'tcms_write_release', { action: 'publish', stack: 'Backend' }))

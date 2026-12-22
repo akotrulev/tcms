@@ -185,6 +185,12 @@ internal sealed class IssueConfiguration : IEntityTypeConfiguration<Issue>
         builder.Property(e => e.SortAttempts)
             .HasColumnName("sort_attempts");
 
+        builder.Property(e => e.ReleasePart)
+            .HasColumnName("release_part");
+
+        builder.Property(e => e.ReleasePartAreaId)
+            .HasColumnName("release_part_area_id");
+
         builder.HasOne<Issue>().WithMany()
             .HasForeignKey(d => d.ParentId)
             .OnDelete(DeleteBehavior.Restrict)

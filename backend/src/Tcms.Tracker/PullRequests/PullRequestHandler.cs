@@ -23,7 +23,9 @@ namespace Tcms.Tracker.PullRequests;
 /// Applies <c>integration.pull_request_changed</c> to the issues the pull request names (plan 038 §2): stores or removes the link,
 /// then lets the change of the link, never the delivery alone, move the card, hold a merge or finish the issue. Delivery is at least
 /// once: the stored link says what is already applied, so a repeat changes nothing, and an event older than the link's is ignored.
-/// The issues named are row-locked in id order first, so two deliveries of one pull request cannot both read the same sibling states.
+/// The project's membership locks are taken first (plan 041 §2: a move here may join or leave an open release, and a cut locks
+/// that release before its issues); then the issues named are row-locked in id order, so two deliveries of one pull request cannot
+/// both read the same sibling states.
 /// </summary>
 internal sealed partial class PullRequestHandler(
     TcmsDbContext db,
@@ -103,6 +105,7 @@ internal sealed partial class PullRequestHandler(
             return;
         }
 
+        await db.HoldMembershipAsync(await db.ActiveStackIdsAsync(project.Id, cancellationToken), cancellationToken);
         await db.Database.ExecuteSqlAsync($"SELECT id FROM issue WHERE id = ANY({involved}) ORDER BY id FOR UPDATE", cancellationToken);
         var issues = await db.LiveIssues()
             .Where(issue => involved.Contains(issue.Id))

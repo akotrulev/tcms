@@ -108,6 +108,11 @@ internal sealed class TransitionService(
         Guid userId, ProjectEntity project, IssueRow issue, Guid targetStatusId, Guid? stackId, CancellationToken cancellationToken)
     {
         await using var transaction = await WriteTransaction.BeginAsync(db, cancellationToken);
+        if (!await db.HoldMembershipOfAsync(issue, stackId, cancellationToken))
+        {
+            return new TransitionOutcome.Stale();
+        }
+
         var catalogue = await IssueCatalogue.LoadAsync(db, [project.Id], cancellationToken);
         var current = catalogue.Statuses[issue.StatusId];
         if (!catalogue.Statuses.TryGetValue(targetStatusId, out var target))

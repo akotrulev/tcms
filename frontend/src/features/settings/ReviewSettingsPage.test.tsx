@@ -56,6 +56,8 @@ function settings(overrides: Partial<ProjectSettings> = {}): ProjectSettings {
     authorMayApproveOwnWork: false,
     editAfterApproval: 'RETAIN',
     requireApprovedCaseForRun: false,
+    // Plan 041's part size. This form neither offers it nor sends it: absent keeps the stored value.
+    releaseAreaLimit: 9,
     updatedBy: null,
     updatedAt: null,
     ...overrides,

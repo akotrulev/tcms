@@ -64,4 +64,9 @@ public sealed partial class Release : ICompanyOwned
     /// When the release was closed. Set exactly when status is CLOSED. Replaces the old released column, which was the same moment under a name that said nothing about the cut.
     /// </summary>
     public DateTime? ClosedAt { get; private set; }
+
+    /// <summary>
+    /// Who cut the release. NULL while it is OPEN, and on a release no person cut, such as an imported one.
+    /// </summary>
+    public Guid? CutBy { get; private set; }
 }

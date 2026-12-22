@@ -118,6 +118,12 @@ internal static class IssueReleaseRules
         return IsFrozen(currentRelease) ? Frozen(currentRelease!) : new PlacementDecision.Placed(current with { Included = false });
     }
 
+    /// <summary>Why the issue may not be deleted: a cut or closed release's list does not change (plan 041). Null when it may.</summary>
+    public static PlacementDecision.Refused? DeleteRefusal(ReleaseSlot? currentRelease) =>
+        IsFrozen(currentRelease)
+            ? new(ReleaseFrozen, ReleaseRefusals.UndeletableDetail(currentRelease!.Version, currentRelease.Status))
+            : null;
+
     private static PlacementDecision Target(StackFacts facts, Guid stackId, bool included)
     {
         if (facts.OpenRelease is not { Status: ReleaseStatus.OPEN } open)
@@ -158,6 +164,10 @@ internal static class ReleaseRefusals
     public const string NotOpenDetail = "That stack has no open release to target.";
 
     public const string WrongStackDetail = "That release belongs to another stack, and an issue targets only its own stack's open release.";
+
+    public static string UndeletableDetail(string version, ReleaseStatus status) =>
+        $"This issue is in release {version}, which is {(status == ReleaseStatus.CUT ? "cut" : "closed")}. It cannot be deleted: "
+        + "what was cut is what testers and CI were told.";
 
     public static string FrozenDetail(string version, ReleaseStatus status) =>
         $"This issue is in release {version}, which is {(status == ReleaseStatus.CUT ? "cut" : "closed")}. Its stack and release no "

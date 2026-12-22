@@ -1,0 +1,361 @@
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { useLocation } from 'react-router-dom'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiError, api } from '../../api/client'
+import type { PermissionKey, ReleaseContents, ReleaseIssue } from '../../api/types'
+import {
+  aReleaseArea,
+  aReleaseContents,
+  aReleaseIssue,
+  anIssueType,
+  aUserRef,
+} from '../../test/fixtures'
+import { MEMBER_KEYS, heldPermissions } from '../../test/permissions'
+import { createTestQueryClient } from '../../test/queryClient'
+import { drivingAFailedRead, drivingAFailedWrite } from '../../test/renderFailures'
+import { TestProviders } from '../../test/TestProviders'
+import { ReleaseContentsView } from './ReleaseContentsView'
+
+/** Plan 041, S2 — the view's branches. The journeys are `CutJourneys.test.tsx`'s. */
+
+const NORA = aUserRef({ id: 'u1', displayName: 'Nora' })
+const MILO = aUserRef({ id: 'u2', displayName: 'Milo' })
+const GONE = aUserRef({ id: 'u9', displayName: 'Gil' })
+const CHECKOUT = { id: 'a-chk', name: 'Checkout' }
+const SHOPPERS = { id: 'u-sho', name: 'Shoppers' }
+
+const issue = (n: number, overrides: Partial<ReleaseIssue> = {}) =>
+  aReleaseIssue({
+    key: `ACME-${n}`,
+    title: `Story ${n}`,
+    areaId: CHECKOUT.id,
+    audienceId: SHOPPERS.id,
+    ...overrides,
+  })
+
+const cut = (overrides: Partial<ReleaseContents> = {}) =>
+  aReleaseContents({
+    status: 'CUT',
+    audiences: [SHOPPERS],
+    areas: [CHECKOUT],
+    releaseAreas: [aReleaseArea({ areaId: CHECKOUT.id, owner: NORA })],
+    issues: [issue(1), issue(2)],
+    ...overrides,
+  })
+
+const split = () =>
+  cut({
+    releaseAreas: [
+      aReleaseArea({ areaId: CHECKOUT.id, part: 1, owner: NORA, name: 'Cards' }),
+      aReleaseArea({ areaId: CHECKOUT.id, part: 2 }),
+    ],
+    issues: [issue(1), issue(2, { part: 2 })],
+  })
+
+let contents: ReleaseContents
+
+function serve(served: ReleaseContents = cut(), keys: PermissionKey[] = MEMBER_KEYS) {
+  contents = served
+  vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
+    if (path.startsWith('/me/permissions')) return heldPermissions(keys, {}, 'p1')
+    if (path === '/releases/rel1/contents') return contents
+    if (/^\/projects\/p1\/members$/.test(path)) return [MILO, NORA]
+    throw new Error(`unmocked read: ${path}`)
+  }) as never)
+  return vi.spyOn(api, 'put')
+}
+
+function Address() {
+  return <output data-testid="Address">{useLocation().search}</output>
+}
+
+function open(search = '') {
+  render(
+    <TestProviders
+      client={createTestQueryClient()}
+      route={`/projects/p1/releases/rel1${search}`}
+      userId={MILO.id}
+    >
+      <Address />
+      <ReleaseContentsView projectId="p1" releaseId="rel1" />
+    </TestProviders>,
+  )
+  return userEvent.setup()
+}
+
+const rows = () => screen.queryAllByTestId('ReleaseContents.IssueRow')
+const loaded = () => screen.findAllByTestId('ReleaseContents.IssueRow')
+const owners = () => screen.getAllByTestId('ReleaseContents.OwnerSelect')
+const partNames = () => screen.getAllByTestId('ReleaseContents.PartNameInput')
+const refused = (status: number, detail: string) => new ApiError(status, detail)
+
+beforeEach(() => {
+  vi.restoreAllMocks()
+})
+
+describe('what a row shows', () => {
+  it('shows the assignee, the suggested and proposed-area marks, and tasks behind a button', async () => {
+    serve(
+      cut({
+        issues: [
+          issue(1, {
+            assignee: NORA,
+            suggested: ['SUMMARY'],
+            proposedArea: 'Refunds',
+            tasks: [{ key: 'ACME-9', title: 'Wire it up', type: anIssueType({ level: 'TASK' }) }],
+          }),
+          issue(2),
+        ],
+      }),
+    )
+    const user = open()
+
+    const [first, second] = await loaded()
+
+    expect(first).toHaveTextContent('Assignee: Nora')
+    expect(first).toHaveTextContent('Suggested')
+    expect(first).toHaveTextContent('Proposed area: Refunds')
+    expect(second).toHaveTextContent('Assignee: Unassigned')
+    expect(first).not.toHaveTextContent('Wire it up')
+    await user.click(within(first).getByRole('button', { name: '1 task' }))
+    expect(first).toHaveTextContent('Wire it up')
+    await user.click(within(first).getByRole('button', { name: '1 task' }))
+    expect(first).not.toHaveTextContent('Wire it up')
+  })
+
+  it('collapses an audience and opens it again', async () => {
+    serve()
+    const user = open()
+    await loaded()
+    const toggle = screen.getByRole('button', { name: /Shoppers · 2/ })
+
+    await user.click(toggle)
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(rows()).toHaveLength(0)
+    await user.click(toggle)
+    expect(rows()).toHaveLength(2)
+  })
+})
+
+describe('the states of the region', () => {
+  it('keeps the filters on screen when the read fails', async () => {
+    drivingAFailedRead()
+    vi.spyOn(api, 'get').mockRejectedValue(refused(500, 'boom'))
+    open()
+
+    expect(await screen.findByTestId('ReleaseContents.Content.Error')).toBeInTheDocument()
+    expect(screen.getByTestId('ReleaseContents.SearchInput')).toBeInTheDocument()
+    expect(screen.queryByTestId('ReleaseContents.Total')).not.toBeInTheDocument()
+  })
+
+  it('says so when the release holds no issue', async () => {
+    serve(cut({ issues: [], releaseAreas: [] }))
+    open()
+
+    expect(await screen.findByTestId('ReleaseContents.Empty')).toHaveTextContent('No issue is in this release.')
+  })
+
+  it('counts what the filters let through, and clears them all', async () => {
+    serve()
+    const user = open('?q=story+2&audience=u-sho')
+
+    await waitFor(() => expect(screen.getByTestId('ReleaseContents.Total')).toHaveTextContent('1 of 2 issues'))
+    await user.type(screen.getByTestId('ReleaseContents.SearchInput'), 'x')
+    await user.click(screen.getByTestId('ReleaseContents.Clear'))
+
+    expect(screen.getByTestId('Address')).toBeEmptyDOMElement()
+    expect(screen.getByTestId('ReleaseContents.Total')).toHaveTextContent('2 issues')
+  })
+
+  it('takes a filter out of the address when it is set back to all', async () => {
+    serve()
+    const user = open('?area=a-chk')
+    await loaded()
+
+    await user.selectOptions(screen.getByTestId('ReleaseContents.AreaFilter'), 'All areas')
+
+    expect(screen.getByTestId('Address')).toBeEmptyDOMElement()
+  })
+
+  it('names the No audience and No area choices only when something has none', async () => {
+    serve(cut({ issues: [issue(1, { areaId: null, audienceId: null })] }))
+    open()
+    await loaded()
+
+    expect(screen.getByRole('option', { name: 'No audience' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'No area' })).toBeInTheDocument()
+  })
+
+  it('shows an owner the address names but the page does not know as someone else', async () => {
+    serve()
+    open('?owner=u-who')
+
+    expect(await screen.findByText('No issue matches')).toBeInTheDocument()
+    expect(screen.getByTestId('ReleaseContents.OwnerFilter')).toHaveDisplayValue('Someone else')
+  })
+})
+
+describe('a closed release', () => {
+  it('names the owner and the part, with no control to change either', async () => {
+    serve({ ...split(), status: 'CLOSED' })
+    open()
+    await loaded()
+
+    const [first, second] = screen.getAllByTestId('ReleaseContents.AreaGroup')
+
+    expect(first).toHaveTextContent('Cards')
+    expect(first).toHaveTextContent('Owner: Nora')
+    expect(second).toHaveTextContent('Owner: Nobody')
+    expect(screen.queryByTestId('ReleaseContents.OwnerSelect')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('ReleaseContents.PartNameInput')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('ReleaseContents.MoveToPartMenu')).not.toBeInTheDocument()
+  })
+})
+
+describe('owners and part names', () => {
+  it('offers an owner on a cut release that has no release areas', async () => {
+    const put = serve(cut({ releaseAreas: [] }))
+    put.mockResolvedValue(aReleaseArea({ areaId: CHECKOUT.id, owner: MILO }) as never)
+    const user = open()
+    await loaded()
+    await waitFor(() => expect(owners()[0]).toBeEnabled())
+    expect(owners()).toHaveLength(1)
+    expect(screen.queryByTestId('ReleaseContents.PartNameInput')).not.toBeInTheDocument()
+
+    await user.selectOptions(owners()[0], 'Me')
+
+    expect(put).toHaveBeenCalledWith(
+      '/releases/rel1/areas',
+      { areaId: CHECKOUT.id, part: 1, ownerId: MILO.id, name: null },
+      expect.anything(),
+    )
+  })
+
+  it('clears an owner, keeping somebody who left the project named until then', async () => {
+    const put = serve(cut({ releaseAreas: [aReleaseArea({ areaId: CHECKOUT.id, owner: GONE })] }))
+    put.mockResolvedValue(aReleaseArea({ areaId: CHECKOUT.id }) as never)
+    const user = open()
+    await loaded()
+    await waitFor(() => expect(owners()[0]).toBeEnabled())
+    expect(owners()[0]).toHaveDisplayValue('Gil')
+
+    await user.selectOptions(owners()[0], 'Nobody')
+
+    expect(put).toHaveBeenCalledWith(
+      '/releases/rel1/areas',
+      { areaId: CHECKOUT.id, part: 1, ownerId: null, name: null },
+      expect.anything(),
+    )
+  })
+
+  it('saves a part name on leaving the field, with the part’s owner', async () => {
+    const put = serve(split())
+    put.mockResolvedValue(aReleaseArea({ areaId: CHECKOUT.id }) as never)
+    const user = open()
+    await loaded()
+    await waitFor(() => expect(partNames()[0]).toBeEnabled())
+
+    await user.clear(partNames()[0])
+    await user.type(partNames()[0], '  Card flows  ')
+    await user.tab()
+
+    expect(put).toHaveBeenCalledWith(
+      '/releases/rel1/areas',
+      { areaId: CHECKOUT.id, part: 1, ownerId: NORA.id, name: 'Card flows' },
+      expect.anything(),
+    )
+  })
+
+  it('sends nothing for a name left as it was or given up with Escape', async () => {
+    const put = serve(split())
+    const user = open()
+    await loaded()
+    await waitFor(() => expect(partNames()[0]).toBeEnabled())
+
+    await user.type(partNames()[0], ' {Enter}')
+    await user.type(partNames()[0], 'x{Escape}')
+    await user.tab()
+
+    expect(partNames()[0]).toHaveValue('Cards')
+    expect(put).not.toHaveBeenCalled()
+  })
+
+  it('keeps a refused name typed, under the server’s sentence', async () => {
+    drivingAFailedWrite()
+    const put = serve(split())
+    put.mockRejectedValue(refused(422, 'This release is closed.'))
+    const user = open()
+    await loaded()
+    await waitFor(() => expect(partNames()[1]).toBeEnabled())
+
+    await user.type(partNames()[1], 'Refunds{Enter}')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('This release is closed.')
+    expect(partNames()[1]).toHaveValue('Refunds')
+  })
+
+  it('disables every control without `project:contribute`, rather than hiding it', async () => {
+    serve(split(), ['project:read'])
+    open()
+    await loaded()
+
+    await waitFor(() => expect(owners()[0]).toBeDisabled())
+    expect(partNames()[0]).toBeDisabled()
+    expect(screen.getAllByTestId('ReleaseContents.MoveToPartMenu')[0]).toBeDisabled()
+  })
+})
+
+describe('moving between parts', () => {
+  const menuOf = (key: string) => screen.getByRole('button', { name: `Move to part: ${key}` })
+
+  it('offers the area’s other parts and a new one, and keeps the focus on the moved row', async () => {
+    const put = serve(split())
+    put.mockImplementation((async () => {
+      contents = { ...contents, issues: [issue(1, { part: 2 }), issue(2, { part: 2 })] }
+      return contents
+    }) as never)
+    const user = open()
+    await loaded()
+    await waitFor(() => expect(menuOf('ACME-1')).toBeEnabled())
+
+    await user.click(menuOf('ACME-1'))
+    expect((await screen.findAllByRole('menuitem')).map((item) => item.textContent)).toEqual([
+      'Part 2',
+      'New part',
+    ])
+    await user.click(screen.getByRole('menuitem', { name: 'Part 2' }))
+
+    await waitFor(() => expect(menuOf('ACME-1')).toHaveFocus())
+    expect(put).toHaveBeenCalledWith('/releases/rel1/issues/ACME-1/part', { part: 2 }, expect.anything())
+  })
+
+  it('makes a new part one above the highest', async () => {
+    const put = serve(split())
+    put.mockResolvedValue(split() as never)
+    const user = open()
+    await loaded()
+    await waitFor(() => expect(menuOf('ACME-1')).toBeEnabled())
+
+    await user.click(menuOf('ACME-1'))
+    await user.click(await screen.findByRole('menuitem', { name: 'New part' }))
+
+    expect(put).toHaveBeenCalledWith('/releases/rel1/issues/ACME-1/part', { part: 3 }, expect.anything())
+  })
+
+  it('shows a refused move where it was asked for', async () => {
+    drivingAFailedWrite()
+    const put = serve()
+    put.mockRejectedValue(refused(403, 'You no longer have access to this project.'))
+    const user = open()
+    await loaded()
+    await waitFor(() => expect(menuOf('ACME-1')).toBeEnabled())
+
+    await user.click(menuOf('ACME-1'))
+    await user.click(await screen.findByRole('menuitem', { name: 'New part' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('You no longer have access to this project.')
+    expect(rows()).toHaveLength(2)
+  })
+})

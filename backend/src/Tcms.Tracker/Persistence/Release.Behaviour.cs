@@ -70,6 +70,17 @@ public sealed partial class Release
         Version = version;
     }
 
+    /// <summary>The one move to <c>CUT</c>, from which the release's list of issues is fixed. There is no way back.</summary>
+    internal void MarkCut(Guid userId, DateTimeOffset now)
+    {
+        Status = nameof(ReleaseStatus.CUT);
+        CutAt = now.UtcDateTime;
+        CutBy = userId;
+        UpdatedAt = now.UtcDateTime;
+        UpdatedBy = userId;
+        LockVersion++;
+    }
+
     internal void Revise(string? description, DateOnly? targetDate, Guid userId, DateTimeOffset now)
     {
         Description = description;

@@ -30,6 +30,7 @@ import {
 import { cn } from '../../lib/cn';
 import { plural } from '../../lib/format';
 import { refusalText } from '../../lib/refusalText';
+import { AreaLimitPanel } from './AreaLimitPanel';
 import { AddStackDialog, ArchiveStackDialog, DeleteStackDialog, RenameStackDialog } from './StackDialogs';
 import { SettingsSubnav } from './SettingsSubnav';
 
@@ -95,7 +96,7 @@ export function StacksSettingsPage() {
             from an issue&rsquo;s Stack field.
           </span>
         </Banner>
-      : <div className="max-w-[960px]">
+      : <div className="flex max-w-[960px] flex-col gap-4">
           <DataRegion
             testId={`${TEST_ID}.Region`}
             state={{ ...stacks, refetch: () => void stacks.refetch() }}
@@ -114,6 +115,7 @@ export function StacksSettingsPage() {
           >
             {(rows) => <StackLists projectId={projectId} rows={rows} onDialog={setDialog} />}
           </DataRegion>
+          {mayManage && <AreaLimitPanel projectId={projectId} />}
         </div>
       }
 

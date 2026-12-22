@@ -22,7 +22,7 @@ public sealed class TrackerRegistrationTests
         {
             "board", "board_column", "board_column_status", "import_dropped_field", "import_run", "issue",
             "issue_comment", "issue_doc_link", "issue_fact", "issue_label", "issue_label_assignment", "issue_link", "issue_status",
-            "issue_pull_request", "issue_transition", "issue_type", "issue_watcher", "release", "stack", "upload_link", "upload_link_lookup",
+            "issue_pull_request", "issue_transition", "issue_type", "issue_watcher", "release", "release_area", "stack", "upload_link", "upload_link_lookup",
         }));
     }
 }

@@ -652,6 +652,13 @@ export const keys = {
   readiness: (id: string) => ['releases', id, 'readiness'] as const,
   /** The issues targeting or in one release, under {@link release}'s prefix like readiness. */
   releaseIssues: (id: string) => ['releases', id, 'issues'] as const,
+  /** What a cut or closed release holds (plan 041), under {@link release}'s prefix. */
+  releaseContents: (id: string) => ['releases', id, 'contents'] as const,
+  /**
+   * What a cut would do (plan 041). **Not** under `['releases', id]`: the cut itself sweeps that
+   * prefix, and a preview refetched on the release just cut answers `422 release-not-open`.
+   */
+  cutPreview: (id: string) => ['cut-preview', id] as const,
   /**
    * Every release detail and every readiness, as a prefix — what a write that changes readiness
    * **without naming a release** invalidates.

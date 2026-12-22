@@ -278,6 +278,12 @@ export const ROUTE_META: Record<string, CrumbsOf> = {
     { label: 'Releases', to: `/projects/${q.projectId}/releases` },
     { label: 'Release' },
   ],
+  '/projects/:projectId/releases/:releaseId/cut': (q, ctx) => [
+    ...project(q.projectId, ctx),
+    { label: 'Releases', to: `/projects/${q.projectId}/releases` },
+    { label: 'Release', to: `/projects/${q.projectId}/releases/${q.releaseId}` },
+    { label: 'Cut' },
+  ],
   // The project-less address an issue links to; redirects under its project.
   '/releases/:releaseId': () => [{ label: 'Release' }],
 

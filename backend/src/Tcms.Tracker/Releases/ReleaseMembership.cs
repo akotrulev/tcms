@@ -37,6 +37,17 @@ internal static class ReleaseMembership
         return activeStackIds.Count == 1 ? activeStackIds.Single() : null;
     }
 
+    /// <summary>
+    /// The locking read of a stack's open release, made once more when it finds none: a row a cut has just moved out of <c>OPEN</c>
+    /// drops out of the statement that waited for it, and only the next statement sees the release the cut opened.
+    /// </summary>
+    public static async Task<IReadOnlyList<Guid>> LockedOpenReleaseAsync(Func<Task<List<Guid>>> lockingRead)
+    {
+        ArgumentNullException.ThrowIfNull(lockingRead);
+        var found = await lockingRead();
+        return found.Count > 0 ? found : await lockingRead();
+    }
+
     /// <summary>Where the issue sits after moving from the status in role <paramref name="from"/> to the one in <paramref name="to"/>.</summary>
     /// <param name="currentRelease">The release the issue targets now, or null.</param>
     /// <param name="stack">Facts of <see cref="StackToRead"/>, or null when it named none.</param>

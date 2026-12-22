@@ -122,6 +122,9 @@ import {
   jsonSchemaFor,
   editIntent,
   planInputFrom,
+  releaseAreaAt,
+  releaseAreaBody,
+  releaseOwnerToSet,
   releasePlanFor,
   releaseWordOf,
   requireExplicitVersion,
@@ -2715,14 +2718,74 @@ const writeBacklog: ToolDefinition = {
 
 /* ----------------------------------------------------------------- releases ---- */
 
+/** A release's part number, from 1. */
+function partOf(input: Record<string, unknown>): number {
+  const part = num(input, 'part');
+  if (part === undefined || !Number.isInteger(part) || part < 1) {
+    throw new InputError("'part' is required: a whole number from 1.");
+  }
+  return part;
+}
+
+/**
+ * The `set-area` arm (plan 041). `PUT …/areas` states the owner **and** the name as they should now
+ * be, so whichever the caller left out is read from the release and sent back unchanged.
+ */
+async function setReleaseArea(session: Session, input: Record<string, unknown>, releaseId: string) {
+  const tcms = session.request;
+  const projectId = session.projectId();
+  const area = nullableStr(input, 'area');
+  if (area === undefined) {
+    throw new InputError("'area' is required: an area name, or null for the issues with no area.");
+  }
+  const part = partOf(input);
+  const owner = nullableStr(input, 'owner');
+  const name = nullableStr(input, 'name');
+  if (owner === undefined && name === undefined) {
+    throw new InputError("Give 'owner', 'name' or both. null clears one; leaving it out keeps it.");
+  }
+
+  const classification = area === null
+    ? []
+    : await session.client.GET('/projects/{projectId}/classification', {
+      params: { path: { projectId } }, tcms,
+    });
+  const areaId = sortingValueToSet(classification, 'area', area);
+  const ownerId = typeof owner === 'string'
+    ? releaseOwnerToSet(
+      await session.client.GET('/projects/{projectId}/members', { params: { path: { projectId } }, tcms }),
+      owner,
+    )
+    : owner;
+
+  const path = { releaseId };
+  const current = ownerId === undefined || name === undefined
+    ? releaseAreaAt(
+      await session.client.GET('/releases/{releaseId}/contents', { params: { path }, tcms }),
+      areaId,
+      part,
+    )
+    : undefined;
+
+  return session.client.PUT('/releases/{releaseId}/areas', {
+    params: { path },
+    body: releaseAreaBody(current, areaId, part, { ownerId, name: name === '' ? null : name }),
+    tcms,
+  });
+}
+
 /**
  * Editing a stack's release — surface spec §3.6.
  *
  * ~~Planning a version, retargeting it, and marking it released: `create`, `update`, `delete` and
  * `publish`, gated `any` over `project:contribute` and `release:cut`.~~ → plan 036: **only `update`
  * is left**. A stack opens its release in the same transaction that makes the stack, so there is
- * nothing to create or delete, and the cut that leaves `OPEN` belongs to a later feature. One key
- * is left too, so the gate is `all` and the `narrow` sentence went with the second arm.
+ * nothing to create or delete. One key is left too, so the gate is `all` and the `narrow` sentence
+ * went with the second arm.
+ *
+ * Plan 041 added `set-area` and `move-part`, which arrange a release already cut, on the same key.
+ * **The cut itself is not here**: it costs `release:cut`, which an assistant does not hold, and it
+ * is not undone.
  *
  * A stack's own writes (add, rename, archive, delete) are a Manager's and are on the command line
  * only; the tool reads them through `tcms_read_release`.
@@ -2732,15 +2795,18 @@ const writeBacklog: ToolDefinition = {
  */
 const writeRelease: ToolDefinition = {
   name: 'tcms_write_release',
-  title: 'Edit a stack\'s release — its version, target date or description',
+  title: 'Edit a stack\'s release, or who tests the areas of a cut one',
   description:
     'Edits the OPEN release of a stack — or, for its description alone, a cut or closed one. Name '
     + 'the `stack`; with no `release` it is the stack\'s open release, otherwise the release with '
     + 'that VERSION. `version` RENAMES it, and renaming recomputes the ordering key so the row moves '
     + 'in the list; a version is unique only within its stack. A cut or closed release is FROZEN: '
     + 'its version and date are what testers and CI were told, so changing them is refused with '
-    + '`release-frozen`. There is no create, delete or publish here: a stack opens its release when '
-    + 'the stack is made. Moving issues in is tcms_write_issue, because it edits the issue.',
+    + '`release-frozen`. `set-area` gives a part of an area of a CUT release its owner and name, and '
+    + '`move-part` moves one of its issues to another part; both need `release`, and '
+    + 'tcms_read_release with `contents` shows the areas, parts and owners. There is no create, '
+    + 'delete, publish or cut here: a stack opens its release when the stack is made, and a Manager '
+    + 'cuts it. Moving issues in is tcms_write_issue, because it edits the issue.',
   gate: { mode: 'all', permissions: ['project:contribute'] },
   arms: [
     /*
@@ -2749,13 +2815,16 @@ const writeRelease: ToolDefinition = {
       Recorded in `writeConformance.test.ts`'s CREATE_WITHOUT_A_KEY with what it costs.
     */
     { action: 'update', kind: 'edit', permission: 'project:contribute' },
+    { action: 'set-area', kind: 'edit', permission: 'project:contribute' },
+    // `state`: it names the part the issue should be in, so repeating it changes nothing.
+    { action: 'move-part', kind: 'state', permission: 'project:contribute' },
   ],
   inputSchema: {
     type: 'object',
     additionalProperties: false,
     required: ['action', 'stack'],
     properties: {
-      action: ACTION(['update'], 'What to do.'),
+      action: ACTION(['update', 'set-area', 'move-part'], 'What to do.'),
       stack: {
         type: 'string',
         description: 'The stack whose release to edit, by NAME (`Backend`) — from tcms_read_release with no arguments.',
@@ -2764,7 +2833,7 @@ const writeRelease: ToolDefinition = {
         type: 'string',
         description:
           'Which of the stack\'s releases, by VERSION (`1.4.0`) — omit for the stack\'s open release. '
-          + 'An unknown one is refused with the stack\'s versions.',
+          + 'An unknown one is refused with the stack\'s versions. Required for set-area and move-part.',
       },
       version: {
         type: 'string',
@@ -2779,14 +2848,59 @@ const writeRelease: ToolDefinition = {
           'The date it is planned for, `YYYY-MM-DD`, or null. A date in the past is accepted — a '
           + 'release that slipped is a real state. Without one it still appears on the roadmap.',
       },
+      area: {
+        type: ['string', 'null'],
+        description: 'set-area: the area by NAME or path, or null for the issues with no area.',
+      },
+      part: {
+        type: 'integer',
+        minimum: 1,
+        description:
+          'set-area: which part of the area (an unsplit area is part 1). move-part: the part to move '
+          + 'to; one above the highest makes a new part.',
+      },
+      owner: {
+        type: ['string', 'null'],
+        description: 'set-area: who tests it, by display name or email; null clears it. Left out, it is kept.',
+      },
+      name: {
+        type: ['string', 'null'],
+        maxLength: 60,
+        description: 'set-area: the part\'s name; null clears it. Left out, it is kept.',
+      },
+      issue: idProperty('issue move-part moves', 'ACME-124'),
     },
   },
   run: async (session, input) => {
     const tcms = session.request;
     const action = requireStr(input, 'action');
-    if (action !== 'update') throw new InputError(`Unknown action '${action}'.`);
+    if (action !== 'update' && action !== 'set-area' && action !== 'move-part') {
+      throw new InputError(`Unknown action '${action}'.`);
+    }
+    // The open release has no areas or parts yet, so defaulting to it could only be refused.
+    if (action !== 'update') requireStr(input, 'release');
 
     const { release } = await releaseIn(session, requireStr(input, 'stack'), str(input, 'release'));
+
+    if (action === 'set-area') return setReleaseArea(session, input, release.id);
+
+    if (action === 'move-part') {
+      const key = requireStr(input, 'issue');
+      const contents = await session.client.PUT('/releases/{releaseId}/issues/{key}/part', {
+        params: { path: { releaseId: release.id, key } },
+        body: { part: partOf(input) },
+        tcms,
+      });
+      // The endpoint answers the whole release; where the issue landed is what the caller asked.
+      const moved = contents.issues.find((issue) => issue.key.toLowerCase() === key.toLowerCase());
+      return {
+        stack: contents.stackName,
+        version: contents.version,
+        issue: moved?.key ?? key,
+        area: contents.areas.find((area) => area.id === moved?.areaId)?.name ?? null,
+        part: moved?.part ?? null,
+      };
+    }
 
     // A true delta — `ReleaseUpdate` says an absent key means *leave it* — so unlike the case,
     // suite and plan arms this one does not read the resource and lay the change on top.

@@ -22,7 +22,8 @@ import {
   useStacks,
   useUnblockIssue,
 } from '../../api/queries';
-import type { BoardIssueCard, Priority } from '../../api/types';
+import type { BoardIssueCard, BoardOpenRelease, Priority } from '../../api/types';
+import { useCan } from '../../auth/useCan';
 import { DataRegion } from '../../components/DataRegion';
 import { PermissionGate } from '../../components/PermissionGate';
 import { Banner, Chip, FilterStrip } from '../../components/kit';
@@ -35,6 +36,7 @@ import { BlockDialog } from './BlockDialog';
 import { BoardCardFace } from './BoardCardFace';
 import { BlockActionsContext, type BlockActions } from './blockActions';
 import { ColumnHeader } from './ColumnHeader';
+import { CutButton } from './CutButton';
 import { GroupMenu } from './GroupMenu';
 import { PickStackDialog } from './PickStackDialog';
 import { Swimlane } from './Swimlane';
@@ -295,6 +297,8 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
   );
 
   const openReleases = cards.data?.openReleases ?? [];
+  const gate = useCan(projectId);
+  const mayCut = !gate.pending && gate.can('release:cut');
 
   const unblockCard = unblock.mutateAsync;
   const blockActions = useMemo<BlockActions>(
@@ -400,6 +404,23 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
     and clearing one set on the stakeholder board and landing on the engineering one is a surprise.
   */
   const applied = useBoardFilterChips(projectId, filters.board, { setParam, dropOne });
+
+  /*
+    Plan 041. A group is one lane's share of the stack, so "nothing to cut" is asked of every lane;
+    and never under a filter, where an empty group may only be a hidden one.
+  */
+  const cutAction = (release: BoardOpenRelease) => (
+    <CutButton
+      projectId={projectId}
+      release={release}
+      empty={
+        applied.length === 0
+        && !lanes.some((entry) =>
+          entry.cards.some((card) => card.releaseState === 'IN' && card.stack?.id === release.stackId),
+        )
+      }
+    />
+  );
 
   return (
     <BlockActionsContext value={blockActions}>
@@ -642,6 +663,7 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
                                 shape={entry.shape}
                                 columns={columns}
                                 openReleases={contents.openReleases}
+                                groupAction={mayCut ? cutAction : undefined}
                                 cellId={cellId}
                                 groupCellId={groupCellId}
                                 collapsed={collapsed.has(entry.id)}

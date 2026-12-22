@@ -2,6 +2,13 @@
 
 ## Session log (newest first)
 
+- **2026-12-22 · `documenter` · plan 041 DOC1 (cut a release) @ `efbc4415`.** New guide
+  [release-testing](areas/release-testing.md) (AREA-016), ENT-006; releases, stacks-setup, boards and issue-sorting
+  re-checked for the cut; glossary *Release cut*, *Release area*, *Part*, *Area owner* and *Held back* named in code;
+  delivery note 041. Not met: a task can still be moved under another story of a cut release (AC8); a Manager has no
+  command-line credential of their own that cuts (AC15); the issue page shows no history (AC16). Screenshots pending.
+  Open for the owner: the guide's Q1–Q6.
+
 - **2026-12-22 · `documenter` · plan 040 DOC1 (issue sorting) @ `f642756d`.** New guide
   [issue-sorting](areas/issue-sorting.md) (AREA-015), DEC-003; Feature → Area in two older guides and the glossary;
   delivery note 040. Not met: a re-sort on a type change; no history on the issue page (audit trail only).
@@ -165,6 +172,10 @@ were answered by the product: **Security** has "Sign out everywhere else" and "C
     inherited one even when it grants *less*) intuitive enough for administrators without a UI
     warning when it reduces someone's access? Frontend behaviour not traced.
     `decisions/permission-scope-resolution.md`
+
+### Cutting a release (2026-12-22)
+Q1–Q6 of `areas/release-testing.md` (a cut stack cannot be archived, a task moved under another story, the
+command-line token, the part count, part names, no audit of owners and parts) are held in the guide.
 
 ### Stacks and releases (2026-12-20)
 Q1–Q5 of `areas/releases.md` (a frozen release's description, date style, a pipeline reading releases, the archived group, results without a stack) and Q1–Q3 of `areas/stacks-setup.md` (renamed stacks and CI, a repository's stack, reordering from the command line) are held in the guides.

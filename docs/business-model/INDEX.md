@@ -6,7 +6,7 @@ first-pass documentation run covering 6 confirmed functional areas. `work` (kanb
 `/reports` are deliberately parked, not documented. ~~All of `work` parked~~ → its descriptions,
 comments and files are documented since 2026-12-20 (AREA-007, AREA-008); boards, statuses and Blocked since 2026-12-21 (AREA-011); the backlog
 and time are still not. Stacks and releases are documented since 2026-12-20 (AREA-009, AREA-010); pull requests since 2026-12-21 (AREA-012). Connecting AI is documented since 2026-12-22 (AREA-013). The switches for Time, Staffing, Clients and Billing are
-documented since 2026-12-22 (AREA-014); issue sorting since 2026-12-22 (AREA-015); what those four modules do is in no guide (see `docs/features.md`).
+documented since 2026-12-22 (AREA-014); issue sorting since 2026-12-22 (AREA-015); cutting a release since 2026-12-22 (AREA-016); what those four modules do is in no guide (see `docs/features.md`).
 
 ## Areas
 - [Identity & Access](areas/identity-access.md) — AREA-001 · Invited people, Everyone signed in, Members, Managers, Company Admins, Operators · Sign in, join a company, staff projects, connect assistants and pipelines · @ `b4ecdae7`
@@ -17,13 +17,14 @@ documented since 2026-12-22 (AREA-014); issue sorting since 2026-12-22 (AREA-015
 - [Documentation](areas/documentation.md) — AREA-006; project spec pages, artifact register · derived from code
 - [Work: descriptions, comments and files](areas/work.md) — AREA-007 · Members, Managers, Build pipelines · Write issue descriptions and comments, and attach, open and remove files · @ `b4ecdae7`
 - [Disk space used by files](areas/storage.md) — AREA-008 · Company Admins, Instance Admins · See what attached files take on disk and when uploads are refused · @ `b4ecdae7`
-- [Releases: planning work into each stack's open release](areas/releases.md) — AREA-009 · Members, Build pipelines · Plan issues into a stack's open release, move them in, edit it and read the release list · @ `20ebedc7`
-- [Stacks: set up and retire](areas/stacks-setup.md) — AREA-010 · Managers · Add, rename, reorder, archive and delete a project's stacks, each with its open release · @ `20ebedc7`
-- [Boards: follow the work from To do to In release](areas/boards.md) — AREA-011 · Members, Managers, Build pipelines · Move cards into a stack's open release, block and unblock, refine stories, shape the workflow · @ `8de907bc`
+- [Releases: planning work into each stack's open release](areas/releases.md) — AREA-009 · Members, Build pipelines · Plan issues into a stack's open release, move them in, edit it and read the release list · @ `efbc4415`
+- [Stacks: set up and retire](areas/stacks-setup.md) — AREA-010 · Managers · Add, rename, reorder, archive and delete a project's stacks, each with its open release · @ `efbc4415`
+- [Boards: follow the work from To do to In release](areas/boards.md) — AREA-011 · Members, Managers, Build pipelines · Move cards into a stack's open release, block and unblock, refine stories, shape the workflow · @ `efbc4415`
 - [Pull requests: cards follow the code](areas/pull-requests.md) — AREA-012 · Managers, Members · Connect GitHub, name an issue in a pull request, read what each change does · @ `2e535040`
 - [Connect AI: the assistant, your key and the server agent](areas/connect-ai.md) — AREA-013 · Everyone, Members, Managers, Operators · Own key, assistant, outside apps, server agent and AI work · @ `d4cacd93`
 - [Operations modules: switch Time, Staffing, Clients and Billing on or off](areas/operations-modules.md) — AREA-014 · Company Admins, Instance Admins, Everyone · Switch the four modules, and what each hides while off · @ `116487d2`
 - [Issue sorting: area, audience, stack and a plain summary](areas/issue-sorting.md) — AREA-015 · Members, Managers · Set, confirm and queue the four values, keep the lists, decide proposed areas · @ `f642756d`
+- [Releases: cut a release and share out its testing](areas/release-testing.md) — AREA-016 · Managers, Members · Cut a release, hold issues back, take areas and split them into parts · @ `efbc4415`
 
 ## Entities
 - [Case/suite authoring lifecycle](entities/case-and-suite-lifecycle.md) — ENT-001; DRAFT→IN_REVIEW→APPROVED→DEPRECATED; owners: Test Repository, Review
@@ -32,6 +33,7 @@ documented since 2026-12-22 (AREA-014); issue sorting since 2026-12-22 (AREA-015
 - [Review record standing](entities/review-record.md) — ENT-004; OUTSIDE_REVIEW/IN_REVIEW/APPROVED, driven by ENT-001/ENT-002; owner: Review & Collaboration
 
 - [AI job lifecycle](entities/ai-job-lifecycle.md) — ENT-005; Pending→Running→Done/Failed/Cancelled; owner: Connect AI
+- [Release lifecycle](entities/release-lifecycle.md) — ENT-006; Open→Cut (Closed by import only); owners: Releases, Stacks, Cut a release
 
 ## Flows
 - [Onboarding and access](flows/onboarding-and-access.md) — FLOW-001; provision → invite → accept → get staffed
@@ -45,8 +47,8 @@ documented since 2026-12-22 (AREA-014); issue sorting since 2026-12-22 (AREA-015
 
 ## Cross-cutting
 - [Glossary](glossary.md) — canonical terms; "project" ≠ "feature," "company" not "tenant"
-- [System overview](system-overview.md) — 15 areas documented; parked: the backlog and time of `work`, and `/reports`
-- [Active context](active-context.md) — last touched 2026-12-21 (plan 038, then 039); open questions in one list, plus each guide's own
+- [System overview](system-overview.md) — 16 areas documented; parked: the backlog and time of `work`, and `/reports`
+- [Active context](active-context.md) — last touched 2026-12-22 (plan 041); open questions in one list, plus each guide's own
 
 No `interaction-map.md` yet — no cross-area conflict sweep has been run against this model
 (that is `business-analyst`'s job, not this documentation pass's).

@@ -52,6 +52,9 @@ import {
   planInputFrom,
   requireExplicitVersion,
   optionSpecFor,
+  releaseAreaAt,
+  releaseAreaBody,
+  releaseOwnerToSet,
   releasePlanFor,
   releaseWordOf,
   requireProposableCase,
@@ -79,6 +82,7 @@ import {
   requireSomethingToDo,
   strictNumber,
   UsageError,
+  Declined,
   all,
   type Command,
   type CommandContext,
@@ -93,6 +97,7 @@ import {
   sortingRows,
 } from './reads.js';
 import { fields, show, showAuthor, table, type Output } from './output.js';
+import { printCutPreview } from './releaseContents.js';
 
 type TestCaseInput = components['schemas']['TestCaseInput'];
 
@@ -2393,7 +2398,7 @@ const stackDelete: Command = {
  * With no version it edits the stack's **open** release, which is the only one whose version and
  * date are editable (`422 release-frozen` once it is cut); a cut or closed release is named by its
  * version, and only its description still changes. There is no `release create`, `publish` or
- * `delete`: a stack opens its release, and the cut that leaves `OPEN` is a later feature's.
+ * `delete`: a stack opens its release, and `release cut` is what leaves `OPEN`.
  */
 const releaseEdit: Command = {
   name: 'release edit',
@@ -2438,6 +2443,189 @@ const releaseEdit: Command = {
       // Renaming the version recomputes the ordering key, so the row moves in the list rather
       // than staying where its old text sorted it. Worth a line because nothing else shows it.
       ['Order', 'recomputed from the version — the row may have moved in the list'],
+    ]);
+  },
+};
+
+/**
+ * `tcms release cut Backend [--hold KEY]… [--next-version V] [--next-date D] [--yes]` — plan 041.
+ *
+ * The preview is read, printed and only then confirmed, so it asks here rather than in `main`'s
+ * delete gate, which runs before there is anything to show. A cut is not undone. `seenKeys` are the
+ * keys just printed, so a list that changed while the question was open is `409 release-changed`
+ * and not a cut of something nobody saw.
+ *
+ * No `Idempotency-Key`: the operation declares none. Running it again after a lost answer cuts the
+ * **next** release, so `tcms release list --state cut` is what says whether the first one landed.
+ */
+const releaseCut: Command = {
+  name: 'release cut',
+  summary: 'Cut a stack\'s open release and open the next one (Manager)',
+  usage:
+    'tcms release cut Backend [--hold ACME-130]... [--next-version 2.5] [--next-date 2027-01-15] [--yes]',
+  options: {
+    hold: { type: 'string', multiple: true },
+    'next-version': { type: 'string' },
+    'next-date': { type: 'string' },
+  },
+  write: { kind: 'state', permission: 'release:cut' },
+  run: async (context) => {
+    const { client, out, json, options, request } = context;
+    const { release: open } = await releaseOf(context, requireArg(context, 'stack'));
+    const path = { releaseId: open.id };
+    const preview = await client.GET('/releases/{releaseId}/cut-preview', {
+      params: { path }, tcms: request,
+    });
+
+    const seenKeys = preview.contents.issues.map((issue) => issue.key);
+    const holdBack = [...new Set(all(options['hold']).map((wanted) => {
+      const found = seenKeys.find((key) => key.toLowerCase() === wanted.toLowerCase());
+      if (!found) {
+        throw new UsageError(
+          `${wanted} is not one of the issues going to testing: ${seenKeys.join(', ') || '(none)'}. `
+            + 'A task listed under its story goes with it — hold the story back.',
+        );
+      }
+      return found;
+    }))];
+    const nextVersion = text(options['next-version']) || null;
+    const nextTargetDate = text(options['next-date']) || null;
+
+    // Under `--json` stdout is the answer alone, so what has to be read before agreeing goes to stderr.
+    if (!json || options['yes'] !== true) {
+      printCutPreview(
+        json ? { ...out, line: (line = '') => out.error(line) } : out,
+        preview,
+        { heldBack: holdBack, nextVersion, nextDate: nextTargetDate },
+      );
+    }
+
+    const what = `${preview.contents.stackName} ${preview.contents.version}`;
+    if (!(await context.confirm(`Cut ${what}? A cut is not undone.`))) {
+      throw new Declined(process.stdin.isTTY
+        ? 'Cancelled. Nothing was cut.'
+        : '\'release cut\' asks before it cuts, and there is no terminal to ask at. Nothing was cut. '
+          + 'Pass --yes to proceed.');
+    }
+
+    const result = await client.POST('/releases/{releaseId}/cut', {
+      params: { path },
+      body: { seenKeys, holdBack, nextVersion, nextTargetDate },
+      tcms: request,
+    });
+
+    if (!json) out.line();
+    reportWrite(out, json, result, [
+      ['Cut', `${what} — ${String(result.contents.issues.length)} issue(s) to test`],
+      ['Next release', `${show(result.next.stackName)} ${show(result.next.version)}`],
+      ['Target date', show(result.next.targetDate)],
+    ]);
+  },
+};
+
+/** `--part`, a whole number from 1. */
+function partOf(context: CommandContext): number {
+  const part = strictNumber(context.options['part'], '--part');
+  if (part === undefined || !Number.isInteger(part) || part < 1) {
+    throw new UsageError('--part is required: a whole number from 1.');
+  }
+  return part;
+}
+
+/**
+ * `tcms release area Backend 2.4 --area Checkout --part 1 [--owner NAME] [--name TEXT]`.
+ *
+ * `PUT …/areas` states the owner **and** the name as they should now be, so a flag left out is sent
+ * with its current value; `--owner none` and `--name ''` clear. No `If-Match`: the operation declares
+ * none, and two people changing one part at once lose the earlier change.
+ */
+const releaseArea: Command = {
+  name: 'release area',
+  summary: 'Set who tests an area of a cut release, or name one of its parts',
+  usage:
+    'tcms release area Backend 2.4 --area NAME|none --part 1 [--owner NAME|none] [--name TEXT]',
+  options: {
+    area: { type: 'string' },
+    part: { type: 'string' },
+    owner: { type: 'string' },
+    name: { type: 'string' },
+  },
+  write: { kind: 'edit', permission: 'project:contribute' },
+  run: async (context) => {
+    const { client, out, json, options, request } = context;
+    const stackName = requireArg(context, 'stack', 0);
+    const version = requireArg(context, 'version', 1);
+    const area = requireOption(context, 'area');
+    const part = partOf(context);
+    const owner = first(options['owner']);
+    const name = nullableText(options['name']);
+    if (owner === undefined && name === undefined) {
+      throw new UsageError('Give --owner NAME|none, --name TEXT, or both.');
+    }
+
+    const { release } = await releaseOf(context, stackName, version);
+    const projectId = await projectOf(context);
+    const classification = await client.GET('/projects/{projectId}/classification', {
+      params: { path: { projectId } }, tcms: request,
+    });
+    const areaId = sortingValueToSet(classification, 'area', area);
+    const ownerId = owner === undefined
+      ? undefined
+      : releaseOwnerToSet(
+        await client.GET('/projects/{projectId}/members', { params: { path: { projectId } }, tcms: request }),
+        owner,
+      );
+
+    const path = { releaseId: release.id };
+    const current = ownerId === undefined || name === undefined
+      ? releaseAreaAt(
+        await client.GET('/releases/{releaseId}/contents', { params: { path }, tcms: request }),
+        areaId,
+        part,
+      )
+      : undefined;
+
+    const updated = await client.PUT('/releases/{releaseId}/areas', {
+      params: { path },
+      body: releaseAreaBody(current, areaId, part, { ownerId, name }),
+      tcms: request,
+    });
+
+    const areaName = classification.find((dimension) => dimension.key === 'area')
+      ?.values.find((value) => value.id === areaId)?.name;
+    reportWrite(out, json, updated, [
+      ['Area', `${areaName ?? 'No area'}, part ${String(updated.part)}`],
+      ['Owner', show(updated.owner?.displayName)],
+      ['Name', show(updated.name)],
+    ]);
+  },
+};
+
+/** `tcms release move-part Backend 2.4 ACME-101 --part 2` — one above the highest makes a new part. */
+const releaseMovePart: Command = {
+  name: 'release move-part',
+  summary: 'Move an issue of a cut release to another part of its area',
+  usage: 'tcms release move-part Backend 2.4 ACME-101 --part 2',
+  options: { part: { type: 'string' } },
+  write: { kind: 'state', permission: 'project:contribute' },
+  run: async (context) => {
+    const { client, out, json, request } = context;
+    const stackName = requireArg(context, 'stack', 0);
+    const version = requireArg(context, 'version', 1);
+    const key = requireArg(context, 'issue', 2);
+    const part = partOf(context);
+    const { release } = await releaseOf(context, stackName, version);
+
+    const contents = await client.PUT('/releases/{releaseId}/issues/{key}/part', {
+      params: { path: { releaseId: release.id, key } },
+      body: { part },
+      tcms: request,
+    });
+
+    const moved = contents.issues.find((issue) => issue.key.toLowerCase() === key.toLowerCase());
+    const area = contents.areas.find((row) => row.id === moved?.areaId)?.name ?? 'No area';
+    reportWrite(out, json, contents, [
+      ['Moved', moved ? `${moved.key} — ${area}, part ${String(moved.part)}` : key],
     ]);
   },
 };
@@ -3496,6 +3684,9 @@ export const WRITES: readonly Command[] = [
   stackUnarchive,
   stackDelete,
   releaseEdit,
+  releaseCut,
+  releaseArea,
+  releaseMovePart,
   issueEdit,
   issueCasesSet,
   issueAttachPr,
