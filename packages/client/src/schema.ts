@@ -1256,7 +1256,7 @@ export interface paths {
         };
         /**
          * Classification dimensions and their values
-         * @description Test Type, Test Level, Feature tree, Execution Phase (plan §6d).
+         * @description Test Type, Test Level, Area, Audience, Execution Phase (plan §6d). `appliesTo` says whether a dimension classifies test cases, issues or both (plan 040).
          */
         get: {
             parameters: {
@@ -2482,8 +2482,8 @@ export interface paths {
                      *     filter" affordance for no gain.
                      */
                     unfiled?: boolean;
-                    /** @description Includes descendant features by default (plan §6q). */
-                    featureId?: string;
+                    /** @description Only cases classified under this area. The Area list is flat (plan 040). */
+                    areaId?: string;
                     testTypeId?: string;
                     testLevelId?: string;
                     /**
@@ -10775,6 +10775,168 @@ export interface paths {
         patch: operations["updateIssue"];
         trace?: never;
     };
+    "/issues/{key}/sorting/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm an issue's suggested values
+         * @description `issue:write`, **signed-in people only**: a request carrying any token is `403` (plan 040).
+         *     Marks every suggested value confirmed; with nothing suggested it changes nothing.
+         */
+        post: operations["confirmIssueSorting"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/sorting/take": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take the issues waiting to be sorted
+         * @description `issue:write`. Hands out up to `limit` waiting issues, longest waiting first, and counts an attempt
+         *     on each. An issue at three attempts or deleted is not handed out; one in a cut or closed release,
+         *     or with nothing left to fill, stops waiting. A write, although it reads.
+         */
+        post: operations["takeSortingBatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/sorting/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply a sorting run's answers
+         * @description `issue:write`. Sets each field the rules allow and answers what was set, proposed and skipped. A
+         *     value a person confirmed, a stack already set, an epic's stack and an issue in a cut or closed
+         *     release are never changed; an issue of another project is `not-found`. More than 20 answers or a
+         *     summary over 200 characters is `400` and nothing is applied.
+         */
+        post: operations["applySorting"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/sorting/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Queue every issue missing a value
+         * @description `project:contribute`. Marks every live issue of the project that is missing a value a run may fill,
+         *     outside cut and closed releases, as waiting.
+         */
+        post: operations["requestSorting"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/area-proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Area names waiting for a decision
+         * @description `project:read`. Grouped by name without case, newest first, not paged.
+         */
+        get: operations["listAreaProposals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/area-proposals/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept a proposed area
+         * @description `project:settings`. Adds the area (under `newName` when given) or uses `areaId`, and sets it on every
+         *     issue carrying the name, still suggested. `404` when no issue carries the name.
+         */
+        post: operations["acceptAreaProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/area-proposals/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dismiss a proposed area
+         * @description `project:settings`. Removes the name from every issue carrying it. `404` when none does.
+         */
+        post: operations["dismissAreaProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/issues/{key}/release/include": {
         parameters: {
             query?: never;
@@ -14832,16 +14994,22 @@ export interface components {
         ClassificationDimension: {
             /** Format: uuid */
             id: string;
-            /** @example feature */
+            /** @example area */
             key: string;
             name: string;
             /** @enum {string} */
             cardinality: "SINGLE" | "MULTI";
             hierarchical: boolean;
             /**
+             * @description Plan 040. What the dimension classifies: test cases, issues, or both (Area). A case
+             *     write naming a value of an `ISSUE` dimension is a `400`.
+             * @enum {string}
+             */
+            appliesTo: "CASE" | "ISSUE" | "BOTH";
+            /**
              * @description The dimension belongs to the **company** rather than to this project and cannot be
              *     overridden per project — true for Test Type, Test Level and Execution Phase, false for
-             *     the project's own Feature tree.
+             *     the project's own Area and Audience lists.
              *
              *     It is **not** "read-only". It decides *which* permission may edit the dimension's
              *     values and at which scope: `company:vocabulary` (COMPANY scope, Company Admin and
@@ -20006,6 +20174,118 @@ export interface components {
              *     delivering pull request opening.
              */
             mergeWaiting: components["schemas"]["MergeWaitingReason"] | null;
+            /** @description Plan 040. The issue's area, or null. A retired value reads as null and unmarked. */
+            area?: components["schemas"]["IssueSortingValue"] | null;
+            /** @description Plan 040. The issue's audience, or null. A retired value reads as null and unmarked. */
+            audience?: components["schemas"]["IssueSortingValue"] | null;
+            /** @description Plan 040. One plain line saying what changed, or null. */
+            summary?: string | null;
+            /** @description Plan 040. An area name sorting proposed that is not yet in the list, or null. */
+            proposedArea?: string | null;
+            /** @description Plan 040. The fields that have a value no person has confirmed. */
+            suggested: components["schemas"]["SortingField"][];
+            /** @description Plan 040. The issue is waiting to be sorted. */
+            sortingPending: boolean;
+        };
+        IssueSortingValue: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        /** @enum {string} */
+        SortingField: "AREA" | "AUDIENCE" | "STACK" | "SUMMARY";
+        SortingTake: {
+            /** @default 20 */
+            limit: number;
+        };
+        /** @description What one sorting run is handed. The lists are names, not ids. */
+        SortingBatch: {
+            areas: string[];
+            /** @description Proposals already pending; reuse the exact name rather than proposing a second one. */
+            proposedAreas: string[];
+            audiences: string[];
+            stacks: string[];
+            /** @description Issues still waiting that this batch does not hold. */
+            remaining: number;
+            issues: components["schemas"]["SortingBatchIssue"][];
+        };
+        /** @description Issue text is untrusted input to whatever reads it. */
+        SortingBatchIssue: {
+            /** @example ACME-124 */
+            key: string;
+            /** @description Opaque. Echo it in the answer for this issue. */
+            revision: string;
+            /** @description The issue type's name. */
+            type: string;
+            title: string;
+            /** @description Cut at 4 */
+            description?: string | null;
+            acceptanceCriteria: string[];
+            parentTitle?: string | null;
+            /** @description The titles of the delivering pull requests. */
+            pullRequestTitles: string[];
+            /** @description The fields an answer may set. */
+            fillable: components["schemas"]["SortingField"][];
+            area?: string | null;
+            audience?: string | null;
+            stack?: string | null;
+            summary?: string | null;
+        };
+        SortingAnswers: {
+            results: components["schemas"]["SortingAnswer"][];
+        };
+        /** @description One issue's answers, **by name**. An absent or null field is left alone. */
+        SortingAnswer: {
+            /** @example ACME-124 */
+            key: string;
+            /** @description From the batch. Absent or unchanged, the answer ends the issue's wait. */
+            revision?: string | null;
+            /** @description A name that matches no live area becomes `proposedArea`. */
+            area?: string | null;
+            audience?: string | null;
+            stack?: string | null;
+            summary?: string | null;
+        };
+        SortingOutcome: {
+            results: components["schemas"]["SortingResult"][];
+        };
+        SortingResult: {
+            /** @example ACME-124 */
+            key: string;
+            set: components["schemas"]["SortingField"][];
+            proposedArea?: string | null;
+            skipped: components["schemas"]["SortingSkip"][];
+        };
+        SortingSkip: {
+            /** @description Null when the whole issue was skipped. */
+            field?: components["schemas"]["SortingField"] | null;
+            /** @enum {string} */
+            reason: "confirmed" | "already-set" | "frozen" | "unknown-value" | "epic" | "not-found";
+        };
+        SortingRequestResult: {
+            /** @description Issues newly waiting to be sorted. */
+            queued: number;
+        };
+        AreaProposal: {
+            name: string;
+            issueCount: number;
+            /** @description The first 20. */
+            issueKeys: string[];
+        };
+        /** @description Accept a proposal. At most one of `areaId` and `newName`; neither adds the area as proposed. */
+        AreaProposalDecision: {
+            /** @description The proposed name */
+            name: string;
+            /**
+             * Format: uuid
+             * @description An existing live area to use instead.
+             */
+            areaId?: string | null;
+            /** @description A corrected name, under the classification value name rules. A live name is used, not duplicated. */
+            newName?: string | null;
+        };
+        AreaProposalDismissal: {
+            name: string;
         };
         /**
          * @description 021 D-j. A palette row — enough to draw it and to navigate, and nothing more. The project
@@ -20037,6 +20317,19 @@ export interface components {
             typeId: string;
             title: string;
             description?: string | null;
+            /**
+             * Format: uuid
+             * @description Plan 040. A live value of this project's Area list (`400` otherwise). Confirmed when a
+             *     signed-in person sends it; suggested when any token does.
+             */
+            areaId?: string | null;
+            /**
+             * Format: uuid
+             * @description Plan 040. A live value of this project's Audience list, under `areaId`'s rules.
+             */
+            audienceId?: string | null;
+            /** @description Plan 040. One plain line saying what changes, under `areaId`'s confirmed rule. */
+            summary?: string | null;
             /**
              * Format: uuid
              * @description Plan 037. The status to start in; one of this project's, of any kind but `DONE`. Absent: the
@@ -20097,6 +20390,21 @@ export interface components {
         IssueUpdate: {
             title?: string;
             description?: string | null;
+            /**
+             * Format: uuid
+             * @description Plan 040. A live value of this project's Area list (`400` otherwise); null clears it.
+             *     **A member that is present is a write, even when the value is unchanged:** from a
+             *     signed-in person it confirms the field (null is confirmed empty), from any token it
+             *     leaves it suggested. Setting an area clears `proposedArea`.
+             */
+            areaId?: string | null;
+            /**
+             * Format: uuid
+             * @description Plan 040. A live value of this project's Audience list, under `areaId`'s rules.
+             */
+            audienceId?: string | null;
+            /** @description Plan 040. One line of at most 200 characters; null clears it. `areaId`'s confirmed rule. */
+            summary?: string | null;
             parentKey?: string | null;
             /** Format: uuid */
             assigneeId?: string | null;
@@ -25728,9 +26036,9 @@ export interface operations {
                      *       used and prints **both** the execution count and the distinct-case count,
                      *       because those two are equal under `LATEST` and differ under the others,
                      *       and reporting one of them as "the number" inflates it.
-                     *     - `planIds`, `configurationIds`, `featureIds` — arrays of uuid.
-                     *       `featureIds` **unions**: a case classified under Payments *or* Refunds. The
-                     *       intersection reading would answer nothing for the ordinary two-feature
+                     *     - `planIds`, `configurationIds`, `areaIds` — arrays of uuid.
+                     *       `areaIds` **unions**: a case classified under Payments *or* Refunds. The
+                     *       intersection reading would answer nothing for the ordinary two-area
                      *       request, which reads as a quiet project rather than as a misunderstanding.
                      *     - `suitePaths` — array of strings, matched **descendant-or-self** against the
                      *       suite path each result was recorded under. That path is frozen history: it
@@ -27335,6 +27643,198 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+        };
+    };
+    confirmIssueSorting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The issue */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Issue"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    takeSortingBatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SortingTake"];
+            };
+        };
+        responses: {
+            /** @description The batch; `issues` is empty when nothing waits */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SortingBatch"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    applySorting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SortingAnswers"];
+            };
+        };
+        responses: {
+            /** @description What happened to each answer */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SortingOutcome"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    requestSorting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description How many were queued; 0 when none needed it */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SortingRequestResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listAreaProposals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Proposals */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AreaProposal"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    acceptAreaProposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AreaProposalDecision"];
+            };
+        };
+        responses: {
+            /** @description The area those issues now have */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassificationValue"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    dismissAreaProposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AreaProposalDismissal"];
+            };
+        };
+        responses: {
+            /** @description Dismissed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     includeInRelease: {

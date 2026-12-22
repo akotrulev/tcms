@@ -1296,7 +1296,7 @@ export interface CaseFilters {
    */
   id?: string[];
   suiteId?: string;
-  featureId?: string;
+  areaId?: string;
   testTypeId?: string;
   testLevelId?: string;
   /** One owner. Exists so the dashboard's by-owner bars link to the cases they counted (§6o). */

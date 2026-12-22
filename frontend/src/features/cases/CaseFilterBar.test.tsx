@@ -41,7 +41,7 @@ const FEATURE: ClassificationDimension = {
   name: 'Feature',
   cardinality: 'SINGLE',
   hierarchical: false,
-  locked: false,
+  locked: false, appliesTo: 'CASE',
   values: [
     {
       id: 'f1',

@@ -182,7 +182,7 @@ const ReportSchema = z
     saveAs: z.string(),
     policy: z.enum(POLICIES),
     planIds: z.array(z.string()),
-    featureIds: z.array(z.string()),
+    areaIds: z.array(z.string()),
     // `yyyy-mm-dd` as typed, or empty. Converted to instants at submit — see `aggregateParameters`.
     from: z.string(),
     to: z.string(),
@@ -312,7 +312,7 @@ function dayAfter(date: string): string {
 function aggregateParameters(values: ReportFormInput): Record<string, unknown> {
   const parameters: Record<string, unknown> = { policy: values.policy };
   if (values.planIds.length > 0) parameters.planIds = values.planIds;
-  if (values.featureIds.length > 0) parameters.featureIds = values.featureIds;
+  if (values.areaIds.length > 0) parameters.areaIds = values.areaIds;
   if (values.from !== '') parameters.from = startOfDay(values.from);
   if (values.to !== '') parameters.to = dayAfter(values.to);
   return parameters;
@@ -406,7 +406,7 @@ export function GenerateReportDialog({
       saveAs: '',
       policy: 'LATEST',
       planIds: [],
-      featureIds: [],
+      areaIds: [],
       from: '',
       to: '',
     },
@@ -750,7 +750,7 @@ export function GenerateReportDialog({
                 />
                 <Controller
                   control={control}
-                  name="featureIds"
+                  name="areaIds"
                   render={({ field }) => (
                     <Field
                       label="Features"

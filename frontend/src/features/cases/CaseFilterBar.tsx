@@ -139,12 +139,12 @@ export function CaseFilterBar({
         onRemove: () => toggleMulti(key, value),
       })),
     ),
-    ...(filters.featureId
+    ...(filters.areaId
       ? [
           {
-            key: `featureId:${filters.featureId}`,
-            label: `Feature · ${dimensionName(featureDimension, filters.featureId)}`,
-            onRemove: () => setFilter('featureId', undefined),
+            key: `areaId:${filters.areaId}`,
+            label: `Feature · ${dimensionName(featureDimension, filters.areaId)}`,
+            onRemove: () => setFilter('areaId', undefined),
           },
         ]
       : []),
@@ -269,9 +269,9 @@ export function CaseFilterBar({
           ))}
           <SelectFilter
             label="Feature"
-            value={filters.featureId}
+            value={filters.areaId}
             dimension={featureDimension}
-            onChange={(value) => setFilter('featureId', value)}
+            onChange={(value) => setFilter('areaId', value)}
             testId={`${TestIdPrefix}.Feature`}
           />
           <SelectFilter

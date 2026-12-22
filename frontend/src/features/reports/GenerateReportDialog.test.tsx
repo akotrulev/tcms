@@ -313,7 +313,7 @@ describe('GenerateReportDialog', () => {
 
       await waitFor(() => expect(post).toHaveBeenCalled())
       const [, body] = post.mock.calls[0] as [string, Record<string, unknown>]
-      // Exact, so an empty `planIds`/`featureIds` or a `runId` riding along would redden this.
+      // Exact, so an empty `planIds`/`areaIds` or a `runId` riding along would redden this.
       // `policy` is present at its default on purpose — it is the one parameter whose absence
       // changes what the numbers mean rather than which rows produced them.
       expect(body).toEqual({

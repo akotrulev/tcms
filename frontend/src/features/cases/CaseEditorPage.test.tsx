@@ -84,8 +84,8 @@ const library: Condition[] = [
 ]
 
 const emptyDimensions: ClassificationDimension[] = [
-  { id: 'd1', key: 'test_type', name: 'Test Type', cardinality: 'SINGLE', hierarchical: false, locked: true, values: [] },
-  { id: 'd2', key: 'feature', name: 'Feature', cardinality: 'MULTI', hierarchical: true, locked: false, values: [] },
+  { id: 'd1', key: 'test_type', name: 'Test Type', cardinality: 'SINGLE', hierarchical: false, locked: true, appliesTo: 'CASE', values: [] },
+  { id: 'd2', key: 'feature', name: 'Feature', cardinality: 'MULTI', hierarchical: true, locked: false, appliesTo: 'CASE', values: [] },
 ]
 
 const oneFullDimension: ClassificationDimension[] = [
@@ -95,10 +95,10 @@ const oneFullDimension: ClassificationDimension[] = [
     name: 'Test Type',
     cardinality: 'SINGLE',
     hierarchical: false,
-    locked: true,
+    locked: true, appliesTo: 'CASE',
     values: [{ id: 'cv-1', parentId: null, name: 'Functional', path: 'Functional', color: null }],
   },
-  { id: 'd2', key: 'feature', name: 'Feature', cardinality: 'MULTI', hierarchical: true, locked: false, values: [] },
+  { id: 'd2', key: 'feature', name: 'Feature', cardinality: 'MULTI', hierarchical: true, locked: false, appliesTo: 'CASE', values: [] },
 ]
 
 const recentCase: TestCaseSummary = aCaseSummary({

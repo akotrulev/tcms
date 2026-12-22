@@ -35,7 +35,7 @@ const dimensions: ClassificationDimension[] = [
     name: 'Feature',
     cardinality: 'MULTI',
     hierarchical: true,
-    locked: false,
+    locked: false, appliesTo: 'CASE',
     values: [
       { id: 'v-payments', parentId: null, name: 'Payments', path: 'vpayments', color: null },
       {
@@ -56,7 +56,7 @@ const dimensions: ClassificationDimension[] = [
     name: 'Test Type',
     cardinality: 'SINGLE',
     hierarchical: false,
-    locked: true,
+    locked: true, appliesTo: 'CASE',
     values: [
       { id: 'v-functional', parentId: null, name: 'Functional', path: 'functional', color: null },
     ],

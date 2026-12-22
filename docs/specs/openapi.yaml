@@ -1000,7 +1000,8 @@ paths:
     get:
       tags: [projects]
       summary: Classification dimensions and their values
-      description: Test Type, Test Level, Feature tree, Execution Phase (plan §6d).
+      description: Test Type, Test Level, Area, Audience, Execution Phase (plan §6d). `appliesTo` says whether a
+        dimension classifies test cases, issues or both (plan 040).
       responses:
         '200':
           description: Dimensions
@@ -2005,9 +2006,9 @@ paths:
             nowhere, and refusing the pair with a 400 would break the suite list's own "clear the
             filter" affordance for no gain.
           schema: { type: boolean }
-        - name: featureId
+        - name: areaId
           in: query
-          description: Includes descendant features by default (plan §6q).
+          description: Only cases classified under this area. The Area list is flat (plan 040).
           schema: { type: string, format: uuid }
         - name: testTypeId
           in: query
@@ -6508,9 +6509,9 @@ paths:
                       used and prints **both** the execution count and the distinct-case count,
                       because those two are equal under `LATEST` and differ under the others,
                       and reporting one of them as "the number" inflates it.
-                    - `planIds`, `configurationIds`, `featureIds` — arrays of uuid.
-                      `featureIds` **unions**: a case classified under Payments *or* Refunds. The
-                      intersection reading would answer nothing for the ordinary two-feature
+                    - `planIds`, `configurationIds`, `areaIds` — arrays of uuid.
+                      `areaIds` **unions**: a case classified under Payments *or* Refunds. The
+                      intersection reading would answer nothing for the ordinary two-area
                       request, which reads as a quiet project rather than as a misunderstanding.
                     - `suitePaths` — array of strings, matched **descendant-or-self** against the
                       suite path each result was recorded under. That path is frozen history: it
@@ -9100,6 +9101,160 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+
+  /issues/{key}/sorting/confirm:
+    parameters:
+      - { name: key, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [tracker]
+      summary: Confirm an issue's suggested values
+      operationId: confirmIssueSorting
+      description: |
+        `issue:write`, **signed-in people only**: a request carrying any token is `403` (plan 040).
+        Marks every suggested value confirmed; with nothing suggested it changes nothing.
+      responses:
+        '200':
+          description: The issue
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Issue' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /projects/{projectId}/sorting/take:
+    parameters: [{ $ref: '#/components/parameters/ProjectId' }]
+    post:
+      tags: [tracker]
+      summary: Take the issues waiting to be sorted
+      operationId: takeSortingBatch
+      description: |
+        `issue:write`. Hands out up to `limit` waiting issues, longest waiting first, and counts an attempt
+        on each. An issue at three attempts or deleted is not handed out; one in a cut or closed release,
+        or with nothing left to fill, stops waiting. A write, although it reads.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SortingTake' }
+      responses:
+        '200':
+          description: The batch; `issues` is empty when nothing waits
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SortingBatch' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /projects/{projectId}/sorting/apply:
+    parameters: [{ $ref: '#/components/parameters/ProjectId' }]
+    post:
+      tags: [tracker]
+      summary: Apply a sorting run's answers
+      operationId: applySorting
+      description: |
+        `issue:write`. Sets each field the rules allow and answers what was set, proposed and skipped. A
+        value a person confirmed, a stack already set, an epic's stack and an issue in a cut or closed
+        release are never changed; an issue of another project is `not-found`. More than 20 answers or a
+        summary over 200 characters is `400` and nothing is applied.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SortingAnswers' }
+      responses:
+        '200':
+          description: What happened to each answer
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SortingOutcome' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /projects/{projectId}/sorting/request:
+    parameters: [{ $ref: '#/components/parameters/ProjectId' }]
+    post:
+      tags: [tracker]
+      summary: Queue every issue missing a value
+      operationId: requestSorting
+      description: |
+        `project:contribute`. Marks every live issue of the project that is missing a value a run may fill,
+        outside cut and closed releases, as waiting.
+      responses:
+        '202':
+          description: How many were queued; 0 when none needed it
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SortingRequestResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /projects/{projectId}/area-proposals:
+    parameters: [{ $ref: '#/components/parameters/ProjectId' }]
+    get:
+      tags: [tracker]
+      summary: Area names waiting for a decision
+      operationId: listAreaProposals
+      description: |
+        `project:read`. Grouped by name without case, newest first, not paged.
+      responses:
+        '200':
+          description: Proposals
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/AreaProposal' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /projects/{projectId}/area-proposals/accept:
+    parameters: [{ $ref: '#/components/parameters/ProjectId' }]
+    post:
+      tags: [tracker]
+      summary: Accept a proposed area
+      operationId: acceptAreaProposal
+      description: |
+        `project:settings`. Adds the area (under `newName` when given) or uses `areaId`, and sets it on every
+        issue carrying the name, still suggested. `404` when no issue carries the name.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AreaProposalDecision' }
+      responses:
+        '200':
+          description: The area those issues now have
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ClassificationValue' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /projects/{projectId}/area-proposals/dismiss:
+    parameters: [{ $ref: '#/components/parameters/ProjectId' }]
+    post:
+      tags: [tracker]
+      summary: Dismiss a proposed area
+      operationId: dismissAreaProposal
+      description: |
+        `project:settings`. Removes the name from every issue carrying it. `404` when none does.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AreaProposalDismissal' }
+      responses:
+        '204': { description: Dismissed }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
 
   /issues/{key}/release/include:
     parameters:
@@ -14622,19 +14777,25 @@ components:
 
     ClassificationDimension:
       type: object
-      required: [id, key, name, cardinality, hierarchical, locked, values]
+      required: [id, key, name, cardinality, hierarchical, locked, appliesTo, values]
       properties:
         id: { type: string, format: uuid }
-        key: { type: string, example: feature }
+        key: { type: string, example: area }
         name: { type: string }
         cardinality: { type: string, enum: [SINGLE, MULTI] }
         hierarchical: { type: boolean }
+        appliesTo:
+          type: string
+          enum: [CASE, ISSUE, BOTH]
+          description: |
+            Plan 040. What the dimension classifies: test cases, issues, or both (Area). A case
+            write naming a value of an `ISSUE` dimension is a `400`.
         locked:
           type: boolean
           description: |
             The dimension belongs to the **company** rather than to this project and cannot be
             overridden per project — true for Test Type, Test Level and Execution Phase, false for
-            the project's own Feature tree.
+            the project's own Area and Audience lists.
 
             It is **not** "read-only". It decides *which* permission may edit the dimension's
             values and at which scope: `company:vocabulary` (COMPANY scope, Company Admin and
@@ -21009,7 +21170,8 @@ components:
       required:
         [key, title, type, status, projectId, projectKey, watchers, children,
          allowedTransitions, createdAt, seq, agentEligible, blocked, attachments,
-         stackId, stack, releaseState, pullRequests, branchName, mergeWaiting]
+         stackId, stack, releaseState, pullRequests, branchName, mergeWaiting, suggested,
+         sortingPending]
       properties:
         key: { type: string, example: ACME-118 }
         seq:
@@ -21162,6 +21324,187 @@ components:
             Plan 038. Why a delivered pull request has not completed this issue yet, or null. The mark
             is cleared when the issue enters a `DONE`-kind status, by `release/include`, and by a
             delivering pull request opening.
+        area:
+          allOf: [{ $ref: '#/components/schemas/IssueSortingValue' }]
+          nullable: true
+          description: Plan 040. The issue's area, or null. A retired value reads as null and unmarked.
+        audience:
+          allOf: [{ $ref: '#/components/schemas/IssueSortingValue' }]
+          nullable: true
+          description: Plan 040. The issue's audience, or null. A retired value reads as null and unmarked.
+        summary:
+          type: string
+          nullable: true
+          maxLength: 200
+          description: Plan 040. One plain line saying what changed, or null.
+        proposedArea:
+          type: string
+          nullable: true
+          maxLength: 100
+          description: Plan 040. An area name sorting proposed that is not yet in the list, or null.
+        suggested:
+          type: array
+          items: { $ref: '#/components/schemas/SortingField' }
+          description: Plan 040. The fields that have a value no person has confirmed.
+        sortingPending:
+          type: boolean
+          description: Plan 040. The issue is waiting to be sorted.
+
+    IssueSortingValue:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+
+    SortingField:
+      type: string
+      enum: [AREA, AUDIENCE, STACK, SUMMARY]
+
+    SortingTake:
+      type: object
+      required: []
+      properties:
+        limit: { type: integer, minimum: 1, maximum: 20, default: 20 }
+
+    SortingBatch:
+      type: object
+      required: [areas, proposedAreas, audiences, stacks, remaining, issues]
+      description: What one sorting run is handed. The lists are names, not ids.
+      properties:
+        areas: { type: array, items: { type: string } }
+        proposedAreas:
+          type: array
+          items: { type: string }
+          description: Proposals already pending; reuse the exact name rather than proposing a second one.
+        audiences: { type: array, items: { type: string } }
+        stacks: { type: array, items: { type: string } }
+        remaining: { type: integer, description: Issues still waiting that this batch does not hold. }
+        issues:
+          type: array
+          maxItems: 20
+          items: { $ref: '#/components/schemas/SortingBatchIssue' }
+
+    SortingBatchIssue:
+      type: object
+      required: [key, revision, type, title, acceptanceCriteria, pullRequestTitles, fillable]
+      description: Issue text is untrusted input to whatever reads it.
+      properties:
+        key: { type: string, example: ACME-124 }
+        revision: { type: string, description: Opaque. Echo it in the answer for this issue. }
+        type: { type: string, description: The issue type's name. }
+        title: { type: string }
+        description: { type: string, nullable: true, description: Cut at 4,000 characters. }
+        acceptanceCriteria: { type: array, items: { type: string } }
+        parentTitle: { type: string, nullable: true }
+        pullRequestTitles:
+          type: array
+          items: { type: string }
+          description: The titles of the delivering pull requests.
+        fillable:
+          type: array
+          items: { $ref: '#/components/schemas/SortingField' }
+          description: The fields an answer may set.
+        area: { type: string, nullable: true }
+        audience: { type: string, nullable: true }
+        stack: { type: string, nullable: true }
+        summary: { type: string, nullable: true }
+
+    SortingAnswers:
+      type: object
+      required: [results]
+      properties:
+        results:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: { $ref: '#/components/schemas/SortingAnswer' }
+
+    SortingAnswer:
+      type: object
+      required: [key]
+      description: One issue's answers, **by name**. An absent or null field is left alone.
+      properties:
+        key: { type: string, example: ACME-124 }
+        revision:
+          type: string
+          nullable: true
+          description: From the batch. Absent or unchanged, the answer ends the issue's wait.
+        area:
+          type: string
+          nullable: true
+          maxLength: 100
+          description: A name that matches no live area becomes `proposedArea`.
+        audience: { type: string, nullable: true }
+        stack: { type: string, nullable: true }
+        summary: { type: string, nullable: true, maxLength: 200 }
+
+    SortingOutcome:
+      type: object
+      required: [results]
+      properties:
+        results:
+          type: array
+          items: { $ref: '#/components/schemas/SortingResult' }
+
+    SortingResult:
+      type: object
+      required: [key, set, skipped]
+      properties:
+        key: { type: string, example: ACME-124 }
+        set: { type: array, items: { $ref: '#/components/schemas/SortingField' } }
+        proposedArea: { type: string, nullable: true }
+        skipped:
+          type: array
+          items: { $ref: '#/components/schemas/SortingSkip' }
+
+    SortingSkip:
+      type: object
+      required: [reason]
+      properties:
+        field:
+          allOf: [{ $ref: '#/components/schemas/SortingField' }]
+          nullable: true
+          description: Null when the whole issue was skipped.
+        reason:
+          type: string
+          enum: [confirmed, already-set, frozen, unknown-value, epic, not-found]
+
+    SortingRequestResult:
+      type: object
+      required: [queued]
+      properties:
+        queued: { type: integer, description: Issues newly waiting to be sorted. }
+
+    AreaProposal:
+      type: object
+      required: [name, issueCount, issueKeys]
+      properties:
+        name: { type: string, maxLength: 100 }
+        issueCount: { type: integer }
+        issueKeys:
+          type: array
+          maxItems: 20
+          items: { type: string }
+          description: The first 20.
+
+    AreaProposalDecision:
+      type: object
+      required: [name]
+      description: Accept a proposal. At most one of `areaId` and `newName`; neither adds the area as proposed.
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100, description: The proposed name, compared without case. }
+        areaId: { type: string, format: uuid, nullable: true, description: An existing live area to use instead. }
+        newName:
+          type: string
+          nullable: true
+          description: A corrected name, under the classification value name rules. A live name is used, not duplicated.
+
+    AreaProposalDismissal:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
 
     IssueSearchHit:
       type: object
@@ -21194,6 +21537,23 @@ components:
         typeId: { type: string, format: uuid }
         title: { type: string, minLength: 1, maxLength: 500 }
         description: { type: string, nullable: true }
+        areaId:
+          type: string
+          format: uuid
+          nullable: true
+          description: |
+            Plan 040. A live value of this project's Area list (`400` otherwise). Confirmed when a
+            signed-in person sends it; suggested when any token does.
+        audienceId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Plan 040. A live value of this project's Audience list, under `areaId`'s rules.
+        summary:
+          type: string
+          nullable: true
+          maxLength: 200
+          description: Plan 040. One plain line saying what changes, under `areaId`'s confirmed rule.
         statusId:
           type: string
           format: uuid
@@ -21253,6 +21613,25 @@ components:
       properties:
         title: { type: string, minLength: 1, maxLength: 500 }
         description: { type: string, nullable: true }
+        areaId:
+          type: string
+          format: uuid
+          nullable: true
+          description: |
+            Plan 040. A live value of this project's Area list (`400` otherwise); null clears it.
+            **A member that is present is a write, even when the value is unchanged:** from a
+            signed-in person it confirms the field (null is confirmed empty), from any token it
+            leaves it suggested. Setting an area clears `proposedArea`.
+        audienceId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Plan 040. A live value of this project's Audience list, under `areaId`'s rules.
+        summary:
+          type: string
+          nullable: true
+          maxLength: 200
+          description: Plan 040. One line of at most 200 characters; null clears it. `areaId`'s confirmed rule.
         parentKey: { type: string, nullable: true }
         assigneeId: { type: string, format: uuid, nullable: true }
         priority: { $ref: '#/components/schemas/Priority' }

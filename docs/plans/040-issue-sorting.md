@@ -178,6 +178,10 @@ until the owner runs it.
 
 **D12 — Client tasks bind to the contract, not to the server tasks (2026-12-22).** T1, FE1 and FE2 read `openapi.yaml` and the fixtures C1 built, and their tests use fetch doubles checked against it, so none waits for the server task behind its endpoint; each shares no file and no build tree with B2–B4. G1 waits for B4, T1, E1 and FE2. Cost: until G1 nothing shows the web app or the CLI working against the real server; `Tcms.ContractTests` and the whole set in G1 are what catch a drift between the contract and the server.
 
+**D13 — TD1 names three halves D10 does not (2026-12-22).** D10: every criterion is bound to one Q task and split only where it says. Test plan §10.1 adds, marked †: AC20's "can use no other tool" is Q3's (TP-071, the job's tool list is B4's and Q2 cannot see it); AC6 and AC11 also have a web half in Q4, and AC6 a sorting half in Q2; AC4's "nothing is enqueued" is Q3's. Both readings stand for every other half.
+
+**D14 — The rendered report says Area (2026-12-22).** AC14 says the reports say Area; no task named the report document, whose heading, column and filter entry still read Feature (`Tcms.Reporting/AggregateExecutionReport.Sections.cs:166`, `:182`, `AggregateSelection.cs:144`). B1 renames the parameter, FE1 the screens. Q1 asserts the document (test plan TP-049, OQ2) and B2 changes the three strings.
+
 ## Answered questions
 
 None: the interview asked no direction question.
@@ -257,6 +261,7 @@ the check.
 
 - No scenario calls a real vendor except AC21's, which is the owner's go-live check.
 - **Not in TD1:** cases (TD2) and tests (Q1–Q5, B2–B4, T1, E1, FE1, FE2).
+- **As built (2026-12-22):** `docs/test-plans/040-issue-sorting.md` holds 91 scenarios (`TP-001`–`TP-084`, `TP-097`–`TP-103`; `TP-085`–`TP-096` unused), AC1–AC21 by executor and half in §10.1, ten open questions in §12; D13, D14. 039 was merged (`7f3ad2c1`) while it was written and its seams were re-read after. Gate: none; own review in §13. Nothing was built or run.
 
 ### TD2 — the test cases
 
@@ -713,7 +718,7 @@ B4's `SortIssues.md`, so it starts when B4 lands and runs beside T1, FE1 and FE2
 runs beside FE1 or FE2, Q5 never beside T1, and no two `fe` tasks or two `ts` tasks run together (D11). G1
 waits for B4, T1, E1 and FE2, then DOC1.
 
-All eighteen prompts are live.
+TD1 has landed; the other seventeen prompts are live.
 
 ---
 
@@ -783,35 +788,6 @@ Gate:
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
-### TD1 — the test plan (qa-test-planner, qa)
-
-````
-Depends on: none
-Agent: qa-test-planner · Stack: qa
-
-You are `qa-test-planner`. Task TD1 of docs/plans/040-issue-sorting.md.
-Deliverable: docs/test-plans/040-issue-sorting.md: versions under test, AC1–AC21 each with a TP- scenario
-and the task that carries it out (Q1, Q2, Q3, Q4, Q5, E1, or G1 for what only the whole set shows), with
-the criteria D10 splits named half by half, the harness looked up from the repo, Definition of Ready and
-Done.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: §2, §4, D1–D6, D10, D11, task TD1, "Go-live checks".
-3. The spec docs/specs/2026-12-20-issue-sorting-design.md: `## Acceptance criteria`, `## Data flow`,
-   `## Error handling`.
-4. backend/tests/Tcms.IntegrationTests/Harness/.
-5. The plan: "Close-out — every task".
-
-Traps:
-- No scenario calls a real vendor except AC21's, which is the owner's go-live check.
-- Every criterion resolves to one executor; a criterion D10 splits names each half's executor.
-- Nothing here is checked by hand: no walk, no local stack.
-
-Gate: none — a document; your own review (every criterion traced, every executor resolves) is the check.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
 ### TD2 — the test cases (qa-test-case-designer, qa)
 
 ````
@@ -870,6 +846,7 @@ Traps:
 - If the harness has no build output, build tests/Tcms.IntegrationTests once; never Tcms.slnx.
 - Expected values are the literals of TD2's cases (the spec where TD2 has not landed).
 - Assert behaviour a stub cannot give: never 501, never the not-implemented slug.
+- AC14 includes the rendered report: it says Area, not Feature (test plan TP-049, plan D14).
 - You run none of them: B2 is the first run. Sorting, the queue and proposals are Q2's, the job is Q3's,
   UI is Q4's, packages are Q5's.
 
@@ -908,6 +885,8 @@ Traps:
 - Confirmed means no token (ITokenContext.Token is null) and a user; never anything a caller sends.
 - The stack mark follows every write of plan 036's stack; automation never confirms.
 - A retired value reads as no value and no mark.
+- The rendered report says Area: the heading, column and filter entry in Tcms.Reporting
+  (AggregateExecutionReport.Sections.cs, AggregateSelection.cs) (plan D14).
 - Design the unit tests branch by branch (the 80% floor is G1's to measure); measure no coverage here.
 - Q2 is written beside you in its own project, outside Tcms.slnx: leave tests/Tcms.Acceptance.040Q2 alone.
 - take, apply, request and proposals are B3's; queuing a sort is B4's.
@@ -1038,6 +1017,8 @@ Traps:
 - The server agent, AI on and off and the job listing come from the harness plan 039's Q1 built; the
   model is played by calls to take and apply; no test calls a vendor.
 - Assert behaviour a stub cannot give: never 501, never the not-implemented slug.
+- AC20's tool half is yours: a claimed issues.sort job allows exactly tcms_write_sorting (test plan TP-071,
+  plan D13). AC4's "nothing is enqueued with AI off" too (TP-057).
 - You run none of them: B4 is the first run. The queue and apply rules are Q2's, UI is Q4's, packages
   are Q5's.
 

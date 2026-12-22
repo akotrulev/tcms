@@ -19,7 +19,7 @@ const TEST_TYPE: ClassificationDimension = {
   name: 'Test Type',
   cardinality: 'SINGLE',
   hierarchical: false,
-  locked: true,
+  locked: true, appliesTo: 'CASE',
   values: [
     { id: 'v-functional', parentId: null, name: 'Functional', path: 'Functional', color: null },
     { id: 'v-security', parentId: null, name: 'Security', path: 'Security', color: null },
@@ -32,7 +32,7 @@ const FEATURE: ClassificationDimension = {
   name: 'Feature',
   cardinality: 'MULTI',
   hierarchical: true,
-  locked: false,
+  locked: false, appliesTo: 'CASE',
   values: [
     { id: 'v-payments', parentId: null, name: 'Payments', path: 'Payments', color: null },
     { id: 'v-refunds', parentId: 'v-payments', name: 'Refunds', path: 'Payments.Refunds', color: null },
@@ -45,7 +45,7 @@ const PHASE: ClassificationDimension = {
   name: 'Execution Phase',
   cardinality: 'MULTI',
   hierarchical: false,
-  locked: true,
+  locked: true, appliesTo: 'CASE',
   values: [
     { id: 'v-smoke', parentId: null, name: 'Smoke', path: 'Smoke', color: null },
     { id: 'v-regression', parentId: null, name: 'Regression', path: 'Regression', color: null },

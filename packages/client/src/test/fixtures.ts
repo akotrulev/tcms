@@ -584,6 +584,13 @@ export function issue(overrides: Partial<Schemas['Issue']> = {}): Schemas['Issue
     pullRequests: [],
     branchName: 'acme-124-sign-out-clears-the-session',
     mergeWaiting: null,
+    // Plan 040: nobody has sorted the issue, so it has no values, nothing suggested and no wait.
+    area: null,
+    audience: null,
+    summary: null,
+    proposedArea: null,
+    suggested: [],
+    sortingPending: false,
     ...overrides,
   };
 }
@@ -1082,6 +1089,7 @@ export function dimension(
     cardinality: 'SINGLE',
     hierarchical: false,
     locked: false,
+    appliesTo: 'CASE',
     values: [],
     ...overrides,
   };

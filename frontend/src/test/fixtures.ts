@@ -1063,6 +1063,13 @@ export function anIssue(overrides: Partial<Issue> = {}): Issue {
     pullRequests: [],
     branchName: 'prj-1-an-issue',
     mergeWaiting: null,
+    // Plan 040: nobody has sorted the issue, so it has no values, nothing suggested and no wait.
+    area: null,
+    audience: null,
+    summary: null,
+    proposedArea: null,
+    suggested: [],
+    sortingPending: false,
     ...overrides,
   }
 }
