@@ -226,16 +226,16 @@ question was asked. ~~Not built yet~~ → built by plan 041 and read in code on 
 ## Settled 2026-12-20 — plan 024 F9 (issues that ship together)
 
 Settled in the `/product:plan-feature` session for F9 on 2026-12-20, run in the queue: no direction
-question was asked. Not built yet; spec `docs/specs/2026-12-20-issues-that-ship-together-design.md`.
+question was asked. ~~Not built yet~~ → built by plan 042 and read in code on 2026-12-22; spec `docs/specs/2026-12-20-issues-that-ship-together-design.md`, guide `areas/release-needs.md`.
 
 - **Needs** / **Needed by** — issue A needs issue B, of another stack, when A cannot work on an environment
   without B. One link with two ends: B is needed by A. It sharpens **Ships together**: the link has a
   direction, so B may go ahead of A and A may not go ahead of B. Avoid: depends on, blocked by
-  (**Blocked** is the mark a person sets), related.
+  (**Blocked** is the mark a person sets), related. Called in code a *need* (`issue_dependency` table: `issue_id` needs `needs_issue_id`; `needs` and `neededBy` on the issue and the board card; `addIssueNeed`, `removeIssueNeed`). `backend/src/Tcms.Tracker/Issues/IssueNeedService.cs`, `IssueNeedReader.cs`. #observed
 - **Behind** (of a need) — the needed issue is in no release, or its release has not got as far as the
-  needing issue's: open, then cut, then closed. Avoid: unmet in business text, late.
+  needing issue's: open, then cut, then closed. Avoid: unmet in business text, late. Called in code `behind` (computed, never stored; stages `NeedStage`: `NOT_IN_RELEASE`, `OPEN`, `CUT`, `CLOSED`). A cut's narrower check is `NeedCheck.Unmet` and the refusal `release-needs-unmet`. `backend/src/Tcms.Tracker/Releases/NeedCheck.cs`. #observed
 - **Joint cut** — one confirmation that cuts several stacks' open releases, all of them or none. Avoid:
-  bulk cut, combined release.
+  bulk cut, combined release. Called in code `also` (the further releases in `cutRelease`'s input and result; `acknowledgedNeeds` names what may be left behind); `release cut --with` on the command line. `backend/src/Tcms.Tracker/Releases/ReleaseCutService.cs`, `CutRules.ChoicesOf`. #observed
 
 
 ## Settled 2026-12-20 — plan 024 F10 (test and close a cut release)

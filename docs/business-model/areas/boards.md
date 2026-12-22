@@ -54,7 +54,7 @@ Managers can do these too.
 
 **What happens next**
 
-- A card shows its type, key, title, assignee, priority when critical or high, the Blocked mark and reason, epic, labels, sub-task progress, due date and AI eligibility.
+- A card shows its type, key, title, assignee, priority when critical or high, the Blocked mark and reason, epic, labels, sub-task progress, due date, AI eligibility and needs.
 - With two or more stacks it also shows the stack, and “→ version” while the issue only targets a release.
 - Finished work in no release shows under **No release** for 14 days, counted in whole days from the day it was finished.
 
@@ -296,4 +296,4 @@ These are questions for the product owner that the code cannot answer. Write the
 **Describes:** the product as it was on 2026-12-22
 **Screenshots:** pending — the lab runs the main line, which does not yet hold these screens
 
-<!-- guide · id: AREA-011 · owner: product:doc-business-model · source: documenter @ efbc4415 · spec: 2026-12-20-three-column-board-design · audience: shareable -->
+<!-- guide · id: AREA-011 · owner: product:doc-business-model · source: documenter @ 81092f46 · spec: 2026-12-20-three-column-board-design · audience: shareable -->

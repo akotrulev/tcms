@@ -45,9 +45,9 @@ For a release ready to test.
 
 **Where:** **Work** › **Board** › *In release* › **Cut** on the stack's group, or **Releases** › the open release › **Cut release**
 
-1. Check *Next version*, which is filled with a proposal. Change it, and give a *Target date* for the next release, if you like.
+1. Check the proposed *Next version*. If you like, change it, and give the next release a *Target date*.
 2. Read the list, grouped by audience and then by area. Tick *Hold back* on any issue that should wait.
-3. Under **Needs a look**, choose a count to show only those issues.
+3. Under **Needs a look**, choose a count to show only those issues. For **Needs something not in this cut**, see *Issues that ship together*.
 4. Choose **Cut release**.
 
 **What happens next**
@@ -56,14 +56,15 @@ For a release ready to test.
 - Held-back issues are in the new release, still done. Holding back a story takes its tasks with it.
 - Issues only targeting the release move to the new one, still targeting.
 - Large areas are split into parts, and owners are carried over — see *How it is calculated*.
+- No one is told. Finished cards leave *In release*; one moved back to Working stays in the cut release.
 
 **If it doesn't go through**
 
 | Situation | What you see | What to do |
 |---|---|---|
 | The release's issues changed while you were looking | “The release changed while you were looking. Check the list, then cut again.” Your ticks stay. | Check the list, then cut again |
-| The stack already has the next version | “This stack already has a release called 2.6.0. Versions are matched without regard to case, so two that differ only in capitals would be one version twice. The same version in another stack is a separate release and is not affected.” | Type another version |
-| Somebody else cut it first | “Only a stack's open release can be cut, and this one is cut or closed already. Open the stack's open release to cut it.” | Open the stack's open release |
+| The stack already has the next version | “Backend 2.5.0: This stack already has a release called 2.6.0. Versions are matched without regard to case, so two that differ only in capitals would be one version twice. The same version in another stack is a separate release and is not affected.” | Type another version |
+| Somebody else cut it first | “Backend 2.5.0: Only a stack's open release can be cut, and this one is cut or closed already. Open the stack's open release to cut it.” | Open the stack's open release |
 | The release holds nothing | “Nothing to cut.” | Move work in first |
 | You held back every issue | “Everything is held back, so there is nothing to cut.” | Untick at least one |
 | You are not a Manager | “Only a Manager can cut a release.” | Ask a Manager |
@@ -91,8 +92,8 @@ For merged work not yet in the release.
 **What happens next**
 
 - The issue joins its stack's open release, and the list on the page is read again.
-- The list shows merged issues of this stack and merged issues with no stack.
-- If it is refused, the issue's key and the reason appear above the list.
+- The list shows merged issues of this stack, or with no stack.
+- A refusal shows the issue's key and reason above the list.
 
 ### Set how large a part may be
 
@@ -154,7 +155,7 @@ tcms release list --stack Backend --state cut
 **What happens next**
 
 - The total reads “12 issues”, or “3 of 12 issues” while filtered. The filters stay in the page's address, so a link keeps them.
-- Issues with no audience are under **No audience**, after the audiences. Issues with no area are under **No area**, last within each audience.
+- Issues with no audience are under **No audience**, last; those with no area under **No area**, last within each audience.
 - A value AI suggested and nobody confirmed is marked, as is a proposed area.
 - If nothing matches, you see “No issue matches” with **Clear**.
 - A closed release reads the same way and nothing on it can be changed.
@@ -214,6 +215,7 @@ tcms release move-part Backend 2.5.0 ACME-12 --part 2
 | A cut with nothing to test | Refused | *Cut a release* | no — fixed in the system |
 | A changed list | A cut is refused when issues joined or left since the page was read; a changed title does not refuse it | *Cut a release* | no — fixed in the system |
 | Undoing a cut | Not possible | *Cut a release* | no — fixed in the system |
+| Needed issues | Left behind only after **Cut without them** | *Cut a release* | no — fixed in the system |
 | Missing values | No area, no audience, unconfirmed values, a proposed area and issues waiting to be sorted never block a cut | *Cut a release* | no — fixed in the system |
 | Next version | 1 to 40 characters, not used by the stack already; left empty, the proposal is used | *Cut a release* | on the cut page |
 | Next release's target date | None unless you give one | *Cut a release* | on the cut page |
@@ -277,20 +279,11 @@ Part = the lowest part of its new area, otherwise; part 1 if that area has none
 
 Where: an area later removed from the project's list shows its issues under “No area”, and its owner is no longer shown. A part that a correction leaves with no issue is not shown.
 
-## Good to know
-
-### Is anyone told when a release is cut?
-
-No. Testers find the cut release under **Releases**.
-
-### What happens to the board after a cut?
-
-The cut release's finished cards leave *In release*. An issue you move back to Working stays in the cut release.
-
 ## See also
 
 - [Releases: planning work into each stack's open release](releases.md) — how work gets into a release before it is cut.
 - [Stacks: set up and retire](stacks-setup.md) — the stacks each release belongs to.
+- [Releases: issues that ship together](release-needs.md) — needs and joint cuts.
 
 ## Open questions
 
@@ -308,7 +301,8 @@ These are questions for the product owner that the code cannot answer. Write the
 ## About this document
 
 **Created:** 2026-12-22
+**Last updated:** 2026-12-22
 **Describes:** the product as it was on 2026-12-22
 **Screenshots:** pending — no running installation holds these screens yet
 
-<!-- guide · id: AREA-016 · owner: product:doc-business-model · source: documenter @ efbc4415 · models: ENT-006 · spec: 2026-12-20-cut-a-release-design · audience: shareable -->
+<!-- guide · id: AREA-016 · owner: product:doc-business-model · source: documenter @ 81092f46 · models: ENT-006 · spec: 2026-12-20-cut-a-release-design, 2026-12-20-issues-that-ship-together-design · audience: shareable -->

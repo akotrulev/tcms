@@ -4,7 +4,7 @@
 it; a cut warns when one would go to testers without the other, and cuts both releases in one
 confirmation. Spec: `docs/specs/2026-12-20-issues-that-ship-together-design.md` (system plan 024, F9).
 
-**Status:** Built and gated: C1 to FE2 and G1. Needs are added, removed and shown through the API, the web pages, the CLI and MCP; a cut refuses an unmet need nobody acknowledged, and `also` cuts several releases in one transaction. Next: DOC1. **Red, none of them this plan's (D23):** 13 tests of `Tcms.IntegrationTests` (plan 038 D17 and D20, plan 040 D26, D27 and D29) and web `AC7 TP-007` (plan 050 D17). **Coverage (D24):** .NET 90.7% and web 93.4% of the changed files' branches; packages 95.7% of the changed lines' branches, 72.9% over whole files. **Built but unverified:** J1–J3 are proven only by RTL tests over fetch doubles, and the web app, the CLI and MCP were never driven against the real server; no test asserts the counters `tcms.tracker.needs.changed` and `tcms.tracker.releases.cut_without_needs` or the `releases` tag of the span `tracker.release.cut`; no test races two cuts, a cut and an issue write, or two adds of one need, or asserts a joint cut's lock order (TP-052); `packages/gateway`'s own tests did not run here (no `NODE_AUTH_TOKEN`), so CI's `gateway` job is their first run. **Open for the user:** D22 (lock order), and D18's limit (`release cut --with` takes no next version or date for a further release). **Runs after plan 041** (D8).
+**Status:** Delivered and documented (2026-12-22): C1 to G1 and DOC1. Needs are added, removed and shown through the API, the web pages, the CLI and MCP; a cut refuses an unmet need nobody acknowledged, and `also` cuts several releases in one transaction. Guide `docs/business-model/areas/release-needs.md`, delivery note `docs/deliveries/042-issues-that-ship-together.md`. **Red, none of them this plan's (D23):** 13 tests of `Tcms.IntegrationTests` (plan 038 D17 and D20, plan 040 D26, D27 and D29) and web `AC7 TP-007` (plan 050 D17). **Coverage (D24):** .NET 90.7% and web 93.4% of the changed files' branches; packages 95.7% of the changed lines' branches, 72.9% over whole files. **Built but unverified:** J1–J3 are proven only by RTL tests over fetch doubles, and the web app, the CLI and MCP were never driven against the real server; no test asserts the counters `tcms.tracker.needs.changed` and `tcms.tracker.releases.cut_without_needs` or the `releases` tag of the span `tracker.release.cut`; no test races two cuts, a cut and an issue write, or two adds of one need, or asserts a joint cut's lock order (TP-052); `packages/gateway`'s own tests did not run here (no `NODE_AUTH_TOKEN`), so CI's `gateway` job is their first run; the guides' screenshots are pending. **Open for the user:** D22 (lock order), D18's limit (`release cut --with` takes no next version or date for a further release), and Q1–Q6 of the new guide.
 
 **Runs after:** 041
 
@@ -255,6 +255,14 @@ the plan rules say "the plan's code". Over whole files the changed packages sour
 MCP 82.8%), the shortfall being older code in the CLI's `reads.ts`, `context.ts` and `main.ts`. On the lines this plan
 added or changed they hold 95.7% (111 of 116). G1 took the lines, as 040 D32 and 041 D27 did, and added no test for code
 this plan did not write. .NET and web pass over whole files. Cost: the CLI's whole files stay under the floor.
+
+**D25 — The feature has a guide of its own, not only the release guide (DOC1, 2026-12-22).** DOC1's deliverable says
+the release guide describes the need link, the marks, the warning, the joint cut and the commands.
+`areas/release-testing.md` was one word under the 2,500 the lint allows. So they are in a new release guide,
+`areas/release-needs.md` (AREA-017), and `release-testing.md` carries a pointer, one rule row, a *See also* line and
+the refusal messages' new prefix (D21); two *Good to know* answers moved into *Cut a release*. The other reading is
+to split the cut guide by person and keep everything in it, which breaks the anchors delivery note 041 links to.
+Cost: a reader of the cut guide follows one link.
 
 ## Answered questions
 
@@ -829,6 +837,15 @@ at HEAD ~14k; changes 8k; read-back 6k; churn ×1.2.
 - Closing's warning is F10's: listed as not delivered here.
 - This task deletes the last prompt block, so it files the plan (Close-out step 8).
 - **First (D9):** `git merge --no-edit master`; a conflict in `docs/` keeps both sides, one outside it stops `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
+- **As built (2026-12-22):** `git merge --no-edit master` answered `Already up to date`; read at `81092f46`. New guide
+  `docs/business-model/areas/release-needs.md` (AREA-017, D25); `release-testing.md`, `releases.md`, `boards.md`,
+  `INDEX.md`, `system-overview.md`, `active-context.md`, `entities/release-lifecycle.md` and the three glossary rows
+  updated; `docs/features.md` has *Issues that ship together* and the command-line and assistant lines; delivery note
+  `docs/deliveries/042-issues-that-ship-together.md`, not delivered: AC1's history on the issue page, AC15's own
+  token for a Manager, closing's warning. Gate green: `doc-lint.py --dir docs/business-model` 0 errors,
+  `--kept-from HEAD` no dropped fact; `--dir docs/deliveries` 0 errors. Screenshots pending. **Built but
+  unverified:** nothing was run or looked at in a browser; that the assistant inside the product cannot remove a need
+  is read from `packages/gateway/src/gateway.ts` only. Not committed by this task: the queue commits.
 
 ## Close-out — every task
 
@@ -895,45 +912,4 @@ beside B3; FE2 follows FE1, and T1 runs beside FE1 and FE2. Q3 never runs beside
 beside T1, and no two `fe` tasks or two `ts` tasks run together (D12). G1 waits for B3, T1 and FE2, then
 DOC1.
 
-Landed: TD1, C1, TD2, Q3, Q4, B1, FE1, T1, Q2, Q1, FE2, B2, B3, G1 (2026-12-22). Every other prompt is live.
-
----
-
-### DOC1 — the documentation and the delivery note (documenter, docs)
-
-````
-Depends on: G1
-Agent: documenter · Stack: docs
-
-You are `documenter`. Task DOC1 of docs/plans/042-issues-that-ship-together.md.
-
-Deliverable: docs/features.md and the release guide in docs/business-model/ describe the need link, the
-card and row marks, the cut's warning and the joint cut, and the CLI and MCP commands, as the code at HEAD
-does; docs/deliveries/042-issues-that-ship-together.md states what people can do now, what works
-differently (a cut with unmet needs must be acknowledged) and which acceptance criteria were not
-delivered.
-
-First (D9): `git merge --no-edit master`. Resolve a conflict in `docs/` keeping both sides; a conflict outside `docs/` → `PLAN_QUEUE: BLOCKED integration conflict in <files>`. Document only this plan's feature, as HEAD holds it after the merge.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: every As built note, task DOC1.
-3. The spec: `## Goal`, `## Acceptance criteria` — for purpose, never as proof of what was built.
-4. docs/business-model/INDEX.md, the release guide, docs/features.md's release and issue sections, then
-   the code.
-5. The plan: "Close-out — every task".
-
-Traps:
-- What was not built is listed under Not delivered, never described as built; closing's warning is F10's.
-- The delivery note carries what G1 left open: D18's CLI limit; D22; the unverified list in `Status:`; the test plan's
-  §12 rows OQ6 (the unmet rule exists three times), OQ8 and OQ9 (races untested) and OQ10 (the assistant can add a need
-  and not remove one); and the test cases' basis questions Q-4, Q-5, Q-6 and Q-13, which no case asserts. The migration
-  is `V37`. D23's reds belong to plans 038, 040 and 050, not to this delivery.
-- The glossary rows Needs / Needed by, Behind and Joint cut gain "Called in code".
-
-Gate: own tests — the documenter's doc lint over the documents you touched and over docs/deliveries/.
-
-Commit: `docs: issues that ship together (042 DOC1)`.
-This task deletes the last prompt block: file the plan (Close-out step 8).
-Close out per the plan's "Close-out — every task" before you stop.
-````
+Landed: TD1, C1, TD2, Q3, Q4, B1, FE1, T1, Q2, Q1, FE2, B2, B3, G1, DOC1 (2026-12-22). No prompt is left.

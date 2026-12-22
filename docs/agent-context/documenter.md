@@ -1,7 +1,7 @@
 <!-- orientation-cache v1 -->
 # documenter — orientation cache
 
-**Last verified:** 2026-12-22 (041 DOC1; only the cut re-read) · **Baseline commit:** `efbc4415` (041 G1; DOC1's work is committed on top by the queue)
+**Last verified:** 2026-12-22 (042 DOC1; only needs and the joint cut re-read) · **Baseline commit:** `81092f46` (042 G1; DOC1's work is committed on top by the queue)
 
 Trust this as a lead, not evidence; `CLAUDE.md` outranks it.
 
@@ -27,7 +27,9 @@ Trust this as a lead, not evidence; `CLAUDE.md` outranks it.
   `features/tracker/StackField.tsx`, `ReleaseField.tsx`; rules `backend/src/Tcms.Tracker/Releases/` and `Issues/IssueReleaseRules.cs`;
   CLI `packages/cli/src/{reads,writes}.ts`. Cut is reachable since 041; Closed only by import until F10. Only the Jira import carries versions.
 - AREA-016 release-testing (041): the cut, the cut release's page, owners and parts, the limit; ENT-006; high water AREA-016, ENT-006, release-testing Q6. Screens `features/releases/{CutReleasePage,CutWaitingList,ReleaseContentsView,ReleaseAreaGroup}.tsx`, `features/board/CutButton.tsx`, `features/settings/AreaLimitPanel.tsx`; rules `Tcms.Tracker/Releases/{ReleaseCutService,CutRules,AreaSplit,ReleaseAreaService}.cs`.
-- Length by the lint's count: `work.md` and `boards.md` are at the 2,500 limit (boards needed two words cut for one See also line), `releases.md` is near it and `pull-requests.md` is just under it: any addition to those needs a cut. Release guides: `releases.md` at the limit, `release-testing.md` within 100 words of it, so F10 (verdicts, close) needs a guide of its own.
+- AREA-017 release-needs (042): needs, the cut's warning, the joint cut; high water AREA-017, release-needs Q6. Screens `features/tracker/NeedsPanel.tsx`, `features/board/BoardCardFace.tsx` (`NeedsMark`), `features/releases/{CutReleasePage,CutNeedsLists,cutNeeds,ReleaseContentsRow}`; rules `Tcms.Tracker/Releases/{NeedCheck,CutRules}.cs`, `Issues/IssueNeed{Service,Reader}.cs`; CLI `packages/cli/src/{needs,writes}.ts`.
+- Length by the lint's count (`check_length` over `doc.reader_lines()`): `release-testing.md` is exactly at 2,500, `boards.md` within 10, `work.md` at it, `release-needs.md` within 25: any addition needs a cut, so F10 (verdicts, close) needs a guide of its own. `releases.md` has about 260 words of room.
+- The lint wants an `**Example**` inside a task, not only under *How it is calculated*.
 - Screenshots: pending; the lab serves `master`, so it shows a plan's screens only after the merge.
 - `product` plugin skills sit under `<plugin cache>/product/skills/`; area guides hold at most 2500 words
   (identity-access is at the limit: any addition there needs a cut).
@@ -43,6 +45,7 @@ Trust this as a lead, not evidence; `CLAUDE.md` outranks it.
   needs the patch re-anchored; check with `publish.sh --out` from a scratch clone whose `master` holds the change.
 
 ## Session log
+- 2026-12-22 · 042 DOC1 · master already merged; new guide release-needs (AREA-017), release-testing pointers and prefixed refusals, ENT-006, glossary, features.md, delivery note 042; screenshots pending; plan filed. No browser or app run.
 - 2026-12-22 · 041 DOC1 · new guide release-testing (AREA-016), ENT-006, delivery note 041, glossary, features.md; screenshots pending; plan filed. No browser or app run.
 - 2026-12-22 · 040 DOC1 · merged master (user's go-ahead); new guide issue-sorting (AREA-015), DEC-003, delivery note 040; high water AREA-015, DEC-003; screens `features/tracker/SortingPanel.tsx`, `IssueSummaryLine.tsx`, `features/settings/ClassificationProposals.tsx`, `features/assistant/AiWorkPage.tsx`; rules `Tcms.Tracker/Sorting/`; screenshots pending; plan filed.
 - 2026-12-22 · 050 DOC1 · new guide operations-modules, delivery note 050, features.md section, glossary Called in code; screenshots pending; plan filed.

@@ -258,6 +258,7 @@ They were removed. Their issues fell to no release, and test runs kept their ver
 
 - [Releases: cut a release and share out its testing](release-testing.md) — what happens when a release is cut.
 - [Stacks: set up and retire](stacks-setup.md) — adding, renaming and archiving the stacks the releases belong to.
+- [Releases: issues that ship together](release-needs.md) — saying one issue needs another.
 - [Work: descriptions, comments and files](work.md) — what an issue's description and comments hold.
 - [Identity & Access](identity-access.md) — who is a Member or a Manager, and CI credentials.
 
@@ -280,4 +281,4 @@ These are questions for the product owner that the code cannot answer. Write the
 **Describes:** the product as it was on 2026-12-22
 **Screenshots:** pending — the lab runs the main line, which does not yet hold these screens
 
-<!-- guide · id: AREA-009 · owner: product:doc-business-model · source: documenter @ efbc4415 · spec: 2026-12-20-stacks-and-open-releases-design · audience: shareable -->
+<!-- guide · id: AREA-009 · owner: product:doc-business-model · source: documenter @ 81092f46 · spec: 2026-12-20-stacks-and-open-releases-design · audience: shareable -->
