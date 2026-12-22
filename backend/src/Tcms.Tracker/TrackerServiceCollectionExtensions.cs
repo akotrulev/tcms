@@ -14,6 +14,7 @@ using Tcms.Tracker.Imports;
 using Tcms.Tracker.Issues;
 using Tcms.Tracker.PullRequests;
 using Tcms.Tracker.Releases;
+using Tcms.Tracker.Sorting;
 using Tcms.Tracker.Workflow;
 
 namespace Tcms.Tracker;
@@ -34,6 +35,8 @@ public static class TrackerServiceCollectionExtensions
         services.AddScoped<IssueWriteService>();
         services.AddScoped<IIssueWriteService>(provider => provider.GetRequiredService<IssueWriteService>());
         services.AddScoped<IssueSearchService>();
+        services.AddScoped<SortingService>();
+        services.AddScoped<AreaProposalService>();
         services.AddScoped<TrackerAudit>();
         services.AddScoped<IWorkflowService, WorkflowService>();
         services.AddScoped<TransitionService>();

@@ -6,9 +6,10 @@ person confirms what they have checked. Spec: `docs/specs/2026-12-20-issue-sorti
 plan 024, F7).
 
 **Status:** Built: the contract, `V25`, the Area rename, the lists and the four values by hand with confirm (C1, B1,
-B2), the MCP and CLI half (T1) and the screens (FE1, FE2), each as its own `As built` says; the tests of sorting (Q2)
-and of the job (Q3) are written. Next: B3, then B4, E1, G1. Sorting, the queue and area proposals still answer `501`
-and nothing queues a run. Built and unverified: nothing has run the parts together (G1), coverage is unmeasured, the
+B2), sorting, the queue and area proposals (B3), the MCP and CLI half (T1) and the screens (FE1, FE2), each as its own
+`As built` says; the tests of the job (Q3) are written. Next: B4, E1, G1. Only an edit of an issue's text and "sort
+unsorted issues" mark an issue waiting, and nothing enqueues a run yet. Three Q2 cases are red for G1 to resolve with the
+user (D26, D27). Built and unverified: the sorting telemetry, nothing has run the parts together (G1), coverage is unmeasured, the
 demo seed has not been run, and the evaluation (AC21) is the owner's run. A real sorting run also needs plan 039's
 gateway; no task here does.
 
@@ -240,6 +241,23 @@ null one, and reading every absent one as confirmed empty would stop sorting fro
 so only a non-null value (and a non-blank summary) is written there. Second: B2 changed nothing in `Tcms.Project`, so
 `AppliesToTests.cs` covers only the stored-value to contract mapping; the vocabulary answer itself is Q1's TP-045.
 Cost: none known.
+
+**D26 — A stack on a frozen issue still reads as suggested; TP-026/027 stays red (2026-12-22).**
+`Should_ChangeNothing_When_TheIssueIsInAFrozenRelease` expects `suggested` empty after `apply`. Its set-up places the
+issue in the release by SQL with a stack and `stack_confirmed` false, so the issue reads `[STACK]` before sorting runs.
+Both readings: a frozen issue lists nothing suggested (the test); or `suggested` lists every value no person confirmed
+(§2, the contract's description, B2), frozen or not (taken). `apply` itself wrote nothing: every other assertion of the two
+cases passes. G1 resolves it with the user.
+
+**D27 — A 404 has no body; TP-036 stays red (2026-12-22).** `Should_Answer404_When_NoIssueCarriesTheName` reads a `Problem`
+out of the 404 of `acceptAreaProposal` and `dismissAreaProposal`. Both readings: these two 404s carry a body (the test);
+or a 404 is bodiless, as `openapi.yaml`'s `NotFound` response, which both operations reference, says (taken). G1 resolves
+it with the user.
+
+**D28 — Two points the spec leaves open in the proposals (2026-12-22).** "Newest first": a proposal has no date of its own,
+so the group holding the most recently filed issue leads (the other reading, the most recently proposed, needs a column).
+Accept and dismiss act on every live issue carrying the name, one in a cut or closed release included: AC12 says every
+issue, and AC10 is about what sorting changes; the other reading leaves frozen issues carrying the proposal.
 
 ## Answered questions
 
@@ -514,6 +532,20 @@ Do not run the unfiltered suites.
   alone.
 - Design the unit tests branch by branch against the floor G1 measures; measure nothing.
 - **Not in B3:** the job and the events (B4).
+- **As built (2026-12-22):** `Tcms.Tracker/Sorting/`: `SortRequest` (`Mark(issue, release, now)`, static, false for a cut or
+  closed release; `MaxAttempts` 3, `IsWaiting`, `Count`), `SortingRules` and `SortingDecision` (pure), `SortingBatches`,
+  `SortingService` (take, apply, request), `AreaProposalService`, `SortingQueries`, `SortingReply`; the six routes in
+  `SortingEndpoints`. `Issues/SortedText` and `IssueWriteService`: a PATCH that changes the title, description, a
+  criterion's text or the parent calls `SortRequest.Mark` (D24). `Issue.Behaviour.cs`: `WaitForSorting`,
+  `CountSortAttempt`, `StopWaitingForSorting`, `Sort`, `AcceptProposedArea`, `DismissProposedArea`; queueing does not bump
+  `lock_version`, a sorted or decided value does. The revision is `sort_requested_at` round-trip formatted. History:
+  `issue.sorted` (and `issue.stack_set`), `issue.area_proposal_accepted`, `issue.area_proposal_dismissed`. Telemetry: spans
+  `tracker.sorting.take`, `.apply`, `.request`, `tracker.area_proposal.decide`; counters
+  `tcms.tracker.sorting.requests` and `tcms.tracker.sorting.fields` (`field`, `outcome`): **built and unverified**, no test
+  asserts them. `StubbedUntilPlan040` is gone and the route table expects no stub. No wiring repair; no Q test touched.
+  Gate: build 0 warnings, format clean, `SortingRules|SortRequest|SortingBatch` 46/46, Architecture 153, Contract 47,
+  Q1 44/44. **Q2 60/63; three stay red as tests believed wrong:** `Should_Answer404_When_NoIssueCarriesTheName` (D27) and
+  both cases of `Should_ChangeNothing_When_TheIssueIsInAFrozenRelease` (D26). Coverage not measured (G1's).
 
 ### Q3 — API acceptance tests: the job and what queues it
 
@@ -905,63 +937,9 @@ B4's `SortIssues.md`, so it starts when B4 lands and runs beside T1, FE1 and FE2
 runs beside FE1 or FE2, Q5 never beside T1, and no two `fe` tasks or two `ts` tasks run together (D11). G1
 waits for B4, T1, E1 and FE2, then DOC1.
 
-C1, B1, B2, TD1, TD2, Q1, Q2, Q3, Q4, Q5, T1, FE1 and FE2 have landed; the other five prompts are live.
+C1, B1, B2, B3, TD1, TD2, Q1, Q2, Q3, Q4, Q5, T1, FE1 and FE2 have landed; the other four prompts are live.
 
 ---
-
-### B3 — sorting and area proposals (be-dotnet, be)
-
-````
-Depends on: Q2, B2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B3 of docs/plans/040-issue-sorting.md.
-Deliverable: takeSortingBatch, applySorting, requestSorting and the three proposal operations work as the
-spec says, with SortRequest.Mark as the one way an issue starts waiting; Q2's acceptance tests pass, and
-SortingRulesTests.cs, SortRequestTests.cs and SortingBatchTests.cs cover the branches.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: §2, D10, task B3.
-3. The spec: `## Data flow` ("What sorting may write"), `## Error handling`, `## API surface`.
-4. backend/tests/Tcms.Acceptance.040Q2/ (the tests you turn green; read-only).
-5. B2's files in Tcms.Tracker/Issues/ and Sorting/; Tcms.Project's IClassificationValueWriteService.
-6. The plan: "Close-out — every task".
-
-Traps:
-- SortingRules is pure; one unit-test row per cell of the table.
-- Issue text is untrusted: the API enforces the rules, whatever a model sends.
-- take counts the attempt in the transaction it reads in.
-- A revision that moved leaves the issue waiting.
-- An accept goes through Project's write service, so permission and name rules apply.
-- Design the unit tests branch by branch (the 80% floor is G1's to measure); measure no coverage here.
-- Q3 is written beside you in its own project, outside Tcms.slnx: leave tests/Tcms.Acceptance.040Q3 alone.
-- The job and the events are B4's.
-- From B2: write through `Issue.WriteSorting(new SortingWrite(...), confirmed: false)`; a stack change by
-  `Issue.Place` is already unconfirmed. `SortingMarks`, `SortingState` and `SortingVocabulary` (live values only; a
-  confirmed mark on a retired value counts as none, and sorting may fill it) are in `Issues/`. Add your routes to
-  `Sorting/SortingEndpoints.MapSortingEndpoints` (confirm is there). Move `IssueViews`' private `MaxSortAttempts`
-  (3) to where `take` and the view share it. Q1's project still passes; do not break it.
-- From B1: the seven operations are on the generic stub; map them in `Tcms.Tracker/Sorting/`. Then delete
-  `StubbedUntilPlan040` (six operations left) from both files of `Tcms.ContractTests` and restore `Assert.That(stubbed, Is.Empty)` (D20);
-  run `dotnet test tests/Tcms.ContractTests`.
-- From Q2 (63 tests, never run): beyond the deliverable's words they need the edit of an issue's title to call
-  `SortRequest.Mark`, so wire that trigger here (D24); a `Problem` body with `400` for `take` `limit` 0 or 21 (no
-  attempt counted), `apply` with 0 or 21 results or a 201-character summary (nothing applied); `404` for another
-  project or company and for a person with no grant; `403` for a Member or their assistant on accept and dismiss;
-  `take`'s `pullRequestTitles` from `issue_pull_request` rows with `delivers`; an audit row on the issue, written by
-  `apply`, with the caller's user (and token id for an assistant) whose changes name `area`, `audience`, `summary`.
-
-Gate: own tests
-  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test tests/Tcms.Tracker.UnitTests --filter "FullyQualifiedName~SortingRules|FullyQualifiedName~SortRequest|FullyQualifiedName~SortingBatch"
-  dotnet test tests/Tcms.Acceptance.040Q2
-  dotnet test tests/Tcms.ArchitectureTests
-Do not run the unfiltered suites.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B4 — the job and what queues it (be-dotnet, be)
 
@@ -998,6 +976,11 @@ Traps:
   `sortingPending: true` and only the job is not enqueued (TP-057). A merge queues an issue that has no stack
   (TP-052). A `FAILED` or `CANCELLED` run leaves its issues waiting and enqueues nothing until a change (TP-056).
   No operation changes an issue's type (D23).
+- From B3: `Sorting/SortRequest.Mark(issue, release, now)` marks and records **no event yet**: give it the outbox so
+  that it records `tracker.issue_sort_requested` in the caller's unit of work. Its callers today are
+  `SortingService.RequestAsync` and `IssueWriteService.ApplyUpdateAsync`, which already queues a change of title,
+  description, criteria or parent (`Issues/SortedText`); you add create and the pull-request merge. It returns false for a
+  cut or closed release; `SortRequest.Count` is called after the commit. Read the release with `db.ReleaseSlotAsync`.
 - Q4 and Q5 are written beside you in their own trees (frontend/, packages/): touch only backend/.
 
 Gate: own tests
@@ -1081,6 +1064,8 @@ Traps:
 - No feature work, no product documentation, and no evaluation run.
 - Check nothing by hand: no app, browser or stack is started; what no test proves goes in Status as built
   but unverified.
+- From B3: three folded Q2 cases are red on purpose, to resolve with the user: D26 (`suggested` on a frozen issue,
+  two cases) and D27 (a body on the proposals' 404).
 
 Gate (this is the last runnable task, so it runs the whole set once more across the plan, in run order):
 run the commands in task G1's block, then the coverage figures it names. Fix what you find by the fix

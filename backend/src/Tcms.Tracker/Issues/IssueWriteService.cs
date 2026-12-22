@@ -12,6 +12,7 @@ using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 using Tcms.Tracker.Attachments;
 using Tcms.Tracker.Releases;
+using Tcms.Tracker.Sorting;
 using Tcms.Tracker.Workflow;
 using AuditEventEntity = Tcms.Tenancy.Persistence.AuditEvent;
 using IssueRow = Tcms.Tracker.Persistence.Issue;
@@ -344,6 +345,7 @@ internal sealed class IssueWriteService(
         var prUrlChanged = !string.Equals(prUrl, issue.PrUrl, StringComparison.Ordinal);
         var eligibilityChanged = agentEligible != issue.AgentEligible;
         var marked = SortingState.Of(issue);
+        var sortedText = SortedText.Of(issue);
         issue.ApplyEdit(edit, placed.Placement, parent?.Id, prUrl, agentEligible, userId, now);
         var byPerson = SortingMarks.ByPerson(userId, token.Token);
         issue.WriteSorting(sorting, byPerson);
@@ -352,6 +354,8 @@ internal sealed class IssueWriteService(
             issue.MarkStack(byPerson);
         }
 
+        var requested = sortedText != SortedText.Of(issue)
+            && SortRequest.Mark(issue, await db.ReleaseSlotAsync(issue.ReleaseId, cancellationToken), now);
         await outbox.RecordCoalescedAsync(OutboxEvents.IssuesChanged, cancellationToken);
         var changes = new JsonObject { ["key"] = issue.IssueKey, ["title"] = issue.Title };
         SortingMarks.Record(changes, marked, SortingState.Of(issue), vocabulary);
@@ -385,6 +389,7 @@ internal sealed class IssueWriteService(
         var view = await views.ViewOfAsync(userId, issue, project, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         CountPlacement(before, placed.Placement);
+        SortRequest.Count(requested ? 1 : 0);
         return new IssueWrite.Updated(view);
     }
 

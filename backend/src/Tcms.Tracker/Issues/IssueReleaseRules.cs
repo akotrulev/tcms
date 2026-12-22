@@ -130,7 +130,7 @@ internal static class IssueReleaseRules
             : Refuse(ReleaseWrongStack, ReleaseRefusals.WrongStackDetail);
     }
 
-    private static bool IsFrozen(ReleaseSlot? release) => release is { Status: ReleaseStatus.CUT or ReleaseStatus.CLOSED };
+    internal static bool IsFrozen(ReleaseSlot? release) => release is { Status: ReleaseStatus.CUT or ReleaseStatus.CLOSED };
 
     private static StackFacts FactsOf(StackFacts? facts, Guid stackId) =>
         facts is not null && facts.Id == stackId

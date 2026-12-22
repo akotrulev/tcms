@@ -1038,3 +1038,11 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   its own `ipam` subnet, passed with `-f` on **every** compose command of that stack.
 - 2026-12-22 · BUILD (040 B1) · Cache verdict TRUST (fingerprints unchanged). `V25__issue_sorting.sql` (next: V26): `classification_dimension.applies_to`; per-project `feature` is now `area` (flat, `BOTH`) plus `audience` (`ISSUE`, `tcms_seed_project_audiences`); `issue` sorting columns (scaffolded, no behaviour); `execution_fact.area_ids` (table is unmapped, raw SQL). `tcms_seed_project_defaults` latest body is V25's. Seven sorting operations on the generic stub: `StubbedUntilPlan040` in `Tcms.ContractTests`. A migration that rewrites company rows loops `company` and sets `app.current_company` per company; a scratch database migrated to an old version may already hold a company, so filter seed inserts by slug.
 - 2026-12-22 · BUILD (040 B2) · Cache verdict TRUST. Seams: `Tcms.Tracker/Issues/Sorting{Write,Marks,State,Vocabulary}.cs`; confirmed = a user and no `ITokenContext.Token` (`SortingMarks.ByPerson`); `Issue.Apply` unconfirms a changed stack; `Sorting/SortingEndpoints.MapSortingEndpoints`; `IssueViews` now needs `IProjectClassification` (substitute it in `TrackerServices` and seeder tests); Repository's `ClassificationVocabulary` drops `ISSUE` lists. `TcmsDbContext`-bound service branches are covered by `tests/Tcms.Acceptance.040Q1` (44, green), not unit tests.
+
+## Issue sorting seams (040 B3, 2026-12-22)
+- `Tcms.Tracker/Sorting/`: `SortRequest.Mark` is the one way an issue starts waiting (`sort_requested_at`,
+  `sort_attempts`); `SortingRules` holds what sorting may write; `SortingService` (take/apply/request) and
+  `AreaProposalService` (writes Area values through `Tcms.Project`'s `IClassificationValueWriteService`, inside its own
+  transaction). Every contract operation now has a handler: `ContractRouteTableTests` expects no stub.
+- A 404 is bodiless (`ContainerProblemPages` leaves an endpoint's own empty status empty).
+

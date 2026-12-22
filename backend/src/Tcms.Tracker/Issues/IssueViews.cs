@@ -6,6 +6,7 @@ using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 using Tcms.Tracker.Attachments;
 using Tcms.Tracker.PullRequests;
+using Tcms.Tracker.Sorting;
 using IssueRow = Tcms.Tracker.Persistence.Issue;
 using PullRequestRow = Tcms.Tracker.Persistence.IssuePullRequest;
 using IssueStatusRow = Tcms.Tracker.Persistence.IssueStatus;
@@ -29,9 +30,6 @@ internal sealed class IssueViews(
     ICompanyContext companyContext,
     TimeProvider time)
 {
-    /// <summary>Runs that may take an issue for one request before it stops waiting (plan 040).</summary>
-    private const int MaxSortAttempts = 3;
-
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
 
     private DateOnly Today => DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
@@ -101,7 +99,7 @@ internal sealed class IssueViews(
             releaseState: ReleaseStateOf(issue),
             reporter: Person(everyone, issue.ReporterId),
             seq: issue.KeySeq,
-            sortingPending: issue.SortRequestedAt is not null && issue.SortAttempts < MaxSortAttempts,
+            sortingPending: issue.SortRequestedAt is not null && issue.SortAttempts < SortRequest.MaxAttempts,
             stack: Stack(stacks, issue.StackId),
             stackId: issue.StackId,
             startDate: Instant.Day(issue.StartDate),

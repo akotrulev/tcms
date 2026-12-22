@@ -1,5 +1,6 @@
 using Tcms.Http.Contract;
 using Tcms.Tracker.Issues;
+using Tcms.Tracker.Sorting;
 
 namespace Tcms.Tracker.Persistence;
 
@@ -138,6 +139,76 @@ public sealed partial class Issue
             Summary = write.Summary;
             SummaryConfirmed = confirmed;
         }
+    }
+
+    /// <summary>
+    /// Starts, or starts over, the wait to be sorted: the instant is also the revision an answer echoes. No
+    /// <see cref="LockVersion"/> bump, so queueing never refuses somebody's edit as stale. Only <c>SortRequest.Mark</c> calls it.
+    /// </summary>
+    internal void WaitForSorting(DateTimeOffset now)
+    {
+        SortRequestedAt = now.UtcDateTime;
+        SortAttempts = 0;
+    }
+
+    /// <summary>A sorting run was handed the issue.</summary>
+    internal void CountSortAttempt() => SortAttempts++;
+
+    internal void StopWaitingForSorting()
+    {
+        SortRequestedAt = null;
+        SortAttempts = 0;
+    }
+
+    /// <summary>
+    /// What sorting's rules allowed, always unconfirmed. The stack is not here: it is a placement, so <see cref="Place"/> writes it.
+    /// </summary>
+    internal void Sort(SortingDecision decision, Guid actorId, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(decision);
+        if (decision.AreaId is { } area)
+        {
+            AreaId = area;
+            AreaConfirmed = false;
+            ProposedArea = null;
+        }
+
+        if (decision.AudienceId is { } audience)
+        {
+            AudienceId = audience;
+            AudienceConfirmed = false;
+        }
+
+        if (decision.Summary is { } summary)
+        {
+            Summary = summary;
+            SummaryConfirmed = false;
+        }
+
+        ProposedArea = decision.ProposedArea ?? ProposedArea;
+        Touch(actorId, now);
+    }
+
+    /// <summary>A Manager accepted the proposed name as this area. The value stays suggested.</summary>
+    internal void AcceptProposedArea(Guid areaId, Guid actorId, DateTimeOffset now)
+    {
+        AreaId = areaId;
+        AreaConfirmed = false;
+        ProposedArea = null;
+        Touch(actorId, now);
+    }
+
+    internal void DismissProposedArea(Guid actorId, DateTimeOffset now)
+    {
+        ProposedArea = null;
+        Touch(actorId, now);
+    }
+
+    private void Touch(Guid actorId, DateTimeOffset now)
+    {
+        UpdatedBy = actorId;
+        UpdatedAt = now.UtcDateTime;
+        LockVersion++;
     }
 
     /// <summary>The mark of a stack somebody named. A change of stack by any other route leaves it unconfirmed.</summary>

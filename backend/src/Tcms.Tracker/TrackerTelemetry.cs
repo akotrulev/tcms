@@ -20,6 +20,31 @@ internal static class TrackerTelemetry
     public const string IssueUpdateSpan = "tracker.issue.update";
     public const string SortingConfirmSpan = "tracker.sorting.confirm";
 
+    /// <summary>One batch handed to a sorting run, from the gate to the commit.</summary>
+    public const string SortingTakeSpan = "tracker.sorting.take";
+
+    /// <summary>One run's answers applied, from the gate to the commit.</summary>
+    public const string SortingApplySpan = "tracker.sorting.apply";
+
+    /// <summary>One "sort unsorted issues", from the gate to the commit.</summary>
+    public const string SortingRequestSpan = "tracker.sorting.request";
+
+    /// <summary>One proposed area accepted or dismissed, tagged with its operation.</summary>
+    public const string AreaProposalSpan = "tracker.area_proposal.decide";
+
+    public const string FieldTag = "field";
+
+    /// <summary>Issues that started a wait to be sorted, counted when the write that marked them commits.</summary>
+    public static readonly Counter<long> SortingRequests = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.sorting.requests", "{issue}", "Issues queued to be sorted.");
+
+    /// <summary>
+    /// What a sorting answer came to, by <c>field</c> (<c>area</c>, <c>audience</c>, <c>stack</c>, <c>summary</c>, or <c>issue</c>
+    /// for a whole issue skipped) and <c>outcome</c> (<c>set</c>, <c>proposed</c>, or the contract's skip reason).
+    /// </summary>
+    public static readonly Counter<long> SortingFields = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.sorting.fields", "{field}", "Fields sorting set, proposed or skipped.");
+
     /// <summary>One <c>include</c> in the stack's open release, from the gate to the commit; tagged with its outcome.</summary>
     public const string IssueIncludeSpan = "tracker.issue.include";
 
