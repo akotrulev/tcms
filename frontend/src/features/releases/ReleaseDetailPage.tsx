@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link as RouterLink, useParams } from 'react-router-dom';
 import { useReadiness, useRelease } from '../../api/queries';
 import type { Release, ReleaseReadiness } from '../../api/types';
+import { useCan } from '../../auth/useCan';
 import { DataRegion } from '../../components/DataRegion';
 import { PageHeader } from '../../components/PageHeader';
 import { PermissionGate } from '../../components/PermissionGate';
@@ -9,6 +10,7 @@ import { Badge, Banner } from '../../components/kit';
 import { Button } from '../../components/ui';
 import { formatDate, formatDueIn } from '../../lib/format';
 import { releaseStatusLabels } from '../../lib/labels';
+import { ReleaseContentsView } from './ReleaseContentsView';
 import { ReleaseEditDialog } from './ReleaseEditDialog';
 import { ReleaseIssueLists } from './ReleaseIssueLists';
 import { BlockersPanel, EpicsPanel, ReadinessTiles, TestEvidencePanel } from './ReadinessPanels';
@@ -19,7 +21,8 @@ import { doneButFailing, releaseBadge } from './releaseBadge';
  *
  * <h2>Three reads, and the header is drawn from the first</h2>
  *
- * `GET /releases/{id}` carries the release, `GET /issues?releaseId=` the two lists, and
+ * `GET /releases/{id}` carries the release, `GET /issues?releaseId=` the two lists of an open one
+ * (`GET /releases/{id}/contents` the grouped list of a cut or closed one), and
  * `GET /releases/{id}/readiness` the answer. The header, the target date and the edit control need
  * only the first, so they render while the others are still in flight — which is the ordinary case,
  * because readiness is a query over the project's issues, its links and its executions and the
@@ -32,8 +35,9 @@ import { doneButFailing, releaseBadge } from './releaseBadge';
  * <h2>The header is editable while the release is open, and nothing else is</h2>
  *
  * Version, target date and description are `project:contribute`; once the release is cut or closed
- * the header and the two lists are read-only. There is no "Mark released": a release leaves `OPEN`
- * only through the cut, which is a later feature (`release:cut`).
+ * the header is read-only and the two lists give way to {@link ReleaseContentsView}. There is no "Mark released": a release leaves `OPEN`
+ * only through the cut (plan 041), and **Cut release** is drawn for a holder of `release:cut` alone —
+ * a link to the cut page, absent for everybody else.
  */
 
 const TEST_ID = 'Release';
@@ -48,6 +52,8 @@ export function ReleaseDetailPage() {
   const release = useRelease(releaseId);
   const readiness = useReadiness(releaseId);
   const [editing, setEditing] = useState(false);
+  const gate = useCan(projectId);
+  const mayCut = !gate.pending && gate.can('release:cut');
 
   return (
     <div>
@@ -88,6 +94,16 @@ export function ReleaseDetailPage() {
                 Burn-up
               </RouterLink>
             </Button>
+            {release.data?.status === 'OPEN' && mayCut && (
+              <Button size="sm" asChild>
+                <RouterLink
+                  to={`/projects/${projectId}/releases/${releaseId}/cut`}
+                  data-testid={`${TEST_ID}.Cut`}
+                >
+                  Cut release
+                </RouterLink>
+              </Button>
+            )}
             {release.data?.status === 'OPEN' && (
               <PermissionGate projectId={projectId} permission="project:contribute">
                 {({ allowed }) => (
@@ -115,7 +131,12 @@ export function ReleaseDetailPage() {
         />
       )}
 
-      {release.data && <ReleaseIssueLists projectId={projectId} release={release.data} />}
+      {release.data?.status === 'OPEN' && (
+        <ReleaseIssueLists projectId={projectId} release={release.data} />
+      )}
+      {release.data && release.data.status !== 'OPEN' && (
+        <ReleaseContentsView projectId={projectId} releaseId={releaseId} />
+      )}
 
       <DataRegion
         testId={`${TEST_ID}.Content`}
@@ -186,7 +207,7 @@ function ReadinessBadge({
 /**
  * `target 18 Sep 2026 · in 17 days` — the mockup's chip, and the relative half is dropped once the
  * release is cut: a countdown beside a frozen version is counting to a date that has stopped
- * mattering, so it says when it was cut or closed instead.
+ * mattering, so it says when it was cut, and by whom, or closed instead.
  *
  * The relative phrase is `formatDueIn` and **not `formatAge`**: `formatAge` reads a negative
  * interval as *"just now"*, so every future target rendered as `target 18 Sep 2026 · just now`.
@@ -198,11 +219,14 @@ function TargetMeta({ release }: { release: Release }) {
       *reader* owns and one with nothing behind it is a badge wearing the wrong component — and this
       is a date the system recorded.
     */
-    const [verb, at] =
-      release.status === 'CLOSED' ? ['closed', release.closedAt] : ['cut', release.cutAt];
+    const day = (at: string | null) => formatDate(at?.slice(0, 10) ?? null);
+    const cut = release.cutBy
+      ? `cut by ${release.cutBy.displayName} on ${day(release.cutAt)}`
+      : `cut ${day(release.cutAt)}`;
+    const closed = `closed ${day(release.closedAt)}${release.cutAt ? ` · ${cut}` : ''}`;
     return (
       <span data-testid={`${TEST_ID}.Frozen`} className="text-[11.5px] text-ink-3">
-        {`${verb} ${formatDate(at?.slice(0, 10) ?? null)}`}
+        {release.status === 'CLOSED' ? closed : cut}
       </span>
     );
   }

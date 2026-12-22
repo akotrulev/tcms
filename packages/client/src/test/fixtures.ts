@@ -1213,6 +1213,7 @@ export function release(overrides: Partial<Schemas['Release']> = {}): Schemas['R
     targetDate: null,
     status: 'OPEN',
     cutAt: null,
+    cutBy: null,
     closedAt: null,
     includedCount: 0,
     targetingCount: 0,
@@ -1262,9 +1263,104 @@ export function releaseSummary(
     includedCount: 0,
     targetingCount: 0,
     createdAt: NOW,
+    cutBy: null,
     readiness: readinessSummary(),
     ...overrides,
   };
+}
+
+/** A release area of a cut release (plan 041): "No area", one part, nobody's. */
+export function releaseArea(
+  overrides: Partial<Schemas['ReleaseArea']> = {},
+): Schemas['ReleaseArea'] {
+  return { areaId: null, part: 1, name: null, owner: null, ...overrides };
+}
+
+/** One issue of a release's contents — no area, no audience, nothing waiting to be sorted. */
+export function releaseIssue(
+  overrides: Partial<Schemas['ReleaseIssue']> = {},
+): Schemas['ReleaseIssue'] {
+  return {
+    key: 'ACME-124',
+    title: 'Keep me signed in',
+    type: issueType(),
+    priority: 'MEDIUM',
+    summary: null,
+    assignee: null,
+    areaId: null,
+    audienceId: null,
+    part: 1,
+    suggested: [],
+    proposedArea: null,
+    sortingPending: false,
+    tasks: [],
+    ...overrides,
+  };
+}
+
+/** An open release's contents with nothing in them — pass `status: 'CUT'`, `cutAt` and `cutBy` for a cut one. */
+export function releaseContents(
+  overrides: Partial<Schemas['ReleaseContents']> = {},
+): Schemas['ReleaseContents'] {
+  return {
+    releaseId: IDS.release,
+    stackId: IDS.stack,
+    stackName: 'Backend',
+    version: '2.4',
+    status: 'OPEN',
+    cutAt: null,
+    cutBy: null,
+    areaLimit: 9,
+    audiences: [],
+    areas: [],
+    releaseAreas: [],
+    issues: [],
+    ...overrides,
+  };
+}
+
+export function cutPreview(
+  overrides: Partial<Schemas['CutPreview']> = {},
+): Schemas['CutPreview'] {
+  return {
+    contents: releaseContents(),
+    nextVersion: '2.5',
+    targetingCount: 0,
+    waiting: [],
+    inTesting: [],
+    ...overrides,
+  };
+}
+
+export function cutInput(overrides: Partial<Schemas['CutInput']> = {}): Schemas['CutInput'] {
+  return {
+    seenKeys: ['ACME-124'],
+    holdBack: [],
+    nextVersion: null,
+    nextTargetDate: null,
+    ...overrides,
+  };
+}
+
+/** The answer to a cut: the release now `CUT`, and the stack's new open one. */
+export function cutResult(overrides: Partial<Schemas['CutResult']> = {}): Schemas['CutResult'] {
+  return {
+    contents: releaseContents({ status: 'CUT', cutAt: NOW, cutBy: userRef() }),
+    next: release({ id: 'rl-2', version: '2.5' }),
+    ...overrides,
+  };
+}
+
+export function releaseAreaInput(
+  overrides: Partial<Schemas['ReleaseAreaInput']> = {},
+): Schemas['ReleaseAreaInput'] {
+  return { areaId: null, part: 1, ownerId: null, name: null, ...overrides };
+}
+
+export function releasePartInput(
+  overrides: Partial<Schemas['ReleasePartInput']> = {},
+): Schemas['ReleasePartInput'] {
+  return { part: 1, ...overrides };
 }
 
 export function releaseStories(

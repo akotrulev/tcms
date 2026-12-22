@@ -75,6 +75,13 @@ internal static class TrackerTelemetry
     /// <summary>One release's full readiness answer, from the lookup to the answer; tagged with its verdict.</summary>
     public const string ReleaseReadinessSpan = "tracker.release.readiness";
 
+    /// <summary>One cut of a release, from the lookup to the answer; tagged with its outcome.</summary>
+    public const string ReleaseCutSpan = "tracker.release.cut";
+
+    /// <summary>Releases cut, counted when the cut commits.</summary>
+    public static readonly Counter<long> ReleasesCut = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.releases.cut", "{release}", "Releases cut.");
+
     /// <summary>One dry run, from the gate's yes to the assembled preview; tagged with its provider and outcome.</summary>
     public const string ImportPreviewSpan = "tracker.import.preview";
 

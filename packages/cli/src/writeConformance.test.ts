@@ -55,6 +55,11 @@ import {
   rankResult,
   release as releaseFixture,
   releaseSummary,
+  cutPreview,
+  cutResult,
+  releaseArea as releaseAreaFixture,
+  releaseContents,
+  releaseIssue,
   stack as stackFixture,
   userRef,
   issue,
@@ -149,6 +154,9 @@ const CREATE_WITHOUT_A_KEY: Record<string, string> = {
     + 'that is a CREATE rather than an edit with nothing to precondition on.',
   'release edit': 'PATCH /releases/{releaseId} declares no If-Match and `Release` carries no '
     + 'lockVersion, so two people renaming one version at once lose a rename.',
+  'release area': 'PUT /releases/{releaseId}/areas declares no If-Match and `ReleaseArea` carries no '
+    + 'lockVersion (plan 041). The body is the owner and the name, and a flag left out is read and '
+    + 'sent back, so two people changing one part at once lose the earlier change.',
   'stack rename': 'PATCH /stacks/{stackId} declares no If-Match and `Stack` carries no lockVersion '
     + '(plan 036). The body is one field and a name is unique per project in any case, so a raced '
     + 'rename costs the earlier of two names, and the loser of a clash gets a `409 stack-name-taken`.',
@@ -674,6 +682,36 @@ const INVOCATIONS: Record<string, Invocation> = {
     argv: () => ['release', 'edit', 'Backend', '--date', '2026-11-21'],
     path: '/releases/rl-1',
     routes: { 'PATCH /releases/rl-1': { status: 200, body: RELEASE } },
+  },
+  'release cut': {
+    argv: () => ['release', 'cut', 'Backend', '--yes'],
+    path: '/releases/rl-1/cut',
+    routes: {
+      'GET /releases/rl-1/cut-preview': {
+        status: 200,
+        body: cutPreview({ contents: releaseContents({ issues: [releaseIssue()] }) }),
+      },
+      'POST /releases/rl-1/cut': { status: 200, body: cutResult() },
+    },
+  },
+  'release area': {
+    argv: () => ['release', 'area', 'Backend', '2.4', '--area', 'none', '--part', '1', '--name', 'Cards'],
+    path: '/releases/rl-1/areas',
+    routes: {
+      'GET /classification': { status: 200, body: [] },
+      'GET /releases/rl-1/contents': { status: 200, body: releaseContents({ status: 'CUT' }) },
+      'PUT /releases/rl-1/areas': { status: 200, body: releaseAreaFixture({ name: 'Cards' }) },
+    },
+  },
+  'release move-part': {
+    argv: () => ['release', 'move-part', 'Backend', '2.4', 'ACME-124', '--part', '2'],
+    path: '/releases/rl-1/issues/ACME-124/part',
+    routes: {
+      'PUT /releases/rl-1/issues/ACME-124/part': {
+        status: 200,
+        body: releaseContents({ status: 'CUT', issues: [releaseIssue({ part: 2 })] }),
+      },
+    },
   },
   'issue edit': {
     argv: () => ['issue', 'edit', 'ACME-124', '--stack', 'Backend'],

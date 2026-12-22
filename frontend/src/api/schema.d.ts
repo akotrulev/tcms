@@ -1537,7 +1537,7 @@ export interface paths {
          *     project behaves, deducible by anybody who presses a button.
          *
          *     A project nobody has configured answers the **defaults** — review off for all three
-         *     artifact types, `RETAIN`, no required peer reviews, and the
+         *     artifact types, `RETAIN`, no required peer reviews, a `releaseAreaLimit` of 9, and the
          *     author-cannot-approve-own-work rule on. `updatedBy` and `updatedAt` are `null` for such
          *     a project, which is most of them; a client renders "never changed" rather than
          *     attributing the defaults to whoever created the project.
@@ -1549,8 +1549,10 @@ export interface paths {
          *     editor already uses.
          *
          *     A `PUT` rather than a `PATCH`: the form shows every control and submits every control,
-         *     nothing here is a list and nothing here is clearable, so "leave this one alone" has no
-         *     meaning a user of this screen could ask for.
+         *     nothing here is a list ~~and nothing here is clearable, so "leave this one alone" has no
+         *     meaning a user of this screen could ask for~~ → superseded 2026-12-22 (plan 041):
+         *     `releaseAreaLimit` is edited on another screen, so it alone may be left out to keep the
+         *     stored value, and `null` turns splitting off. Outside 1–100 it is a `400`.
          *
          *     **`requiredPeerReviews` is copied onto each review as it is submitted**, and the
          *     approval check reads it from there. Raising the bar therefore governs reviews opened
@@ -10783,6 +10785,9 @@ export interface paths {
          *     **An issue with children is refused with a 409.** Deleting an epic that holds seventeen
          *     stories is either a cascade nobody asked for or seventeen orphans; the message says to
          *     move or delete the children first.
+         *
+         *     **An issue in a `CUT` or `CLOSED` release is refused with a `422`, `type` `release-frozen`**
+         *     (plan 041): a cut release's list does not change.
          */
         delete: operations["deleteIssue"];
         options?: never;
@@ -12915,8 +12920,8 @@ export interface paths {
          * @description `project:contribute` — Instance Admin, Company Admin, Manager and Member. A CI credential
          *     gets `403`.
          *
-         *     **Not the status.** A release is made with its stack and is cut by a later feature; there is
-         *     no publish. The version and target date change only while the release is `OPEN`; after the
+         *     **Not the status.** A release is made with its stack and is cut by
+         *     `POST /releases/{releaseId}/cut` (plan 041); there is no publish. The version and target date change only while the release is `OPEN`; after the
          *     cut a version is what testers and CI were told. The description changes while `OPEN`, and
          *     also after, because it is prose.
          *
@@ -12957,6 +12962,169 @@ export interface paths {
          */
         get: operations["getReleaseReadiness"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/releases/{releaseId}/cut-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * What cutting this release would do
+         * @description Requires `release:cut` — Instance Admin, Company Admin and Manager. A Member, an assistant
+         *     and a CI credential get `403`.
+         *
+         *     An `OPEN` release only. `contents.issues` is what would go to testing and is what
+         *     `POST …/cut` expects back as `seenKeys`. `waiting` holds the project's live issues with a
+         *     `mergeWaiting` mark whose stack is this release's or none. `inTesting` names the stack's
+         *     earlier releases that are still `CUT`. Nothing missing blocks a cut: an issue with no area,
+         *     no audience or unconfirmed values is listed, and the caller counts it.
+         *
+         *     Refusal: `422` `release-not-open`.
+         */
+        get: operations["getCutPreview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/releases/{releaseId}/cut": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cut a stack's open release
+         * @description Requires `release:cut` — Instance Admin, Company Admin and Manager. A Member, an assistant
+         *     and a CI credential get `403`.
+         *
+         *     In one transaction: the release becomes `CUT` with `cutAt` and `cutBy`; the stack's next
+         *     `OPEN` release is made; issues only targeting move to it, still targeting; held-back issues,
+         *     with their tasks in the release, move to it, still in it; areas over the project's
+         *     `releaseAreaLimit` are split into parts; and each part takes the owner of the same area and
+         *     part in the stack's previous cut, if that person still holds `project:contribute`.
+         *     **A cut is not undone.**
+         *
+         *     `seenKeys` are the keys of the preview's `contents.issues`. The set is what is compared, not
+         *     the order, and an edited title does not refuse a cut. `holdBack` is a subset of `seenKeys`;
+         *     any other key is a `400`.
+         *
+         *     Refusals:
+         *     - `409` `release-changed` — the release's issues are no longer the ones in `seenKeys`. Read
+         *       the preview again.
+         *     - `409` `release-version-taken` — the stack already has the next version, in any case.
+         *     - `422` `release-not-open` — the release is cut or closed already.
+         *     - `422` `release-empty` — nothing is in the release, or every issue is held back.
+         */
+        post: operations["cutRelease"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/releases/{releaseId}/contents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * A release's issues, areas and owners
+         * @description Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member. A CI
+         *     credential gets `403`.
+         *
+         *     A release in any state, in one response: it is not paged, and the caller counts, filters and
+         *     searches it. The list of a `CUT` or `CLOSED` release does not change, but each issue's
+         *     values are read live, so a corrected area or audience moves it. An area retired since shows
+         *     as no area, and its owner is no longer named; a release area a correction left with no issue
+         *     is not listed.
+         */
+        get: operations["getReleaseContents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/releases/{releaseId}/areas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the owner and name of one area, or one part of it
+         * @description Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member. A CI
+         *     credential gets `403`.
+         *
+         *     A `CUT` release only. `areaId` with `part` names a part the release has, or an area with
+         *     issues in it; anything else is a `400`. The body states **the owner and the name as they
+         *     should now be**, so `null` clears one and there is no "leave it alone". An `ownerId` without
+         *     `project:contribute` on the project is a `400`.
+         *
+         *     Refusals: `422` `release-not-cut` on an `OPEN` release, `release-frozen` on a `CLOSED` one.
+         */
+        put: operations["setReleaseArea"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/releases/{releaseId}/issues/{key}/part": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Move an issue to another part of its area
+         * @description Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member. A CI
+         *     credential gets `403`.
+         *
+         *     A `CUT` release only. `part` is a part of the issue's area, or one above its highest, which
+         *     makes a new part; higher is a `400`. A part left with no issue is removed with its name and
+         *     owner, and the other parts keep their numbers. A `key` that is no issue of this release is a
+         *     `404`.
+         *
+         *     Refusals, all `422`: `release-not-cut` on an `OPEN` release, `release-frozen` on a `CLOSED`
+         *     one, and `not-a-release-issue` for a task listed under its story.
+         */
+        put: operations["moveReleaseIssue"];
         post?: never;
         delete?: never;
         options?: never;
@@ -14622,6 +14790,12 @@ export interface components {
              *     rollup, because turning a screen off is not a reason to lose somebody's timesheet.
              */
             trackTime: boolean;
+            /**
+             * @description Plan 041. An area with more issues than this is split into parts of at most this many
+             *     when a release is cut. **9 unless changed**, a project with no settings row included;
+             *     `null` means never split. Releases already cut do not change with it.
+             */
+            releaseAreaLimit: number | null;
             /** @description Null for a project nobody has configured — which is most of them. */
             updatedBy?: components["schemas"]["UserRef"] | null;
             /** Format: date-time */
@@ -14667,6 +14841,12 @@ export interface components {
             reviewEnabledIssue: boolean;
             /** @default true */
             trackTime: boolean;
+            /**
+             * @description Plan 041. The one field where absent and `null` differ, so it has no default:
+             *     **absent keeps the stored value**, and **`null` turns splitting off**. A number is the
+             *     largest part an area may be split into at the next cut.
+             */
+            releaseAreaLimit?: number | null;
         };
         /**
          * @description What switching review **off** — or raising `requiredPeerReviews` — would land on (005
@@ -21024,9 +21204,11 @@ export interface components {
          *     version, target date and description are editable by `project:contribute`.
          *
          *     `CUT` and `CLOSED` are **frozen**: the version and date are what testers and CI were told,
-         *     and no issue changes its stack or release (`release-frozen`). The transition out of `OPEN`
-         *     belongs to a later feature (the cut, `release:cut`); until it lands no release leaves `OPEN`,
-         *     except the `CLOSED` ones an import writes into the archived "Imported" stack.
+         *     and no issue changes its stack or release (`release-frozen`). The one transition out of `OPEN`
+         *     is the cut, `POST /releases/{releaseId}/cut` (`release:cut`, plan 041), and there is no way
+         *     back. ~~It belongs to a later feature; until it lands no release leaves `OPEN`~~ →
+         *     superseded 2026-12-22 (plan 041). An import also writes `CLOSED` releases into the archived
+         *     "Imported" stack.
          *
          *     ~~`PLANNED | RELEASED`, with **Mark released** as `POST /releases/{releaseId}/publish`~~ →
          *     superseded 2026-12-20 (plan 036): there is no publish operation.
@@ -21110,6 +21292,11 @@ export interface components {
              */
             cutAt: string | null;
             /**
+             * @description Plan 041. Who cut it. Null while `OPEN`, and for a release an import wrote as `CLOSED`,
+             *     which nobody cut here.
+             */
+            cutBy: components["schemas"]["UserRef"] | null;
+            /**
              * Format: date-time
              * @description Set when the release was closed; null exactly while it is not `CLOSED`.
              */
@@ -21169,6 +21356,8 @@ export interface components {
             status: components["schemas"]["ReleaseStatus"];
             /** Format: date-time */
             cutAt: string | null;
+            /** @description Plan 041. Who cut it, as `Release.cutBy`. */
+            cutBy: components["schemas"]["UserRef"] | null;
             /** Format: date-time */
             closedAt: string | null;
             /** @description Counted issues in the release. */
@@ -21340,7 +21529,7 @@ export interface components {
          * @description Every field optional; an absent key is "leave it".
          *
          *     **`status` is not here, and neither is a stack.** A release stays in its stack, and leaves
-         *     `OPEN` only through the cut (a later feature, `release:cut`). `version` and `targetDate` are
+         *     `OPEN` only through the cut (`POST /releases/{releaseId}/cut`, `release:cut`). `version` and `targetDate` are
          *     refused with `422` `release-frozen` once the release is `CUT` or `CLOSED`.
          */
         ReleaseUpdate: {
@@ -21348,6 +21537,148 @@ export interface components {
             description?: string | null;
             /** Format: date */
             targetDate?: string | null;
+        };
+        /**
+         * @description Plan 041. A release as testers read it: its issues with their values, and its areas with
+         *     their owners. One response, not paged.
+         */
+        ReleaseContents: {
+            /** Format: uuid */
+            releaseId: string;
+            /** Format: uuid */
+            stackId: string;
+            /** @example Backend */
+            stackName: string;
+            /** @example 2.4 */
+            version: string;
+            status: components["schemas"]["ReleaseStatus"];
+            /** Format: date-time */
+            cutAt: string | null;
+            cutBy: components["schemas"]["UserRef"] | null;
+            /** @description The project's `releaseAreaLimit` now; null means never split. A cut release's parts do not follow it. */
+            areaLimit: number | null;
+            /** @description The audiences some issue here has, in the order of the project's list. */
+            audiences: components["schemas"]["IssueSortingValue"][];
+            /** @description The areas some issue here has, in the order of the project's list. */
+            areas: components["schemas"]["IssueSortingValue"][];
+            /** @description Each area, or part of one, with its owner and name. Empty while the release is `OPEN`. */
+            releaseAreas: components["schemas"]["ReleaseArea"][];
+            /**
+             * @description The counted set **in** the release (`releaseState` `IN`): every non-epic issue in it
+             *     whose parent is not in it too. An issue only targeting the release is not listed.
+             *     Ordered by audience, area, part, then issue number; no audience and no area come last.
+             */
+            issues: components["schemas"]["ReleaseIssue"][];
+        };
+        /** @description One area's share of a cut release, or one part of it where the area was split. */
+        ReleaseArea: {
+            /**
+             * Format: uuid
+             * @description Null is "No area".
+             */
+            areaId: string | null;
+            part: number;
+            name: string | null;
+            /** @description Stays named after leaving the project, until somebody else is set. */
+            owner: components["schemas"]["UserRef"] | null;
+        };
+        ReleaseIssue: {
+            /** @example ACME-124 */
+            key: string;
+            title: string;
+            type: components["schemas"]["IssueTypeRef"];
+            priority: components["schemas"]["Priority"];
+            summary: string | null;
+            assignee: components["schemas"]["UserRef"] | null;
+            /**
+             * Format: uuid
+             * @description One of `areas[].id`, or null for no area.
+             */
+            areaId: string | null;
+            /**
+             * Format: uuid
+             * @description One of `audiences[].id`, or null for no audience.
+             */
+            audienceId: string | null;
+            /** @description The part of its area it is in. 1 while the release is `OPEN`. */
+            part: number;
+            /** @description The fields that have a value no person has confirmed. */
+            suggested: components["schemas"]["SortingField"][];
+            proposedArea: string | null;
+            /** @description The issue is waiting to be sorted. */
+            sortingPending: boolean;
+            /** @description The issue's tasks in the same release, tested with it. */
+            tasks: {
+                /** @example ACME-125 */
+                key: string;
+                title: string;
+                type: components["schemas"]["IssueTypeRef"];
+            }[];
+        };
+        CutPreview: {
+            contents: components["schemas"]["ReleaseContents"];
+            /**
+             * @description The version proposed for the stack's next open release.
+             * @example 2.5
+             */
+            nextVersion: string;
+            /** @description Counted issues only targeting the release. The cut moves them to the next one. */
+            targetingCount: number;
+            /** @description Merged issues waiting outside the release — this stack's, and those with no stack. */
+            waiting: {
+                /** @example ACME-130 */
+                key: string;
+                title: string;
+                reason: components["schemas"]["MergeWaitingReason"];
+                /**
+                 * Format: uuid
+                 * @description Null for an issue with no stack.
+                 */
+                stackId: string | null;
+            }[];
+            /** @description The stack's earlier releases that are still `CUT`. */
+            inTesting: {
+                /** Format: uuid */
+                releaseId: string;
+                /** @example 2.3 */
+                version: string;
+            }[];
+        };
+        CutInput: {
+            /** @description The keys of the preview's `contents.issues`. */
+            seenKeys: string[];
+            /** @description Keys from `seenKeys` to move to the next release, still in it. May be empty. */
+            holdBack: string[];
+            /** @description Null takes the proposed version. */
+            nextVersion: string | null;
+            /**
+             * Format: date
+             * @description The new open release's target date. Null gives it none.
+             */
+            nextTargetDate: string | null;
+        };
+        CutResult: {
+            contents: components["schemas"]["ReleaseContents"];
+            next: components["schemas"]["Release"];
+        };
+        /** @description One release area, and its owner and name as they should now be. */
+        ReleaseAreaInput: {
+            /**
+             * Format: uuid
+             * @description Null is "No area".
+             */
+            areaId: string | null;
+            part: number;
+            /**
+             * Format: uuid
+             * @description Null clears the owner.
+             */
+            ownerId: string | null;
+            /** @description Null clears the name. */
+            name: string | null;
+        };
+        ReleasePartInput: {
+            part: number;
         };
         /** @description A stack as it appears on an issue or a roadmap lane — never its releases. */
         StackRef: {
@@ -27701,6 +28032,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            /** @description The issue is in a cut or closed release (`type` `release-frozen`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     updateIssue: {
@@ -30686,6 +31026,194 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    getCutPreview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The preview. Nothing was changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CutPreview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The release is not open (`type` `release-not-open`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    cutRelease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CutInput"];
+            };
+        };
+        responses: {
+            /** @description The cut release as it now reads, and the stack's new open release. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CutResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The issues changed (`type` `release-changed`), or the next version is taken (`release-version-taken`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The release is not open (`type` `release-not-open`), or nothing would be cut (`release-empty`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getReleaseContents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The contents */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseContents"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setReleaseArea: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleaseAreaInput"];
+            };
+        };
+        responses: {
+            /** @description The release area as it now stands */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseArea"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The release is open (`type` `release-not-cut`) or closed (`release-frozen`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    moveReleaseIssue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleasePartInput"];
+            };
+        };
+        responses: {
+            /** @description The release's contents after the move */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseContents"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The release is open (`type` `release-not-cut`) or closed (`release-frozen`), or the issue is a task under its story (`not-a-release-issue`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     getRoadmap: {

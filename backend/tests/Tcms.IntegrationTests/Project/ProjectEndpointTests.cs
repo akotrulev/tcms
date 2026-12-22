@@ -378,7 +378,7 @@ public sealed class ProjectEndpointTests : ApiTest
 
         var response = await Api.Projects(admin).UpdateSettingsRawAsync(
             northBanking,
-            new ProjectSettingsUpdate(false, EditAfterApproval.RE_REVIEW, false, 1, true, null, null, false, false, null),
+            new ProjectSettingsUpdate(false, EditAfterApproval.RE_REVIEW, 9, false, 1, true, null, null, false, false, null),
             Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), $"a mark, not a lock: {response.Content}");

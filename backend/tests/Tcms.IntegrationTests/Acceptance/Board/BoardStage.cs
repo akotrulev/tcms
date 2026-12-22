@@ -267,6 +267,7 @@ public sealed class BoardStage(
             new ProjectSettingsUpdate(
                 authorMayApproveOwnWork: false,
                 editAfterApproval: EditAfterApproval.RETAIN,
+                releaseAreaLimit: 9,
                 requireApprovedCaseForRun: false,
                 requiredPeerReviews: 0,
                 reviewEnabledCase: false,

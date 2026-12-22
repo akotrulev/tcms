@@ -4,7 +4,7 @@
 **Last verified:** 2026-12-22 (050 G1; uncommitted at the time, the queue commits)
 **Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change), + 033 Q1 (`c02569c3`) and B1 (`8f25c5a6`) and B2 (`50aa21a6`) and B3 and B4 (both queue-committed), + 033 O1 (`e92d449a`), C1 (`5863c6e0`) and C2 (queue-committed), + 033 P1, Q2, I1, S1, S2, I2, I3 (`4a9b5703`) and G1 (queue-committed after it), + 034 C1 (`0910397e`), S1 (`595164a4`) and B1 (queue-committed after it), + 034 TD1, TD2, Q1 (`0fbb0622`) and B2 (`06058464`) and B3 (`711117cc`) and B4 (queue-committed after it), + 035 C1 (`41c579f9`), I1 (`10fe48bd`) and B1 (queue-committed after it) and B2 (queue-committed after it) and B3 (queue-committed after it) and B4 (queue-committed after it), + 036 C1 (`df84cf22`), B1, B2 (`8a73ca55`), B3 (`ad13d594`) and B4 (queue-committed after it), + 037 C1 (`d573ad6b`), B1, Q1 (`c85bfbb3`) and B2 (`8cd152f5`) and B3 (`343b604b`) and B4 (queue-committed after it). Plans 025–032 are filed under `docs/plans/implemented/`.
 **Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c ·
-`backend/Directory.Build.props` dcd495929003 · `backend/Directory.Packages.props` 70bbcec95f01
+`backend/Directory.Build.props` dcd495929003 · `backend/Directory.Packages.props` 771abf07523b
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
 (§4, D5–D18) outrank it; so do `docs/plans/implemented/026-*.md` to `032-*.md` (their Decisions; 032's `Status:` holds 033's starting facts). **Since 033 I1 `backend/` is the .NET solution and the Java is deleted** (compose services: `backend`, `migrate`, `operator`). 033 DOC1 rewrote the paths above the Session log; the log keeps the ones of its day. ~~Read `backend-dotnet/` anywhere below as `backend/`~~ → superseded 2026-12-19. A "Java" class or method named below is what the .NET code was ported from, not a file to open.
@@ -15,7 +15,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - Central package management: `Directory.Packages.props` is the only version source. NUnit stays
   4.x (4.6.1) though 5.0 exists; NSwag.Core.Yaml 14.8.0 + NJsonSchema.CodeGeneration.CSharp 11.6.2.
 - EF Core 10 via `Npgsql.EntityFrameworkCore.PostgreSQL` 10.0.4 (resolves EF 10.0.15), `dbup-postgresql`
-  7.0.1, NSubstitute 6.2.0 (B3). EF Core 11 / Npgsql 11 exist: do not take them on net10.0. B2 pinned YamlDotNet 18.1.1 (Tcms.Server reads the contract) and
+  7.0.1, NSubstitute 6.2.0 (B3). EF Core 11 / Npgsql 11 exist: do not take them on net10.0. B2 pinned YamlDotNet 18.1.1 (Tcms.Server reads the contract; **18.1.2 since 041 B1**, past GHSA-r5w3-c3gf-w53h, and `tools/Tcms.ContractGen` references it to lift NSwag's 16.3.0) and
   Microsoft.Extensions.TimeProvider.Testing 11.1.0 (tests). Microsoft.OpenApi's YAML reader cannot
   read openapi.yaml (plan D23) — do not reach for it. `Microsoft.EntityFrameworkCore.Design` 10.0.16 in
   `tools/Tcms.Scaffold` only (B4; `DesignTimePackageTests` refuses it in src/). Local tools: `.config/dotnet-tools.json` — reportgenerator 5.6.3,
@@ -961,7 +961,24 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - `Tcms.Assist/AssistEndpoints.cs` maps the module; jobs and gateway routes are still `501` stubs (B3).
 - Full integration suite ~12 min: run it in the background.
 
+## Cut a release (041; after B2)
+- `V26__release_cut.sql` (G1 renumbers it past `V35`): `release_area` (forced RLS), `release.cut_by`,
+  `issue.release_part(_area_id)`, `project_settings.release_area_limit` (default 9, null = never split). 27 scripts, 116 policies.
+- `Tcms.Tracker/Releases/`: `ReleaseCutService` (preview, cut, contents), `ReleaseContentsReader`, `CutRules` (refusals,
+  `MoveOf`, `PartOf`), `AreaSplit`, `SortingLists` (live Area/Audience in list order), `ReleaseCutEndpoints`.
+- The cut locks stack `FOR SHARE` → release `FOR UPDATE` → its issues `FOR NO KEY UPDATE`. The writers' release `FOR SHARE`
+  (plan §2 membership lock) is B3's.
+- `CountedSet.InReleaseIdsAsync` = the counted predicate over `IN` issues only (D14); `CountsOfAsync` stays mixed.
+- `Contract.ReleaseArea`/`ReleaseIssue` collide with `Persistence.ReleaseArea`/`Reporting.Analytics.ReleaseIssue`: alias.
+- `Tcms.Project.IReleaseAreaLimits` (ungated) reads the limit; a new port there needs a substitute in `TrackerServices`.
+  `ProjectSettingsBody.ReleaseAreaLimit` is a `JsonElement`: absent keeps, null = never split.
+- History: `issue.release_cut`, `issue.release_held_back`, moved-on reuses `issue.release_targeted`; audit `release.cut`.
+- Two `501` stubs until B3 (areas, part): `StubbedUntilPlan041` + `DivergenceByDecision` rows in `Tcms.ContractTests`.
+- A new `ProjectSettingsUpdate` in a test sends `releaseAreaLimit: 9`, not null.
+
 ## Session log
+- 2026-12-22 · BUILD (041 B2) · Cache verdict DELTA (uncommitted B1 tree). Cut, preview, contents, split, limit setting; build + format clean, 1102 tracker / 191 project / 304 server unit, 155 architecture, 47 contract, 041Q1 18/18.
+- 2026-12-22 · BUILD (041 B1) · Cache verdict DELTA (`Directory.Packages.props` changed: YamlDotNet advisory, D15). V26, entities, contract models, 5 stubs; build clean, all unit + architecture + contract green, 210 Schema+Tenancy integration.
 - 2026-12-21 · BUILD (037 B2) · V22 seed + conversion + drop of blocking, blocking code removed, DemoStore.MarkBlockedAsync, ~25 earlier tests rewritten to the six-status seed; 573 gate integration, 730 tracker unit, 26 work unit, 145 server seeding unit, 153 architecture, 47 contract, 131 tenancy; BoardUpgradeTests 10, BoardMarksSchemaTests 12.
 - 2026-12-20 · BUILD (037 B1) · V21 board marks, 4 entities re-scaffolded, role/kind returned, 501 guards on 5 request members, block/unblock stubbed; 184 Schema+Tenancy integration, 742 tracker unit, 47 contract; 3 workflow tests ignored until B2 (D14, D15).
 - 2026-12-20 · BUILD (036 B2) · seven stack operations, release list/update re-based, NextVersion, repository stackId, imports into "Imported"; 662 tracker unit, 241 gate integration (6 Q1 classes 127); 83.9% branches over the four files; D23–D25.
@@ -1063,7 +1080,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   a new Tracker service takes: run the whole unit project, not only your filter.
 
 ## Issue sorting gate (040 G1, 2026-12-22)
-- Migrations head `V25`; counted by `MigrateVerbTests` and `TcmsMigratorTests`. Seeded dimensions per project: 2
+- Migrations head `V25` (then: `V26` and `V35` now, see "Cut a release"); counted by `MigrateVerbTests` and `TcmsMigratorTests`. Seeded dimensions per project: 2
   (`BoardSchemaTests`, `ProjectKeyCounterTests`).
 - `Dockerfile.dockerignore` excludes `backend/**/*.md`: an embedded Markdown file needs its own `!` line
   (`Tcms.ArchitectureTests/ImageContextTests`).

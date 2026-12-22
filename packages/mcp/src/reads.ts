@@ -34,12 +34,13 @@ import {
   pullRequestKind,
   releaseOfStack,
   resolveId,
+  groupContents,
   stackNamed,
   transferFailure,
   type components,
 } from '@tcms/client';
 
-import { PAGING_PROPERTIES, bool, idProperty, num, requireStr, str, strings } from './input.js';
+import { InputError, PAGING_PROPERTIES, bool, idProperty, num, requireStr, str, strings } from './input.js';
 import { Picture } from './result.js';
 import type { Session } from './session.js';
 import type { ToolDefinition } from './tool.js';
@@ -1558,7 +1559,62 @@ export async function releaseIn(
 }
 
 /**
- * The release reads — four branches, one gate, one tool (surface spec §3.6).
+ * A release's contents as its page reads them (plan 041): audience, then area and part, with the
+ * NAMES `tcms_write_release` takes rather than the ids the contract carries.
+ *
+ * The issues are paged in that order, so a large release arrives in pages and `issueCount` and
+ * `total` stay the whole release's.
+ */
+function contentsAnswer(
+  contents: components['schemas']['ReleaseContents'],
+  input: Record<string, unknown>,
+) {
+  const grouped = groupContents(contents);
+  const order = grouped.flatMap((audience) => audience.groups.flatMap((group) => group.issues));
+  const { items, ...page } = window(order, input);
+  const shown = new Set(items.map((issue) => issue.key));
+
+  return {
+    stack: contents.stackName,
+    version: contents.version,
+    status: contents.status,
+    cutAt: contents.cutAt,
+    cutBy: contents.cutBy?.displayName ?? null,
+    areaLimit: contents.areaLimit,
+    audiences: grouped.flatMap((audience) => {
+      const areas = audience.groups.flatMap((group) => {
+        const issues = group.issues.filter((issue) => shown.has(issue.key));
+        return issues.length === 0 ? [] : [{
+          area: group.area,
+          part: group.part,
+          parts: group.parts,
+          name: group.name,
+          owner: group.owner?.displayName ?? null,
+          issueCount: group.issues.length,
+          issues: issues.map((issue) => ({
+            key: issue.key,
+            title: issue.title,
+            type: issue.type.name,
+            priority: issue.priority,
+            summary: issue.summary,
+            assignee: issue.assignee?.displayName ?? null,
+            suggested: issue.suggested,
+            proposedArea: issue.proposedArea,
+            sortingPending: issue.sortingPending,
+            tasks: issue.tasks.map((task) => ({ key: task.key, title: task.title })),
+          })),
+        }];
+      });
+      return areas.length === 0
+        ? []
+        : [{ audience: audience.audience, issueCount: audience.issueCount, areas }];
+    }),
+    ...page,
+  };
+}
+
+/**
+ * The release reads — five branches, one gate, one tool (surface spec §3.6).
  *
  * **The release reads cost `project:contribute`, which an Automation Service credential does not
  * hold** (roles spec §A3), so this tool is not listed to every credential which can reach the
@@ -1572,7 +1628,7 @@ export async function releaseIn(
  */
 const readRelease: ToolDefinition = {
   name: 'tcms_read_release',
-  title: 'Read the stacks, a stack\'s release and its readiness, or the roadmap',
+  title: 'Read the stacks, a stack\'s release, its readiness or contents, or the roadmap',
   description:
     'What is planned to ship and whether it can. A project has STACKS (Backend, Frontend, Mobile), '
     + 'and each active stack has exactly one OPEN release that issues target and move into. Call '
@@ -1580,7 +1636,9 @@ const readRelease: ToolDefinition = {
     + 'stack names here before you set one on an issue. Name a `stack` for its open release; add '
     + '`version` for another of its releases (Open, Cut or Closed — a version is unique only within '
     + 'a stack, so two stacks may both have 1.0.0); add `readiness` for the full answer — the '
-    + 'counts, and the issues that stand in the way with the cases that failed under each; ask for '
+    + 'counts, and the issues that stand in the way with the cases that failed under each; add '
+    + '`contents` for the issues themselves, by audience, then area and part, each part with its '
+    + 'owner; ask for '
     + '`roadmap` for one lane per stack with its releases and epics, plus the epics that cannot be '
     + 'drawn under one. **hasRun false means NOTHING has been executed against this version, and '
     + 'passed/failed are then null and not zero.** Report that as "no run yet"; reading a null as 0 '
@@ -1608,6 +1666,12 @@ const readRelease: ToolDefinition = {
           'With `stack`: the full readiness answer rather than the row-sized summary — counts, test '
           + 'counts, the blocking issues and the epics targeting it.',
       },
+      contents: {
+        type: 'boolean',
+        description:
+          'With `stack`: what is in the release for testing, grouped as its page is (`page`/`size` '
+          + 'page the issues). A `null` audience or area is "No audience" / "No area". Not with `readiness`.',
+      },
       roadmap: {
         type: 'boolean',
         description: 'Read the timeline instead: a lane per stack with its releases and epics, then the unscheduled epics.',
@@ -1626,10 +1690,10 @@ const readRelease: ToolDefinition = {
     const stackName = str(input, 'stack');
     const version = str(input, 'version');
     if (stackName === undefined) {
-      if (version !== undefined || bool(input, 'readiness')) {
+      if (version !== undefined || bool(input, 'readiness') || bool(input, 'contents')) {
         throw new InputMismatch(
-          '`version` and `readiness` need a `stack` — a version is unique only within one. Call with '
-            + 'neither to list the stacks.',
+          '`version`, `readiness` and `contents` need a `stack` — a version is unique only within one. '
+            + 'Call with none of them to list the stacks.',
         );
       }
       const rows = await stacksIn(session);
@@ -1644,7 +1708,20 @@ const readRelease: ToolDefinition = {
       })), input);
     }
 
+    if (bool(input, 'readiness') && bool(input, 'contents')) {
+      throw new InputError('Ask for `readiness` or for `contents`, one per call.');
+    }
+
     const { release } = await releaseIn(session, stackName, version);
+    if (bool(input, 'contents')) {
+      return contentsAnswer(
+        await session.client.GET('/releases/{releaseId}/contents', {
+          params: { path: { releaseId: release.id } },
+          tcms,
+        }),
+        input,
+      );
+    }
     if (!bool(input, 'readiness')) return release;
 
     return session.client.GET('/releases/{releaseId}/readiness', {

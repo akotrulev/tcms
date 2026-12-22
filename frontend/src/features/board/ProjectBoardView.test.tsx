@@ -971,6 +971,62 @@ describe('the release column (037, S1, AC7, AC9)', () => {
     expect(screen.queryAllByTestId(/\.Group\./)).toHaveLength(0)
   })
 
+  describe('Cut in a group’s head (041, S3)', () => {
+    const MANAGER: Parameters<typeof heldPermissions>[0] = ['project:read', 'issue:write', 'release:cut']
+    const backendCard = () => shipped('PRJ-9', { id: 'st-be', name: 'Backend' })
+    const showManagers = (contents: ReturnType<typeof boardContents>, route = '/projects/p1/work?view=board') =>
+      renderView(contents, BUILDING, route, MANAGER, TWO_STACKS)
+    const cutIn = async (group: string) =>
+      within(await screen.findByTestId(group)).findByTestId('ProjectBoard.CutButton')
+
+    it('links each stack with work in release to its release’s cut page', async () => {
+      showManagers(board([backendCard()]))
+
+      expect(await cutIn('ProjectBoard.Group.st-be')).toHaveAttribute(
+        'href',
+        '/projects/p1/releases/rel-be/cut',
+      )
+    })
+
+    it('is disabled, and says why, where the stack has nothing in release', async () => {
+      showManagers(board([backendCard()]))
+
+      const frontend = await cutIn('ProjectBoard.Group.st-fe')
+
+      expect(frontend).toBeDisabled()
+      expect(frontend).toHaveAccessibleDescription('Nothing to cut')
+    })
+
+    it('stays a link in a lane with nothing while another lane holds the stack’s work', async () => {
+      showManagers(
+        boardContents({
+          swimlaneBy: 'EPIC',
+          openReleases: [BACKEND],
+          lanes: [
+            aBoardLane({ key: 'PRJ-100', label: 'Checkout', cards: [backendCard()] }),
+            aBoardLane({ key: 'PRJ-200', label: 'Search', cards: [] }),
+          ],
+        }),
+      )
+
+      expect(await cutIn('ProjectBoard.Lane.PRJ-200.Group.st-be')).toHaveAttribute('href')
+    })
+
+    it('stays a link under a filter, where an empty group may only be a hidden one', async () => {
+      showManagers(board([backendCard()]), '/projects/p1/work?view=board&priority=HIGH')
+
+      expect(await cutIn('ProjectBoard.Group.st-fe')).toHaveAttribute('href')
+    })
+
+    it('is not drawn for a caller without release:cut', async () => {
+      showBoard(board([backendCard()]))
+
+      await screen.findByTestId('ProjectBoard.Group.st-be')
+
+      expect(screen.queryByTestId('ProjectBoard.CutButton')).not.toBeInTheDocument()
+    })
+  })
+
   it('puts one In progress heading over Working and In review, and none over a lone in-progress column', async () => {
     showBoard(board([]))
     expect(await screen.findByTestId('ProjectBoard.InProgress')).toHaveTextContent('In progress')

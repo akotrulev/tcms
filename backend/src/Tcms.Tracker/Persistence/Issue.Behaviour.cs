@@ -251,6 +251,27 @@ public sealed partial class Issue
     }
 
     /// <summary>
+    /// The cut's move to the stack's next open release, as the issue stands: still targeting, or in it since it went in. Not
+    /// <see cref="Place"/>, which restamps that moment for another release.
+    /// </summary>
+    internal void CarryTo(Guid releaseId, Guid actorId, DateTimeOffset now)
+    {
+        ReleaseId = releaseId;
+        Touch(actorId, now);
+    }
+
+    /// <summary>
+    /// The part of its area the issue is tested in, with the area it has now. No <c>updated_at</c>: a part is the release's
+    /// arrangement and not an edit to the issue.
+    /// </summary>
+    internal void GivePart(short part, Guid? areaId)
+    {
+        ReleasePart = part;
+        ReleasePartAreaId = areaId;
+        LockVersion++;
+    }
+
+    /// <summary>
     /// The one move of <see cref="StatusId"/>, with the release effect the mover decided (<paramref name="placement"/>, the issue's
     /// own when there is none). <see cref="DoneAt"/> is set the first time a <c>DONE</c> status is reached and never cleared by a
     /// reopen; entering one clears the Blocked mark, because finished work is not blocked, and the merge-waiting mark, because the

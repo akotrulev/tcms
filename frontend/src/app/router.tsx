@@ -271,6 +271,9 @@ const ReleaseRedirect = lazy(() =>
 const ReleaseDetailPage = lazy(() =>
   import('../features/releases/ReleaseDetailPage').then((m) => ({ default: m.ReleaseDetailPage })),
 );
+const CutReleasePage = lazy(() =>
+  import('../features/releases/CutReleasePage').then((m) => ({ default: m.CutReleasePage })),
+);
 const ImportWizardPage = lazy(() =>
   import('../features/imports/ImportWizardPage').then((m) => ({ default: m.ImportWizardPage })),
 );
@@ -926,6 +929,14 @@ function AppRoutes() {
             element={
               <Suspense fallback={<RouteFallback />}>
                 <ReleaseDetailPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/projects/:projectId/releases/:releaseId/cut"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <CutReleasePage />
               </Suspense>
             }
           />

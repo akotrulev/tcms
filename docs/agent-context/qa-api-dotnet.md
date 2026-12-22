@@ -1,10 +1,10 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-22 (050 Q1)
-**Baseline commit:** `aa859fc2` (050 TD2; 050's B1 and later tasks sit uncommitted on top). 050 Q1 added a `.csproj` of its own and changed none of those below.
+**Last verified:** 2026-12-22 (041 Q2)
+**Baseline commit:** `562a0ff2` (040 and 050 merged; 041's tasks sit uncommitted on top).
 **Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c ·
-`backend/Directory.Build.props` dcd495929003 · `backend/Directory.Packages.props` 70bbcec95f01 (taken 2026-12-19, 033 DOC1) ·
+`backend/Directory.Build.props` dcd495929003 · `backend/Directory.Packages.props` 771abf07523b (041 B1: `YamlDotNet` 18.1.2; test packages unchanged) ·
 `backend/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 5e4716291258 (030 Q1 links `src/**/*.cs` under `repo/`)
 
 Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-dotnet-backend-foundation.md`
@@ -471,3 +471,12 @@ superseded 2026-12-19: the Java is deleted.
   `CompanySnapshot` is the "wrote nothing" check (except `api_token`, whose last-used a request moves). A second
   `seed-demo-data` fixture needs its own `PostgresFixture` + `TcmsAppFactory`. A `Q` project outside `Tcms.slnx` needs its
   own `Microsoft.NET.Test.Sdk`, `NUnit`, `NUnit3TestAdapter` references; `db/` and `repo/` files arrive transitively.
+- 041 Q1 release cut: `tests/Tcms.Acceptance.041Q1/` (temporary, G1 folds it into `Acceptance/Cut/`): `CutTest` on
+  `Acceptance/Stacks/StacksTest` (public, so a `Q` project reuses its world), `CutClient`, `CutBodies`, `CutShop`. 18 tests,
+  never run. Issue history is `audit_event` rows targeting the issue (`Acceptance/Sorting/ApplyProbe.HistoryAsync`, public).
+  `PlaceIssueRowAsync` leaves `stack_confirmed` false, so a placed issue reads `STACK` as unconfirmed. `POST …/release/include`
+  moves the issue to Done. The host clock is frozen (2026-12-16 09:00 UTC). A `Q` project's name does not end in `Tests`:
+  set `IsTestProject` in its csproj to get the NUnit analyzers before the fold.
+- 041 Q2 frozen list and owners: `tests/Tcms.Acceptance.041Q2/` (temporary, G1 folds it into `Acceptance/Cut/`): `AreaTest` on
+  `StacksTest`, `FrozenListTests` on `PullRequestTest`, `AreaClient`, `AreaBodies`, `AreaRefusal`, `AreaFrozenSeeder`. 8 tests,
+  never run. `IssueUpdate` has no `typeId`: no request changes an issue's type (plan 041 D20).

@@ -21,7 +21,7 @@ internal sealed class ProjectSettingsService(
     IPeopleDirectory people,
     IEnumerable<IReviewImpactSource> impactSources,
     ICompanyContext companyContext,
-    TimeProvider time) : IProjectSettingsService
+    TimeProvider time) : IProjectSettingsService, IReleaseAreaLimits
 {
     private const string ProjectSettings = "project:settings";
     private const string InReview = "IN_REVIEW";
@@ -30,6 +30,11 @@ internal sealed class ProjectSettingsService(
     /// <summary>The policy in force on <paramref name="projectId"/>: its row, or the defaults. Ungated — for a caller that has gated.</summary>
     public async Task<ReviewSettings> EffectiveAsync(Guid projectId, CancellationToken cancellationToken) =>
         (await FindRowAsync(projectId, cancellationToken))?.ToSettings() ?? SettingsEntity.Defaults;
+
+    public async Task<int?> OfAsync(Guid projectId, CancellationToken cancellationToken) =>
+        await FindRowAsync(projectId, cancellationToken) is { } row
+            ? row.ReleaseAreaLimit
+            : SettingsEntity.DefaultReleaseAreaLimit;
 
     public async Task<SettingsView?> FindAsync(Guid userId, Guid projectId, CancellationToken cancellationToken)
     {
@@ -40,7 +45,8 @@ internal sealed class ProjectSettingsService(
 
         return await FindRowAsync(project.Id, cancellationToken) is { } row
             ? await ViewAsync(row, cancellationToken)
-            : ViewOf(project.Id, SettingsEntity.Defaults, SettingsEntity.DefaultTrackTime, null, null);
+            : ViewOf(
+                project.Id, SettingsEntity.Defaults, SettingsEntity.DefaultTrackTime, SettingsEntity.DefaultReleaseAreaLimit, null, null);
     }
 
     public async Task<SettingsWrite> UpdateAsync(
@@ -130,6 +136,11 @@ internal sealed class ProjectSettingsService(
         }
 
         row.Apply(edit.Settings, edit.TrackTime, userId, now);
+        if (edit.Limit is { Sent: true, Value: var limit })
+        {
+            row.LimitAreas(limit);
+        }
+
         await db.SaveChangesAsync(cancellationToken);
         return new SettingsWrite.Updated(await ViewAsync(row, cancellationToken));
     }
@@ -149,15 +160,21 @@ internal sealed class ProjectSettingsService(
         }
 
         return ViewOf(
-            row.ProjectId, row.ToSettings(), row.TrackTime, editor, new DateTimeOffset(DateTime.SpecifyKind(row.UpdatedAt, DateTimeKind.Utc)));
+            row.ProjectId,
+            row.ToSettings(),
+            row.TrackTime,
+            row.ReleaseAreaLimit,
+            editor,
+            new DateTimeOffset(DateTime.SpecifyKind(row.UpdatedAt, DateTimeKind.Utc)));
     }
 
     private static SettingsView ViewOf(
-        Guid projectId, ReviewSettings settings, bool trackTime, UserRef? updatedBy, DateTimeOffset? updatedAt) =>
+        Guid projectId, ReviewSettings settings, bool trackTime, int? releaseAreaLimit, UserRef? updatedBy, DateTimeOffset? updatedAt) =>
         new(
             authorMayApproveOwnWork: settings.AuthorMayApproveOwnWork,
             editAfterApproval: ContractEnum.Parse<EditAfterApproval>(settings.EditAfterApproval),
             projectId: projectId,
+            releaseAreaLimit: releaseAreaLimit,
             requireApprovedCaseForRun: settings.RequireApprovedCaseForRun,
             requiredPeerReviews: settings.RequiredPeerReviews,
             reviewEnabledCase: settings.ReviewEnabledCase,

@@ -61,6 +61,24 @@ internal static class CountedSet
 
     private const string CountSql = Rows + "\n" + CountSelect + "\n" + Predicate;
 
+    /// <summary>
+    /// Only the issues <em>in</em> a release, so the parent rule is asked of them alone: a task that is in while its story only
+    /// targets is counted on its own (plan 041 D14).
+    /// </summary>
+    private const string InSql = """
+        WITH issue_row AS NOT MATERIALIZED (
+            SELECT i.id, i.project_id, i.release_id, i.parent_id, i.deleted_at, t.level = 'EPIC' AS is_epic
+              FROM issue        i
+              JOIN issue_type   t ON t.id = i.type_id
+             WHERE i.release_included_at IS NOT NULL)
+        SELECT c.id AS "Value"
+        """ + "\n" + Predicate;
+
+    /// <summary>The ids of the issues a release holds for testing: the counted set of those in it.</summary>
+    public static async Task<IReadOnlyList<Guid>> InReleaseIdsAsync(
+        this TcmsDbContext db, ReleaseRow release, CancellationToken cancellationToken) =>
+        await db.Database.SqlQueryRaw<Guid>(InSql, Parameters(release)).ToListAsync(cancellationToken);
+
     /// <summary>The counted rows of a release, in workflow order, which is the order somebody works down the blockers.</summary>
     public static async Task<IReadOnlyList<ScopeRow>> RowsOfAsync(
         this TcmsDbContext db, ReleaseRow release, CancellationToken cancellationToken) =>

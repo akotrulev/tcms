@@ -19,7 +19,7 @@ public sealed class ScaffoldedMappingTests
     [
         typeof(Board), typeof(BoardColumn), typeof(BoardColumnStatus), typeof(ImportDroppedField), typeof(ImportRun),
         typeof(Issue), typeof(IssueComment), typeof(IssueDocLink), typeof(IssueFact), typeof(IssueLabel), typeof(IssueLabelAssignment),
-        typeof(IssueStatus), typeof(IssueTransition), typeof(IssueType), typeof(IssueWatcher), typeof(Release),
+        typeof(IssueStatus), typeof(IssueTransition), typeof(IssueType), typeof(IssueWatcher), typeof(Release), typeof(ReleaseArea),
         typeof(Stack), typeof(VerificationLink),
     ];
 
@@ -39,7 +39,7 @@ public sealed class ScaffoldedMappingTests
     }
 
     [Test]
-    public async Task Should_LockOnlyIssuesBoardsReleasesAndStacks_When_TheModuleIsMapped()
+    public async Task Should_LockOnlyIssuesBoardsReleasesTheirAreasAndStacks_When_TheModuleIsMapped()
     {
         await using var provider = TrackerServices.Build();
         await using var scope = provider.CreateAsyncScope();
@@ -49,7 +49,7 @@ public sealed class ScaffoldedMappingTests
             .Where(entity => entity.GetProperties().Any(property => property.IsConcurrencyToken))
             .Select(entity => entity.ClrType);
 
-        Assert.That(locked, Is.EquivalentTo(new[] { typeof(Board), typeof(Issue), typeof(Release), typeof(Stack) }));
+        Assert.That(locked, Is.EquivalentTo(new[] { typeof(Board), typeof(Issue), typeof(Release), typeof(ReleaseArea), typeof(Stack) }));
     }
 
     [TestCase(typeof(BoardColumnStatus), "CompanyId,ColumnId,StatusId")]

@@ -154,6 +154,14 @@ export {
 } from './core/paging.js';
 export type { Page, PageMeta } from './core/paging.js';
 
+export {
+  groupContents,
+  releaseAreaAt,
+  releaseAreaBody,
+  releaseOwnerToSet,
+} from './core/releaseContents.js';
+export type { ContentsAudience, ContentsGroup } from './core/releaseContents.js';
+
 export { sortingValueToSet } from './core/sorting.js';
 export type { SortingList } from './core/sorting.js';
 

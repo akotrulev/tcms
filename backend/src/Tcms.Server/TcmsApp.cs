@@ -189,6 +189,7 @@ public static class TcmsApp
             .MapBacklogEndpoints()
             .MapRankEndpoints()
             .MapReleaseEndpoints()
+            .MapReleaseCutEndpoints()
             .MapStackEndpoints()
             .MapReadinessEndpoints()
             .MapVerificationEndpoints()

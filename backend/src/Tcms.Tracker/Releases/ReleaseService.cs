@@ -124,6 +124,7 @@ internal sealed class ReleaseService(
                 closedAt: Instant.Of(release.ClosedAt),
                 createdAt: Instant.Of(release.CreatedAt),
                 cutAt: Instant.Of(release.CutAt),
+                cutBy: null,
                 description: release.Description,
                 id: release.Id,
                 includedCount: included,
@@ -201,13 +202,15 @@ internal sealed class ReleaseService(
             version,
             release.Id);
 
-    private async Task<ReleaseView> ViewOfAsync(ReleaseRow release, CancellationToken cancellationToken)
+    /// <summary>Ungated: the caller has passed the project's gate.</summary>
+    internal async Task<ReleaseView> ViewOfAsync(ReleaseRow release, CancellationToken cancellationToken)
     {
         var (stackName, targeting, included) = (await FiguresAsync([release], cancellationToken))(release);
         return new ReleaseView(
             closedAt: Instant.Of(release.ClosedAt),
             createdAt: Instant.Of(release.CreatedAt),
             cutAt: Instant.Of(release.CutAt),
+            cutBy: null,
             description: release.Description,
             id: release.Id,
             includedCount: included,

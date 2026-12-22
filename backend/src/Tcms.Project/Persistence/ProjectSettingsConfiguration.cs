@@ -69,6 +69,10 @@ internal sealed class ProjectSettingsConfiguration : IEntityTypeConfiguration<Pr
             .HasColumnName("track_time")
             .HasDefaultValue(true);
 
+        builder.Property(e => e.ReleaseAreaLimit)
+            .HasColumnName("release_area_limit")
+            .HasDefaultValue((short)9);
+
         builder.HasOne<Project>().WithOne()
             .HasForeignKey<ProjectSettings>(d => d.ProjectId)
             .HasConstraintName("project_settings_project_id_fkey");

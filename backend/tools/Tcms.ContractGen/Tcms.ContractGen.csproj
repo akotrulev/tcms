@@ -6,5 +6,7 @@
   <ItemGroup>
     <PackageReference Include="NSwag.Core.Yaml" />
     <PackageReference Include="NJsonSchema.CodeGeneration.CSharp" />
+    <!-- Lifts NSwag.Core.Yaml's transitive YamlDotNet past its advisory; see Directory.Packages.props. -->
+    <PackageReference Include="YamlDotNet" />
   </ItemGroup>
 </Project>

@@ -48,6 +48,7 @@ import {
 } from './context.js';
 import { destinationOf, save } from './download.js';
 import { fields, show, showAuthor, showDate, table, type Output } from './output.js';
+import { printContents } from './releaseContents.js';
 
 const whoami: Command = {
   name: 'whoami',
@@ -1743,7 +1744,7 @@ const releaseList: Command = {
 
 const releaseShow: Command = {
   name: 'release show',
-  summary: 'One release, and whether it can ship',
+  summary: 'One release, whether it can ship, and once cut what is in it for testing',
   usage: 'tcms release show Backend [1.4.0]',
   run: async (context) => {
     const { client, out, json, request } = context;
@@ -1755,11 +1756,22 @@ const releaseShow: Command = {
       params: { path: { releaseId: chosen.id } },
       tcms: request,
     });
+    // A cut or closed release reads as its page does (plan 041); an open one is still being filled.
+    const contents = chosen.status === 'OPEN'
+      ? undefined
+      : await client.GET('/releases/{releaseId}/contents', {
+        params: { path: { releaseId: chosen.id } },
+        tcms: request,
+      });
 
-    if (json) return out.json(readiness);
+    if (json) return out.json(contents ?? readiness);
 
     fields(out, [
       ['Release', `${show(chosen.stackName)} ${show(readiness.version)}`],
+      // An imported closed release was never cut here and names nobody.
+      ...(contents?.cutAt
+        ? [['Cut', `${showDate(contents.cutAt)} by ${show(contents.cutBy?.displayName)}`] as const]
+        : []),
       ['Target date', show(chosen.targetDate)],
       ['Readiness', badge(readiness.status, readiness.verdict)],
       [
@@ -1814,6 +1826,11 @@ const releaseShow: Command = {
         { header: 'TITLE', value: (row) => show(row.title) },
         { header: 'DONE', value: (row) => (row.completionPercent === null ? '—' : `${String(row.completionPercent)}%`) },
       ]);
+    }
+
+    if (contents) {
+      out.line();
+      printContents(out, contents, { areas: true });
     }
   },
 };

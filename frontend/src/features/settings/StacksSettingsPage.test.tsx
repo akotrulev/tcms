@@ -3,8 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, api } from '../../api/client'
-import type { PermissionKey, Stack } from '../../api/types'
-import { anAssistStatus, aProject, aStack } from '../../test/fixtures'
+import type { PermissionKey, ProjectSettings, Stack } from '../../api/types'
+import { anAssistStatus, aProject, aStack, projectSettings } from '../../test/fixtures'
 import { heldPermissions, MANAGER_KEYS, MEMBER_KEYS } from '../../test/permissions'
 import { createTestQueryClient } from '../../test/queryClient'
 import { drivingAFailedRead, drivingAFailedWrite } from '../../test/renderFailures'
@@ -19,6 +19,7 @@ import { StacksSettingsPage } from './StacksSettingsPage'
  */
 
 let stacks: Stack[]
+let settings: ProjectSettings
 
 const open = (version: string, id = 'rel') => ({ id, version, targetDate: null, status: 'OPEN' as const })
 const backend = () => aStack({ id: 'st-be', name: 'Backend', position: 0, openRelease: open('2.4.0', 'r-be'), issueCount: 3 })
@@ -32,6 +33,7 @@ function mockReads(permissions: PermissionKey[] = MANAGER_KEYS) {
     if (path.startsWith('/me/permissions')) return heldPermissions(permissions)
     if (/^\/projects\/[^/]+\/stacks(\?.*)?$/.test(path)) return stacks
     if (/^\/projects\/[^/]+$/.test(path)) return aProject({ id: 'p1', name: 'Acme Storefront' })
+    if (/^\/projects\/[^/]+\/settings$/.test(path)) return settings
     throw new Error(`unmocked read: ${path}`)
   }) as never)
 }
@@ -51,6 +53,7 @@ const names = () => screen.getAllByTestId('Stacks.Row.Name').map((node) => node.
 beforeEach(() => {
   vi.restoreAllMocks()
   stacks = [backend(), frontend(), mobile()]
+  settings = projectSettings()
 })
 
 describe('J1 — set up stacks', () => {
@@ -429,6 +432,7 @@ describe('the states around the list', () => {
       if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
       if (path.startsWith('/me/permissions')) return heldPermissions(MANAGER_KEYS)
       if (/\/stacks/.test(path)) throw new ApiError(500, 'boom')
+      if (/\/settings$/.test(path)) return projectSettings()
       return aProject({ id: 'p1' })
     }) as never)
     drivingAFailedRead()
@@ -492,5 +496,98 @@ describe('closing a dialog without saving', () => {
 
     const error = await screen.findByTestId('Stacks.Add.Error')
     expect(error).not.toHaveTextContent('internal detail')
+  })
+})
+
+describe('the large-area limit (041, S4)', () => {
+  const input = () => screen.findByTestId('Stacks.AreaLimitInput')
+  const never = () => screen.getByTestId('Stacks.NeverSplitCheckbox')
+  const save = () => screen.getByTestId('Stacks.AreaLimitSave')
+
+  /** A `PUT` that moves the stored settings the way the server's would. */
+  const storing = () =>
+    vi.spyOn(api, 'put').mockImplementation((async (_path: string, body: Partial<ProjectSettings>) => {
+      settings = { ...settings, ...body }
+      return settings
+    }) as never)
+
+  it('saves a new limit with the rest of the settings as they stand', async () => {
+    settings = projectSettings({ requiredPeerReviews: 2, trackTime: false })
+    mockReads()
+    const put = storing()
+    const user = userEvent.setup()
+    renderPage()
+
+    expect(await input()).toHaveValue(9)
+    expect(save()).toBeDisabled()
+    await user.clear(await input())
+    await user.type(await input(), '12')
+    await user.click(save())
+
+    await waitFor(() => expect(save()).toBeDisabled())
+    expect(await input()).toHaveValue(12)
+    expect(put).toHaveBeenCalledWith(
+      '/projects/p1/settings',
+      expect.objectContaining({ releaseAreaLimit: 12, requiredPeerReviews: 2, trackTime: false }),
+    )
+  })
+
+  it('sends null for Never split, with the number greyed out', async () => {
+    mockReads()
+    const put = storing()
+    const user = userEvent.setup()
+    renderPage()
+
+    await input()
+    await user.click(never())
+
+    expect(await input()).toBeDisabled()
+    await user.click(save())
+    await waitFor(() => expect(put).toHaveBeenCalled())
+    expect(put.mock.calls[0][1]).toMatchObject({ releaseAreaLimit: null })
+  })
+
+  it('starts a project that never splits from 9 when it is unticked', async () => {
+    settings = projectSettings({ releaseAreaLimit: null })
+    mockReads()
+    const user = userEvent.setup()
+    renderPage()
+
+    await input()
+    expect(never()).toBeChecked()
+    await user.click(never())
+
+    expect(await input()).toHaveValue(9)
+    expect(save()).toBeEnabled()
+  })
+
+  it.each(['0', '101', '1.5', ''])('refuses %j before sending it', async (typed) => {
+    mockReads()
+    const put = storing()
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.clear(await input())
+    if (typed !== '') await user.type(await input(), typed)
+
+    expect(await input()).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByRole('alert')).toHaveTextContent('from 1 to 100')
+    expect(save()).toBeDisabled()
+    expect(put).not.toHaveBeenCalled()
+  })
+
+  it('keeps what was typed and says why when the save is refused', async () => {
+    drivingAFailedWrite()
+    mockReads()
+    vi.spyOn(api, 'put').mockRejectedValue(new ApiError(422, 'The project is archived.'))
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.clear(await input())
+    await user.type(await input(), '5')
+    await user.click(save())
+
+    expect(await screen.findByTestId('Stacks.AreaLimit.Error')).toHaveTextContent('The project is archived.')
+    expect(await input()).toHaveValue(5)
   })
 })

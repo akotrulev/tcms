@@ -192,6 +192,14 @@ import type {
   TimeRollup,
   TimesheetPeriod,
   TimesheetQueueEntry,
+  CutInput,
+  CutPreview,
+  CutResult,
+  ReleaseArea,
+  ReleaseAreaInput,
+  ReleaseContents,
+  ReleaseIssue,
+  ReleasePartInput,
 } from '../api/types'
 
 /** A fixed instant, so a body carrying a timestamp does not carry a different one each run. */
@@ -238,6 +246,8 @@ export function projectSettings(overrides: Partial<ProjectSettings> = {}): Proje
     // project carries, and every screen that hides a time surface hides it on this being false.
     // A `false` default would test four screens in the state almost no project is in.
     trackTime: true,
+    // Plan 041. 9 is what a project with no settings row reads; `null` is "Never split".
+    releaseAreaLimit: 9,
     ...overrides,
   }
 }
@@ -853,6 +863,7 @@ export function aRelease(overrides: Partial<Release> = {}): Release {
     targetDate: null,
     status: 'OPEN',
     cutAt: null,
+    cutBy: null,
     closedAt: null,
     includedCount: 0,
     targetingCount: 0,
@@ -899,9 +910,86 @@ export function aReleaseSummary(overrides: Partial<ReleaseSummary> = {}): Releas
     includedCount: 0,
     targetingCount: 0,
     createdAt: AT,
+    cutBy: null,
     readiness: aReadinessSummary(),
     ...overrides,
   }
+}
+
+/** A release area of a cut release (plan 041): "No area", one part, nobody's. */
+export function aReleaseArea(overrides: Partial<ReleaseArea> = {}): ReleaseArea {
+  return { areaId: null, part: 1, name: null, owner: null, ...overrides }
+}
+
+/** One issue of a release's contents — no area, no audience, nothing waiting to be sorted. */
+export function aReleaseIssue(overrides: Partial<ReleaseIssue> = {}): ReleaseIssue {
+  return {
+    key: 'ACME-1',
+    title: 'Keep me signed in',
+    type: anIssueType(),
+    priority: 'MEDIUM',
+    summary: null,
+    assignee: null,
+    areaId: null,
+    audienceId: null,
+    part: 1,
+    suggested: [],
+    proposedArea: null,
+    sortingPending: false,
+    tasks: [],
+    ...overrides,
+  }
+}
+
+/** An open release's contents with nothing in them — pass `status: 'CUT'`, `cutAt` and `cutBy` for a cut one. */
+export function aReleaseContents(overrides: Partial<ReleaseContents> = {}): ReleaseContents {
+  return {
+    releaseId: 'rel1',
+    stackId: 'st1',
+    stackName: 'Backend',
+    version: '2.4',
+    status: 'OPEN',
+    cutAt: null,
+    cutBy: null,
+    areaLimit: 9,
+    audiences: [],
+    areas: [],
+    releaseAreas: [],
+    issues: [],
+    ...overrides,
+  }
+}
+
+export function aCutPreview(overrides: Partial<CutPreview> = {}): CutPreview {
+  return {
+    contents: aReleaseContents(),
+    nextVersion: '2.5',
+    targetingCount: 0,
+    waiting: [],
+    inTesting: [],
+    ...overrides,
+  }
+}
+
+export function aCutInput(overrides: Partial<CutInput> = {}): CutInput {
+  return { seenKeys: ['ACME-1'], holdBack: [], nextVersion: null, nextTargetDate: null, ...overrides }
+}
+
+/** The answer to a cut: the release now `CUT`, and the stack's new open one. */
+export function aCutResult(overrides: Partial<CutResult> = {}): CutResult {
+  return {
+    contents: aReleaseContents({ status: 'CUT', cutAt: AT, cutBy: aUserRef() }),
+    next: aRelease({ id: 'rel2', version: '2.5' }),
+    ...overrides,
+  }
+}
+
+export function aReleaseAreaInput(overrides: Partial<ReleaseAreaInput> = {}): ReleaseAreaInput {
+  return { areaId: null, part: 1, ownerId: null, name: null, ...overrides }
+}
+
+export function aReleasePartInput(overrides: Partial<ReleasePartInput> = {}): ReleasePartInput {
+  return { part: 1, ...overrides }
 }
 
 export function aReleaseStories(overrides: Partial<ReleaseStories> = {}): ReleaseStories {

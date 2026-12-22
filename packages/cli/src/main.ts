@@ -22,7 +22,7 @@ import {
 import { COMMANDS, UsageError, findCommand } from './commands.js';
 import { CLI_VERSION, connect, requestOptions } from './config.js';
 import { consoleOutput, type Output } from './output.js';
-import { type Command } from './context.js';
+import { Declined, type Command } from './context.js';
 
 /**
  * Exit codes, because a CLI's callers are scripts.
@@ -87,7 +87,7 @@ const GLOBAL_OPTIONS = {
     accepts a word and changes nothing is worse than the absence of one.
   */
   quiet: { type: 'boolean', default: false },
-  /** Skips the confirmation on a command that removes something. See {@link Confirm}. */
+  /** Skips the confirmation on a command that asks first. See {@link Confirm}. */
   yes: { type: 'boolean', default: false },
   /** Answers what a write would do and sends nothing. */
   'dry-run': { type: 'boolean', default: false },
@@ -235,6 +235,7 @@ export async function main(
       args: parsed.positionals,
       options: values,
       request: requestOptions({ timeout }),
+      confirm: async (question) => values['yes'] === true || confirm(question),
     });
 
     return EXIT.ok;
@@ -288,6 +289,11 @@ function consentQuestion(command: Command, positionals: readonly string[]): stri
  * instance said something.
  */
 function report(error: unknown, out: Output, command: Command, json: boolean): number {
+  if (error instanceof Declined) {
+    out.error(error.message);
+    return EXIT.cancelled;
+  }
+
   if (error instanceof UsageError) {
     out.error(error.message);
     out.error(command.usage);
@@ -349,7 +355,7 @@ function usage(out: Output): void {
   out.line('  --json          print the API response verbatim (a failure as an error envelope)');
   out.line('  --url URL       the TCMS instance, overriding TCMS_URL');
   out.line('  --timeout SECS  override the request deadline');
-  out.line('  --yes           skip the confirmation on a command that removes something');
+  out.line('  --yes           skip the question a removal or a release cut asks first');
   out.line('  --dry-run       say what a write would do, and send nothing');
   out.line('  --quiet         drop the human rendering; --json and refusals still print');
   out.line('  --version       print the client version');

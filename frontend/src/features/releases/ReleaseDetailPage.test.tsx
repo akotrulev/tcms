@@ -12,11 +12,13 @@ import {
   aProject,
   aRelease,
   aReleaseBlocker,
+  aReleaseContents,
   aReleaseReadiness,
   aReleaseStories,
   aReleaseTests,
   aRoadmapEpic,
   aStatusRef,
+  aUserRef,
   anIssue,
   anIssueSummary,
   anIssueType,
@@ -34,7 +36,7 @@ import { ReleaseDetailPage } from './ReleaseDetailPage'
  * 3. **A version with no run shows the *"If nothing had run"* panel, never a zero meter** (D-d).
  * 4. **The header is editable while the release is open, and only then** (J3) — and `Mark released` is
  *    gone. The two lists, *In the release* and *Targeting*, move an issue with Move in / Move out
- *    (AC9), and are read-only once the release is cut or closed.
+ *    (AC9); a cut or closed release draws its grouped contents in their place (plan 041).
  */
 
 const PROJECT = 'p1'
@@ -53,6 +55,8 @@ function mockReads(
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) return heldPermissions(permissions, {}, PROJECT)
     if (path.startsWith('/issues?')) return issues
+    if (/^\/releases\/[^/]+\/contents$/.test(path)) return aReleaseContents({ status: 'CUT' })
+    if (/^\/projects\/[^/]+\/members$/.test(path)) return []
     // Anchored one segment tighter than the release read, which is the collision the harness warns
     // about: `/releases/{id}` and `/releases/{id}/readiness` share a prefix.
     if (/^\/releases\/[^/]+\/readiness$/.test(path)) return readiness
@@ -450,6 +454,25 @@ describe('the header, editable while open (J3)', () => {
     expect(screen.queryByText(/mark released/i)).not.toBeInTheDocument()
   })
 
+  it.each([
+    ['CUT', 'cut by Mara on 2026-08-20'],
+    ['CLOSED', 'closed 2026-08-27 · cut by Mara on 2026-08-20'],
+  ] as const)('names who cut it once %s', async (status, line) => {
+    mockReads(
+      aReleaseReadiness({ releaseId: RELEASE, status }),
+      aRelease({
+        id: RELEASE,
+        status,
+        cutAt: '2026-08-20T09:00:00Z',
+        cutBy: aUserRef({ displayName: 'Mara' }),
+        closedAt: status === 'CLOSED' ? '2026-08-27T09:00:00Z' : null,
+      }),
+    )
+    renderPage()
+
+    expect(await screen.findByTestId('Release.Frozen')).toHaveTextContent(line)
+  })
+
   it('badges a closed release Closed whatever its verdict', async () => {
     mockReads(
       aReleaseReadiness({ releaseId: RELEASE, status: 'CLOSED', verdict: 'NOT_READY' }),
@@ -535,18 +558,15 @@ describe('In the release and Targeting (AC9)', () => {
     await waitFor(() => expect(screen.getByTestId('Release.Issues.Targeting.Row.MoveIn')).toBeDisabled())
   })
 
-  it('offers neither move on a cut release, whose issues are fixed', async () => {
+  it.each(['CUT', 'CLOSED'] as const)('gives way to the grouped contents once %s', async (status) => {
     mockReads(
-      aReleaseReadiness({ releaseId: RELEASE, status: 'CUT' }),
-      aRelease({ id: RELEASE, status: 'CUT', cutAt: '2026-08-20T09:00:00Z' }),
-      undefined,
-      [IN, TARGETING],
+      aReleaseReadiness({ releaseId: RELEASE, status }),
+      aRelease({ id: RELEASE, status, cutAt: '2026-08-20T09:00:00Z' }),
     )
     renderPage()
 
-    await screen.findByTestId('Release.Issues.In')
-    expect(screen.queryByTestId('Release.Issues.In.Row.MoveOut')).not.toBeInTheDocument()
-    expect(screen.queryByTestId('Release.Issues.Targeting.Row.MoveIn')).not.toBeInTheDocument()
+    await screen.findByTestId('ReleaseContents.Empty')
+    expect(screen.queryByTestId('Release.Issues')).not.toBeInTheDocument()
   })
 
   it('says each list is empty in its own words', async () => {
@@ -611,5 +631,33 @@ describe('a failed readiness read', () => {
     expect(screen.getByTestId('Release.Header.Title')).toHaveTextContent('Release 2.4')
     // And no badge, because there is no verdict — rather than one guessed from the status.
     expect(screen.queryByTestId('Release.Badge')).not.toBeInTheDocument()
+  })
+})
+
+describe('Cut release (041, S3)', () => {
+  const manager: PermissionKey[] = ['project:contribute', 'issue:write', 'release:cut']
+
+  it('links a Manager from the open release to its cut page', async () => {
+    mockReads(readyish(), aRelease({ id: RELEASE, version: '2.4' }), manager)
+
+    renderPage()
+
+    expect(await screen.findByRole('link', { name: 'Cut release' })).toHaveAttribute(
+      'href',
+      `/projects/${PROJECT}/releases/${RELEASE}/cut`,
+    )
+  })
+
+  it('is not offered on a release already cut', async () => {
+    mockReads(
+      readyish(),
+      aRelease({ id: RELEASE, version: '2.4', status: 'CUT', cutAt: '2026-09-18T09:00:00Z' }),
+      manager,
+    )
+
+    renderPage()
+
+    await screen.findByTestId('Release.State')
+    expect(screen.queryByTestId('Release.Cut')).not.toBeInTheDocument()
   })
 })
