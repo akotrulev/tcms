@@ -236,10 +236,11 @@ describe('tcms_open_case', () => {
     expect(answer['versions']).toBeDefined();
   });
 
-  it('is one of exactly two tools allowed above the default result ceiling', () => {
+  // ~~Two~~ → three with plan 044: a part's material is grounding the contract does not page.
+  it('is one of exactly three read tools allowed above the default result ceiling', () => {
     const raised = READ_TOOLS.filter((candidate) => candidate.meta?.['anthropic/maxResultSizeChars']);
     expect(raised.map((candidate) => candidate.name).sort())
-      .toEqual(['tcms_open_case', 'tcms_open_doc_page']);
+      .toEqual(['tcms_open_case', 'tcms_open_doc_page', 'tcms_read_pack']);
   });
 });
 

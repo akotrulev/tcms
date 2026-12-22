@@ -30,6 +30,20 @@ public sealed class ContractParameterBindingTests
     /// </summary>
     private static readonly FrozenDictionary<string, string> DeliberatelyUnbound = FrozenDictionary<string, string>.Empty;
 
+    /// <summary>Plan 044's operations still on the 501 stub. The task that serves one deletes its row.</summary>
+    private static readonly string[] StubbedUntilPlan044 =
+    [
+        // B4
+        "POST /releases/{releaseId}/pack/write",
+    ];
+
+    /// <summary>Query parameters plan 044 declared on a served operation. B4 binds them and deletes these rows.</summary>
+    private static readonly string[] UnboundUntilPlan044 =
+    [
+        "GET /projects/{projectId}/ai-jobs kind",
+        "GET /projects/{projectId}/ai-jobs subjectId",
+    ];
+
     /// <summary>Methods that read the request by hand and are no handler's.</summary>
     private static readonly IReadOnlyDictionary<string, string> ReadersThatAreNoHandler = new Dictionary<string, string>(StringComparer.Ordinal)
     {
@@ -71,7 +85,8 @@ public sealed class ContractParameterBindingTests
         Assert.Multiple(() =>
         {
             Assert.That(_served, Has.Count.GreaterThan(100), "the contract parsed to almost no operation");
-            Assert.That(unserved, Is.Empty, "every client types and ships the call; implement it or delete it from the contract");
+            Assert.That(
+                unserved, Is.EquivalentTo(StubbedUntilPlan044), "every client types and ships the call; implement it or delete it from the contract");
         });
     }
 
@@ -82,6 +97,7 @@ public sealed class ContractParameterBindingTests
 
         var ignored = declaring.SelectMany(served => Unbound(served)
             .Where(name => !DeliberatelyUnbound.ContainsKey($"{served.Operation} {name}"))
+            .Where(name => !UnboundUntilPlan044.Contains($"{served.Operation} {name}"))
             .Select(name => $"{served.Operation} ignores `{name}` (binds {string.Join(", ", served.Query)})"));
 
         Assert.Multiple(() =>
@@ -113,7 +129,8 @@ public sealed class ContractParameterBindingTests
         var unbound = _served.Where(served => served.Handler is not null)
             .SelectMany(served => Unbound(served).Select(name => $"{served.Operation} {name}"));
 
-        Assert.That(DeliberatelyUnbound.Keys.Except(unbound), Is.Empty, "the handler binds it now, or the contract dropped it");
+        Assert.That(
+            DeliberatelyUnbound.Keys.Concat(UnboundUntilPlan044).Except(unbound), Is.Empty, "the handler binds it now, or the contract dropped it");
     }
 
     [Test]

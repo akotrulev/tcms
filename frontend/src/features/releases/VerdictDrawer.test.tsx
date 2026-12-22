@@ -67,7 +67,7 @@ describe('what Save waits for', () => {
     expect(screen.getByText('Choose a result.')).toBeInTheDocument()
 
     await user.click(radio('Passed'))
-    expect(screen.getByText('Choose Screen checked or API only.')).toBeInTheDocument()
+    expect(screen.getByText('Choose Screen checked, API only or Evidence only.')).toBeInTheDocument()
     await user.click(radio('API only'))
     await user.click(save())
 

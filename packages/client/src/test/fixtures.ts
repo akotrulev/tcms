@@ -708,6 +708,8 @@ export function aiJob(overrides: Partial<Schemas['AiJob']> = {}): Schemas['AiJob
     createdAt: NOW,
     startedAt: null,
     finishedAt: null,
+    subjectId: null,
+    subjectKey: null,
     ...overrides,
   };
 }
@@ -1197,6 +1199,7 @@ export function stack(overrides: Partial<Schemas['Stack']> = {}): Schemas['Stack
     archivedAt: null,
     openRelease: releaseRef(),
     issueCount: 0,
+    testProcedure: null,
     ...overrides,
   };
 }
@@ -1299,6 +1302,8 @@ export function releaseArea(
     owner: null,
     startedAt: null,
     testState: 'TO_DO',
+    sheetWritten: 0,
+    sheetTotal: 0,
     ...overrides,
   };
 }
@@ -2377,6 +2382,138 @@ export function cumulativeFlowReport(
       { date: '2026-09-01', notStarted: 3, inFlight: 5, done: 19, beforeCurrentStatus: 0 },
     ],
     sufficiency: reportSufficiency(),
+    ...overrides,
+  };
+}
+
+/** A pack (plan 044): "No area", one part, nobody's, no note and no issues. */
+export function releasePack(overrides: Partial<Schemas['ReleasePack']> = {}): Schemas['ReleasePack'] {
+  return {
+    releaseId: IDS.release,
+    stackName: 'Backend',
+    version: '2.4',
+    areaId: null,
+    areaName: null,
+    part: 1,
+    parts: 1,
+    owner: null,
+    testState: 'TO_DO',
+    note: null,
+    evidenceOnly: false,
+    issues: [],
+    ...overrides,
+  };
+}
+
+/** An issue of a pack, with no entry written. */
+export function packIssue(overrides: Partial<Schemas['PackIssue']> = {}): Schemas['PackIssue'] {
+  return {
+    key: 'ACME-124',
+    title: 'Keep me signed in',
+    testState: 'TO_TEST',
+    mustTest: false,
+    needs: [],
+    failed: null,
+    entry: null,
+    ...overrides,
+  };
+}
+
+/** A drafted entry: written with a token, held by nobody, with no open question. */
+export function packEntry(overrides: Partial<Schemas['PackEntry']> = {}): Schemas['PackEntry'] {
+  return {
+    body: '**Was**\nSigned out after a restart.\n\n**Now**\nStays signed in.\n\n**Example**\nana@acme.test reopens the browser.\n\n**Check**\n- Stays signed in (criterion 1).\n\n**Where to see it**\n1. Sign in, close the browser, open it again.',
+    questions: [],
+    evidenceOnly: false,
+    held: false,
+    writtenBy: userRef(),
+    writtenAt: NOW,
+    editedBy: null,
+    changedSince: false,
+    beforeFix: false,
+    redraftRequested: false,
+    lockVersion: 0,
+    ...overrides,
+  };
+}
+
+/** An open question of an entry. */
+export function packQuestion(overrides: Partial<Schemas['PackQuestion']> = {}): Schemas['PackQuestion'] {
+  return {
+    question: 'How long is a session kept?',
+    assume: 'Thirty days.',
+    ...overrides,
+  };
+}
+
+/** A first write of an entry: no `lockVersion`, the material as it is now. */
+export function packEntryInput(overrides: Partial<Schemas['PackEntryInput']> = {}): Schemas['PackEntryInput'] {
+  return {
+    body: '**Was**\nSigned out after a restart.\n\n**Now**\nStays signed in.\n\n**Example**\nana@acme.test reopens the browser.\n\n**Check**\n- Stays signed in (criterion 1).\n\n**Where to see it**\n1. Sign in, close the browser, open it again.',
+    questions: [],
+    evidenceOnly: false,
+    ...overrides,
+  };
+}
+
+/** The material of a part with no issues. */
+export function packMaterial(overrides: Partial<Schemas['PackMaterial']> = {}): Schemas['PackMaterial'] {
+  return {
+    issues: [],
+    ...overrides,
+  };
+}
+
+/** What one issue's entry is written from: nothing but its title, and still to write. */
+export function packIssueMaterial(overrides: Partial<Schemas['PackIssueMaterial']> = {}): Schemas['PackIssueMaterial'] {
+  return {
+    key: 'ACME-124',
+    title: 'Keep me signed in',
+    type: issueType(),
+    summary: null,
+    description: null,
+    acceptanceCriteria: [],
+    comments: [],
+    parent: null,
+    tasks: [],
+    specs: [],
+    files: [],
+    needs: [],
+    verdicts: [],
+    stackName: 'Backend',
+    materialVersion: 'mv1',
+    write: true,
+    ...overrides,
+  };
+}
+
+/** A part's prompt, cut to its first line. */
+export function packPrompt(overrides: Partial<Schemas['PackPrompt']> = {}): Schemas['PackPrompt'] {
+  return {
+    text: '# Backend 2.4 — No area',
+    ...overrides,
+  };
+}
+
+/** The note of "No area", cleared. */
+export function packNoteInput(overrides: Partial<Schemas['PackNoteInput']> = {}): Schemas['PackNoteInput'] {
+  return {
+    part: 1,
+    ...overrides,
+  };
+}
+
+/** Every part's missing or marked entries. */
+export function packWriteInput(overrides: Partial<Schemas['PackWriteInput']> = {}): Schemas['PackWriteInput'] {
+  return {
+    ...overrides,
+  };
+}
+
+/** What a write request answers when nothing is missing or marked. */
+export function packWriteResult(overrides: Partial<Schemas['PackWriteResult']> = {}): Schemas['PackWriteResult'] {
+  return {
+    parts: [],
     ...overrides,
   };
 }

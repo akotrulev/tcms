@@ -115,6 +115,11 @@
     "deletes": false
   },
   {
+    "name": "tcms_read_pack",
+    "write": false,
+    "deletes": false
+  },
+  {
     "name": "tcms_read_rate_card",
     "write": false,
     "deletes": false
@@ -223,6 +228,11 @@
     "name": "tcms_write_issue",
     "write": true,
     "deletes": true
+  },
+  {
+    "name": "tcms_write_pack",
+    "write": true,
+    "deletes": false
   },
   {
     "name": "tcms_write_plan",

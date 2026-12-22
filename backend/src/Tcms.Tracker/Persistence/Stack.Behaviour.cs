@@ -18,9 +18,10 @@ public sealed partial class Stack
             UpdatedBy = userId,
         };
 
-    internal void Rename(string name, Guid userId, DateTimeOffset now)
+    internal void Edit(string name, string? testProcedure, Guid userId, DateTimeOffset now)
     {
         Name = name;
+        TestProcedure = testProcedure;
         Touch(userId, now);
     }
 

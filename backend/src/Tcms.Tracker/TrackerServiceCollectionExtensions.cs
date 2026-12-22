@@ -14,6 +14,7 @@ using Tcms.Tracker.Imports;
 using Tcms.Tracker.Issues;
 using Tcms.Tracker.PullRequests;
 using Tcms.Tracker.Releases;
+using Tcms.Tracker.Releases.Packs;
 using Tcms.Tracker.Sorting;
 using Tcms.Tracker.Workflow;
 
@@ -83,6 +84,9 @@ public static class TrackerServiceCollectionExtensions
         services.AddScoped<ReleaseStepGate>();
         services.AddScoped<ReleaseStepService>();
         services.AddScoped<SmokeTestService>();
+        services.AddScoped<PackMaterialReader>();
+        services.AddScoped<PackReader>();
+        services.AddScoped<PackService>();
         services.AddScoped<IVerificationService, VerificationService>();
         services.AddImports();
         services.AddImportRuns();

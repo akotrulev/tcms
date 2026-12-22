@@ -1,5 +1,29 @@
 # fe-react — orientation cache
 
+**044 FE2 seams (2026-12-23, DELTA, no version-lane change):** the release page draws each part's sheet
+(`features/releases/SheetStatus.tsx` = `AreaSheet` + `SheetStatus`, through `ReleaseAreaGroup`'s `sheet` slot) and
+**Write all on my key** (`WriteAll.tsx`). `useWritePacks.ts` owns the job list, the request and the gateway claims (one
+at a time; only `WAITING` jobs of parts asked for on this page); `sheetState` is in `packView.ts`. **So
+`ReleaseContentsView` now reads `/assist`**, and with AI on, `/projects/<id>/ai-jobs`: any test drawing a cut or closed
+release answers `/assist`. Settings → Stacks has `TestProcedurePanel.tsx`, which calls `useUnsavedWork`, so a test
+mounting that page wraps `SessionRecoveryContext`. `defaultTestProcedure.ts` is the web's copy of the server's built-in
+procedure. `useRenameStack` is now `useUpdateStack` (rename and `testProcedure`).
+
+**044 FE1 seams (2026-12-22, DELTA, no version-lane change):** new route `…/releases/:releaseId/pack?area=<id|none>&part=<n>`
+(`features/releases/PackViewPage.tsx`; a file differing from `packView.ts` only in case would not compile).
+`api/queries/packs.ts` (the pack, its prompt, save, note, `requestPackWrite`, `usePackWriteJobs`,
+`useFollowPackWriting`), keys `releasePack`, `packPrompt`, `packWriteJobs`; `inFlight` exported from `assist.ts`.
+Reusable: `CopyPromptButton`, `useFocusOnClose`, `packView.ts` (`packPath`, `partKey`, `partWriting`). Entry drafts live
+in `useEntryWrites`, above the rows. The verdict drawer's choices are `checkedChoiceLabels`. **A row that changes
+groups must stay in one flat list**, or it remounts and drops the focus. A test drawing the pack view answers `/assist`,
+`/me/permissions`, the pack, `/releases/<id>/contents` and, with AI on, `/projects/<id>/ai-jobs`.
+
+**044 Q4 seams (2026-12-22, DELTA, no version-lane change):** `features/releases/PackJourneys.test.tsx` (6 journeys,
+never run; FE1 turns J2 and J4 green, FE2 J1, J3, J5 and AC3) renders the whole `AppRouter` over the release page, the
+pack route (not built yet) and Settings → Stacks. It is read-only; **its header lists the wiring it assumes** (test ids
+per area group, the key prompt, the editor, the redraft dialog, the procedure editor). Read it before building.
+The gateway's job run is `fetch`, not `api`: a test that drives it stubs `fetch`.
+
 **043 FE2 seams (2026-12-22, DELTA, no version-lane change):** the steps of a cut release. `features/releases/`:
 `releaseSteps.ts` (pure: blockers, unpassed, unmet needs, the step's body), `ReleaseStepDialog.tsx`,
 `ReleaseStepButtons.tsx` (buttons, undo confirm; `TestingSummary`'s `steps` slot), `SmokeTestDrawer.tsx`,

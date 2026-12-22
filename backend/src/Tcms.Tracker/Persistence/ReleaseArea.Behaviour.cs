@@ -30,6 +30,15 @@ public sealed partial class ReleaseArea
         LockVersion++;
     }
 
+    /// <summary>The tester note on the part's pack as it should now be; null clears it.</summary>
+    internal void Annotate(string? note, Guid userId, DateTimeOffset now)
+    {
+        Note = note;
+        UpdatedAt = now.UtcDateTime;
+        UpdatedBy = userId;
+        LockVersion++;
+    }
+
     /// <summary>
     /// Testing of the area or part is started once; a later start changes nothing. Part of the write it accompanies, so it
     /// bumps nothing of its own.

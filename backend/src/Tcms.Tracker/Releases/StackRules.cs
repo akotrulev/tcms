@@ -6,6 +6,7 @@ namespace Tcms.Tracker.Releases;
 internal static class StackRules
 {
     public const int MaxName = 40;
+    public const int MaxTestProcedure = 10_000;
 
     /// <summary>The name as stored: trimmed, and empty for none sent.</summary>
     public static string NameOf(string? submitted) => submitted?.Trim() ?? string.Empty;
@@ -24,6 +25,15 @@ internal static class StackRules
 
         return name.Length > MaxName ? FieldErrors.One("name", $"A stack name is at most {MaxName} characters.") : null;
     }
+
+    /// <summary>The procedure as stored: trimmed, and null, which is the built-in one, for none or a blank one.</summary>
+    public static string? ProcedureOf(string? submitted) => string.IsNullOrWhiteSpace(submitted) ? null : submitted.Trim();
+
+    /// <returns>The field errors of a procedure that cannot be stored, or null.</returns>
+    public static IReadOnlyDictionary<string, IReadOnlyList<string>>? ProcedureRefusal(string? procedure) =>
+        procedure?.Length > MaxTestProcedure
+            ? FieldErrors.One("testProcedure", $"Keep the test procedure to {MaxTestProcedure} characters or fewer.")
+            : null;
 
     /// <summary>Whether another stack of the project holds this name, without regard to case (<c>uq_stack_name</c>).</summary>
     public static bool NameTaken(IEnumerable<(Guid Id, string Name)> stacks, string name, Guid? excluding) =>

@@ -18,7 +18,7 @@ import { asData, show, showDate, type Output } from './output.js';
 type Contents = components['schemas']['ReleaseContents'];
 type ReleaseIssue = components['schemas']['ReleaseIssue'];
 
-const STATE_WORDS = {
+export const STATE_WORDS = {
   TO_TEST: 'to test',
   PASSED: 'passed',
   FAILED: 'failed',
@@ -39,9 +39,10 @@ export const RESULT_WORDS = {
   CLEARED: 'cleared',
 } satisfies Record<components['schemas']['TestVerdictResult'], string>;
 
-const SURFACE_WORDS = {
+export const SURFACE_WORDS = {
   SCREEN: 'screen',
   API_ONLY: 'API only',
+  EVIDENCE: 'evidence',
 } satisfies Record<components['schemas']['CheckedSurface'], string>;
 
 /** A note in a list is a reminder; `--json` has the whole of it. */

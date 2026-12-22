@@ -53,6 +53,25 @@ internal sealed partial class IssueFiles(
         return await ViewsAsync(rows, file => Url(issueKey, file.Id), cancellationToken);
     }
 
+    /// <summary>The names of the files <see cref="RowsOf"/> holds for each of several issues, oldest first, in two reads.</summary>
+    public async Task<ILookup<Guid, string>> NamesOfAsync(
+        IReadOnlyCollection<Guid> issueIds, CancellationToken cancellationToken)
+    {
+        var onIssue = AttachmentOwner.Issue.ColumnValue();
+        var onComment = AttachmentOwner.IssueComment.ColumnValue();
+        var issueOfComment = await db.Set<IssueCommentRow>().AsNoTracking()
+            .Where(comment => issueIds.Contains(comment.IssueId))
+            .ToDictionaryAsync(comment => comment.Id, comment => comment.IssueId, cancellationToken);
+        var commentIds = issueOfComment.Keys.ToList();
+        var rows = await db.Set<AttachmentRow>().AsNoTracking()
+            .Where(file => (file.OwnerType == onIssue && issueIds.Contains(file.OwnerId))
+                || (file.OwnerType == onComment && commentIds.Contains(file.OwnerId)))
+            .OrderBy(file => file.CreatedAt).ThenBy(file => file.Id)
+            .ToListAsync(cancellationToken);
+        return rows.ToLookup(
+            file => file.OwnerType == onComment ? issueOfComment[file.OwnerId] : file.OwnerId, file => file.Filename);
+    }
+
     /// <summary>A draft as its uploader is answered: nothing serves it, so its <c>url</c> is empty (plan 035 D16).</summary>
     public async Task<AttachmentView> DraftViewAsync(AttachmentRow draft, CancellationToken cancellationToken) =>
         (await ViewsAsync([draft], _ => string.Empty, cancellationToken))[0];

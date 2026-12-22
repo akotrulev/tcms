@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -8,7 +9,8 @@ namespace Tcms.Tracker.Releases;
 
 /// <summary>
 /// <c>/projects/{projectId}/stacks</c> and <c>/stacks/{stackId}</c> (plan 036): reading costs <c>project:read</c>, every write
-/// <c>project:settings</c>. The refusals are mapped once, in <see cref="Written"/>.
+/// <c>project:settings</c>; a stack's test procedure also takes a signed-in person. The refusals are mapped once, in
+/// <see cref="Written"/>.
 /// </summary>
 public static class StackEndpoints
 {
@@ -23,7 +25,7 @@ public static class StackEndpoints
         api.MapGet(Stacks, ListAsync);
         api.MapPost(Stacks, CreateAsync);
         api.MapPut(Stacks + "/order", ReorderAsync);
-        api.MapPatch(OneStack, RenameAsync);
+        api.MapPatch(OneStack, UpdateAsync);
         api.MapPost(OneStack + "/archive", ArchiveAsync);
         api.MapPost(OneStack + "/unarchive", UnarchiveAsync);
         api.MapDelete(OneStack, DeleteAsync);
@@ -48,9 +50,24 @@ public static class StackEndpoints
         Guid projectId, StackOrderBody? body, HttpContext http, StackService stacks, CancellationToken cancellationToken) =>
         Written(await stacks.ReorderAsync(http.User.UserId(), projectId, body, cancellationToken));
 
-    internal static async Task<IResult> RenameAsync(
-        Guid stackId, StackNameBody? body, HttpContext http, StackService stacks, CancellationToken cancellationToken) =>
-        Written(await stacks.RenameAsync(http.User.UserId(), stackId, body, cancellationToken));
+    /// <summary>The body is read twice: as the record, and as a node that says whether the procedure was sent.</summary>
+    internal static async Task<IResult> UpdateAsync(
+        Guid stackId, JsonElement body, HttpContext http, StackService stacks, CancellationToken cancellationToken)
+    {
+        var patch = new PatchBody(body);
+        StackNameBody request;
+        try
+        {
+            request = patch.As<StackNameBody>();
+        }
+        catch (MalformedBodyException)
+        {
+            return ProblemResults.BadRequest(FieldErrors.One("body", "The request body could not be read as a stack."));
+        }
+
+        return Written(await stacks.UpdateAsync(
+            http.User.UserId(), stackId, request, patch.Has("testProcedure"), cancellationToken));
+    }
 
     internal static async Task<IResult> ArchiveAsync(
         Guid stackId, HttpContext http, StackService stacks, CancellationToken cancellationToken) =>
@@ -80,6 +97,7 @@ public static class StackEndpoints
                 StackOutcome.HasHistory history => ProblemResults.StackHasHistory(history.Detail),
                 StackOutcome.OrderIncomplete order => ProblemResults.StackOrderIncomplete(order.Detail),
                 StackOutcome.Stale => ProblemResults.Stale("stack"),
+                StackOutcome.PersonRequired => ProblemResults.PersonRequired(),
                 var outcome => throw new InvalidOperationException($"{outcome.GetType().Name} has no answer."),
             },
             TrackerGate<StackOutcome>.Denied => ProblemResults.Forbidden(MayNotManage),

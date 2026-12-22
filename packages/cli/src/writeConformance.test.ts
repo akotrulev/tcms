@@ -59,6 +59,7 @@ import {
   cutResult,
   releaseArea as releaseAreaFixture,
   releaseContents,
+  packIssue,
   releaseIssue,
   stack as stackFixture,
   userRef,
@@ -157,6 +158,9 @@ const CREATE_WITHOUT_A_KEY: Record<string, string> = {
   'release area': 'PUT /releases/{releaseId}/areas declares no If-Match and `ReleaseArea` carries no '
     + 'lockVersion (plan 041). The body is the owner and the name, and a flag left out is read and '
     + 'sent back, so two people changing one part at once lose the earlier change.',
+  'release pack-save': 'PUT /releases/{releaseId}/issues/{key}/sheet declares no If-Match (plan 044); '
+    + 'its version is the body\'s `lockVersion`, which a token may leave out. An entry a person holds '
+    + 'is refused (`409 entry-held`), so what two writers race over is drafted text.',
   'stack rename': 'PATCH /stacks/{stackId} declares no If-Match and `Stack` carries no lockVersion '
     + '(plan 036). The body is one field and a name is unique per project in any case, so a raced '
     + 'rename costs the earlier of two names, and the loser of a clash gets a `409 stack-name-taken`.',
@@ -347,6 +351,8 @@ const FILE_ID = '0b7c5d9e-4f1a-4c2b-9d3e-8a6f2c1b4e70';
 const COMMENT_ID = '7e2a9c14-3b6d-4f58-a1c0-5d9e8b2f6a43';
 const SHOT = join(mkdtempSync(join(tmpdir(), 'tcms-cli-')), 'sign-out.png');
 writeFileSync(SHOT, 'bytes');
+const ENTRY = join(mkdtempSync(join(tmpdir(), 'tcms-cli-')), 'entry.md');
+writeFileSync(ENTRY, 'Check the total.');
 
 const INVOCATIONS: Record<string, Invocation> = {
   // AC15: the four file and comment writes of plan 035.
@@ -713,6 +719,11 @@ const INVOCATIONS: Record<string, Invocation> = {
       'GET /releases/rl-1/contents': { status: 200, body: releaseContents({ status: 'CUT' }) },
       'PUT /releases/rl-1/areas': { status: 200, body: releaseAreaFixture({ name: 'Cards' }) },
     },
+  },
+  'release pack-save': {
+    argv: () => ['release', 'pack-save', 'Backend', '2.4', 'ACME-124', '--body-file', ENTRY],
+    path: '/releases/rl-1/issues/ACME-124/sheet',
+    routes: { 'PUT /releases/rl-1/issues/ACME-124/sheet': { status: 200, body: packIssue() } },
   },
   'release move-part': {
     argv: () => ['release', 'move-part', 'Backend', '2.4', 'ACME-124', '--part', '2'],

@@ -51,5 +51,8 @@ internal sealed class StackConfiguration : IEntityTypeConfiguration<Stack>
         builder.Property(e => e.LockVersion)
             .HasColumnName("lock_version")
             .IsConcurrencyToken();
+
+        builder.Property(e => e.TestProcedure)
+            .HasColumnName("test_procedure");
     }
 }

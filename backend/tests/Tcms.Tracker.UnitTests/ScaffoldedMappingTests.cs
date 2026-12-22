@@ -20,7 +20,7 @@ public sealed class ScaffoldedMappingTests
         typeof(Board), typeof(BoardColumn), typeof(BoardColumnStatus), typeof(ImportDroppedField), typeof(ImportRun),
         typeof(Issue), typeof(IssueComment), typeof(IssueDependency), typeof(IssueDocLink), typeof(IssueFact), typeof(IssueLabel), typeof(IssueLabelAssignment),
         typeof(IssueStatus), typeof(IssueTransition), typeof(IssueType), typeof(IssueWatcher), typeof(Release), typeof(ReleaseArea),
-        typeof(ReleaseCheck), typeof(Stack), typeof(VerificationLink),
+        typeof(ReleaseCheck), typeof(ReleasePackEntry), typeof(Stack), typeof(VerificationLink),
     ];
 
     [TestCaseSource(nameof(Entities))]
@@ -49,7 +49,7 @@ public sealed class ScaffoldedMappingTests
             .Where(entity => entity.GetProperties().Any(property => property.IsConcurrencyToken))
             .Select(entity => entity.ClrType);
 
-        Assert.That(locked, Is.EquivalentTo(new[] { typeof(Board), typeof(Issue), typeof(Release), typeof(ReleaseArea), typeof(Stack) }));
+        Assert.That(locked, Is.EquivalentTo(new[] { typeof(Board), typeof(Issue), typeof(Release), typeof(ReleaseArea), typeof(ReleasePackEntry), typeof(Stack) }));
     }
 
     [TestCase(typeof(BoardColumnStatus), "CompanyId,ColumnId,StatusId")]

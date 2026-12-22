@@ -1,8 +1,8 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-22 (043 Q3: build and list only)
-**Baseline commit:** `2083052f` (042 merged; 043's tasks sit uncommitted on top).
+**Last verified:** 2026-12-23 (044 Q3: build and list only)
+**Baseline commit:** `19fdb2af` (043 merged; 044's tasks sit uncommitted on top).
 **Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c ·
 `backend/Directory.Build.props` dcd495929003 · `backend/Directory.Packages.props` 771abf07523b (041 B1: `YamlDotNet` 18.1.2; test packages unchanged) ·
 `backend/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 5e4716291258 (030 Q1 links `src/**/*.cs` under `repo/`)
@@ -504,3 +504,20 @@ superseded 2026-12-19: the Java is deleted.
   `Seed.ProjectGrantAsync` before either uploads to `OtherProject`. A status move is
   `Api.Issues(token).TransitionAsync(key, statusId)` with ids from `Api.Workflows(token).GetAsync`; a move inside a cut
   release keeps the membership. `Acceptance/Board/BoardWorkflowEdits.WithoutMove` removes a workflow move.
+- 044 Q2 pack prompt, procedure, note: `tests/Tcms.Acceptance.044Q2/` (temporary, G1 folds it into `Acceptance/Packs/`):
+  `PackPromptTest` (a base on `Acceptance/Testing/VerdictTest`: project renamed `Parcel`, area `Accounts`, a cut with limit 2
+  and an acknowledged need), `PackPromptClient`, `PackPromptText` (reads free-form text: missing literals, keys, "listed
+  under"). 8 tests, never run. The host's public address is `TcmsAppFactory.InvitationBaseUrl`. A token holding
+  `project:settings` is `Seed.ProjectApiTokenAsync(…, RoleIds.Manager, …)`; an assistant's token lacks it.
+- 044 Q1 pack sheet, hold rule, read: `tests/Tcms.Acceptance.044Q1/` (temporary, G1 folds it into `Acceptance/Packs/`):
+  `PackEntryTest` (a base on `Acceptance/Testing/VerdictTest`: `PackEntryCutAsync(titles)`, split limit, redraft staged by
+  SQL; fixtures for a material-rich cut and a 13-issue change cut), `PackEntryClient`, `PackEntryBodies`. 14 tests, never run.
+  Tracker 403s do not reliably carry `permission`. No API links an outside address to an issue: insert `doc_link`
+  (`source_type` `ISSUE`, `EXTERNAL_URL`) by SQL, then `new TrackerProjections(Suite.App).RefreshDocLinksAsync(company)`.
+  A Frontend need not yet cut blocks a cut: cut with `Acceptance/Needs/JointBodies.Cut(keys, JointBodies.Pair(a, b))`.
+- 044 Q3 pack writing, requests, events: `tests/Tcms.Acceptance.044Q3/` (temporary, G1 folds it into `Acceptance/Packs/`):
+  `PackWriteTest` (a base on `Acceptance/Assist/AssistTest`: Alpha's seeded `Main` release, `cutRelease` on the AI host, or on
+  the run's host for a cut made with AI off; a scripted writer under the claim's credential), `PackWriteClient`,
+  `PackWriteBodies`, `PackWriteText`. 8 tests, never run. Filing issues with AI on queues `issues.sort` jobs that the
+  gateway claim also hands out: the drain deletes every other kind before a claim. `Host.Time.Advance` is safe on an
+  `AssistTest` host; take sessions after advancing.

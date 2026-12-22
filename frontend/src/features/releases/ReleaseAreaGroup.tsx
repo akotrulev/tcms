@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { AreaTestState, ReleaseAreaInput, ReleaseIssue, UserRef } from '../../api/types';
 import { Badge } from '../../components/kit';
 import { Button, Input } from '../../components/ui';
@@ -43,6 +43,7 @@ export function ReleaseAreaGroup({
   testState,
   starting,
   editing,
+  sheet,
 }: {
   areaId: string | null;
   areaName: string;
@@ -60,6 +61,8 @@ export function ReleaseAreaGroup({
   /** True while this area's "Start testing" is on its way. */
   starting: boolean;
   editing?: AreaEditing;
+  /** The part's sheet controls, under its heading. */
+  sheet?: ReactNode;
 }) {
   const split = highestPart > 1;
   const label = split ? `${areaName}, part ${part}` : areaName;
@@ -140,6 +143,7 @@ export function ReleaseAreaGroup({
           {refusal}
         </p>
       )}
+      {sheet}
       <ul className="m-0 list-none p-0">
         {issues.map((issue) => (
           <ReleaseContentsRow

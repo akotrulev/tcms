@@ -348,6 +348,18 @@ export {
   useRemoveSmokeTestFile,
 } from './releases';
 /*
+  Area packs (plan 044): one part's sheet, its note and prompt, and the jobs that write it.
+*/
+export {
+  useFollowPackWriting,
+  usePack,
+  usePackPrompt,
+  usePackWriteJobs,
+  useRequestPackWrite,
+  useSavePackEntry,
+  useSetPackNote,
+} from './packs';
+/*
   GitHub connections (plan 038). One read and two writes; the secret is the result of `connect` and
   of nothing else.
 */
@@ -360,7 +372,7 @@ export {
   useArchiveStack,
   useCreateStack,
   useDeleteStack,
-  useRenameStack,
+  useUpdateStack,
   useReorderStacks,
   useStacks,
   useUnarchiveStack,

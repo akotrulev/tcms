@@ -32,7 +32,7 @@ public sealed partial class ReleaseCheck : ICompanyOwned
     public string Result { get; private set; }
 
     /// <summary>
-    /// SCREEN or API_ONLY: what was looked at. Set exactly for the PASS or FAIL of an issue.
+    /// SCREEN, API_ONLY or EVIDENCE: what was looked at. Set exactly for the PASS or FAIL of an issue.
     /// </summary>
     public string? Checked { get; private set; }
 

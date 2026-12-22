@@ -44,6 +44,7 @@ import {
 } from '@tcms/client';
 
 import { InputError, PAGING_PROPERTIES, bool, idProperty, num, requireStr, str, strings } from './input.js';
+import { readPack } from './releasePack.js';
 import { Picture } from './result.js';
 import type { Session } from './session.js';
 import type { ToolDefinition } from './tool.js';
@@ -2438,6 +2439,7 @@ export const READ_TOOLS: readonly ToolDefinition[] = [
   issueFileRead,
   readBoard,
   readRelease,
+  readPack,
   listProposals,
   triage,
   readTimesheet,

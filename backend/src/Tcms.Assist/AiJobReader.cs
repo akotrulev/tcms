@@ -90,6 +90,8 @@ internal sealed class AiJobReader(TcmsDbContext db, IPeopleDirectory people, ICo
             row.RequestedBy is { } requestedBy ? refs.GetValueOrDefault(requestedBy) : null,
             row.StartedAt is { } started ? Instant(started) : null,
             shown.State,
+            subjectId: null,
+            subjectKey: null,
             row.Summary,
             row.Title,
             shown.Reason);

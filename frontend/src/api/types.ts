@@ -929,6 +929,18 @@ export type CarriedIssue = S['CarriedIssue'];
 export type FailedIn = S['FailedIn'];
 export type ReleaseStepInput = S['ReleaseStepInput'];
 export type ReleaseStepResult = S['ReleaseStepResult'];
+// Plan 044: area packs, what to check in one part of a cut release.
+export type ReleasePack = S['ReleasePack'];
+export type PackIssue = S['PackIssue'];
+export type PackEntry = S['PackEntry'];
+export type PackQuestion = S['PackQuestion'];
+export type PackEntryInput = S['PackEntryInput'];
+export type PackMaterial = S['PackMaterial'];
+export type PackIssueMaterial = S['PackIssueMaterial'];
+export type PackPrompt = S['PackPrompt'];
+export type PackNoteInput = S['PackNoteInput'];
+export type PackWriteInput = S['PackWriteInput'];
+export type PackWriteResult = S['PackWriteResult'];
 // tracker.stack (plan 036) — a project's product lines, each with one open release
 export type Stack = S['Stack'];
 export type StackRef = S['StackRef'];

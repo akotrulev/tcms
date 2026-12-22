@@ -180,6 +180,29 @@ export function describeRefusal(error: unknown, operation: RefusedOperation): Re
       };
     }
 
+    case 409:
+      /*
+        A sheet entry (plan 044). The server says what is wrong and not what a token does next, and
+        repeating the call is the wrong move for both: a held entry stays held, and a changed one
+        must be read before it is replaced.
+      */
+      if (error.type === 'entry-held') {
+        return {
+          message: `Could not ${operation.what}: this entry is held by a person, so it was not `
+            + 'replaced. Leave it and go on with the next issue. Only a person can ask for it to be '
+            + 'rewritten, in the web app.',
+          namesPermission: false,
+        };
+      }
+      if (error.type === 'entry-changed') {
+        return {
+          message: `Could not ${operation.what}: the entry was written since it was read, so nothing `
+            + 'was saved. Read the part again, then save.',
+          namesPermission: false,
+        };
+      }
+      return { message: `Could not ${operation.what}: ${error.detail}`, namesPermission: false };
+
     default:
       return { message: `Could not ${operation.what}: ${error.detail}`, namesPermission: false };
   }

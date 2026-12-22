@@ -160,10 +160,16 @@ describe('tools/list', () => {
 
       Five since plan 040: a `tcms_write_sorting` `take` is up to 20 issues with their descriptions,
       and every one handed out has had an attempt counted, so a cut answer loses work.
+
+      Six since plan 044: `tcms_read_pack`'s material is the description and comments of a whole part,
+      and a cut answer leaves issues without a sheet.
     */
     const raised = tools.filter((tool) => tool._meta?.['anthropic/maxResultSizeChars']);
     expect(raised.map((tool) => tool.name).sort())
-      .toEqual(['tcms_open_case', 'tcms_open_doc_page', 'tcms_process', 'tcms_shape', 'tcms_write_sorting']);
+      .toEqual([
+        'tcms_open_case', 'tcms_open_doc_page', 'tcms_process', 'tcms_read_pack', 'tcms_shape',
+        'tcms_write_sorting',
+      ]);
   });
 
   it('marks the tools that remove something, because that is what makes a host prompt', async () => {

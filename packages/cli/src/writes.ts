@@ -98,6 +98,7 @@ import {
   sortingRows,
 } from './reads.js';
 import { fields, show, showAuthor, showDate, table, type Output } from './output.js';
+import { packQuestions } from './releasePack.js';
 import { cutNeeds, printCutNeeds, requireIssueKey, whereItStands } from './needs.js';
 import { AREA_STATE_WORDS, printCutPreview } from './releaseContents.js';
 
@@ -2440,6 +2441,54 @@ const stackDelete: Command = {
 /* ----------------------------------------------------------------- releases ---- */
 
 /**
+ * `tcms release pack-save Backend 2.4 ACME-124 --body-file entry.md` — plan 044.
+ *
+ * The body, the questions and the evidence mark are the whole entry, and nothing else is sent. No
+ * `If-Match` and no `lockVersion`: a token may leave it out, and what keeps a person's text safe is
+ * the server refusing a write over a held entry (`409 entry-held`), which is not retried.
+ */
+const releasePackSave: Command = {
+  name: 'release pack-save',
+  summary: 'Write the sheet entry of one issue of a cut release',
+  usage:
+    'tcms release pack-save Backend 2.4 ACME-124 --body-file entry.md\n'
+    + '                       [--question "question::assumption"]... [--evidence-only]\n\n'
+    + '--body-file       the whole entry as Markdown, or - for stdin\n'
+    + '--question        an open question and the assumption to test against; up to 10\n'
+    + '--evidence-only   nothing to run: close the issue by evidence\n\n'
+    + 'The entry is replaced, not merged: a question or the mark left out is removed. An entry a\n'
+    + 'person holds is refused.',
+  options: {
+    'body-file': { type: 'string' },
+    question: { type: 'string', multiple: true },
+    'evidence-only': { type: 'boolean' },
+  },
+  write: { kind: 'edit', permission: 'project:contribute' },
+  run: async (context) => {
+    const { client, out, json, options, request } = context;
+    const stackName = requireArg(context, 'stack', 0);
+    const version = requireArg(context, 'version', 1);
+    const key = requireArg(context, 'issue', 2);
+    const questions = packQuestions(all(options['question']));
+    const body = readTextFile(requireOption(context, 'body-file'));
+    if (body.trim() === '') throw new UsageError('--body-file is empty. Nothing was saved.');
+
+    const { release } = await releaseOf(context, stackName, version);
+    const saved = await client.PUT('/releases/{releaseId}/issues/{key}/sheet', {
+      params: { path: { releaseId: release.id, key } },
+      body: { body, questions, evidenceOnly: flag(options['evidence-only']) },
+      tcms: request,
+    });
+
+    reportWrite(out, json, saved, [
+      ['Saved', `${saved.key} — ${show(release.stackName)} ${show(release.version)}`],
+      ['Open questions', String(saved.entry?.questions.length ?? 0)],
+      ['Evidence only', saved.entry?.evidenceOnly ? 'yes' : 'no'],
+    ]);
+  },
+};
+
+/**
  * `tcms release edit Backend [1.4.0] --version … --date … --description …`.
  *
  * With no version it edits the stack's **open** release, which is the only one whose version and
@@ -3832,6 +3881,7 @@ export const WRITES: readonly Command[] = [
   releaseCut,
   releaseArea,
   releaseMovePart,
+  releasePackSave,
   issueEdit,
   issueCasesSet,
   issueAttachPr,

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Plan 044 Q2's temporary project (docs/specs/parallel-work-rules.md, "Tests one task ahead of the code"): not in Tcms.slnx,
+       folded into Tcms.IntegrationTests by the gate task. The name does not end in "Tests", so IsTestProject is stated here: it brings the analyzers. -->
+  <PropertyGroup>
+    <RootNamespace>Tcms.IntegrationTests</RootNamespace>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="NUnit" />
+    <PackageReference Include="NUnit3TestAdapter" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Tcms.IntegrationTests/Tcms.IntegrationTests.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="NUnit.Framework" />
+  </ItemGroup>
+</Project>

@@ -87,6 +87,18 @@ internal static class TrackerTelemetry
     /// <summary>One close of a release, or of several, from the locks to the commit; tagged with its outcome.</summary>
     public const string ReleaseCloseSpan = "tracker.release.close";
 
+    /// <summary>One part's sheet or material read, from the state check to the answer; tagged with its outcome.</summary>
+    public const string PackReadSpan = "tracker.release.pack.read";
+
+    /// <summary>One save of a sheet entry or a tester note, from the body check to the commit; tagged with its operation and outcome.</summary>
+    public const string PackSaveSpan = "tracker.release.pack.save";
+
+    public const string WriterTag = "writer";
+
+    public const string PersonWriter = "person";
+
+    public const string TokenWriter = "token";
+
     public const string ReleaseTag = "tcms.release.id";
 
     public const string KindTag = "kind";
@@ -110,6 +122,10 @@ internal static class TrackerTelemetry
     /// <summary>Issues a close moved to the next release, the tasks under them included, counted when the close commits.</summary>
     public static readonly Counter<long> IssuesCarriedOver = Module.Meter.CreateCounter<long>(
         "tcms.tracker.releases.carried_over", "{issue}", "Issues carried over to the next release by a close.");
+
+    /// <summary>Sheet entries saved, by <c>writer</c> (<c>person</c>, <c>token</c>), counted when the save commits.</summary>
+    public static readonly Counter<long> PackEntries = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.releases.pack_entries", "{entry}", "Sheet entries saved.");
 
     /// <summary>Releases cut, counted when the cut commits.</summary>
     public static readonly Counter<long> ReleasesCut = Module.Meter.CreateCounter<long>(

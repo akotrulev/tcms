@@ -155,6 +155,7 @@ import {
 } from './input.js';
 import { boardIn, commentRow, fileRow, labelIdsIn, memberIdIn, releaseIn, stacksIn } from './reads.js';
 import type { Session } from './session.js';
+import { writePack } from './releasePack.js';
 import { writeSorting } from './sorting.js';
 import type { ToolDefinition } from './tool.js';
 
@@ -3817,6 +3818,7 @@ export const WRITE_TOOLS: readonly ToolDefinition[] = [
   commentDelete,
   writeBacklog,
   writeRelease,
+  writePack,
   writeArtifact,
   report,
   writeTimesheet,

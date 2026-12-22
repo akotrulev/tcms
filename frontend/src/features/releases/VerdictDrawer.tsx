@@ -12,7 +12,7 @@ import type {
   TestVerdictSummary,
 } from '../../api/types';
 import { Button } from '../../components/ui';
-import { checkedSurfaceLabels, verdictResultLabels } from '../../lib/labels';
+import { checkedChoiceLabels, checkedSurfaceLabels, verdictResultLabels } from '../../lib/labels';
 import { refusalText } from '../../lib/refusalText';
 import { RemoveFileButton } from '../tracker/RemoveFileButton';
 import {
@@ -29,7 +29,7 @@ import { NOTE_LIMIT } from './releaseSteps';
 
 const TEST_ID = 'Verdict';
 const RESULTS = ['PASS', 'FAIL', 'NOT_TESTED'] as const;
-const SURFACES = ['SCREEN', 'API_ONLY'] as const;
+const SURFACES = ['SCREEN', 'API_ONLY', 'EVIDENCE'] as const;
 
 type Result = TestVerdictInput['result'];
 
@@ -126,7 +126,7 @@ export function VerdictDrawer({
           <Choice
             key={value}
             name="verdict-checked"
-            label={checkedSurfaceLabels[value]}
+            label={checkedChoiceLabels[value]}
             checked={result !== 'NOT_TESTED' && checked === value}
             disabled={result === 'NOT_TESTED'}
             onChoose={() => setChecked(value)}
@@ -182,7 +182,7 @@ function missingFrom({
 }): string | null {
   if (uploading) return 'Waiting for the files.';
   if (result === null) return 'Choose a result.';
-  if (result !== 'NOT_TESTED' && checked === null) return 'Choose Screen checked or API only.';
+  if (result !== 'NOT_TESTED' && checked === null) return 'Choose Screen checked, API only or Evidence only.';
   if (result !== 'PASS' && note.trim() === '') return 'Say why in the note.';
   if (note.trim().length > NOTE_LIMIT) return 'The note is over 20,000 characters.';
   return null;

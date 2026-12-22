@@ -23,6 +23,8 @@ internal sealed class AiJobConfiguration : IEntityTypeConfiguration<AiJob>
 
         builder.HasIndex(e => new { e.CompanyId, e.ProjectId, e.ServerAgentTokensMonth }, "ai_job_month_idx");
 
+        builder.HasIndex(e => new { e.CompanyId, e.ProjectId, e.Kind, e.SubjectId }, "ai_job_subject_idx");
+
         builder.Property(e => e.Id)
             .HasColumnName("id")
             .ValueGeneratedNever();
@@ -107,5 +109,11 @@ internal sealed class AiJobConfiguration : IEntityTypeConfiguration<AiJob>
         builder.Property(e => e.LockVersion)
             .HasColumnName("lock_version")
             .IsConcurrencyToken();
+
+        builder.Property(e => e.SubjectId)
+            .HasColumnName("subject_id");
+
+        builder.Property(e => e.SubjectKey)
+            .HasColumnName("subject_key");
     }
 }

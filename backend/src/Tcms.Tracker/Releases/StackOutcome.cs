@@ -30,6 +30,9 @@ internal abstract record StackOutcome
 
     public sealed record OrderIncomplete(string Detail) : StackOutcome;
 
+    /// <summary>An API token sent the test procedure, which only a signed-in person sets.</summary>
+    public sealed record PersonRequired : StackOutcome;
+
     /// <summary>Another writer moved the stack's <c>lock_version</c> first.</summary>
     public sealed record Stale : StackOutcome;
 }
