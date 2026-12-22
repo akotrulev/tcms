@@ -5,11 +5,12 @@ product's own tools as that person; a Manager sets up the project's server agent
 run on waits where people can see it; an outside assistant connects by address. Spec:
 `docs/specs/2026-12-20-connect-ai-design.md` (system plan 024, F6).
 
-**Status:** Built and gated: every task through G1 (2026-12-22). Next: DOC1. Red: 8 integration tests that are plan 038's
-(its D17 and D20), none of this plan's. **Not met: AC2 on an issue page** for a person with more than one project (D46,
-the owner's call). Built but unverified: AC1 and AC2 against a real vendor beyond H2's `anthropic` check; AC21–AC23
-against a real outside client; no workflow has run, no `linux/amd64` gateway image is built (O1) and the Caddyfile is
-installed on no box; S1's sign-off is pending. J1–J4 were walked on the local stack with the stub vendor.
+**Status:** Delivered (2026-12-22): a person's own model key and the assistant, a project's server agent, AI work and
+outside assistants by address, documented in `docs/business-model/areas/connect-ai.md` with
+`docs/deliveries/039-connect-ai.md`. AI is off until an operator switches it on. **Not met: AC2 on an issue page** (D46,
+the owner's call). Red: 8 integration tests that are plan 038's (its D17 and D20). Unverified: AC1 and AC2 against a
+real vendor beyond H2's `anthropic` check; AC21–AC23 against a real outside client; no workflow has run, no
+`linux/amd64` gateway image is built, nothing is deployed; S1's sign-off is pending; screenshots are pending.
 
 **Test design:** TD1 (test plan) and TD2 (test cases) cover AC1–AC25. UI journeys J1–J4 are proven by
 Vitest + RTL journey tests in F1 and F2 and walked by hand on the local stack in G1 against a stub model
@@ -343,6 +344,11 @@ was edited.
 `/projects/…` the same question works. Reading A: the panel reads the issue's project on that route and sends it
 (spec AC2; `TP-172` and F1's test change with it). Reading B (taken): a recorded decision is not reversed inside the
 gate task, which holds no feature work; the owner decides before AI is switched on for users.
+
+**D47 (2026-12-22, DOC1) — `public.patch` changed with `CLAUDE.md`.** The CI section is inside a hunk of
+`scripts/publish-public/public.patch`, so the added `gateway` sentence had to be added there too or publishing on the next
+push to `master` would fail. `git apply --check --include=CLAUDE.md` passes. Other reading: put the sentence outside the
+section.
 
 ## Answered questions
 
@@ -1047,6 +1053,13 @@ to the gateway) and which criteria were not delivered.
 - Screenshots from the local stack with the stub vendor; without it, `**Screenshots:** pending`.
 - Add the go-live checks' state to the delivery note.
 
+**As built (2026-12-22):** `docs/business-model/areas/connect-ai.md` (AREA-013), `entities/ai-job-lifecycle.md`
+(ENT-005), `docs/deliveries/039-connect-ai.md`; `INDEX.md`, `system-overview.md`, `glossary.md`, `active-context.md`,
+`docs/features.md`, `CLAUDE.md` (profile `assist`, the `gateway` CI job). Gate: `doc-lint.py` on the new guide and over
+`docs/deliveries` 0 errors (warnings: vendor names read as code words, pending screenshots, two older ones in note 036).
+Screenshots were not taken: no gateway image was on the machine, `NODE_AUTH_TOKEN` was not in this shell, and no stack
+build was attempted. The guide and note come from reading the code at `d4cacd93`; no screen was looked at. See D47.
+
 ## Close-out — every task
 
 Before you stop, in this order, in this file. Another task may be running in this working tree:
@@ -1107,45 +1120,4 @@ deploy or call a model vendor; only H2's person uses a real key.
 | G1 | `be` | `be-dotnet` | S1 | — | ~150k |
 | DOC1 | `docs` | `documenter` | G1 | — | ~100k |
 
-C1, B1, H1, T1, H2, TD1, TD2, Q1, B2, B3, T2, T3, O1, F1, F2, S1 and G1 have landed (2026-12-22) and their prompts are deleted. All other prompts are live.
-
----
-
-### DOC1 — the documentation and the delivery note (documenter, docs)
-
-````
-Depends on: G1
-Agent: documenter · Stack: docs
-
-You are `documenter`. Task DOC1 of docs/plans/039-connect-ai.md.
-Deliverable: `docs/business-model/` describes connecting AI as the code at HEAD does it, and
-`docs/deliveries/039-connect-ai.md` says what people can do now, what works differently (`/mcp` belongs
-to the gateway) and which criteria were not delivered.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: task DOC1, the `As built` notes, "Go-live checks".
-3. The spec, as the source of purpose, never as evidence.
-4. `docs/business-model/INDEX.md` and the areas the plan's tasks touched.
-5. The plan: "Close-out — every task".
-
-Traps:
-- Trace the code; what was planned and not built goes in the delivery note's *Not delivered* table.
-- Switching AI on for an installation is `deploy/README.md`, "Switching AI on" (two switches, four secrets, one role,
-  one proxy switch; D31, D33). `CLAUDE.md`'s "Commands" and "What CI does" do not yet name profile `assist` or the
-  `gateway` CI job: add them.
-- What a person sees (F2): without `project:contribute` AI work's buttons are disabled (D37); the check's result is not
-  kept across a reload, the job is (D39).
-- Screenshots from the local stack with the stub vendor, else `**Screenshots:** pending`.
-- The custody review is `docs/security/039-custody-review.md`; its open limits (F3–F7) and the pending owner sign-off
-  belong in the delivery note. Only a signed-in person connects an assistant (D41).
-- G1: AC2 is **not met on an issue page** (D46): put it in *Not delivered*. Six models are seeded, one vendor each
-  beyond Anthropic (D44); only Anthropic's were run.
-- For screenshots: the stub vendor is `startStub` in `packages/gateway/dist/stub.js`, named to the stack by
-  `TCMS_GATEWAY_VENDOR_URL=http://host.docker.internal:<port>`. Another stack holds 5432/8080/8081 and Docker's address
-  pools were full: own project name and ports, and an override file giving `networks.default` an `ipam` subnet, passed
-  with `-f` on every compose command. `down -v` it when done.
-
-Gate: the documenter's doc lint over the documents you touched and over `docs/deliveries`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
+Every task has landed (2026-12-22) and every prompt is deleted.
