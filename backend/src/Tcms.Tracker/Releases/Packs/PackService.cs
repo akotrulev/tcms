@@ -22,13 +22,15 @@ using StackRow = Tcms.Tracker.Persistence.Stack;
 namespace Tcms.Tracker.Releases.Packs;
 
 /// <summary>
-/// A cut release's sheets (plan 044): the reads, the prompt and the two writes. All cost <c>project:contribute</c>; the tester note also
-/// takes a signed-in person, because another person's assistant follows it.
+/// A cut release's sheets (plan 044): the reads, the prompt, the two writes and the request for writing. All cost
+/// <c>project:contribute</c>; the tester note also takes a signed-in person, because another person's assistant follows it, and so
+/// does the request, whose jobs run on the asker's account.
 /// </summary>
 /// <remarks>
 /// An entry's save share-locks the release, so no step of the release overtakes it while saves of different entries run
 /// side by side; two saves of one entry are told apart by its version and its unique key. The note locks the release as
-/// the other writes of a release area do, because it may add the area's row.
+/// the other writes of a release area do, because it may add the area's row, and a request for writing does so that its
+/// marks are not written over by a save.
 /// </remarks>
 internal sealed partial class PackService(
     TcmsDbContext db,
@@ -36,6 +38,7 @@ internal sealed partial class PackService(
     IProjectAccess access,
     PackReader reader,
     PackMaterialReader materials,
+    PackWriteRequests writes,
     TrackerAudit audit,
     AfterCommit afterCommit,
     ITokenContext token,
@@ -49,6 +52,7 @@ internal sealed partial class PackService(
     private const string UniqueEntry = "uq_release_pack_entry";
     private const string EntryOperation = "entry";
     private const string NoteOperation = "note";
+    private const string WriteOperation = "write";
 
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
 
@@ -95,6 +99,17 @@ internal sealed partial class PackService(
                 TrackerTelemetry.PackSaveSpan, userId, project.Id, found.Id, NoteOperation,
                 () => PackRules.TryReadNote(body, out var content, out var refused)
                     ? SaveNoteAsync(userId, project, found.Id, content, cancellationToken)
+                    : Task.FromResult<PackOutcome>(new PackOutcome.Invalid(refused))),
+            cancellationToken);
+
+    public Task<TrackerGate<PackOutcome>> RequestWriteAsync(
+        Guid userId, Guid releaseId, PackWriteBody? body, CancellationToken cancellationToken) =>
+        OnReleaseAsync(
+            userId, releaseId, personOnly: true,
+            (project, found) => TracedAsync(
+                TrackerTelemetry.PackSaveSpan, userId, project.Id, found.Id, WriteOperation,
+                () => PackWriteRules.TryRead(body, out var ask, out var refused)
+                    ? AskAsync(userId, project.Id, found.Id, ask, cancellationToken)
                     : Task.FromResult<PackOutcome>(new PackOutcome.Invalid(refused))),
             cancellationToken);
 
@@ -360,6 +375,32 @@ internal sealed partial class PackService(
         return new PackOutcome.Read(pack);
     }
 
+    private async Task<PackOutcome> AskAsync(
+        Guid userId, Guid projectId, Guid releaseId, PackWriteAsk ask, CancellationToken cancellationToken)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.Database.ExecuteSqlAsync($"SELECT id FROM release WHERE id = {releaseId} FOR NO KEY UPDATE", cancellationToken);
+        if (await db.Set<ReleaseRow>().AsNoTracking()
+                .SingleOrDefaultAsync(row => row.Id == releaseId, cancellationToken) is not { } release)
+        {
+            return new PackOutcome.NotFound();
+        }
+
+        if (PackRules.WriteRefusal(Enum.Parse<ReleaseStatus>(release.Status), release.Version) is { } frozen)
+        {
+            return frozen;
+        }
+
+        var outcome = await writes.AskAsync(userId, release, ask, cancellationToken);
+        if (outcome is PackOutcome.Asked asked)
+        {
+            await transaction.CommitAsync(cancellationToken);
+            LogAsked(releaseId, projectId, asked.Result.Parts.Count);
+        }
+
+        return outcome;
+    }
+
     private static JsonObject Changes(NoteContent content, ReleaseRow release) => new()
     {
         ["areaId"] = content.AreaId,
@@ -377,4 +418,8 @@ internal sealed partial class PackService(
         Level = LogLevel.Information,
         Message = "Set the tester note of part {Part} of release {ReleaseId} of project {ProjectId}, cleared {Cleared}")]
     private partial void LogNoteSet(Guid releaseId, Guid projectId, int part, bool cleared);
+
+    [LoggerMessage(
+        Level = LogLevel.Information, Message = "Asked for writing on release {ReleaseId} of project {ProjectId}: {Parts} part(s)")]
+    private partial void LogAsked(Guid releaseId, Guid projectId, int parts);
 }

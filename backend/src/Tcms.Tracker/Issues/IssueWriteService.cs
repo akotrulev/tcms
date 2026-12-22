@@ -12,6 +12,7 @@ using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 using Tcms.Tracker.Attachments;
 using Tcms.Tracker.Releases;
+using Tcms.Tracker.Releases.Packs;
 using Tcms.Tracker.Sorting;
 using Tcms.Tracker.Workflow;
 using AuditEventEntity = Tcms.Tenancy.Persistence.AuditEvent;
@@ -30,6 +31,7 @@ internal sealed class IssueWriteService(
     IssueViews views,
     IssueFiles files,
     TransitionService transitions,
+    PackWriteRequests packs,
     IProjectKeys keys,
     IProjectAccess access,
     IProjectClassification classification,
@@ -378,6 +380,7 @@ internal sealed class IssueWriteService(
         var mustTestChanged = mustTest != issue.MustTest;
         var marked = SortingState.Of(issue);
         var sortedText = SortedText.Of(issue);
+        var areaBefore = issue.AreaId;
         issue.ApplyEdit(edit, placed.Placement, parent?.Id, prUrl, agentEligible, userId, now);
         var byPerson = SortingMarks.ByPerson(userId, token.Token);
         issue.WriteSorting(sorting, byPerson);
@@ -418,6 +421,12 @@ internal sealed class IssueWriteService(
         if (!await SavedAsync(cancellationToken))
         {
             return new IssueWrite.Stale();
+        }
+
+        if (issue.AreaId != areaBefore)
+        {
+            await packs.AreaChangedAsync([issue], cancellationToken);
+            await db.SaveChangesAsync(cancellationToken);
         }
 
         if (patch.Has("description"))

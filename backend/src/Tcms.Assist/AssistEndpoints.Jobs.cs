@@ -42,7 +42,8 @@ public static partial class AssistEndpoints
     }
 
     internal static async Task<IResult> ListJobsAsync(
-        Guid projectId, string? state, int? page, int? size, AiJobReader reader, CancellationToken cancellationToken)
+        Guid projectId, string? state, string? kind, Guid? subjectId, int? page, int? size, AiJobReader reader,
+        CancellationToken cancellationToken)
     {
         AiJobState? wanted = null;
         if (state is not null)
@@ -58,7 +59,7 @@ public static partial class AssistEndpoints
             wanted = parsed;
         }
 
-        return Results.Ok(await reader.ListAsync(projectId, wanted, page, size, cancellationToken));
+        return Results.Ok(await reader.ListAsync(projectId, wanted, kind, subjectId, page, size, cancellationToken));
     }
 
     internal static async Task<IResult> ReadJobAsync(

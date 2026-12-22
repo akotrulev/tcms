@@ -17,7 +17,8 @@ internal sealed class AiJobReader(TcmsDbContext db, IPeopleDirectory people, ICo
     public const int MaxPageSize = 200;
 
     public async Task<AiJobPage> ListAsync(
-        Guid projectId, AiJobState? state, int? page, int? size, CancellationToken cancellationToken)
+        Guid projectId, AiJobState? state, string? kind, Guid? subjectId, int? page, int? size,
+        CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
         var hold = await HoldAsync(projectId, now, cancellationToken);
@@ -26,6 +27,16 @@ internal sealed class AiJobReader(TcmsDbContext db, IPeopleDirectory people, ICo
         if (state is { } wanted)
         {
             matching = matching.Where(AiJobStates.Reading(wanted, hold, now));
+        }
+
+        if (kind is not null)
+        {
+            matching = matching.Where(job => job.Kind == kind);
+        }
+
+        if (subjectId is { } subject)
+        {
+            matching = matching.Where(job => job.SubjectId == subject);
         }
 
         var total = await matching.CountAsync(cancellationToken);
@@ -90,8 +101,8 @@ internal sealed class AiJobReader(TcmsDbContext db, IPeopleDirectory people, ICo
             row.RequestedBy is { } requestedBy ? refs.GetValueOrDefault(requestedBy) : null,
             row.StartedAt is { } started ? Instant(started) : null,
             shown.State,
-            subjectId: null,
-            subjectKey: null,
+            row.SubjectId,
+            row.SubjectKey,
             row.Summary,
             row.Title,
             shown.Reason);

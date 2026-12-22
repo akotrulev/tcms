@@ -9,6 +9,7 @@ using Tcms.Project;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 using Tcms.Tracker.Issues;
+using Tcms.Tracker.Releases.Packs;
 using IssueRow = Tcms.Tracker.Persistence.Issue;
 using ReleaseAreaRow = Tcms.Tracker.Persistence.ReleaseArea;
 using ReleaseRow = Tcms.Tracker.Persistence.Release;
@@ -327,7 +328,8 @@ internal sealed partial class ReleaseCutService(
         }
 
         var tested = moves[CutMove.Stays].Where(issue => one.Listed.Contains(issue.Id)).ToList();
-        await SplitAsync(userId, one.Release, tested, now, cancellationToken);
+        var parts = await SplitAsync(userId, one.Release, tested, now, cancellationToken);
+        PackWriteRequests.Announce(outbox, one.Release.ProjectId, one.Release.Id, parts, userId, unattended: true);
         Record(userId, one.Release, next, moves, without, now);
         return new Written(
             one.Release, next, tested.Count, moves[CutMove.HeldBack].Count(), moves[CutMove.MovesOn].Count(), without.Count);
@@ -370,7 +372,8 @@ internal sealed partial class ReleaseCutService(
     /// Splits each area of what goes to testing and gives every part its release area, owned by whoever owned the same area and
     /// part in the stack's previous cut and still works on the project.
     /// </summary>
-    private async Task SplitAsync(
+    /// <returns>Every part that has issues, whose sheets the cut asks for.</returns>
+    private async Task<IReadOnlyList<PackWritePart>> SplitAsync(
         Guid userId, ReleaseRow release, IReadOnlyList<IssueRow> tested, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var lists = SortingLists.Of(await classification.VocabularyAsync(release.ProjectId, cancellationToken));
@@ -381,6 +384,7 @@ internal sealed partial class ReleaseCutService(
             .ToDictionaryAsync(issue => issue.Id, issue => issue.KeySeq, cancellationToken);
         var previous = await PreviousAreasAsync(release, cancellationToken);
         var works = new Dictionary<Guid, bool>();
+        var split = new List<PackWritePart>();
         foreach (var area in tested.GroupBy(issue => lists.LiveArea(issue.AreaId)))
         {
             var parts = AreaSplit.Of(
@@ -405,8 +409,11 @@ internal sealed partial class ReleaseCutService(
 
                 db.Add(ReleaseAreaRow.Create(
                     ids.NewId(), CompanyId, release.Id, area.Key, part, owner is { } kept && works[kept] ? kept : null, userId, now));
+                split.Add(new PackWritePart(area.Key, part));
             }
         }
+
+        return split;
     }
 
     /// <summary>The owners of the stack's latest earlier cut or closed release, by area and part.</summary>

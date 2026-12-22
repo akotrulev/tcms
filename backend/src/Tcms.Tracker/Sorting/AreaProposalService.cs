@@ -8,6 +8,7 @@ using Tcms.Project;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 using Tcms.Tracker.Issues;
+using Tcms.Tracker.Releases.Packs;
 using AuditEventEntity = Tcms.Tenancy.Persistence.AuditEvent;
 using IssueRow = Tcms.Tracker.Persistence.Issue;
 using ProjectEntity = Tcms.Project.Persistence.Project;
@@ -23,6 +24,7 @@ internal sealed class AreaProposalService(
     ProjectScope scope,
     IProjectClassification classification,
     IClassificationValueWriteService values,
+    PackWriteRequests packs,
     IOutbox outbox,
     ICompanyContext companyContext,
     ITokenContext token,
@@ -96,6 +98,8 @@ internal sealed class AreaProposalService(
                     new JsonObject { ["key"] = issue.IssueKey, ["area"] = area.Name }, now);
             }
 
+            await db.SaveChangesAsync(cancellationToken);
+            await packs.AreaChangedAsync(carrying, cancellationToken);
             return new SortingReply<ClassificationValue>.Ok(area);
         }, cancellationToken);
 

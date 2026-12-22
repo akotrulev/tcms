@@ -86,7 +86,9 @@ public static class TrackerServiceCollectionExtensions
         services.AddScoped<SmokeTestService>();
         services.AddScoped<PackMaterialReader>();
         services.AddScoped<PackReader>();
+        services.AddScoped<PackWriteRequests>();
         services.AddScoped<PackService>();
+        services.AddOutboxHandler<PackJobFinished, PackWriteContinuation>(OutboxEvents.PackJobFinished);
         services.AddScoped<IVerificationService, VerificationService>();
         services.AddImports();
         services.AddImportRuns();

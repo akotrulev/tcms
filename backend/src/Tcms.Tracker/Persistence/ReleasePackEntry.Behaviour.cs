@@ -39,6 +39,12 @@ public sealed partial class ReleasePackEntry
         LockVersion++;
     }
 
+    /// <summary>
+    /// Lets the next token write replace the entry, and asks a writer to. No <see cref="LockVersion"/> bump: nothing anybody
+    /// read has changed, and the caller holds the release's lock, which a save waits for.
+    /// </summary>
+    internal void AskRedraft(DateTimeOffset now) => RedraftRequestedAt = now.UtcDateTime;
+
     private void Set(
         string body, string questions, bool evidenceOnly, string materialVersion, Guid userId, bool hold, DateTimeOffset now)
     {

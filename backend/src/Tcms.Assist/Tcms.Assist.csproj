@@ -12,6 +12,7 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Jobs/SortIssues.md" LogicalName="Tcms.Assist.Jobs.SortIssues.md" />
+    <EmbeddedResource Include="Jobs/WritePack.md" LogicalName="Tcms.Assist.Jobs.WritePack.md" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Tcms.Assist.UnitTests" />

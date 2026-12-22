@@ -20,6 +20,9 @@ internal abstract record PackOutcome
 
     public sealed record Prompt(PackPrompt Built) : PackOutcome;
 
+    /// <summary>Writing was asked for.</summary>
+    public sealed record Asked(PackWriteResult Result) : PackOutcome;
+
     public sealed record Invalid(IReadOnlyDictionary<string, IReadOnlyList<string>> Errors) : PackOutcome;
 
     /// <summary>An API token asked for what only a signed-in person sets.</summary>

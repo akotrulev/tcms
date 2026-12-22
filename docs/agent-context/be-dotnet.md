@@ -1,7 +1,8 @@
 <!-- orientation-cache v1 -->
 # be-dotnet — orientation cache
 
-**Last verified:** 2026-12-23 (044 B3; uncommitted at the time, the queue commits). Delta over 044 B1: the "Area sheets" and "Run prompt" sections at the end.
+**Last verified:** 2026-12-23 (044 B4; uncommitted at the time, the queue commits). Delta over 044 B3: the "Writing area sheets" section at the end.
+**Before that:** 2026-12-23 (044 B3; uncommitted at the time, the queue commits). Delta over 044 B1: the "Area sheets" and "Run prompt" sections at the end.
 **Before that:** 2026-12-22 (044 B1; uncommitted at the time, the queue commits). Delta over 043 G1: the 044 section at the end.
 **Before that:** 2026-12-22 (043 G1; uncommitted at the time, the queue commits). Delta over 042 G1: the 043 sections at the end.
 **Before that:** 2026-12-22 (042 G1; uncommitted at the time, the queue commits). Delta over 041 G1 (`5c58242a`): 042's migration is `V37__issue_dependency.sql` (not V27), its acceptance tests are `Tcms.IntegrationTests/Acceptance/Needs/`. `Tcms.IntegrationTests` takes about 57 min here and has 13 recorded reds from 038 and 040 (042 D23); web `AC7 TP-007` is 050's.
@@ -1010,6 +1011,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - Six pack operations are automatic `501` stubs, exempted by name in `Tcms.ContractTests` (`StubbedUntilPlan044`,
   `UnboundUntilPlan044`, `StubbedUntil044B2`…`B4`; 044 D16). The task that serves one deletes its rows (B2's and B3's are
   gone; only `requestPackWrite` and `listAiJobs`' two parameters are left, B4's).
+  → resolved 2026-12-23 (044 B4): no plan 044 exemption and no `501` of it is left.
 
 ## Area sheets (044 B2, 2026-12-23)
 - `Tcms.Tracker/Releases/Packs/`: `PackRules` (pure: writer table, state refusals, input, flags), `MaterialVersion`,
@@ -1025,7 +1027,20 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - `PATCH /stacks/{id}` binds a `JsonElement` through `PatchBody` (`StackEndpoints.UpdateAsync`), so presence of
   `testProcedure` is known; `Stack.Edit` writes name and procedure in one `lock_version` step.
 
+## Writing area sheets (044 B4, 2026-12-23)
+- Ask for writing through `Releases/Packs/PackWriteRequests` (static `Announce`/`Cancel` over `IOutbox`, inside the causing
+  transaction). Its rules are pure in `PackWriteRules`; `PackWriteContinuation` queues the next run.
+- Events: `tracker.pack_write_requested`, `tracker.pack_write_cancelled` (handled in `Tcms.Assist/Jobs/`),
+  `assist.pack_job_finished` (raised by `WritePackJob.EndedAsync`). Kind `pack.write`; subject = release id and
+  `{areaId|none}:{part}`.
+- `AiJobRequest.SubjectId`/`SubjectKey` are init properties; `AiJobEnd` carries requester, unattended, subject and start.
+- Lock order: a cut release before its issues. A move into the `DONE` role of a failed issue takes the release
+  `FOR NO KEY UPDATE` first (`TransitionService.ChangeAsync`); `PullRequestHandler` locks the cut releases before its
+  `SELECT … FOR UPDATE` on issues. `MoveGatedAsync` (verdict, include) never counts as a fix (044 D23).
+- A new cause of an issue changing area or part in a cut release calls `ArrivedAsync` / `AreaChangedAsync`.
+
 ## Session log
+- 2026-12-23 · BUILD (044 B4) · Cache verdict DELTA (044 B3; fingerprints unchanged). Writing requests, `pack.write`; build + format clean, 27 `PackWriteRequests`, 29 `WritePack`, 8 044Q3, 157 architecture, 47 contract.
 - 2026-12-23 · BUILD (044 B3) · Cache verdict DELTA (044 B1–B2 uncommitted; fingerprints unchanged). Prompt and stack procedure; build + format clean, 31 `PackPrompt` unit, 8 044Q2, 156 architecture, 47 contract.
 - 2026-12-23 · BUILD (044 B2) · Cache verdict DELTA (044 B1 uncommitted; fingerprints unchanged). Sheet read, material, save, note; build + format clean, 110 `Releases.Packs` unit, 14 044Q1 (`Storage__MinFreePercent=1`, disk at 95%), 155 architecture, 47 contract.
 - 2026-12-22 · BUILD (044 B1) · Cache verdict DELTA (043 G1 committed; fingerprints unchanged). V39, entities, contract models, 6 stubs; build + format clean, 23 contract-gen, 47 contract, 155 architecture, 1355 tracker / 304 server / 153 assist / 137 tenancy unit, 153 `.Schema.` integration.
