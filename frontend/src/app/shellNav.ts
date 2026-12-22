@@ -1,7 +1,8 @@
 import { useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { useAssist, useProjects } from '../api/queries';
-import type { Project } from '../api/types';
+import type { CompanyModule, Project } from '../api/types';
+import { useModules } from '../auth/useModules';
 import { useCan, useCanInCompany } from '../auth/useCan';
 import { gateKeys, isFolder, type NavEntry, type NavGate, type NavZone } from './nav';
 
@@ -33,10 +34,20 @@ export function useNavGates(
   };
 }
 
-/** Whether this instance offers an entry at all: the AI ones only with AI on (plan 039). */
-export function useOffered(): (entry: { needsAi?: boolean }) => boolean {
+/** What an entry needs of the instance and the company before anybody is offered it. */
+export interface Offering {
+  needsAi?: boolean;
+  module?: CompanyModule;
+}
+
+/** Whether AI is on for an entry that needs it, and the company has the entry's module (050). */
+export function useOffered(): (entry: Offering) => boolean {
   const aiOn = useAssist().data?.enabled === true;
-  return useCallback((entry) => !entry.needsAi || aiOn, [aiOn]);
+  const modules = useModules();
+  return useCallback(
+    (entry) => (!entry.needsAi || aiOn) && (!entry.module || modules.isOn(entry.module)),
+    [aiOn, modules],
+  );
 }
 
 /**
@@ -46,11 +57,11 @@ export function useOffered(): (entry: { needsAi?: boolean }) => boolean {
 export function visibleEntries(
   zone: NavZone,
   allows: (gate: NavGate | undefined) => boolean,
-  offered: (entry: { needsAi?: boolean }) => boolean = () => true,
+  offered: (entry: Offering) => boolean,
 ): NavEntry[] {
   return zone.entries.flatMap<NavEntry>((entry) => {
     if (!isFolder(entry)) return allows(entry.gate) && offered(entry) ? [entry] : [];
-    const items = entry.items.filter((child) => allows(child.gate));
+    const items = entry.items.filter((child) => allows(child.gate) && offered(child));
     return items.length ? [{ ...entry, items }] : [];
   });
 }

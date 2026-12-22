@@ -11,6 +11,7 @@ import {
   useReadiness,
   useStacks,
 } from '../../api/queries';
+import { useModules } from '../../auth/useModules';
 import type {
   IssueCompletion,
   IssueSummary,
@@ -114,6 +115,7 @@ export function ProjectOverviewPage() {
   const epics = useIssues(projectId, { level: 'EPIC' }, 'key');
   const backlog = useIssues(projectId, { unparented: true }, 'key');
   const dashboard = useDashboard(projectId);
+  const modules = useModules();
 
   return (
     <div>
@@ -134,7 +136,7 @@ export function ProjectOverviewPage() {
                 is internal work, which is the common case, and nothing here marks it as missing
                 anything (scope D1 rule 1).
               */}
-              {project.data.client && (
+              {modules.isOn('clients') && project.data.client && (
                 <span className="text-[13px] text-ink-3" data-testid={`${TEST_ID}.Client`}>
                   Client: {project.data.client.name}
                 </span>
@@ -204,7 +206,7 @@ export function ProjectOverviewPage() {
         <div className="flex flex-col gap-3.5">
           <OpenReleasesPanel projectId={projectId} />
           <TestHealthPanel projectId={projectId} dashboard={dashboard} />
-          <BudgetBurnPanel projectId={projectId} />
+          {modules.isOn('billing') && <BudgetBurnPanel projectId={projectId} />}
         </div>
       </div>
 

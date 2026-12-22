@@ -257,6 +257,45 @@ describe('tcms_whoami', () => {
   });
 });
 
+describe("the company's module switches", () => {
+  const keys = new Set(TOOLS.flatMap((tool) => tool.gate.permissions));
+  const rollup = TOOLS.find((tool) => tool.name === 'tcms_read_time_rollup')!;
+
+  it('unlists a tool of an off module, whatever the credential holds', () => {
+    expect(isListed(rollup, keys, allModules({ time: false }))).toBe(false);
+    expect(isListed(rollup, keys, allModules({ staffing: false }))).toBe(true);
+  });
+
+  it('keeps every tool when the instance answers no switches', () => {
+    expect(isListed(rollup, keys, undefined)).toBe(true);
+  });
+
+  it('is not reported as a permission to go and ask for', async () => {
+    const session = await sessionWith(api(agentRoutes({
+      '/me/permissions': {
+        status: 200,
+        body: { ...permissions([...keys]), modules: allModules({ clients: false, billing: false }) },
+      },
+    })));
+
+    expect(renderInstructions(session.reach, TOOLS)).not.toContain('Not available to this credential');
+  });
+
+  it('is re-read by tcms_whoami, which reports the change', async () => {
+    const stub = api(agentRoutes());
+    const session = await sessionWith(stub);
+    stub.set('/me/permissions', {
+      status: 200,
+      body: { ...permissions([...AGENT_KEYS]), modules: allModules({ time: false, billing: false }) },
+    });
+
+    const answer = await withApi(stub, () => whoami.run(session, {})) as { changed: boolean };
+
+    expect(answer.changed).toBe(true);
+    expect(isListed(rollup, session.reach.permissions, session.reach.modules)).toBe(false);
+  });
+});
+
 describe('the server', () => {
   it("is built per session, so its instructions cannot be another caller's", async () => {
     const first = await sessionWith(api(agentRoutes()));

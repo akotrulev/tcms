@@ -87,7 +87,11 @@ export function useStaffingCapacity(from: string, to: string): UseQueryResult<St
  * every other window in this module), so a call with one of them missing is a 400 rather than a
  * defaulted answer.
  */
-export function useMyCapacity(from: string, to: string): UseQueryResult<SelfCapacity> {
+export function useMyCapacity(
+  from: string,
+  to: string,
+  enabled = true,
+): UseQueryResult<SelfCapacity> {
   return useQuery({
     queryKey: keys.staffing.myCapacity(from, to),
     queryFn: ({ signal }) =>
@@ -95,7 +99,7 @@ export function useMyCapacity(from: string, to: string): UseQueryResult<SelfCapa
         signal,
         timeoutMs: TIMEOUTS.interactive,
       }),
-    enabled: from !== '' && to !== '',
+    enabled: enabled && from !== '' && to !== '',
   });
 }
 

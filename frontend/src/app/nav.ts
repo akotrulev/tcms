@@ -19,6 +19,7 @@ import {
   ScrollText,
   Settings,
   Shield,
+  ToggleRight,
   TrendingUp,
   UserCheck,
   UserRoundSearch,
@@ -26,7 +27,7 @@ import {
   Users2,
   type LucideIcon,
 } from 'lucide-react';
-import type { PermissionKey } from '../api/types';
+import type { CompanyModule, PermissionKey } from '../api/types';
 
 /**
  * The shell's places, the tab strips and the settings sections — as **data**, in one file (021 D-h).
@@ -119,6 +120,8 @@ export interface NavItem {
   end?: boolean;
   /** Listed only on an instance with AI on (plan 039). */
   needsAi?: boolean;
+  /** The operations module the destination belongs to (050): not drawn while it is off. */
+  module?: CompanyModule;
   /** Project zone only: a top-bar tab, or an entry under More (023 §3). */
   placement?: 'tab' | 'more';
   /** The launcher's second line for the entry (023 §3). */
@@ -269,7 +272,7 @@ export const NAV: NavZone[] = [
         two scopes, for two screens — this one and the company's — which is the duplicate-label
         defect the brief found. The route does not move: it is still `…/staffing`.
       */
-      { label: 'Team', to: (p) => `/projects/${p}/staffing`, icon: Users2, placement: 'more' },
+      { label: 'Team', module: 'staffing', to: (p) => `/projects/${p}/staffing`, icon: Users2, placement: 'more' },
       /*
         **One row where eleven stood** (§5). `General`, `Workflow`, `Boards`, `Repositories`,
         `Imports`, `Classification`, `Review`, `Notifications`, `Issue tracker`, `Access & roles`
@@ -290,7 +293,7 @@ export const NAV: NavZone[] = [
         is gated on nothing at all, so the entry is not a promise the page has to walk back.
       */
       { label: 'Org chart', to: () => '/org-chart', icon: Network, hint: 'Who reports to whom' },
-      { label: 'Directory', to: () => '/directory', icon: UserRoundSearch, hint: 'Find a colleague' },
+      { label: 'Directory', module: 'staffing', to: () => '/directory', icon: UserRoundSearch, hint: 'Find a colleague' },
       /*
         ~~`Staffing`~~ → **`Capacity`** (§8.1), the other half of the duplicate-label repair. This
         is the company-wide question — who is free next month, across every project a person is on
@@ -302,7 +305,7 @@ export const NAV: NavZone[] = [
         screen that answers *their* question — their own project's `Team` — and that refusal is
         only reachable if the entry is shown.
       */
-      { label: 'Capacity', to: () => '/staffing', icon: Users2, hint: 'Who is free, across projects' },
+      { label: 'Capacity', module: 'staffing', to: () => '/staffing', icon: Users2, hint: 'Who is free, across projects' },
       { label: 'Teams & roles', to: () => '/admin/teams', icon: Users, hint: 'Teams and what they hold' },
       /*
         GATED (018 Mc). `ApiTokenService`'s argument: the read is **refused rather than narrowed**,
@@ -311,7 +314,7 @@ export const NAV: NavZone[] = [
         no business learning from a sidebar how many customers their employer has.
       */
       {
-        label: 'Clients',
+        label: 'Clients', module: 'clients',
         hint: 'Companies you deliver for',
         to: () => '/clients',
         icon: Building2,
@@ -329,7 +332,7 @@ export const NAV: NavZone[] = [
         sentence naming who holds the key; this rail simply does not offer the trip.
       */
       {
-        label: 'Billing',
+        label: 'Billing', module: 'billing',
         hint: 'Invoices and rates',
         to: () => '/billing',
         icon: Receipt,
@@ -349,6 +352,17 @@ export const NAV: NavZone[] = [
         label: 'Administration',
         icon: Shield,
         items: [
+          {
+            label: 'Modules',
+            hint: 'Parts of the product in use',
+            to: () => '/admin/modules',
+            icon: ToggleRight,
+            gate: {
+              key: 'company:settings',
+              scope: 'company',
+              why: 'only the people who can change the switches have a use for them',
+            },
+          },
           /*
             ~~Shown to everyone — hiding it would teach a lead that this product has no CI
             credentials.~~ → **superseded 2026-08-28 (005 C2): gated on `token:issue`.** The read

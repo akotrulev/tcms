@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Tcms.Http;
+using Tcms.Identity;
+using Tcms.Tenancy;
 
 namespace Tcms.Staffing;
 
@@ -16,10 +18,11 @@ public static class AllocationEndpoints
     public static RouteGroupBuilder MapAllocationEndpoints(this RouteGroupBuilder api)
     {
         ArgumentNullException.ThrowIfNull(api);
-        api.MapGet("/projects/{projectId:guid}/staffing", StaffingAsync);
-        api.MapPost(Allocations, CreateAsync);
-        api.MapPatch(Allocation, AmendAsync);
-        api.MapDelete(Allocation, DeleteAsync);
+        var module = api.MapGroup(string.Empty).RequireModule(CompanyModule.Staffing);
+        module.MapGet("/projects/{projectId:guid}/staffing", StaffingAsync);
+        module.MapPost(Allocations, CreateAsync);
+        module.MapPatch(Allocation, AmendAsync);
+        module.MapDelete(Allocation, DeleteAsync);
         return api;
     }
 

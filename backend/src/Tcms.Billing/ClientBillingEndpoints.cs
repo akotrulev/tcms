@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Tcms.Http;
+using Tcms.Identity;
+using Tcms.Tenancy;
 
 namespace Tcms.Billing;
 
@@ -14,7 +16,8 @@ public static class ClientBillingEndpoints
     public static RouteGroupBuilder MapClientBillingEndpoints(this RouteGroupBuilder api)
     {
         ArgumentNullException.ThrowIfNull(api);
-        api.MapGet("/clients/{clientId:guid}/billing", ReadAsync);
+        var module = api.MapGroup(string.Empty).RequireModule(CompanyModule.Billing);
+        module.MapGet("/clients/{clientId:guid}/billing", ReadAsync);
         return api;
     }
 

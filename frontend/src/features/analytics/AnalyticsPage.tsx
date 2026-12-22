@@ -11,6 +11,7 @@ import {
   useFlow,
   useReleases,
 } from '../../api/queries';
+import { useModules } from '../../auth/useModules';
 import { DataRegion } from '../../components/DataRegion';
 import { PageHeader } from '../../components/PageHeader';
 import { FigurePanel } from '../../components/kit/FigurePanel';
@@ -78,6 +79,7 @@ export function AnalyticsPage() {
     return list[0]?.id ?? null;
   }, [chosen, releases.data]);
 
+  const timeOn = useModules().isOn('time');
   const burnUp = useBurnUp(projectId, releaseId);
   const cycleTime = useCycleTime(projectId, days);
   const flow = useFlow(projectId, weeks);
@@ -176,7 +178,7 @@ export function AnalyticsPage() {
           </DataRegion>
         </div>
 
-        <EstimateAccuracyPanel projectId={projectId} />
+        {timeOn && <EstimateAccuracyPanel projectId={projectId} />}
       </div>
     </>
   );

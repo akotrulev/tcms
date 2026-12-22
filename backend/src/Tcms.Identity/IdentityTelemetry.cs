@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using Tcms.Http.Telemetry;
+using Tcms.Tenancy;
 
 namespace Tcms.Identity;
 
@@ -21,6 +22,9 @@ internal static class IdentityTelemetry
 
     /// <summary>One CI credential issued or revoked from its project.</summary>
     public const string CiCredentialWriteSpan = "identity.ci_credential.write";
+
+    /// <summary>One save of a company's module switches, from the body to the committed row (plan 050).</summary>
+    public const string SetModulesSpan = "identity.company.set_modules";
 
     private static readonly ModuleTelemetry Module = TcmsTelemetry.For("Identity");
 
@@ -45,7 +49,20 @@ internal static class IdentityTelemetry
     public static readonly Counter<long> ApiTokensRevoked = Module.Meter.CreateCounter<long>(
         "tcms.identity.api_token.revoked", "{token}", "API tokens revoked, by the surface that revoked them.");
 
+    /// <summary>Requests refused because their module is switched off, by <c>module</c>.</summary>
+    public static readonly Counter<long> ModuleRefusals = Module.Meter.CreateCounter<long>(
+        "tcms.identity.module.refusals", "{request}", "Requests refused because the company has the module switched off.");
+
     public static ActivitySource Source => Module.Source;
+
+    public static string TagOf(CompanyModule module) => module switch
+    {
+        CompanyModule.Time => "time",
+        CompanyModule.Staffing => "staffing",
+        CompanyModule.Clients => "clients",
+        CompanyModule.Billing => "billing",
+        _ => throw new ArgumentOutOfRangeException(nameof(module), module, "Not a company module."),
+    };
 
     public static string OutcomeOf(InvitationDelivery delivery) => delivery switch
     {

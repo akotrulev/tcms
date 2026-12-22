@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Tcms.Http;
+using Tcms.Identity;
+using Tcms.Tenancy;
 
 namespace Tcms.Crm;
 
@@ -20,14 +22,15 @@ public static class ClientEndpoints
     public static RouteGroupBuilder MapClientEndpoints(this RouteGroupBuilder api)
     {
         ArgumentNullException.ThrowIfNull(api);
-        api.MapGet("/clients", ListAsync);
-        api.MapPost("/clients", CreateAsync);
-        api.MapGet(Client, ReadAsync);
-        api.MapPut(Client, UpdateAsync);
-        api.MapDelete(Client, DeleteAsync);
-        api.MapPost(Client + "/contacts", AddContactAsync);
-        api.MapPut(Contact, UpdateContactAsync);
-        api.MapDelete(Contact, RemoveContactAsync);
+        var module = api.MapGroup(string.Empty).RequireModule(CompanyModule.Clients);
+        module.MapGet("/clients", ListAsync);
+        module.MapPost("/clients", CreateAsync);
+        module.MapGet(Client, ReadAsync);
+        module.MapPut(Client, UpdateAsync);
+        module.MapDelete(Client, DeleteAsync);
+        module.MapPost(Client + "/contacts", AddContactAsync);
+        module.MapPut(Contact, UpdateContactAsync);
+        module.MapDelete(Contact, RemoveContactAsync);
         return api;
     }
 

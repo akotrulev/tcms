@@ -35,13 +35,14 @@ public static class MeEndpoints
     /// Effective permissions, for hiding affordances — three different questions (plan §6b): with a project, the SYSTEM,
     /// COMPANY and PROJECT terms (an unreachable project and a missing one both answer empty, §6t); with a company and no
     /// project, SYSTEM and COMPANY only — not "on some project"; with no company, SYSTEM only. Sorted by key, so two answers
-    /// diff.
+    /// diff. <c>modules</c> is the open company's, with or without a project, and all off with no company open.
     /// </summary>
     internal static async Task<IResult> PermissionsAsync(
         Guid? projectId,
         HttpContext http,
         ICompanyContext company,
         IPermissionEvaluator permissions,
+        ICompanyModules companyModules,
         CancellationToken cancellationToken)
     {
         var userId = http.User.UserId();
@@ -50,7 +51,9 @@ public static class MeEndpoints
             : projectId is not { } project
                 ? await permissions.EvaluateCompanyWideAsync(userId, cancellationToken)
                 : await permissions.EvaluateAsync(userId, project, cancellationToken);
+        var modules = await companyModules.ReadAsync(cancellationToken);
         return Results.Ok(new EffectivePermissions(
+            new CompanyModules(modules.Billing, modules.Clients, modules.Staffing, modules.Time),
             [.. resolved.Qualifiers.OrderBy(held => held.Key, StringComparer.Ordinal)
                 .Select(held => ContractPermissions.Of(held.Key, held.Value))],
             projectId));

@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { useCurrentTimesheetPeriod, useMyCapacity, useMyWork } from '../../api/queries';
+import { useModules } from '../../auth/useModules';
 import type { BoardCard, TimesheetPeriod } from '../../api/types';
 import { DataRegion } from '../../components/DataRegion';
 import { PageHeader, Panel } from '../../components/PageHeader';
@@ -176,6 +177,7 @@ function MyWorkBody({
     [rows],
   );
   const overdue = rows.filter((card) => card.overdue).length;
+  const timeOn = useModules().isOn('time');
 
   return (
     <>
@@ -300,7 +302,7 @@ function MyWorkBody({
       </div>
 
       <div className="flex flex-col gap-3.5">
-        <ThisPeriodPanel />
+        {timeOn && <ThisPeriodPanel />}
 
         <Panel
           flush
@@ -518,34 +520,37 @@ function ThisPeriodPanel() {
  * with no `person_profile` row — and none of them may be drawn as a bar against a made-up 40.
  */
 function PeriodFigures({ period }: { period: TimesheetPeriod }) {
-  const capacity = useMyCapacity(period.startsOn, period.endsOn);
+  const staffingOn = useModules().isOn('staffing');
+  const capacity = useMyCapacity(period.startsOn, period.endsOn, staffingOn);
   const hours = capacity.data?.hasProfile === true ? capacity.data.capacityHours : null;
 
   return (
     <>
-      <div className="grid gap-3.5 sm:grid-cols-2">
+      <div className={cn('grid gap-3.5', staffingOn && 'sm:grid-cols-2')}>
         <PeriodFigure
           testId={`${TEST_ID}.Period.Logged`}
           value={formatHours(period.loggedHours)}
           label="Logged"
         />
-        <DataRegion
-          testId={`${TEST_ID}.Period.Capacity.Region`}
-          state={{ ...capacity, refetch: () => void capacity.refetch() }}
-          skeleton={<Skeleton className="h-[46px]" />}
-        >
-          {(loaded) => (
-            <PeriodFigure
-              testId={`${TEST_ID}.Period.Capacity`}
-              value={capacityLabel(loaded.capacityHours, loaded.hasProfile)}
-              label="Capacity"
-              detail={loaded.hasProfile ? undefined : NO_PROFILE}
-            />
-          )}
-        </DataRegion>
+        {staffingOn && (
+          <DataRegion
+            testId={`${TEST_ID}.Period.Capacity.Region`}
+            state={{ ...capacity, refetch: () => void capacity.refetch() }}
+            skeleton={<Skeleton className="h-[46px]" />}
+          >
+            {(loaded) => (
+              <PeriodFigure
+                testId={`${TEST_ID}.Period.Capacity`}
+                value={capacityLabel(loaded.capacityHours, loaded.hasProfile)}
+                label="Capacity"
+                detail={loaded.hasProfile ? undefined : NO_PROFILE}
+              />
+            )}
+          </DataRegion>
+        )}
       </div>
 
-      {hours !== null && hours > 0 && (
+      {staffingOn && hours !== null && hours > 0 && (
         <PeriodMeter logged={period.loggedHours} capacity={hours} />
       )}
 

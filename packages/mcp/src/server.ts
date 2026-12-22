@@ -33,7 +33,14 @@ import {
   type Tool,
 } from '@modelcontextprotocol/sdk/types.js';
 
-import { PROCESSES, SHAPES, guideFor, processGuideFor, processNamed } from '@tcms/client';
+import {
+  PROCESSES,
+  SHAPES,
+  guideFor,
+  processGuideFor,
+  processNamed,
+  type FailureCode,
+} from '@tcms/client';
 
 import { renderInstructions } from './instructions.js';
 import { RESULT_SCHEMA, failed, ok } from './result.js';
@@ -42,7 +49,9 @@ import {
   annotationsFor,
   describeFor,
   isListed,
+  offModule,
   shapedFor,
+  switchedOffMessage,
   type ToolArm,
   type ToolDefinition,
 } from './tool.js';
@@ -94,7 +103,7 @@ export function buildServer(session: Session, tools: readonly ToolDefinition[] =
     which tools are listed — a names-only comparison stayed silent on exactly that.
   */
   const listingOf = () => tools
-    .filter((tool) => isListed(tool, session.reach.permissions))
+    .filter((tool) => isListed(tool, session.reach.permissions, session.reach.modules))
     .map((tool) => `${tool.name}\n${describeFor(tool, session.reach.permissions, session.reach.qualifiers)}`)
     .join('\n\n');
   let listing = listingOf();
@@ -107,7 +116,7 @@ export function buildServer(session: Session, tools: readonly ToolDefinition[] =
 
   server.setRequestHandler(ListToolsRequestSchema, () => ({
     tools: tools
-      .filter((tool) => isListed(tool, session.reach.permissions))
+      .filter((tool) => isListed(tool, session.reach.permissions, session.reach.modules))
       .map((tool) => describe(tool, session)),
   }));
 
@@ -209,24 +218,19 @@ export function buildServer(session: Session, tools: readonly ToolDefinition[] =
   server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {
     const tool = findTool(request.params.name);
     /*
+      A switched-off module is said, unlike a missing permission: the switch is the company's, every
+      member can read it, and it names no key. Answered here, so nothing is sent (plan 050).
+    */
+    const off = tool ? offModule(tool, session.reach.modules) : undefined;
+    if (off) return withoutCalling('forbidden', switchedOffMessage(off));
+    /*
       An unknown or unlisted name is a **result**, not a protocol error, and it says nothing about
       why. A hidden tool that answered "you lack project:contribute" would restore precisely the
       enumeration the filtering removes — the model would learn the tool exists, which is the fact
       hiding it was meant to withhold.
     */
-    if (!tool || !isListed(tool, session.reach.permissions)) {
-      return {
-        content: [{ type: 'text', text: `No tool named '${request.params.name}' is available.` }],
-        isError: true,
-        structuredContent: {
-          ok: false,
-          error: {
-            code: 'not_found',
-            message: `No tool named '${request.params.name}' is available.`,
-            retryable: false,
-          },
-        },
-      } satisfies CallToolResult;
+    if (!tool || !isListed(tool, session.reach.permissions, session.reach.modules)) {
+      return withoutCalling('not_found', `No tool named '${request.params.name}' is available.`);
     }
 
     const input = (request.params.arguments ?? {}) as Record<string, unknown>;
@@ -269,6 +273,15 @@ export function buildServer(session: Session, tools: readonly ToolDefinition[] =
   });
 
   return server;
+}
+
+/** A refusal this server makes itself, in the envelope `result.ts` gives the server's. */
+function withoutCalling(code: FailureCode, message: string): CallToolResult {
+  return {
+    content: [{ type: 'text', text: message }],
+    isError: true,
+    structuredContent: { ok: false, error: { code, message, retryable: false } },
+  };
 }
 
 function describe(registered: ToolDefinition, session: Session): Tool {

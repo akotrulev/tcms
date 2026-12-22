@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Tcms.Http;
+using Tcms.Identity;
+using Tcms.Tenancy;
 
 namespace Tcms.Staffing;
 
@@ -16,17 +18,18 @@ public static class StaffingEndpoints
     public static RouteGroupBuilder MapStaffingEndpoints(this RouteGroupBuilder api)
     {
         ArgumentNullException.ThrowIfNull(api);
-        api.MapGet("/staffing/people", PeopleAsync);
-        api.MapGet(Person, PersonAsync);
-        api.MapPut(Person + "/profile", PutProfileAsync);
-        api.MapPut(Person + "/skills", PutSkillsAsync);
-        api.MapGet(Absences, ListAbsencesAsync);
-        api.MapPost(Absences, CreateAbsenceAsync);
-        api.MapDelete(Absences + "/{absenceId:guid}", DeleteAbsenceAsync);
-        api.MapGet(Skills, ListSkillsAsync);
-        api.MapPost(Skills, CreateSkillAsync);
-        api.MapGet("/staffing/capacity", CapacityAsync);
-        api.MapGet("/staffing/capacity/me", MyCapacityAsync);
+        var module = api.MapGroup(string.Empty).RequireModule(CompanyModule.Staffing);
+        module.MapGet("/staffing/people", PeopleAsync);
+        module.MapGet(Person, PersonAsync);
+        module.MapPut(Person + "/profile", PutProfileAsync);
+        module.MapPut(Person + "/skills", PutSkillsAsync);
+        module.MapGet(Absences, ListAbsencesAsync);
+        module.MapPost(Absences, CreateAbsenceAsync);
+        module.MapDelete(Absences + "/{absenceId:guid}", DeleteAbsenceAsync);
+        module.MapGet(Skills, ListSkillsAsync);
+        module.MapPost(Skills, CreateSkillAsync);
+        module.MapGet("/staffing/capacity", CapacityAsync);
+        module.MapGet("/staffing/capacity/me", MyCapacityAsync);
         return api;
     }
 

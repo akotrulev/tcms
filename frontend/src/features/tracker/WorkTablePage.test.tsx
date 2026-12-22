@@ -541,9 +541,10 @@ describe('The Logged column (016 M6)', () => {
     )
     renderPage()
 
-    const cells = await screen.findAllByTestId('WorkTable.Row.Logged')
-    expect(cells).toHaveLength(1)
-    await waitFor(() => expect(cells[0]).toHaveTextContent('14h'))
+    const cells = () => screen.getAllByTestId('WorkTable.Row.Logged')
+    await waitFor(() => expect(cells()[0]).toHaveTextContent('14h'))
+    expect(cells()).toHaveLength(2)
+    expect(cells()[1]).toHaveTextContent('—')
     // ACME-131 has no row: the cell is the em dash the other absent columns use, not `0h`.
     expect(screen.queryByText('0h')).toBeNull()
   })
@@ -591,7 +592,7 @@ describe('The Logged column (016 M6)', () => {
     renderPage()
 
     expect(await screen.findByTestId('WorkTable.Row.Title')).toHaveTextContent('Guest checkout')
-    expect(screen.queryByTestId('WorkTable.Row.Logged')).toBeNull()
+    expect(screen.getByTestId('WorkTable.Row.Logged')).toHaveTextContent('—')
   })
 })
 

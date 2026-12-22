@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Tcms.Http;
 using Tcms.Http.Contract;
+using Tcms.Tenancy;
 
 namespace Tcms.Project;
 
@@ -40,6 +41,7 @@ public static class ProjectEndpoints
         await writes.CreateAsync(http.User.UserId(), body, cancellationToken) switch
         {
             ProjectWrite.Created created => Results.Created($"/api/v1/projects/{created.View.Id:D}", created.View),
+            ProjectWrite.ClientsOff => ProblemResults.ModuleOff(nameof(CompanyModule.Clients)),
             ProjectWrite.Forbidden => ProblemResults.Forbidden(
                 "You do not have permission to create projects in this company.", "project:create", ProblemScope.COMPANY),
             var outcome => Render(outcome, "You do not have permission to create projects in this company."),

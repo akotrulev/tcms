@@ -27,9 +27,39 @@
  * be a second implementation of the permission model — the thing this whole package exists to
  * not have.
  */
-import type { WriteKind } from '@tcms/client';
+import type { components, WriteKind } from '@tcms/client';
 
 import type { Qualifier, Session } from './session.js';
+
+/** A company's switches, as `GET /me/permissions` answers them (plan 050). */
+export type CompanyModules = components['schemas']['CompanyModules'];
+
+export type CompanyModule = keyof CompanyModules;
+
+const MODULE_NAMES: Record<CompanyModule, string> = {
+  time: 'Time',
+  staffing: 'Staffing',
+  clients: 'Clients',
+  billing: 'Billing',
+};
+
+/** The server's `module-off` sentence, for the call this server answers without making a request. */
+export function switchedOffMessage(module: CompanyModule): string {
+  return `${MODULE_NAMES[module]} is switched off for this company. A company administrator can `
+    + 'switch it on under Administration → Modules.';
+}
+
+/**
+ * The module this tool belongs to, when the company has it off.
+ *
+ * Only an explicit `false` hides: an instance from before the switches answers none, and has all four.
+ */
+export function offModule(
+  tool: ToolDefinition,
+  modules: CompanyModules | undefined,
+): CompanyModule | undefined {
+  return tool.module && modules?.[tool.module] === false ? tool.module : undefined;
+}
 
 /**
  * JSON Schema, as it goes on the wire.
@@ -105,6 +135,8 @@ export interface ToolDefinition {
    */
   description: string;
   gate: ToolGate;
+  /** The module the company can switch off and take this tool with it. Absent for the core. */
+  module?: CompanyModule;
   /** Absent on a read tool. */
   arms?: readonly ToolArm[];
   inputSchema: JsonSchema;
@@ -182,8 +214,13 @@ export function annotationsFor(tool: ToolDefinition): Record<string, boolean> {
   };
 }
 
-/** True when this session's permissions satisfy the tool's listing rule. */
-export function isListed(tool: ToolDefinition, held: ReadonlySet<string>): boolean {
+/** True when this session's permissions and its company's modules satisfy the tool's listing rule. */
+export function isListed(
+  tool: ToolDefinition,
+  held: ReadonlySet<string>,
+  modules?: CompanyModules,
+): boolean {
+  if (offModule(tool, modules)) return false;
   const { mode, permissions } = tool.gate;
   if (permissions.length === 0) return true;
   return mode === 'any'

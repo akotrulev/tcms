@@ -2,6 +2,7 @@ import { Bot, Bug, HelpCircle, KeyRound, LogOut, Shield, Stamp, Timer } from 'lu
 import { Link as RouterLink } from 'react-router-dom';
 import { useAssist } from '../api/queries';
 import { useAuth } from '../auth/useAuth';
+import { useModules } from '../auth/useModules';
 import { Identifier } from '../components/Identifier';
 import {
   DropdownMenu,
@@ -39,6 +40,7 @@ export function UserMenu() {
   const { user, logout } = useAuth();
   const name = user?.displayName;
   const aiOn = useAssist().data?.enabled === true;
+  const timeOn = useModules().isOn('time');
 
   return (
     <DropdownMenu>
@@ -62,19 +64,23 @@ export function UserMenu() {
           <p className="m-0 text-[12px] text-ink-3">{user?.email}</p>
         </div>
         <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <RouterLink to="/timesheets" data-testid="TopBar.TimesheetsLink">
-            <Timer className="size-4" />
-            <span>Timesheets</span>
-          </RouterLink>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <RouterLink to="/timesheets/approvals" data-testid="TopBar.TimesheetApprovalsLink">
-            <Stamp className="size-4" />
-            <span>Timesheet approvals</span>
-          </RouterLink>
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
+        {timeOn && (
+          <>
+          <DropdownMenuItem asChild>
+            <RouterLink to="/timesheets" data-testid="TopBar.TimesheetsLink">
+              <Timer className="size-4" />
+              <span>Timesheets</span>
+            </RouterLink>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <RouterLink to="/timesheets/approvals" data-testid="TopBar.TimesheetApprovalsLink">
+              <Stamp className="size-4" />
+              <span>Timesheet approvals</span>
+            </RouterLink>
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          </>
+        )}
         <DropdownMenuLabel>Account</DropdownMenuLabel>
         <DropdownMenuItem asChild>
           <RouterLink to="/account/security" data-testid="TopBar.SecurityLink">

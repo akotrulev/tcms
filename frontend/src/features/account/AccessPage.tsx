@@ -5,7 +5,7 @@ import type { PermissionKey, Project } from '../../api/types';
 import { Identifier } from '../../components/Identifier';
 import { PageHeader, Panel } from '../../components/PageHeader';
 import { Badge, Banner } from '../../components/kit';
-import { NAV, SETTINGS_SECTIONS, gateKeys, isFolder, type NavGate } from '../../app/nav';
+import { NAV, SETTINGS_SECTIONS, gateKeys, isFolder, type NavGate, type NavItem } from '../../app/nav';
 import { useOffered } from '../../app/shellNav';
 import { askableHoldersOf, listOfRoles, permissionLabels } from '../../lib/permissions';
 
@@ -48,6 +48,7 @@ interface GatedEntry {
   where: string;
   gate: NavGate;
   needsAi?: boolean;
+  module?: NavItem['module'];
 }
 
 /**
@@ -68,9 +69,10 @@ const GATED: readonly GatedEntry[] = [
               label: item.label,
               where: `${zone.label} → ${entry.label}`,
               gate: item.gate as NavGate,
+              module: item.module,
             }))
         : entry.gate
-          ? [{ label: entry.label, where: zone.label, gate: entry.gate }]
+          ? [{ label: entry.label, where: zone.label, gate: entry.gate, module: entry.module }]
           : [],
     ),
   ),
@@ -234,7 +236,7 @@ export function AccessPage() {
 
         <Panel title="What each key is" testId={`${TEST_ID}.Keys`}>
           <dl className="m-0 grid gap-2 text-[12.5px] sm:grid-cols-[max-content_1fr]">
-            {[...new Set(GATED.map((entry) => entry.gate.key))].map((key) => (
+            {[...new Set(GATED.filter(offered).map((entry) => entry.gate.key))].map((key) => (
               <div key={key} className="contents">
                 <dt className="text-ink-3">
                   <Identifier variant="muted">{key}</Identifier>

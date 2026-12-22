@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 using CaseStatusEntity = Tcms.Project.Persistence.CaseStatus;
 using IssueEntity = Tcms.Tracker.Persistence.Issue;
@@ -7,8 +8,16 @@ using TestCaseEntity = Tcms.Repository.Persistence.TestCase;
 
 namespace Tcms.Server.Seeding;
 
-internal sealed class DemoStore(TcmsDbContext db) : IDemoStore
+internal sealed class DemoStore(TcmsDbContext db, ICompanyContext company, TimeProvider time) : IDemoStore
 {
+    public async Task SwitchAllModulesOnAsync(CancellationToken cancellationToken)
+    {
+        var companyId = company.CompanyId ?? throw new CompanyContextMissingException();
+        var found = await db.Set<Company>().SingleAsync(row => row.Id == companyId, cancellationToken);
+        found.SwitchModules(ModuleSwitches.AllOn, time.GetUtcNow());
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
     public Task<Guid?> ProjectIdByKeyAsync(string key, CancellationToken cancellationToken) =>
         db.Set<ProjectEntity>().AsNoTracking()
             .Where(project => project.Key == key)

@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Tcms.Http;
 using Tcms.Http.Contract;
+using Tcms.Identity;
+using Tcms.Tenancy;
 
 namespace Tcms.Crm;
 
@@ -17,8 +19,9 @@ public static class ProjectClientEndpoints
     public static RouteGroupBuilder MapProjectClientEndpoints(this RouteGroupBuilder api)
     {
         ArgumentNullException.ThrowIfNull(api);
-        api.MapGet("/projects/{projectId:guid}/settings/client-options", OptionsAsync);
-        api.MapPut("/projects/{projectId:guid}/client", AttachAsync);
+        var module = api.MapGroup(string.Empty).RequireModule(CompanyModule.Clients);
+        module.MapGet("/projects/{projectId:guid}/settings/client-options", OptionsAsync);
+        module.MapPut("/projects/{projectId:guid}/client", AttachAsync);
         return api;
     }
 

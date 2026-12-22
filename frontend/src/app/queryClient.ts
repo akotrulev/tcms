@@ -1,6 +1,7 @@
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import { ApiError, isAbort, retryAfterMs } from '../api/client';
-import { describeError, isTransient } from '../lib/describeError';
+import { describeError, isModuleOff, isTransient } from '../lib/describeError';
+import { keys } from '../api/queries/keys';
 import { reportClientError } from '../lib/reportClientError';
 import type { NotifyValue } from '../notifications/notificationsContextValue';
 
@@ -80,7 +81,18 @@ export function retryDelay(attemptIndex: number, error: unknown): number {
 }
 
 export function createAppQueryClient(handlers: QueryClientHandlers): QueryClient {
-  return new QueryClient({
+  /*
+    A `module-off` refusal means the switches this tab holds are out of date (050): read them again,
+    and navigation and routes follow. The page that made the call goes with them, so its own message
+    cannot be relied on and the notification is raised whatever `meta.handled` says.
+  */
+  const rereadSwitches = (error: unknown): boolean => {
+    if (!isModuleOff(error)) return false;
+    void client.invalidateQueries({ queryKey: keys.permissionsRoot });
+    return true;
+  };
+
+  const client: QueryClient = new QueryClient({
     queryCache: new QueryCache({
       onError: (error, query) => {
         if (isAbort(error)) return;
@@ -105,7 +117,7 @@ export function createAppQueryClient(handlers: QueryClientHandlers): QueryClient
         if (described.isAddressWrong) return;
 
         // The call site is rendering its own message for this failure.
-        if (query.meta?.handled) return;
+        if (!rereadSwitches(error) && query.meta?.handled) return;
 
         handlers.notify.error({
           message: described.body,
@@ -135,7 +147,7 @@ export function createAppQueryClient(handlers: QueryClientHandlers): QueryClient
         // A failed *write* is always the user's own action, so it is always surfaced — but a
         // page that can say something specific ("Couldn't move the ticket — it's back in
         // Review") says it better than this generic handler can, and opts out via meta.
-        if (mutation.meta?.handled) return;
+        if (!rereadSwitches(error) && mutation.meta?.handled) return;
 
         // 422 field errors belong on the inputs, not in a corner of the screen. The form's own
         // `setError` path renders them; a notification here would leave the user hunting.
@@ -201,4 +213,5 @@ export function createAppQueryClient(handlers: QueryClientHandlers): QueryClient
       },
     },
   });
+  return client;
 }

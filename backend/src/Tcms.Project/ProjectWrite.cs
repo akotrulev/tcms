@@ -14,6 +14,9 @@ public abstract record ProjectWrite
 
     public sealed record Forbidden : ProjectWrite;
 
+    /// <summary>The body names a client and the company has Clients switched off.</summary>
+    public sealed record ClientsOff : ProjectWrite;
+
     public sealed record Invalid(IReadOnlyDictionary<string, IReadOnlyList<string>> Errors) : ProjectWrite;
 
     public sealed record Created(ProjectView View) : ProjectWrite;

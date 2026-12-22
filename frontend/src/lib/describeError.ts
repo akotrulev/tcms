@@ -76,6 +76,11 @@ const CONTRACT_FACING_PROBLEMS = new Set([
   'Unsupported content type',
 ]);
 
+/** A call to an operations module the company has switched off. */
+export function isModuleOff(error: unknown): boolean {
+  return error instanceof ApiError && error.problemType === 'module-off';
+}
+
 export function describeError(error: unknown): DescribedError {
   if (error instanceof TimeoutError) {
     return {
@@ -101,6 +106,18 @@ export function describeError(error: unknown): DescribedError {
         body: 'Sign in again to continue — nothing you have typed has been lost.',
         retryable: false,
         isAuth: true,
+        ...NOT_REFUSED,
+        isAddressWrong: false,
+      };
+    }
+    // A switch, not a permission (050): the server's sentence says who can change it.
+    if (error.status === 403 && isModuleOff(error)) {
+      return {
+        ...shared,
+        title: 'Switched off',
+        body: error.detail,
+        retryable: false,
+        isAuth: false,
         ...NOT_REFUSED,
         isAddressWrong: false,
       };

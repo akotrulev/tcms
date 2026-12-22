@@ -63,6 +63,14 @@ public sealed class SeedDemoDataTests : ApiTest
         Assert.That(companies, Is.EqualTo(new[] { "northwind | Northwind Retail", "vertex | Vertex Health" }));
     }
 
+    [Test]
+    public async Task Should_SwitchAllFourModulesOn_When_TheDemoCompaniesAreSeeded()
+    {
+        var switches = await Rows.ModuleSwitchesAsync(Cancellation);
+
+        Assert.That(switches, Is.EqualTo(new[] { "northwind,t,t,t,t", "vertex,t,t,t,t" }), firstRun.ToString());
+    }
+
     [TestCase(Northwind, new[]
     {
         "admin@northwind.test", "engineer@northwind.test", "lead@northwind.test", "tester@northwind.test",
