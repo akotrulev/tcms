@@ -1,7 +1,7 @@
 <!-- orientation-cache v1 -->
 # documenter — orientation cache
 
-**Last verified:** 2026-12-22 (042 DOC1; only needs and the joint cut re-read) · **Baseline commit:** `81092f46` (042 G1; DOC1's work is committed on top by the queue)
+**Last verified:** 2026-12-22 (043 DOC1; only testing, production and closing re-read) · **Baseline commit:** `1dc1f4e7` (043 G1; DOC1's work is committed on top by the queue)
 
 Trust this as a lead, not evidence; `CLAUDE.md` outranks it.
 
@@ -28,6 +28,7 @@ Trust this as a lead, not evidence; `CLAUDE.md` outranks it.
   CLI `packages/cli/src/{reads,writes}.ts`. Cut is reachable since 041; Closed only by import until F10. Only the Jira import carries versions.
 - AREA-016 release-testing (041): the cut, the cut release's page, owners and parts, the limit; ENT-006; high water AREA-016, ENT-006, release-testing Q6. Screens `features/releases/{CutReleasePage,CutWaitingList,ReleaseContentsView,ReleaseAreaGroup}.tsx`, `features/board/CutButton.tsx`, `features/settings/AreaLimitPanel.tsx`; rules `Tcms.Tracker/Releases/{ReleaseCutService,CutRules,AreaSplit,ReleaseAreaService}.cs`.
 - AREA-017 release-needs (042): needs, the cut's warning, the joint cut; high water AREA-017, release-needs Q6. Screens `features/tracker/NeedsPanel.tsx`, `features/board/BoardCardFace.tsx` (`NeedsMark`), `features/releases/{CutReleasePage,CutNeedsLists,cutNeeds,ReleaseContentsRow}`; rules `Tcms.Tracker/Releases/{NeedCheck,CutRules}.cs`, `Issues/IssueNeed{Service,Reader}.cs`; CLI `packages/cli/src/{needs,writes}.ts`.
+- AREA-018 release-verdicts, AREA-019 release-shipping (043): verdicts, must-test, area states; production, smoke test, close and carry-over; ENT-007 (test state), ENT-006; high water AREA-019, ENT-007, verdicts Q5, shipping Q6. Screens `features/releases/{VerdictDrawer,SmokeTestDrawer,ReleaseStepDialog,ReleaseStepButtons,ReleaseTestingPanel,CarriedList}.tsx`, `tracker/TestingSection.tsx`; rules `Tcms.Tracker/Releases/{TestStateRules,TestVerdictService,ReleaseStepRules,ReleaseStepService,SmokeTestService}.cs`, messages `Tcms.Http/ProblemResults.cs`. release-testing, release-needs and boards are at their length limit.
 - Length by the lint's count (`check_length` over `doc.reader_lines()`): `release-testing.md` is exactly at 2,500, `boards.md` within 10, `work.md` at it, `release-needs.md` within 25: any addition needs a cut, so F10 (verdicts, close) needs a guide of its own. `releases.md` has about 260 words of room.
 - The lint wants an `**Example**` inside a task, not only under *How it is calculated*.
 - Screenshots: pending; the lab serves `master`, so it shows a plan's screens only after the merge.
@@ -45,6 +46,7 @@ Trust this as a lead, not evidence; `CLAUDE.md` outranks it.
   needs the patch re-anchored; check with `publish.sh --out` from a scratch clone whose `master` holds the change.
 
 ## Session log
+- 2026-12-22 · 043 DOC1 · master already merged; new guides release-verdicts and release-shipping (the older release guides are full), ENT-007, ENT-006, glossary, features.md, delivery note 043; screenshots pending; plan filed. No browser or app run.
 - 2026-12-22 · 042 DOC1 · master already merged; new guide release-needs (AREA-017), release-testing pointers and prefixed refusals, ENT-006, glossary, features.md, delivery note 042; screenshots pending; plan filed. No browser or app run.
 - 2026-12-22 · 041 DOC1 · new guide release-testing (AREA-016), ENT-006, delivery note 041, glossary, features.md; screenshots pending; plan filed. No browser or app run.
 - 2026-12-22 · 040 DOC1 · merged master (user's go-ahead); new guide issue-sorting (AREA-015), DEC-003, delivery note 040; high water AREA-015, DEC-003; screens `features/tracker/SortingPanel.tsx`, `IssueSummaryLine.tsx`, `features/settings/ClassificationProposals.tsx`, `features/assistant/AiWorkPage.tsx`; rules `Tcms.Tracker/Sorting/`; screenshots pending; plan filed.

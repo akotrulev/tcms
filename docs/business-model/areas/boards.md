@@ -272,6 +272,7 @@ No. The PM, Dev and QA boards and the statuses Ready to develop, Ready for test,
 
 - [Releases](releases.md) — each stack's open release and how an issue is planned into it.
 - [Cut a release](release-testing.md) — what **Cut** on a stack's group does.
+- [Test a cut release](release-verdicts.md) — the failed mark.
 - [Stacks: set up and retire](stacks-setup.md) — the stacks whose releases are the groups.
 - [Pull requests](pull-requests.md) — how a pull request moves a card.
 

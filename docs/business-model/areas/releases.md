@@ -11,7 +11,7 @@ Plan the work of each part of your product into its open release, and see where 
 - A Member edits the open release's version, target date and description; the version only has to be unique within its stack.
 - The release list groups releases by stack, and the timeline, calendar, burn-up and project overview follow the same releases.
 - A release counts every issue targeting or in it once, and an issue whose parent is in the same release is not counted again.
-- A Manager cuts the open release, which fixes its list for testing; nothing on a screen closes a release.
+- A Manager cuts the open release, which fixes its list for testing; a Member closes it once it has been in production.
 
 ## Who uses it
 
@@ -50,7 +50,8 @@ flowchart LR
 
 **What happens next**
 
-- Each row shows its version, state, target date, description, “1 in · 0 targeting” and its test result and readiness; a closed release shows **Closed** instead of a readiness.
+- Each row shows its version, state, target date, description, “1 in · 0 targeting” and its test-run result. An open release also shows its readiness; a cut or closed one shows what testers passed, failed and left.
+- A cut release marked as deployed reads **In production**.
 - There is no **New release** and no **Mark released**.
 - If the project has no active stack, the list says “No stack, so no release”, with a link to **Settings → Stacks** for a Manager.
 
@@ -58,14 +59,14 @@ flowchart LR
 
 **Where:** **Releases** › a release
 
-1. Read the header: its state, its stack, its readiness and its target date.
+1. Read the header: its state and, for an open release, its readiness and target date.
 2. Read the two lists of an open release, *In the release* and *Targeting*, and the readiness panels below them.
 3. To see the release's burn-up, choose **Burn-up**.
 
 **What happens next**
 
 - The burn-up draws once the release has an issue, and reads “In the release” against “Total scope”.
-- A Cut or Closed release shows no **Edit**, **Move in** or **Move out**. It lists its issues by audience and area instead.
+- A Cut or Closed release shows no **Edit**, **Move in**, **Move out** or readiness panels. It lists its issues by audience and area, with their test results.
 
 ### Change the open release's version, date or description
 
@@ -240,6 +241,8 @@ Where: epics are not counted, and an issue whose parent is in the same release i
 
 ### A release's readiness
 
+For an open release.
+
 - **Ready** — every counted issue is in, tests ran against the release, and none failed, is blocked or has not run.
 - **Not tested** — every counted issue is in and no test ran against the release.
 - **Not ready** — anything else.
@@ -248,7 +251,7 @@ Where: epics are not counted, and an issue whose parent is in the same release i
 
 ### Can I close a release here?
 
-No. A Manager can cut one. Only an import makes a Closed release.
+Yes. A cut release is closed from its page once it is in production; see *Releases: put a release into production and close it*. An import also makes closed releases.
 
 ### What happened to the releases that existed before stacks?
 
@@ -257,6 +260,7 @@ They were removed. Their issues fell to no release, and test runs kept their ver
 ## See also
 
 - [Releases: cut a release and share out its testing](release-testing.md) — what happens when a release is cut.
+- [Releases: put a release into production and close it](release-shipping.md) — what comes after testing.
 - [Stacks: set up and retire](stacks-setup.md) — adding, renaming and archiving the stacks the releases belong to.
 - [Releases: issues that ship together](release-needs.md) — saying one issue needs another.
 - [Work: descriptions, comments and files](work.md) — what an issue's description and comments hold.
@@ -281,4 +285,4 @@ These are questions for the product owner that the code cannot answer. Write the
 **Describes:** the product as it was on 2026-12-22
 **Screenshots:** pending — the lab runs the main line, which does not yet hold these screens
 
-<!-- guide · id: AREA-009 · owner: product:doc-business-model · source: documenter @ 81092f46 · spec: 2026-12-20-stacks-and-open-releases-design · audience: shareable -->
+<!-- guide · id: AREA-009 · owner: product:doc-business-model · source: documenter @ 1dc1f4e7 · spec: 2026-12-20-stacks-and-open-releases-design, 2026-12-20-test-and-close-a-release-design · audience: shareable -->

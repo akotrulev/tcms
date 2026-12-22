@@ -47,7 +47,8 @@ flowchart LR
 **What happens next**
 
 - Both issues show the link, one under **Needs** and the other under **Needed by**.
-- Each row shows the key, title, stack, status and where the work is: “Not in a release”, “In Backend 2.5.0”, “In testing in Backend 2.4.0” or “Released in Backend 2.3.0”.
+- Each row shows the key, title, stack, status and place.
+- The place reads “Not in a release”, “In Backend 2.5.0”, “In testing in…”, “In production in…” or “Released in Backend 2.3.0”.
 - A row whose needed issue is behind reads “behind” — see *How it is calculated*.
 - The project's audit trail records the change; the issue's page shows no history.
 
@@ -61,7 +62,7 @@ ACME-20 is in Frontend's open release and needs ACME-7.
 | In Backend's open release | no |
 | In a cut or closed release | no |
 
-Once Frontend's release is cut, an ACME-7 still in an open release is behind.
+Once Frontend's release is cut, an ACME-7 still in an open release is behind. One that failed testing is behind wherever it is.
 
 **If it doesn't go through**
 
@@ -80,7 +81,7 @@ Once Frontend's release is cut, an ACME-7 still in an open release is behind.
 **What happens next**
 
 - The link goes from both issues at once. Nothing is asked first.
-- Neither issue changes in any other way.
+- Neither issue changes otherwise.
 
 ### See needs on the board
 
@@ -102,7 +103,7 @@ Once Frontend's release is cut, an ACME-7 still in an open release is behind.
 
 **What happens next**
 
-- The line says where the needed issue stands, and “behind” when it is.
+- The line says where the needed issue stands, “behind” when it is, and “failed testing” when it failed.
 - The mark goes when the other release catches up. A closed release reads the same way.
 - An open release's page shows no needs.
 - A row shows what the issue needs, not what needs it.
@@ -281,40 +282,36 @@ tcms release cut Frontend --with Backend --hold ACME-21 --accept-unmet
 ### When a need is behind
 
 ```text
-Behind = the needed issue is in no release, or its release is at an earlier stage than the needing issue's
+Behind = the needed issue failed testing, or is in no release,
+         or its release is at an earlier stage than the needing issue's
 ```
 
-Where: the stages in order are in no release, open, cut and closed. An issue that only targets a release, or is merged and waiting, is in no release.
+Where: the stages in order are in no release, open, cut, in production and closed. An issue that only targets a release, or is merged and waiting, is in no release.
 
 ### What a cut would leave behind
 
 ```text
 Left behind = the needing issue goes to testing in this cut
               and the needed issue does not
-              and the needed issue's release is not cut or closed
+              and (the needed issue failed testing, or its release is not cut or closed)
 ```
 
 Where: an issue goes when it is in one of the releases being cut and is not held back. A story's tasks go with it.
 
 | What the page says | What it offers |
 |---|---|
+| “failed testing in Backend 2.4.0” | Nothing: hold the needing issue back, or cut without |
 | “in Backend 2.5.0, not in this cut” | **Cut Backend 2.5.0 too** |
 | “held back: untick its Hold back to send it” | Untick it |
 | “done, not in a release” | **Add to release**, after which the first line applies |
 | “not merged yet” | Nothing: hold the needing issue back, or cut without |
 | “has no stack” | Nothing, even when the needed issue is done |
 
-## Good to know
-
-### Is there a warning when a release goes to production?
-
-No. No screen marks a release as in production or closes one.
-
 ## See also
 
 - [Releases: cut a release and share out its testing](release-testing.md) — holding back and waiting work.
+- [Releases: put a release into production and close it](release-shipping.md) — the same warning at those steps.
 - [Releases: planning work into each stack's open release](releases.md) — how work gets in.
-- [Boards](boards.md) — the board's cards.
 
 ## Open questions
 
@@ -332,7 +329,8 @@ These are questions for the product owner that the code cannot answer. Write the
 ## About this document
 
 **Created:** 2026-12-22
+**Last updated:** 2026-12-22
 **Describes:** the product as it was on 2026-12-22
 **Screenshots:** pending — no running installation holds these screens yet
 
-<!-- guide · id: AREA-017 · owner: product:doc-business-model · source: documenter @ 81092f46 · spec: 2026-12-20-issues-that-ship-together-design · audience: shareable -->
+<!-- guide · id: AREA-017 · owner: product:doc-business-model · source: documenter @ 1dc1f4e7 · spec: 2026-12-20-issues-that-ship-together-design, 2026-12-20-test-and-close-a-release-design · audience: shareable -->

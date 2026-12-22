@@ -38,7 +38,8 @@ CI credentials and assistants was re-checked on 2026-12-20.*
   settings, stacks, board columns and workflow, manages its people and CI credentials, approves time
   and staffing, and reads the project audit trail. ~~Marks releases released~~ → superseded 2026-12-20
   (plan 036): nobody marks a release released; ~~a release is cut and closed by features not built yet~~ → a
-  Manager cuts it (2026-12-22, plan 041, see *Cutting a release*), and closing one is not built. ~~Viewer, Test Engineer,
+  Manager cuts it (2026-12-22, plan 041, see *Cutting a release*), ~~and closing one is not built~~ → and a Member records
+  its test results, marks it as in production and closes it (2026-12-22, plan 043, see *Testing and closing a release*). ~~Viewer, Test Engineer,
   Test Lead and Project Manager~~ → superseded 2026-12-20
 - **Company roles** are Company Admin (everything a Manager can, on every project), Account Manager
   and Finance (no project access from either). The instance has Instance Admin
@@ -583,9 +584,10 @@ A project lists its **stacks** — the separately released parts of its product,
 — and each stack always has exactly **one open release** (2026-12-20, plan 036). ~~Releases made by hand,
 Planned and Released~~ → superseded: nobody creates, deletes or publishes a release, and a release is
 **Open**, **Cut** or **Closed**. ~~Only Open is reachable today; the cut and the close are features not
-built yet.~~ → A Manager cuts a release (2026-12-22, plan 041); closing one is not built, so only an import
-makes a Closed release. Guides: `docs/business-model/areas/releases.md`, `release-testing.md` and
-`stacks-setup.md`.
+built yet.~~ → A Manager cuts a release (2026-12-22, plan 041); ~~closing one is not built, so only an import
+makes a Closed release~~ → a Member closes it once it has been in production (2026-12-22, plan 043). Guides:
+`docs/business-model/areas/releases.md`, `release-testing.md`, `release-verdicts.md`, `release-shipping.md`
+and `stacks-setup.md`.
 
 - **Stacks** (Settings → Stacks, a Manager's). A new project starts with one, **Main**, with an open
   release 1.0.0, and it is an ordinary stack. A Manager adds one (a name of up to 40 characters, unique
@@ -604,7 +606,8 @@ makes a Closed release. Guides: `docs/business-model/areas/releases.md`, `releas
   all do this the same way
 - **The release list** groups by stack, each group open first, then cut, then closed, newest first, with
   filters for stack and state, archived stacks collapsed at the end, and no *New release* and no *Mark
-  released*. Each row says how many issues are in the release and how many target it. The release page
+  released*. Each row says how many issues are in the release and how many target it, with readiness for an open release and
+  passed, failed and left for a cut or closed one (2026-12-22, plan 043). The release page
   edits the open release and lists *In the release* and *Targeting* with **Move in** and **Move out**
 - **Re-based readers.** Readiness and the burn-up count the same issues: every non-epic issue
   targeting or in the release, a story and its own tasks once; scope is targeting plus in, done is in.
@@ -619,7 +622,7 @@ makes a Closed release. Guides: `docs/business-model/areas/releases.md`, `releas
 
 **Built but unverified:** a real pointer drag of the stack order and a keyboard-only reorder; a
 populated instance upgraded through the migration that removed every earlier release; a Closed release
-made by an import; the product owner's open questions of the test plan. Not built: ~~the cut and~~ the close. ~~And the board's *In release* column.~~ → built by plan 037 (see *Two boards over six statuses*).
+made by an import; the product owner's open questions of the test plan. ~~Not built: the cut and the close.~~ → built by plans 041 and 043. ~~And the board's *In release* column.~~ → built by plan 037 (see *Two boards over six statuses*).
 
 ### Cutting a release
 
@@ -649,7 +652,7 @@ made by an import; the product owner's open questions of the test plan. Not buil
 - **Command line:** `release cut`, `release area`, `release move-part`, and `release show` lists a cut
   release as its page does. **Assistants:** read the grouped list, set an owner, move a part; no cut. A
   command-line cut needs a token with the Manager role, which only a Company Admin can issue
-- **A stack with a cut release cannot be archived**, and no screen closes one
+- **A stack with a cut release cannot be archived** ~~, and no screen closes one~~ → until that release is closed (plan 043)
 
 **Built but unverified:** nothing has been run against a running server or looked at in a browser; the
 journeys are proven against stand-ins.
@@ -662,8 +665,8 @@ journeys are proven against stand-ins.
   the same project, from either end. Both show it under **Needs** and **Needed by**, with stack, status and where
   the work is. Any number each way, and two may need each other. Never an epic, two issues of one stack, or an
   issue with no stack. A need stops no move and sets no Blocked mark; it can be added or removed after a cut
-- **Behind** — the needed issue is in no release, or its release has not got as far as the needing one's (open,
-  cut, closed). Computed, never stored
+- **Behind** — the needed issue has failed testing, is in no release, or its release has not got as far as the
+  needing one's (open, cut, in production, closed). Computed, never stored
 - **On the cards** *Needs ACME-7* (or *Needs 2*), with *behind* when any is, and *Needed by ACME-20*. **On a cut or
   closed release's page**, each row and task line names what it needs and where that stands
 - **The cut warns** when an issue would go to testers and what it needs would not: in another stack's open release,
@@ -676,8 +679,44 @@ journeys are proven against stand-ins.
   **Assistants:** add and read needs; remove one only where the app can ask the person to confirm, so the assistant
   inside the product only adds. No cut
 
-**Built but unverified:** nothing has been run against a running server or looked at in a browser. Not built: the
-same warning when a release is marked in production or closed.
+**Built but unverified:** nothing has been run against a running server or looked at in a browser. ~~Not built: the
+same warning when a release is marked in production or closed.~~ → built by plan 043 (below).
+
+### Testing and closing a release
+
+(2026-12-22, plan 043. Guides: `docs/business-model/areas/release-verdicts.md` and `release-shipping.md`.)
+
+- **Verdicts.** On a cut release a signed-in Member records **passed**, **failed** or **not tested** on each tested
+  issue (a story with its tasks as one), with **Screen checked** or **API only** for passed and failed, a note (needed
+  for failed and not tested, at most 20,000 characters) and files (up to 100 MB each). Recording again or clearing
+  keeps every earlier one with its note and files. Saving over somebody else's newer verdict warns first and keeps what
+  was typed. No assistant, command line or CI credential records one
+- **States.** To test, Passed, Failed, Ready to re-test (failed and done again) and Not tested. A verdict moves the
+  status: failed sends a done issue back to Working, where it stays in the cut release; passed moves it to Done. A move
+  the workflow or the review rule refuses keeps the verdict and says nothing. The board card reads *Failed in Backend
+  2.4.0* until the issue is done again, and the issue page has a **Testing** panel with each release's verdicts
+- **Areas.** Each area or part reads **To do**, **In test** or **Tested**; **Start testing** moves it to In test and
+  makes the starter its owner if it has none
+- **The cut release's page** counts results overall and per audience, area and person, filters by owner, area state,
+  result and must-test, and copies the passed or the failed keys of the whole release. The list shows passed, failed
+  and left in place of readiness, and the release page shows no readiness once cut
+- **Must-test.** A mark set on an issue by a Member, an assistant or CI. The release cannot close until it passes. On
+  an issue of a cut release only a signed-in person removes it
+- **In production.** A Member marks a cut release, after seeing what has not passed, and may undo it until the close
+  (which discards the smoke test from counting). No testing result blocks the mark
+- **Smoke test.** Passed or failed with a note and files, only in production; the newest one counts
+- **Close.** Needs: in production, a passed smoke test, every must-test issue passed. Failed and ready-to-re-test
+  issues move with their tasks to the stack's open release (in it when done, else targeting); passed, to-test and
+  not-tested ones stay. A closed release is read-only, cannot be reopened and lists what was **carried**
+- **Needs at production and close.** A need that would be left behind is named; the step goes on after **Go on without
+  them**, or several releases take the step together, all or none. A failed needed issue counts as left behind
+- **History.** Verdicts and smoke tests are listed; marking, undoing, closing, carrying over, must-test changes and
+  file removals are in the project's audit trail only
+
+**Built but unverified:** nothing has been run against a running server or looked at in a browser; the journeys are
+proven against stand-ins. Known gaps: a to-test issue failed by somebody between the close window and the
+confirmation is carried although the window said it stays; a closed release counts no failed issues (they are listed
+as carried); a closed release lists its issues by audience and area, not by key.
 
 ## Delivery analytics
 
@@ -1066,6 +1105,13 @@ re-deriving it, and the in-app guide is compared to the registry by a test in bo
 **`issue need`** · **`issue unneed`** (2026-12-22, plan 042; `release cut` gained `--with` and `--accept-unmet`) ·
 **`board move`** · **`rank`** · **`label add`** · **`label set`** · `review comment`
 
+**Testing a release (2026-12-22, plan 043).** `release show` on a cut or closed release prints the testing counts,
+the must-test issues not passed, each issue's state, verdict and note, and each area's state; `--passed-keys` or
+`--failed-keys` prints one comma-separated line of the whole release. It does not list what was carried. `release area
+… --start` starts testing, `issue create --must-test` and `issue edit --must-test | --no-must-test` set the mark
+(removing it on a cut release is refused), and `issue context` prints a failed verdict. No command records a verdict,
+marks production, records a smoke test or closes; no command was added.
+
 **The board and Blocked (2026-12-21).** `board move ACME-124 --column "In release" --stack Backend` names the stack whose open release a card with no stack joins, and is refused before sending on any other column or an unknown or archived stack. `issue block ACME-124 --reason "…"` requires the reason before it sends; `issue unblock` says whether anything changed; `board show --blocked` and `issue list --blocked` list only the blocked. A move over a work-in-progress limit prints a notice and exits 0, and so does a card finished in no release, with the sentence that says how to give it one.
 
 **Pull requests (2026-12-21, plan 038).** `tcms issue show ACME-124` prints a *Branch:* line, a *Merge waiting:* sentence and a table of the issue's pull requests (repository, number, state, *delivers* or *mentions*, *(fork)*, title, author, address), newest first; titles and logins have control characters turned into spaces. `tcms board show` gains a *MERGE* column reading *merged — needs a stack*, *needs a second person* or *move not allowed*, else a dash. No command was added: 105 commands.
@@ -1116,6 +1162,12 @@ and `move-part` for a cut release; `tcms_read_release` with `contents` reads its
 audience, area and part, in pages of 25. The create, delete, publish and cut actions are not offered.
 `tcms_write_issue` takes `stack` (a name, or null) and `release` (`target`, `in` or null), and the run
 tool takes the stack a version belongs to. An assistant cannot add, rename, archive or reorder a stack.
+
+**Testing over MCP** (2026-12-22, plan 043). `tcms_read_release` with `contents` adds the testing counts, the passed
+and failed keys of the whole release, and each issue's state, verdict (note cut at 500 characters) and must-test mark;
+`tcms_read_issue` serves every verdict with its files. `tcms_write_release` `set-area` takes `started`, and
+`tcms_write_issue` takes `mustTest`. No tool records a verdict, marks production, records a smoke test or closes. No
+tool was added: 51.
 
 **Files over MCP** (2026-12-20). Running on the person's own machine, the server attaches a file by its
 path. Over the hosted connection it cannot read that machine, so it hands out an **upload link** — one
@@ -1174,7 +1226,8 @@ history reads *"Dana Petrov, via claude-code"* with nothing built to make it.
   the task changes
 - **One fetch, whole context** — `GET /issues/{key}/agent-context` returns the task, its parent
   story's acceptance criteria, the epic's goal, the target release, the linked spec excerpts and the
-  project's repositories and build commands in a single read. An assistant that has to assemble
+  project's repositories and build commands in a single read, with the failed test verdict, its note and files, when the
+  task's latest verdict is a failure and it is not done (plan 043). An assistant that has to assemble
   context from six calls generates without it. The task page renders the **same payload**, so a
   person can see exactly what was handed over — which is how you tell "it misread the spec" from
   "it never received it"

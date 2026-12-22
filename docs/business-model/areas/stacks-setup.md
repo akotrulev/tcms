@@ -89,7 +89,7 @@ Use it to retire a stack whose product is no longer released.
 | Situation | What you see | What to do |
 |---|---|---|
 | The open release holds issues | “The open release of Backend holds 3 issues. Move them to another release or take them out, then archive.” | Move the issues, then archive |
-| A release of the stack is Cut | “Release 2.4.0 of Backend is cut and not closed yet. Archive the stack once it is.” | ~~Wait until it is closed~~ No screen closes a release, so the stack stays |
+| A release of the stack is Cut | “Release 2.4.0 of Backend is cut and not closed yet. Archive the stack once it is.” | Close that release, then archive |
 
 ### Unarchive a stack
 
@@ -207,6 +207,7 @@ Where: while the result is already taken in the stack, it is advanced again. The
 
 - [Releases: planning work into each stack's open release](releases.md) — tagging issues and editing the open release.
 - [Cut a release](release-testing.md) — cutting, and the *Large areas* limit on the Stacks screen.
+- [Releases: put a release into production and close it](release-shipping.md) — closing a cut release.
 - [Company & Project Administration](company-project-administration.md) — project settings and creation.
 - [Identity & Access](identity-access.md) — who is a Manager, and CI credentials.
 

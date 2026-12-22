@@ -5,7 +5,7 @@ evidence and what was checked; a failure sends the issue back to Working; the re
 production, smoke tested and closed, and closing carries what still fails to the next release. Spec:
 `docs/specs/2026-12-20-test-and-close-a-release-design.md` (system plan 024, F10).
 
-**Status:** C1 to G1 have landed (2026-12-22); next is DOC1. The whole feature is served by the API, the web pages, the CLI and MCP, and the whole set has run once on the integrated tree (D9). **Red:** TP-050, one assertion on the order of a closed release's keys (D27, this plan's, for the user); 13 older integration tests (038 D17, D20; 040 D26, D27, D29) and web `AC7 TP-007` (050 D17), none this plan's (D29). `Tcms.Storage.UnitTests` and every upload fail on a disk under 5% free, as this machine's is (D31). **Coverage:** .NET 88.5% and web 94.4% of the changed files' branches; packages 99.1% of the changed lines' branches, 76.5% over whole files (D30). **Built but unverified:** J1–J4 are proven only by RTL tests over fetch doubles, and the web app, the CLI and MCP were never driven against the real server; no screen was looked at in a browser; no test asserts the spans `tracker.release.check`, `tracker.release.production` and `tracker.release.close`, the counters `tcms.tracker.releases.checks`, `closed` and `carried_over`, the audit action `release.file_removed` or a lost update's `409`; no test races two closes or two overlapping joint steps, and only a verdict is raced against a close, never an issue write or a cut. **Open for the user:** D27; TD2's two majors, Q-12 (a To test issue failed after the close dialog was read is carried although it was shown as staying, against AC16) and Q-5 (a closed release counts `failed` 0, against AC20). **Runs after plan 042** (D8), which has landed.
+**Status:** Delivered (2026-12-22): every task has landed, DOC1 included (delivery note `docs/deliveries/043-test-and-close-a-release.md`). The whole feature is served by the API, the web pages, the CLI and MCP, and the whole set has run once on the integrated tree (D9). **Red:** TP-050, one assertion on the order of a closed release's keys (D27, this plan's, for the user); 13 older integration tests (038 D17, D20; 040 D26, D27, D29) and web `AC7 TP-007` (050 D17), none this plan's (D29). `Tcms.Storage.UnitTests` and every upload fail on a disk under 5% free, as this machine's is (D31). **Coverage:** .NET 88.5% and web 94.4% of the changed files' branches; packages 99.1% of the changed lines' branches, 76.5% over whole files (D30). **Built but unverified:** J1–J4 are proven only by RTL tests over fetch doubles, and the web app, the CLI and MCP were never driven against the real server; no screen was looked at in a browser; no test asserts the spans `tracker.release.check`, `tracker.release.production` and `tracker.release.close`, the counters `tcms.tracker.releases.checks`, `closed` and `carried_over`, the audit action `release.file_removed` or a lost update's `409`; no test races two closes or two overlapping joint steps, and only a verdict is raced against a close, never an issue write or a cut. **Open for the user:** D27; TD2's two majors, Q-12 (a To test issue failed after the close dialog was read is carried although it was shown as staying, against AC16) and Q-5 (a closed release counts `failed` 0, against AC20). **Runs after plan 042** (D8), which has landed.
 
 **Runs after:** 042
 
@@ -264,6 +264,11 @@ uploads answer `507`. The integration tests ran with `Storage__MinFreePercent=1`
 configuration, which that variable does not reach; it failed on the floor, and the project passed 175/175 with `TMPDIR`
 on a temporary disk image (created and removed by this task). The other reading, set the floor in the test's settings,
 is a test edit this gate was told not to make. Cost: the test fails on any machine under 5% free.
+
+**D32 — Two release guides, not one (2026-12-22, DOC1).** The plan says "the release guide". `areas/release-testing.md`
+is at the 2,500-word limit, so the feature is two new guides, `areas/release-verdicts.md` (AREA-018) and
+`areas/release-shipping.md` (AREA-019), and the older release guides only lose what stopped being true. The other
+reading, cutting the cut's guide to make room, would have dropped rules that still hold.
 
 ## Answered questions
 
@@ -620,6 +625,15 @@ resolves it.
 - Verdicts over MCP and by an assistant are F16's: listed as not delivered here.
 - **Not in DOC1:** code.
 - **First (D9):** `git merge --no-edit master`; a conflict in `docs/` keeps both sides, one outside it stops `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
+- **As built (2026-12-22):** `git merge --no-edit master` → "Already up to date."; read at `1dc1f4e7`. New:
+  `docs/business-model/areas/{release-verdicts,release-shipping}.md` (AREA-018, AREA-019, D32),
+  `entities/issue-test-state.md` (ENT-007), `docs/deliveries/043-test-and-close-a-release.md`. Updated: `docs/features.md`,
+  the releases, release-testing, release-needs, stacks-setup and boards guides, `entities/release-lifecycle.md`,
+  `glossary.md`, `INDEX.md`, `system-overview.md`, `active-context.md`, `docs/agent-context/documenter.md`.
+  `doc-lint.py --dir docs/business-model` → 0 errors, 20 warnings (screenshots pending, product names);
+  `--dir docs/deliveries` → 0 errors, 2 warnings in 036's note. Beyond the list above, the delivery note records AC12
+  and AC23 as partly delivered (must-test changes and carry-over are in the audit trail only). Nothing was run against
+  a running installation; screenshots are pending.
 
 ## Close-out — every task
 
@@ -688,40 +702,4 @@ landed, FE1 once Q4 has landed, and both bind to the contract, not to the server
 B4; FE2 follows FE1, and T1 runs beside FE1 and FE2. Q4 never runs beside FE1 or FE2, Q5 never beside T1,
 and no two `fe` tasks or two `ts` tasks run together (D12). G1 waits for B4, T1 and FE2, then DOC1.
 
-C1, B1, TD1, TD2, Q1, B2, Q2, B3, Q3, B4, Q4, Q5, T1, FE1, FE2 and G1 have landed; every other task is live.
-
----
-
-### DOC1 — the documentation and the delivery note (documenter, docs)
-
-````
-Depends on: G1
-Agent: documenter · Stack: docs
-
-You are `documenter`. Task DOC1 of docs/plans/043-test-and-close-a-release.md: the documentation and the delivery note.
-
-Deliverable: `docs/features.md` and the release guide in `docs/business-model/` describe verdicts, must-test, area states, production, the smoke test, closing and carry-over, and the CLI and MCP commands, as the code at HEAD does; `docs/deliveries/043-test-and-close-a-release.md` states what people can do now, what works differently (readiness leaves cut and closed releases; failed issues carry over) and which acceptance criteria were not delivered.
-
-First (D9): `git merge --no-edit master`. Resolve a conflict in `docs/` keeping both sides; a conflict outside `docs/` → `PLAN_QUEUE: BLOCKED integration conflict in <files>`. Document only this plan's feature, as HEAD holds it after the merge.
-
-Read, in this order:
-1. `docs/business-model/INDEX.md`, the release guide, `docs/features.md`.
-2. `docs/specs/2026-12-20-test-and-close-a-release-design.md` (purpose only, never evidence).
-3. The plan: every `As built` note, task DOC1.
-4. The plan's "Close-out — every task".
-
-Build:
-- Glossary rows *Verdict*, *Ready to re-test*, *Must-test*, *In production*, *Smoke test* and *Carried over* (2026-12-20) gain their "Called in code".
-- Verdicts over MCP and by an assistant are F16's: listed as not delivered here.
-- The delivery note also carries what G1 left open: TP-050's key order (D27: a closed release keeps the contents' order, not number order); AC16's gap (TD2 Q-12: a To test issue failed after the close dialog was read is carried) and AC20's (Q-5: a closed release counts `failed` 0, the carried ones listed apart); test plan §12 OQ3 (no person who sees a project lacks `project:contribute`), OQ5 (CI reads verdicts on the issue only, not on the release reads), OQ7 (a refused status move keeps the verdict and no response says why), OQ13 (two closes at once are untested) and OQ14 (a carried issue later taken out of every release leaves the carried list).
-- The CLI's `release show` does not print the carried list, so after a close `--failed-keys` names none of the carried issues.
-- Not in DOC1: code.
-
-Traps:
-- Document what landed, from the code, not the plan.
-
-Gate: own tests — the documenter's doc lint over the documents it touched and over `docs/deliveries/`.
-
-Commit: `docs: test and close a release (043 DOC1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
+Landed: C1, B1, TD1, TD2, Q1, B2, Q2, B3, Q3, B4, Q4, Q5, T1, FE1, FE2, G1, DOC1 (2026-12-22). No prompt is left.

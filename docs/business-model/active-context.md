@@ -2,6 +2,15 @@
 
 ## Session log (newest first)
 
+- **2026-12-22 · `documenter` · plan 043 DOC1 (test and close a cut release) @ `1dc1f4e7`.** New guides
+  [release-verdicts](areas/release-verdicts.md) (AREA-018) and [release-shipping](areas/release-shipping.md) (AREA-019),
+  ENT-007, ENT-006 (in production, closed); releases, release-testing, release-needs, stacks-setup and boards no longer
+  say that nothing closes a release; glossary F10 rows named in code; delivery note 043. Not met: AC16 (a To test issue
+  failed after the close window was read is carried), AC20 (a closed release counts no failed), AC12 and AC23 in part
+  (mark and carry-over changes are in the audit trail only). Verdicts over MCP and by an assistant are F16's, not built.
+  Screenshots pending. **Unverified:** nothing ran against a real server or in a browser. Open for the owner: each
+  guide's questions, and one red test (plan 043 D27, the order of a closed release's keys).
+
 - **2026-12-22 · `documenter` · plan 042 DOC1 (issues that ship together) @ `81092f46`.** New guide
   [release-needs](areas/release-needs.md) (AREA-017), because [release-testing](areas/release-testing.md) is at the
   length limit; release-testing, releases and boards point at it, and release-testing quotes its refusals with the
@@ -187,9 +196,15 @@ how long **Cut without them** stays ticked, "behind" on the needed card, choosin
 command line, needs on the audit screen) are held in the guide. Plan 042 D22, the lock order of a joint cut, waits
 for the owner too.
 
+### Testing and closing a release (2026-12-22)
+Q1–Q5 of `areas/release-verdicts.md` (a passed issue moved back to Working, a refused status move, pipelines reading
+results, the must-test mark's records) and Q1–Q6 of `areas/release-shipping.md` (a closed release counting no failed,
+a result changed under the close window, key order, a carried issue leaving the list, carried issues on the command
+line, who may close) are held in the guides.
+
 ### Cutting a release (2026-12-22)
-Q1–Q6 of `areas/release-testing.md` (a cut stack cannot be archived, a task moved under another story, the
-command-line token, the part count, part names, no audit of owners and parts) are held in the guide.
+Q2–Q6 of `areas/release-testing.md` (~~a cut stack cannot be archived~~ → a release can be closed since plan 043; a task
+moved under another story, the command-line token, the part count, part names, no audit of owners and parts) are held in the guide.
 
 ### Stacks and releases (2026-12-20)
 Q1–Q5 of `areas/releases.md` (a frozen release's description, date style, a pipeline reading releases, the archived group, results without a stack) and Q1–Q3 of `areas/stacks-setup.md` (renamed stacks and CI, a repository's stack, reordering from the command line) are held in the guides.
