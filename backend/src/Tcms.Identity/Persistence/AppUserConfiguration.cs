@@ -64,5 +64,9 @@ internal sealed class AppUserConfiguration : IEntityTypeConfiguration<AppUser>
 
         builder.Property(e => e.PermissionVersion)
             .HasColumnName("permission_version");
+
+        builder.Property(e => e.Kind)
+            .HasColumnName("kind")
+            .HasDefaultValueSql("'PERSON'::text");
     }
 }

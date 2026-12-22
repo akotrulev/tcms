@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, api } from '../../api/client'
 import type { GithubConnection, PermissionKey, Stack } from '../../api/types'
 import {
+  anAssistStatus,
   aGithubConnection,
   aGithubConnectionSecret,
   aProject,
@@ -37,6 +38,7 @@ function mockReads(
   connections: GithubConnection[] | Error = [],
 ) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
+    if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
     if (path.startsWith('/me/permissions')) return heldPermissions(permissions)
     if (/^\/projects\/[^/]+\/repositories$/.test(path)) return rows
     if (/^\/projects\/[^/]+$/.test(path)) {

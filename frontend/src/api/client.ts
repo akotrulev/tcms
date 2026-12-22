@@ -46,6 +46,10 @@ export const TIMEOUTS = {
    * minutes `@tcms/client` gives one; the lab proxy cuts an upload off sooner, at five.
    */
   transfer: 600_000,
+  /** A model key test: the gateway gives the vendor 20 seconds. */
+  keyTest: 30_000,
+  /** The longest silence inside a streamed answer, before its first byte too. */
+  chatIdle: 90_000,
 } as const;
 
 export class ApiError extends Error {
@@ -205,6 +209,17 @@ export function budget(ms: number, external?: AbortSignal): AbortSignal {
 function authHeader(): Record<string, string> {
   const token = accessToken.get();
   return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+/**
+ * The same seam for the assistant gateway's routes, which sit beside `/api/v1` on this origin and
+ * answer with streams and their own problem bodies: the session goes with the call and the dev faults
+ * apply, and the response comes back unread.
+ */
+export function gatewayFetch(path: string, init: RequestInit & { signal: AbortSignal }): Promise<Response> {
+  if (path.startsWith(BASE)) throw new Error('A model key never goes to the API.');
+  const faulted = import.meta.env.DEV ? maybeFault(path, init.signal, init.method ?? 'GET') : null;
+  return faulted ?? fetch(path, { ...init, headers: { ...authHeader(), ...(init.headers as Record<string, string>) } });
 }
 
 interface RequestOptions {

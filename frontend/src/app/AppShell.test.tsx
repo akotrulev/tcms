@@ -4,7 +4,8 @@ import { useLocation } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { api } from '../api/client'
 import type { PermissionKey, Project } from '../api/types'
-import { heldPermissions } from '../test/permissions'
+import { anAssistStatus } from '../test/fixtures'
+import { MANAGER_KEYS, heldPermissions } from '../test/permissions'
 import { createTestQueryClient } from '../test/queryClient'
 import { TestProviders } from '../test/TestProviders'
 import { AppShell } from './AppShell'
@@ -57,6 +58,8 @@ const PROJECTS = [
 function mockReads(permissions: PermissionKey[], projects: Project[] = PROJECTS) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path === '/projects') return projects
+    // AI off: the shell shows no AI entry point (plan 039).
+    if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
     // Answered with the real shape rather than by the `[]` fallback below, which is an array where
     // the contract declares an object — the contract double catches it, and the failure reads as a
     // navigation defect rather than as a missing arm.
@@ -100,7 +103,8 @@ async function openMore() {
 
 const labelsOf = (id: 'you' | 'project' | 'company', placement?: 'tab' | 'more') =>
   NAV.find((zone) => zone.id === id)!.entries.flatMap((entry) =>
-    'items' in entry || (placement && entry.placement !== placement) ? [] : [entry.label],
+    // The shell here runs with AI off, so the AI entries are not drawn.
+    'items' in entry || entry.needsAi || (placement && entry.placement !== placement) ? [] : [entry.label],
   )
 
 describe('AppShell — the top bar', () => {
@@ -196,6 +200,40 @@ describe('AppShell — the top bar', () => {
     expect(screen.queryByTestId('TopBar.Create')).toBeNull()
     expect(screen.getByTestId('Nav.Launcher')).toBeInTheDocument()
     expect(screen.getByTestId('TopBar.MyWork')).toHaveAttribute('href', '/my-work')
+  })
+})
+
+describe('AppShell — AI entry points (plan 039 §10.12)', () => {
+  function withAi() {
+    mockReads(MANAGER_KEYS)
+    const read = vi.mocked(api.get).getMockImplementation()!
+    vi.mocked(api.get).mockImplementation((async (path: string) =>
+      path === '/assist' ? anAssistStatus() : read(path)) as typeof api.get)
+    render(
+      <TestProviders client={createTestQueryClient()} route={`/projects/${OLB}/cases`} userId="user-1">
+        <ColorSchemeProvider>
+          <AppShell />
+        </ColorSchemeProvider>
+      </TestProviders>,
+    )
+  }
+
+  it('AC8 AC24 TP-205: with AI on, AI work is under More and the key in the account menu', async () => {
+    withAi()
+    await barReady()
+
+    const { menu } = await openMore()
+    await waitFor(() =>
+      expect(menu.getByTestId('Nav.Link.AIwork')).toHaveAttribute('href', `/projects/${OLB}/ai`),
+    )
+  })
+
+  it('AC24 TP-205: with AI off there is no AI work under More', async () => {
+    renderShell(`/projects/${OLB}/cases`, MANAGER_KEYS)
+    await barReady()
+
+    const { menu } = await openMore()
+    expect(menu.queryByTestId('Nav.Link.AIwork')).not.toBeInTheDocument()
   })
 })
 
@@ -644,5 +682,32 @@ describe('AppShell — the user menu (021 R11, 023 §3)', () => {
     expect(version).toHaveTextContent(`TCMS ${__APP_VERSION__}`)
     const signOut = screen.getByTestId('TopBar.SignOutButton')
     expect(version.compareDocumentPosition(signOut) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})
+
+describe('AppShell — the AI entry points (039 AC24)', () => {
+  it.each([true, false])('AC24 TP-165 with AI %s shows Ask and the AI key row only when on', async (enabled) => {
+    mockReads([])
+    const reads = vi.mocked(api.get).getMockImplementation()!
+    vi.mocked(api.get).mockImplementation((async (path: string) =>
+      path === '/assist'
+        ? anAssistStatus(enabled ? {} : { enabled: false, models: [] })
+        : reads(path)) as typeof api.get)
+    render(
+      <TestProviders client={createTestQueryClient()} route={`/projects/${OLB}/cases`} userId="user-1">
+        <ColorSchemeProvider>
+          <AppShell />
+        </ColorSchemeProvider>
+      </TestProviders>,
+    )
+    await barReady()
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/assist', expect.anything()))
+
+    const user = userEvent.setup()
+    await user.click(screen.getByTestId('TopBar.UserMenuButton'))
+
+    await screen.findByTestId('TopBar.AssistantsLink')
+    expect(screen.queryAllByTestId('TopBar.AiKeyLink')).toHaveLength(enabled ? 1 : 0)
+    expect(screen.queryAllByTestId('Assistant.OpenButton')).toHaveLength(enabled ? 1 : 0)
   })
 })

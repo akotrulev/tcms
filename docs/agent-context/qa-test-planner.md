@@ -1,9 +1,9 @@
 <!-- orientation-cache v1 -->
 # qa-test-planner — orientation cache
 
-**Last verified:** 2026-12-21 (038 TD1)
-**Baseline commit:** `a66201ce` (038 B1; TD1's files are uncommitted on top, the queue commits them)
-**Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c · `backend/Directory.Packages.props` 70bbcec95f01 · `frontend/package.json` e51ca813e349 · `docs/specs/2026-12-20-cards-follow-pull-requests-design.md` ad4370b510a9 (`backend/global.json`, `Directory.Packages.props`, `frontend/package.json` unchanged since 037)
+**Last verified:** 2026-12-21 (039 TD1)
+**Baseline commit:** `0cfa8104` (039 T1 landed; TD1's files are uncommitted on top, the queue commits them)
+**Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c · `backend/Directory.Packages.props` 70bbcec95f01 · `frontend/package.json` e51ca813e349 · `packages/gateway/package.json` 7f1d946cbe27 · `docs/specs/2026-12-20-connect-ai-design.md` 07374cc59a1b (the first three unchanged since 037; 038's spec `ad4370b510a9`)
 
 A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the cited file every run.
 
@@ -21,7 +21,7 @@ A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the c
 - Test plans are numbered after their implementation plan, `TP-` ids restart at 001 in each:
   `034-two-project-roles.md` (`TP-001`–`TP-066`), `035-media-on-issues-and-comments.md` (`TP-001`–`TP-068`),
   `036-stacks-and-open-releases.md` (`TP-001`–`TP-105`), `037-three-column-board.md` (`TP-001`–`TP-157`),
-  `038-cards-follow-pull-requests.md` (`TP-001`–`TP-161`).
+  `038-cards-follow-pull-requests.md` (`TP-001`–`TP-161`), `039-connect-ai.md` (`TP-001`–`TP-238`).
 - Gate skills and `qa/` skills: the `qa-dotnet` plugin cache.
 
 ## Seams to reuse
@@ -47,6 +47,16 @@ A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the c
   `Seed.RepositoryRowAsync` (`Harness/Seed.Stack.cs:77`, default branch `main`). Outbox drain: only per-company `OutboxBinding.DispatchDueAsync`;
   plan D3's `OutboxDispatcherService.RunOnceAsync` (`Tcms.Tenancy/Outbox/OutboxDispatcherService.cs:29`) has no harness caller.
   `TcmsAppFactory` sets `Tcms:Integration:SecretKey` (`:101`) and `Tcms:Invitation:BaseUrl` (`:103`). `BoardWorld` has an Umbra company but no same-key twin of an Acme project.
+- Connect AI (039 TD1, planned, B1 and T1 landed): `Tcms.Assist` (`backend/src/Tcms.Assist/`: `AssistSurface` 404-when-off filter, options and
+  validator, three scaffolded entities; every operation a `501` stub) with units in `backend/tests/Tcms.Assist.UnitTests/`
+  (`AssistOptionsValidatorTests`, `AssistSurfaceTests:13`, `AssistRegistrationTests:27`) and `Tcms.Server.UnitTests/AssistSwitchTests.cs:19`
+  (real host, 404 off / 501 on, six operations); none of `Acceptance/Assist/`, `ServerAgentClient`, `AiJobClient`, the gateway helper or a
+  capturing logger exists. Reuse: `TcmsAppFactory.WithSettings` `:65` for `Tcms:Assist:*`, `Time` `:24`, `Seed.ProjectApiTokenAsync`
+  (`Harness/Seed.Ingestion.cs:38`, no `purpose` argument), `AssistantClient` (no `current`), `AuditRow.ActorTokenId`, the export harness,
+  `ReleaseMoveTests.cs:516` race, `ScratchDatabase.MigrateTo`. Gateway: `packages/gateway/` is T1's alone (`src/stub.ts:92` `startStub`,
+  `live-check.ts`, `installed.test.ts`; Vitest 4.1.12 node, `include src/**/*.test.ts`, lint `src scripts`); T2's plan names `test/`.
+  `packages/mcp/src/server.test.ts:339/:365/:409/:457` (consent before delete), `http.test.ts:103–:327`; no `toolScopes.test.ts` yet.
+  Web: no `features/assistant/`; `AppShell.test.tsx:107–:243` and `AssistantsPage.test.tsx`/`ConnectAssistantPage.test.tsx` are the seams.
 - Test tracing convention: `[Test, Category("AC11"), Category("TP-009"), Category("TC-…")]` (`Acceptance/TwoRoles/CredentialReachTests.cs:30`).
 - Telemetry: spans are consts in `backend/src/Tcms.Tracker/TrackerTelemetry.cs` (`tracker.board.move`, `tracker.issue.transition`);
   `deploy/local/smoke.sh span:<name>` or `SMOKE_SPANS`.
@@ -71,9 +81,15 @@ A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the c
   name deliver a second issue (OQ5), `Fixes A-1, A-2` (OQ7), delivers-to-mention edits (OQ8), a stale mark on a card moved back (OQ10);
   for the plan owner: no `qa-security` task (OQ16), no home for the no-leak telemetry check (OQ17), T1's gate named a missing CLI file
   (OQ19, fixed as plan D14: CLI issue/board tests live in `packages/cli/src/main.test.ts`, there is no `reads.test.ts` there).
+- 039 test plan §12: OQ1–OQ27; for the spec owner: a Member's view of the server agent (OQ1), a retry reading QUEUED (OQ6), the check's
+  dedupe answer (OQ7), lease expiry against the three attempts (OQ8), the month a late report counts in (OQ10), AC25 against the stored job
+  `summary` (OQ18), AC5's "told apart" with no reader-facing field (OQ19), read-only being a gateway property (OQ22); for the plan owner:
+  Q1's list omits AC22's revoke and has no home for the spans and two `V24` rows (OQ5, OQ26), the edge rules asserted by no task before G1
+  (OQ17), T1's Vitest `include` skips `test/` where T2 and T3 put tests (OQ27). Gateway rows are unobservable until T2 (OQ24).
 - Supported-browser matrix is stated nowhere.
 
 ## Session log
+- 2026-12-21 · BUILD · 039 connect AI test plan (TD1): 238 rows, 27 open questions, AC1–AC25 and J1–J4 traced; generated from one row list so the matrix and risk table cannot drift. T1 and H1 landed while it ran and the harness sections were re-read after.
 - 2026-12-21 · BUILD · 038 cards follow pull requests test plan (TD1): 161 rows, 24 open questions, AC1–AC21 and J1–J3 traced.
 - 2026-12-20 · BUILD · 037 three-column board test plan (TD1): 157 rows, 22 open questions.
 - 2026-12-20 · BUILD · 036 stacks and open releases test plan (TD1).

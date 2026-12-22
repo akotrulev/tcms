@@ -1,8 +1,8 @@
 <!-- orientation-cache v1 -->
 # qa-test-case-designer — orientation cache
 
-**Last verified:** 2026-12-21 (038 TD2; gate: DELTA — new suite, the 034–037 suites' specs unchanged)
-**Baseline commit:** `510ab4f3` (038 TD1; TD2's files are uncommitted on top, the queue commits them)
+**Last verified:** 2026-12-21 (039 TD2; gate: DELTA — new suite, the 034–038 suites' specs unchanged)
+**Baseline commit:** `a1921ddd` (039 TD1; TD2's files are uncommitted on top, the queue commits them)
 **Fingerprints:** none keyed; a suite is invalidated by a change to its spec or contract (below)
 
 A lead, not evidence. Code claims are `#volatile`: re-read the cited file every run.
@@ -22,6 +22,7 @@ A lead, not evidence. Code claims are `#volatile`: re-read the cited file every 
 | `036-stacks-and-open-releases.md` (+ basis) | spec `docs/specs/2026-12-20-stacks-and-open-releases-design.md` (2026-12-20); plan D1–D17; test plan v1 | Setup (R-recipes, issue states E/N/A0/A1/A2/X/C/K) → Journeys, Rules, States, Connections, Field → Worked numbers → Cleanup → AC/J/§8/TP matrices (generated from the Source column); `TC-STK-001`–`109` |
 | `037-three-column-board.md` (+ basis) | spec `docs/specs/2026-12-20-three-column-board-design.md` (2026-12-20), sha256 f0d3e629a662; plan §2, D1–D15; test plan v1 (sha256 b3047338de90) | Setup (R-recipes incl. R-AGE, issue states, projects Yard/Solo/Bare/Cold) → Journeys, Rules, States, Connections, Field → Worked numbers → Cleanup → AC/TP/J/§8 matrices (generated from the Source column); `TC-BRD-001`–`092` |
 | `038-cards-follow-pull-requests.md` (+ basis) | spec `docs/specs/2026-12-20-cards-follow-pull-requests-design.md` (2026-12-20), sha256 ad4370b510a9; plan §2, D1–D14; test plan v1 (sha256 7353756fccf4) | Setup (SEND recipe, R-recipes, projects Yard/Solo/Bare/Cold/Mono/Arc/Parse/Twin, issue states) → Journeys, Rules, States (+ screens), Connections, Field → Worked numbers (W-1…W-9, state grids W-S1–W-S8, Complete grids W-C, W-C2) → Cleanup → AC/J/TP/§8 matrices (generated from the Source column); `TC-PRS-001`–`100` |
+| `039-connect-ai.md` (+ basis) | spec `docs/specs/2026-12-20-connect-ai-design.md` (2026-12-20), sha256 07374cc59a1b; plan §2; test plan v1 | Setup (stub-vendor modes, R-GWCLAIM/R-JOB/R-SPEND/R-AGE, companies Acme/Umbra) → Journeys, Rules, States, Data, Interactions, Temporal, Concurrency, Field → Worked numbers → Cleanup → AC/J/§8/TP matrices; `TC-AI-001`–`100` |
 
 ## Conventions
 - A project's task prompt asks for the spec path in every case's Source, written in full (write a placeholder, expand it with a script; build the AC and TP matrices from the Source column the same way).
@@ -37,7 +38,10 @@ A lead, not evidence. Code claims are `#volatile`: re-read the cited file every 
 - 037: basis Q-1–Q-12 and test plan OQ1–OQ22, owner; written before the behaviour (block, unblock, `stackId`, `statusId`, `blocked` answer 501); cut/closed releases by SQL recipes; upgrade cases need a V21 database copy (E-V21DB).
 - 038: basis Q-1–Q-14 and test plan OQ1–OQ24, owner; written before the behaviour (connect, disconnect, the receiver answer 501); state and Complete tables are parameterised cases (grid cells, not one case per cell); H1's real delivery is not in the suite.
 
+- 039: basis/suite Q-1–Q-9 and test plan OQ1–OQ27, owner; written before the behaviour; no role reads a project without `project:contribute`; a needs-a-person job exists only by SQL.
+
 ## Session log
+- 2026-12-21 · BUILD · 039 connect AI suite (TD2).
 - 2026-12-21 · BUILD · 038 cards follow pull requests suite (TD2).
 - 2026-12-20 · BUILD · 037 three-column board suite (TD2).
 - 2026-12-20 · BUILD · 036 stacks and open releases suite (TD2).

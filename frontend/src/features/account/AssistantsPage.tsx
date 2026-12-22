@@ -1,6 +1,6 @@
 import { Bot } from 'lucide-react';
 import { Link as RouterLink } from 'react-router-dom';
-import { useMyAssistants, useRevokeAssistant } from '../../api/queries';
+import { useAssist, useMyAssistants, useRevokeAssistant } from '../../api/queries';
 import type { Assistant } from '../../api/types';
 import { DataRegion } from '../../components/DataRegion';
 import { Identifier } from '../../components/Identifier';
@@ -8,6 +8,7 @@ import { PageHeader, Panel } from '../../components/PageHeader';
 import { Badge, Banner } from '../../components/kit';
 import { Button } from '../../components/ui';
 import { formatAge, formatDate } from '../../lib/format';
+import { ConnectByAddress } from './ConnectByAddress';
 
 /**
  * `profile-assistants.html` — **the caller's own AI assistants**, which are `Agent`-role API
@@ -34,6 +35,8 @@ const TEST_ID = 'Assistants';
 
 export function AssistantsPage() {
   const assistants = useMyAssistants();
+  // With AI on, the product's own assistant and server agent do call a model.
+  const aiOn = useAssist().data?.enabled === true;
 
   return (
     <div>
@@ -52,8 +55,8 @@ export function AssistantsPage() {
       <Banner tone="neutral" className="mb-4" data-testid={`${TEST_ID}.Note`}>
         <span>
           <strong>The assistant is yours, on your machine.</strong> This product never runs code,
-          never holds a repository and never calls a model. It hands over a task and records what
-          comes back as <em>you, via that assistant</em>.
+          never holds a repository{aiOn ? '' : ' and never calls a model'}. It hands over a task and
+          records what comes back as <em>you, via that assistant</em>.
         </span>
       </Banner>
 
@@ -110,6 +113,8 @@ export function AssistantsPage() {
           </p>
         </Panel>
       </div>
+
+      <ConnectByAddress />
     </div>
   );
 }

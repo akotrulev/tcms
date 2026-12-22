@@ -35,9 +35,39 @@ public sealed partial class ApiToken
             ProjectId = projectId,
             ExpiresAt = expiresAt?.UtcDateTime,
             CreatedAt = now.UtcDateTime,
+            Purpose = ApiTokenPurpose.Api,
         };
         return new MintedApiToken(token, ApiTokenLookup.Of(secret.Hash, id, companyId));
     }
+
+    /// <summary>
+    /// The row behind a person's in-app assistant (plan 039): Agent, open-ended, and with no <c>api_token_lookup</c> row, so
+    /// no secret opens it — the API signs a short credential that names it.
+    /// </summary>
+    public static ApiToken ForInAppAssistant(Guid id, Guid companyId, Guid ownerId, Guid? projectId, DateTimeOffset now) =>
+        Assist(
+            id, companyId, $"In-app assistant {ownerId:D}/{(projectId is { } project ? project.ToString("D") : "-")}",
+            ownerId, projectId, ApiTokenPurpose.InAppAssistant, now);
+
+    /// <summary>The row behind a project's server agent, owned by the server-agent account and, like the in-app one, secretless.</summary>
+    public static ApiToken ForServerAgent(Guid id, Guid companyId, Guid projectId, DateTimeOffset now) =>
+        Assist(
+            id, companyId, $"Server agent {projectId:D}", ServerAgentAccount.UserId, projectId, ApiTokenPurpose.ServerAgent, now);
+
+    private static ApiToken Assist(
+        Guid id, Guid companyId, string name, Guid ownerId, Guid? projectId, string purpose, DateTimeOffset now) =>
+        new()
+        {
+            Id = id,
+            CompanyId = companyId,
+            Name = name,
+            TokenPrefix = "ai",
+            OwnerId = ownerId,
+            RoleId = Role.AgentId,
+            ProjectId = projectId,
+            CreatedAt = now.UtcDateTime,
+            Purpose = purpose,
+        };
 
     /// <summary>Not revoked and not expired at <paramref name="now"/>.</summary>
     public bool IsUsable(DateTimeOffset now) =>

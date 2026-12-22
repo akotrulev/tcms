@@ -6,6 +6,7 @@ import { createTestQueryClient } from '../test/queryClient'
 import { heldPermissions } from '../test/permissions'
 import { TestProviders } from '../test/TestProviders'
 import {
+  anAssistStatus,
   aCaseSearchHit,
   aDocPageSearchHit,
   aProject,
@@ -52,6 +53,7 @@ function mockReads(
   } = {},
 ) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
+    if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
     paths.push(path)
     if (path.startsWith('/me/permissions')) return heldPermissions(['project:read'])
     if (path.startsWith('/issues/search')) return arms.issues ?? []

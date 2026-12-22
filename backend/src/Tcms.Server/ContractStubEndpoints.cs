@@ -13,8 +13,13 @@ namespace Tcms.Server;
 /// </remarks>
 public static class ContractStubEndpoints
 {
+    /// <param name="api">The <c>/api/v1</c> group.</param>
+    /// <param name="operations">The contract's operations.</param>
+    /// <param name="decorate">Given each stub it maps, and the operation it stands for: a module's own switch (AI off) in front of the 501.</param>
     public static RouteGroupBuilder MapContractStubs(
-        this RouteGroupBuilder api, IReadOnlyList<ContractOperation> operations)
+        this RouteGroupBuilder api,
+        IReadOnlyList<ContractOperation> operations,
+        Action<RouteHandlerBuilder, ContractOperation>? decorate = null)
     {
         ArgumentNullException.ThrowIfNull(api);
         ArgumentNullException.ThrowIfNull(operations);
@@ -22,8 +27,9 @@ public static class ContractStubEndpoints
         foreach (var operation in operations.Where(op => !mapped.Contains(RouteKey.Of(op.Method, op.Path))))
         {
             var name = operation.ToString();
-            api.MapMethods(operation.Path, [operation.Method], () => ProblemResults.NotImplemented(name))
+            var stub = api.MapMethods(operation.Path, [operation.Method], () => ProblemResults.NotImplemented(name))
                 .WithMetadata(new ContractStub(operation));
+            decorate?.Invoke(stub, operation);
         }
 
         return api;

@@ -107,6 +107,11 @@ internal sealed class PermissionEvaluator(
             return PermissionSet.Empty(catalogue);
         }
 
+        if (userId == ServerAgentAccount.UserId)
+        {
+            return await ResolveServerAgentAsync(companyId, userId, projectId, cancellationToken);
+        }
+
         if (await SystemTermIfAccountActiveAsync(userId, cancellationToken) is not { } held)
         {
             return PermissionSet.Empty(catalogue);
@@ -119,6 +124,24 @@ internal sealed class PermissionEvaluator(
         }
 
         return PermissionSet.Of(catalogue, await CappedToTokenAsync(held, cancellationToken));
+    }
+
+    /// <summary>
+    /// The server agent (plan 039) has no grant and no membership: it holds what its token's role confers, on the one project
+    /// its token names, while the company is active. Without that token it holds nothing.
+    /// </summary>
+    private async Task<PermissionSet> ResolveServerAgentAsync(
+        Guid companyId, Guid userId, Guid projectId, CancellationToken cancellationToken)
+    {
+        if (tokenContext.Token is not { } token || token.OwnerId != userId || token.ProjectId != projectId
+            || !await CompanyActiveAsync(companyId, cancellationToken))
+        {
+            return PermissionSet.Empty(catalogue);
+        }
+
+        var held = new Dictionary<string, PermissionQualifier>(StringComparer.Ordinal);
+        Merge(held, await db.RoleHeldPermissionsAsync(token.RoleId, cancellationToken));
+        return PermissionSet.Of(catalogue, held);
     }
 
     private async Task<List<HeldPermissionRow>> ProjectTermAsync(
@@ -159,13 +182,16 @@ internal sealed class PermissionEvaluator(
 
     /// <summary>Gate 2: the status column enforces nothing on its own, so a suspended company is refused here.</summary>
     private async Task<bool> CompanyGateOpenAsync(Guid companyId, Guid userId, CancellationToken cancellationToken) =>
-        await db.Set<Company>().AnyAsync(
-            company => company.Id == companyId && company.Status == CompanyStatus.Active, cancellationToken)
+        await CompanyActiveAsync(companyId, cancellationToken)
         && await db.Set<CompanyMembership>().AnyAsync(
             membership => membership.CompanyId == companyId
                           && membership.UserId == userId
                           && membership.Status == MembershipStatus.Active,
             cancellationToken);
+
+    private Task<bool> CompanyActiveAsync(Guid companyId, CancellationToken cancellationToken) =>
+        db.Set<Company>().AnyAsync(
+            company => company.Id == companyId && company.Status == CompanyStatus.Active, cancellationToken);
 
     /// <summary>
     /// The Java <c>cappedToToken</c>: the one narrowing in this class. A key the token's role does not confer is dropped;

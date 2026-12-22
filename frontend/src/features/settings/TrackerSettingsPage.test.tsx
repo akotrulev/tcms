@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../../api/client'
 import type { PermissionKey } from '../../api/types'
-import { aProject, aTrackerBinding, aTrackerConnectedMember, aUserRef } from '../../test/fixtures'
+import { anAssistStatus, aProject, aTrackerBinding, aTrackerConnectedMember, aUserRef } from '../../test/fixtures'
 import { heldPermissions } from '../../test/permissions'
 import { Route, Routes } from 'react-router-dom'
 import { TestProviders } from '../../test/TestProviders'
@@ -23,6 +23,7 @@ const PROJECT = 'p1'
 
 function mockApi(keys: PermissionKey[], overrides: Record<string, unknown> = {}) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
+    if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
     if (path.startsWith('/me/permissions')) return heldPermissions(keys)
     if (path === `/projects/${PROJECT}`) return aProject({ id: PROJECT })
     if (path.endsWith('/tracker/bindings')) return overrides.bindings ?? [aTrackerBinding()]
@@ -69,6 +70,7 @@ describe('TrackerSettingsPage', () => {
 
   it('fetches nothing at all while the caller may not read it', async () => {
     const get = vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
+      if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
       if (path.startsWith('/me/permissions')) return heldPermissions(['project:read'])
       if (path === `/projects/${PROJECT}`) return aProject({ id: PROJECT })
       throw new Error(`unmocked read: ${path}`)

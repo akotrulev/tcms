@@ -386,6 +386,18 @@ export {
 } from './issues';
 export { useConnectAssistant, useMyAssistants, useRevokeAssistant } from './account';
 export {
+  AI_JOB_PAGE_SIZE,
+  AI_JOB_POLL_MS,
+  useAiJob,
+  useAiJobAction,
+  useAiJobs,
+  useAssist,
+  useAuthorization,
+  useGrants,
+  useRevokeGrant,
+  useServerAgent,
+} from './assist';
+export {
   useAddRepository,
   useDeleteRepository,
   useProjectRepositories,

@@ -10,7 +10,7 @@
  * one 503 collapse into a single message.
  */
 
-import { ApiError, TimeoutError } from '../api/client';
+import { ApiError, TimeoutError, retryAfterMs } from '../api/client';
 import { TOO_LARGE_SENTENCE } from './attachments';
 import { refusalSentence } from './permissions';
 
@@ -321,4 +321,77 @@ export function isTransient(error: unknown): boolean {
   }
   // A TypeError from fetch is the browser's way of saying the request never left.
   return error instanceof TypeError;
+}
+
+/** What an assistant gateway failure says, and the one thing the person can do about it. */
+export interface GatewayProblem {
+  title: string;
+  body: string;
+  action: 'key' | 'retry' | 'none';
+}
+
+const UNAVAILABLE: GatewayProblem = {
+  title: 'The assistant is unavailable',
+  body: 'Try again shortly. The rest of the product is not affected.',
+  action: 'retry',
+};
+
+const GATEWAY_PROBLEMS: Record<string, GatewayProblem> = {
+  byo_key_rejected: {
+    title: 'Your key was refused',
+    body: 'The model vendor did not accept it. Check the key, or add another.',
+    action: 'key',
+  },
+  byo_quota_exhausted: {
+    title: 'Your key’s quota is used up',
+    body: 'Top up your account with the vendor, or add another key.',
+    action: 'key',
+  },
+  byo_model_not_allowed: {
+    title: 'That model is not available here',
+    body: 'Pick another model for your key.',
+    action: 'key',
+  },
+  byo_rate_limited: {
+    title: 'The vendor is limiting your key',
+    body: 'Wait a moment, then try again.',
+    action: 'retry',
+  },
+  byo_provider_error: {
+    title: 'The model vendor could not answer',
+    body: 'Try again shortly.',
+    action: 'retry',
+  },
+  tools_unavailable: {
+    title: 'The app’s tools could not be reached',
+    body: 'Try again shortly.',
+    action: 'retry',
+  },
+  not_found: { title: 'No such project', body: 'Open a project you can read.', action: 'none' },
+  forbidden: { title: 'Not allowed', body: 'The assistant cannot act here as you.', action: 'none' },
+  'job-not-claimable': {
+    title: 'This work was already taken',
+    body: 'Someone else, or the server agent, got there first. The list has been refreshed.',
+    action: 'none',
+  },
+};
+
+/** The gateway names its refusals by `code`, which `gatewayClient` carries as `problemType`. */
+export function describeGatewayError(error: unknown): GatewayProblem {
+  if (error instanceof TimeoutError) {
+    return { title: 'The assistant took too long', body: 'No answer arrived in time.', action: 'retry' };
+  }
+  if (!(error instanceof ApiError)) return UNAVAILABLE;
+  if (error.status === 401) {
+    return { title: 'Your session ended', body: 'Sign in again, then try again.', action: 'retry' };
+  }
+  if (error.problemType === 'rate_limited') {
+    const wait = retryAfterMs(error);
+    return {
+      title: 'Too many messages',
+      body: wait ? `Wait ${Math.ceil(wait / 1000)} seconds, then try again.` : 'Wait a moment, then try again.',
+      action: 'retry',
+    };
+  }
+  return GATEWAY_PROBLEMS[error.problemType ?? ''] ?? UNAVAILABLE;
 }

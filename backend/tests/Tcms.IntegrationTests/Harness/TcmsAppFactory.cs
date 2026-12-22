@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Console;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Tcms.IntegrationTests.Harness;
@@ -95,6 +97,9 @@ public sealed class TcmsAppFactory(
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        // NUnit keeps each test's console output in one result document; with every host logging at Information the whole
+        // suite's outgrew a string and the run failed after its last test.
+        builder.ConfigureLogging(logging => logging.AddFilter<ConsoleLoggerProvider>(level => level >= LogLevel.Warning));
         builder.UseSetting("ConnectionStrings:App", appConnectionString);
         builder.UseSetting("Tcms:Auth:Jwt:Secret", SessionSigningKey);
         builder.UseSetting("Tcms:Auth:ProviderSecretKey", ProviderSecretKey);

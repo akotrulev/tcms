@@ -1,4 +1,5 @@
 import {
+  Bot,
   Building2,
   Layers,
   ChartColumn,
@@ -116,6 +117,8 @@ export interface NavItem {
   gate?: NavGate;
   /** Marks the item active for descendant routes too, not just an exact match. */
   end?: boolean;
+  /** Listed only on an instance with AI on (plan 039). */
+  needsAi?: boolean;
   /** Project zone only: a top-bar tab, or an entry under More (023 §3). */
   placement?: 'tab' | 'more';
   /** The launcher's second line for the entry (023 §3). */
@@ -251,6 +254,8 @@ export const NAV: NavZone[] = [
         carried by the two labels — `Analytics` and `Test reports` — instead of by a heading, which
         is what R5 chose over merging them (020 D-l, closed by naming).
       */
+      /* Plan 039 S4: AI work waiting, running and done. */
+      { label: 'AI work', to: (p) => `/projects/${p}/ai`, icon: Bot, placement: 'more', needsAi: true },
       { label: 'Analytics', to: (p) => `/projects/${p}/analytics`, icon: TrendingUp, placement: 'more' },
       /*
         ~~`Reports`~~ → **`Test reports`** (§8.1, R5). Two entries were kept and one was renamed:
@@ -441,6 +446,7 @@ export interface SettingsSection {
   to: (projectId: string) => string;
   icon: LucideIcon;
   gate?: NavGate;
+  needsAi?: boolean;
 }
 
 export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
@@ -522,6 +528,18 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
       key: 'project:members',
       scope: 'project',
       why: 'the list is refused, so the page would be entirely refusal',
+    },
+  },
+  /* Plan 039 S3: Managers only; a Member sees its state on AI work. */
+  {
+    label: 'Server agent',
+    to: (p) => `/projects/${p}/settings/server-agent`,
+    icon: Bot,
+    needsAi: true,
+    gate: {
+      key: 'project:settings',
+      scope: 'project',
+      why: 'only a Manager sets it up; everyone else sees its state on AI work',
     },
   },
   /*

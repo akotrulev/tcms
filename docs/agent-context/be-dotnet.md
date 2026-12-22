@@ -1,7 +1,7 @@
 <!-- orientation-cache v1 -->
 # be-dotnet — orientation cache
 
-**Last verified:** 2026-12-21 (038 B3 built; uncommitted at the time, the queue commits)
+**Last verified:** 2026-12-22 (039 G1; uncommitted at the time, the queue commits)
 **Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change), + 033 Q1 (`c02569c3`) and B1 (`8f25c5a6`) and B2 (`50aa21a6`) and B3 and B4 (both queue-committed), + 033 O1 (`e92d449a`), C1 (`5863c6e0`) and C2 (queue-committed), + 033 P1, Q2, I1, S1, S2, I2, I3 (`4a9b5703`) and G1 (queue-committed after it), + 034 C1 (`0910397e`), S1 (`595164a4`) and B1 (queue-committed after it), + 034 TD1, TD2, Q1 (`0fbb0622`) and B2 (`06058464`) and B3 (`711117cc`) and B4 (queue-committed after it), + 035 C1 (`41c579f9`), I1 (`10fe48bd`) and B1 (queue-committed after it) and B2 (queue-committed after it) and B3 (queue-committed after it) and B4 (queue-committed after it), + 036 C1 (`df84cf22`), B1, B2 (`8a73ca55`), B3 (`ad13d594`) and B4 (queue-committed after it), + 037 C1 (`d573ad6b`), B1, Q1 (`c85bfbb3`) and B2 (`8cd152f5`) and B3 (`343b604b`) and B4 (queue-committed after it). Plans 025–032 are filed under `docs/plans/implemented/`.
 **Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c ·
 `backend/Directory.Build.props` dcd495929003 · `backend/Directory.Packages.props` 70bbcec95f01
@@ -47,7 +47,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `EnterInstance` once), `CompanyContextMissingException`, `IOutbox`/`IDisplayKeys` (B5 implemented, see below),
   `AddTcmsTenancy()`, `services.RegisterModule(Assembly)`; `Persistence/`: `TcmsDbContext`, `TcmsMigrator`,
   `MigrationScriptOrder`, `CompanyConnectionInterceptor`, `TcmsConnectionStrings` + `ConnectionStringValidator`,
-  `TcmsModelCacheKeyFactory`. `backend/db/migrations/V1…V15` = the Java Flyway files verbatim; V16 (034 B1) is the first written here; V17 and V18 are 035's; V19/V20 are 036's, V21/V22 are 037's, V23 is 038's (23 migrations).
+  `TcmsModelCacheKeyFactory`. `backend/db/migrations/V1…V15` = the Java Flyway files verbatim; V16 (034 B1) is the first written here; V17 and V18 are 035's; V19/V20 are 036's, V21/V22 are 037's, V23 is 038's, V24 is 039's (24 migrations).
 - Tenancy B5 (plan D36): references `Tcms.Http` + the ASP.NET shared framework (Http must never reference back).
   `Outbox/` types are in namespace `Tcms.Tenancy` (`Outbox`, `OutboxLedger`, `OutboxDispatcher`,
   `OutboxDispatcherService` hosted, `OutboxOptions` ← `Tcms:Outbox` + `OutboxOptionsValidator` ValidateOnStart,
@@ -789,6 +789,22 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - **Test-world facts**: `Ci` of `BoardWorld` is pinned to Yard (a Solo read is `404`); an assistant holds no `project:settings`; the integration filter for this plan is `.Acceptance.PullRequests.|.Acceptance.Board.|.Tracker.Transition` (762 tests, ~1.5 min). Eight stay red by design: D17 (six) and D20 (two).
   Coverage merge that worked: `--collect:"XPlat Code Coverage" -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover` on the unit run and then `--no-build` on the integration run into one folder, `reportgenerator -reports:"TestResults/b3/*/*/coverage.opencover.xml"`.
 
+## Connect AI (039; after B1)
+- `src/Tcms.Assist` (→ Http, Tenancy, Storage, Identity, Project; `ModuleRules` row; `tests/Tcms.Assist.UnitTests`): `AddTcmsAssist()`
+  (no configuration argument) registers the model and binds `AssistOptions` (`Tcms:Assist`: `Enabled` false, `GatewaySecret`,
+  `SecretKey`, `Models`) with `AssistOptionsValidator` (internal; checks nothing when off). Models are seeded in
+  `src/Tcms.Server/appsettings.json`, the tree's only appsettings (no secrets in it: `ConfigConventionTests`). Entities
+  `ServerAgent`, `AiJob` (company-owned) and `AiJobLease` (instance-level, no RLS) are scaffolded, with no behaviour partial.
+- `V24__assist.sql`: `api_token.purpose`, `app_user.kind` + the server-agent user `10000000-0000-4000-8000-0000000000a1`, the three tables,
+  schema `gateway` (grant to `tcms_gateway` only if the role exists). Re-scaffolding Identity needs all 15 tables named; the run
+  also rewrites stale comments in `CompanyMembership`, `Role`, `TeamMembership` and `RoleAssignmentConfiguration`: restore those with
+  `git show HEAD:<path> > <path>`.
+- The 404-when-off: `AssistSurface.IsSwitchedByAi(method, path)` + `.GateWhenAiIsOff(method, path)` (endpoint filter, bodiless
+  `Results.NotFound()`); `MapContractStubs(operations, decorate)` applies it to the 16 stubs; a real endpoint calls it itself.
+  `StubbedUntilPlan039` (two contract test files) and the count 16 in `ContractRouteTableTests` go down as B2/B3 map operations.
+- Counts: policies 115, ERD instance-level tables 17, migrations 24. `ExportCoverage.KeptOnPurpose` holds the four token-count columns.
+  Gateway routes are not in `PublicRoutes` yet (B3).
+
 ## Known unknowns
 - Counts "on Java", `BothBackends` and `DotnetOnly` below record gates run before 033 I1 and Q2; there is one target now.
 - `ModuleStructureTests`' undeclared-module example is `Tcms.Unlisted` (032 D27): a module of that name would redden it.
@@ -923,6 +939,17 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   a temporary `DotnetOnly` test with its own `TcmsAppFactory` (`UseSetting("Tcms:Reporting:Enabled","true")`), advancing
   `host.Time` a minute at a time and waiting on a real `PeriodicTimer`; `OutboxFlow.CoalesceAsync` records the event.
 
+## Connect AI seams (039 B2, 2026-12-21)
+
+- `Tcms.Identity`: `IAiTokens`/`AiTokens` (secretless `api_token` rows, `purpose` other than `API`, hidden from token and
+  assistant lists), `IAssistantCredentials` (implemented by `Tcms.Auth/AssistTokens.cs`, `typ` `at+assist`, 15 min),
+  `ServerAgentAccount`, `CredentialEndpoints` (`.RequireSession()`, `.RefuseAssistantCredential()`).
+- A new endpoint that hands out a session or changes how a person signs in takes `.RequireSession()`.
+- `PermissionEvaluator` gives the server-agent user its pinned project only, from the token row; it has no grants.
+- `Tcms.Tenancy/SecretCipher` is keyed by its caller: Integration registers one, Assist seals via `ServerAgentKeys`.
+- `Tcms.Assist/AssistEndpoints.cs` maps the module; jobs and gateway routes are still `501` stubs (B3).
+- Full integration suite ~12 min: run it in the background.
+
 ## Session log
 - 2026-12-21 · BUILD (037 B2) · V22 seed + conversion + drop of blocking, blocking code removed, DemoStore.MarkBlockedAsync, ~25 earlier tests rewritten to the six-status seed; 573 gate integration, 730 tracker unit, 26 work unit, 145 server seeding unit, 153 architecture, 47 contract, 131 tenancy; BoardUpgradeTests 10, BoardMarksSchemaTests 12.
 - 2026-12-20 · BUILD (037 B1) · V21 board marks, 4 entities re-scaffolded, role/kind returned, 501 guards on 5 request members, block/unblock stubbed; 184 Schema+Tenancy integration, 742 tracker unit, 47 contract; 3 workflow tests ignored until B2 (D14, D15).
@@ -985,3 +1012,27 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - 2026-12-21 · BUILD (038 B1) · `V23__pull_requests.sql`: `github_connection` + `issue_pull_request` (forced `company_isolation`), `github_hook_lookup` (instance-level, ERD §0.1 row, `ExportTables.Excluded` CREDENTIAL_ONLY), `issue.merge_waiting`. Seams: entities are `Github*` (scaffold casing) in `Tcms.Integration/Persistence`, `IssuePullRequest` in `Tcms.Tracker/Persistence`, no behaviour partials yet; `ExportRedactions` drops `github_connection.secret`; `PublicRoutes.GithubHooks` = `/api/v1/hooks/github`. Stubs are automatic (`ContractStubEndpoints`) — `Tcms.ContractTests` is red on 3 tests until B2 serves the four operations. Counts moved: policies 113, ERD instance-level tables 16. Scaffold quirk: `tools/Tcms.Scaffold` needs `dotnet restore` once in a fresh worktree; re-scaffolding Tracker needs the full table list (incl. `issue_link`) and the diff is clean. Positional `new Issue(...)`/`BoardIssueCard(...)` exist in `AgentContextTests` — a new contract field breaks it.
 - 2026-12-21 · BUILD (038 B2) · Cache verdict TRUST (fingerprints of `global.json`, `Directory.Build.props`, `Directory.Packages.props` unchanged). `Tcms.Integration/GitHub/`: `GitHubConnectionService` (scoped; `project:settings` via `ProjectScope.CheckAsync`; secret = 32 random bytes as 64 lower-case hex, sealed with `SecretCipher`; hook id = connection id; hookUrl from `IOptions<InvitationOptions>.BaseUrl`, not `IntegrationOptions`), `GitHubConnectionEndpoints`, `GitHubHookEndpoints` (`.AllowAnonymous()`, string `{hookId}`, non-Guid = 404), `GitHubDeliveryReceiver` (SINGLETON over `ChildScopes`: instance scope for the `github_hook_lookup` row, then `InCompanyAsync`; verifies HMAC over raw bytes before any parse; refusal order 404/413/415/401/400; one `SaveChangesAsync` carries `IOutbox.Record("repository", repositoryId, OutboxEvents.PullRequestChanged, PullRequestChanged)` + the `last_delivery_at` stamp, so a lost write throws = 500), `GitHubSignature`, `PullRequestReferences`, `PullRequestPayload`, `PullRequestChanged` (state = contract `PullRequestState`; every accepted action is queued, even with empty `references`). `DeliveryOutcome` -> `GitHubHookEndpoints.Render`. Telemetry: span `integration.github_delivery`, counter `tcms.integration.github_deliveries{outcome}`. No handler is registered for the event: the dispatcher parks it DEAD until 038 B3. Seams outside Integration: `PublicRoutes.IsGithubHook` + `TcmsAuthenticationMiddleware` skips authentication there (a garbage bearer must not 401 a signed delivery); `PublicRoute.CarriesAHookId` templates the span path. Pins moved: 23 migrations (`MigrateVerbTests`, `TcmsMigratorTests`), `EndpointAccessTests.DeliberatelyPublic` += `/hooks/github/{}`, `ContractConventionTests` `DivergenceByDecision` += the hook's request (raw body, 038 D18). A server enum spelling equal to a contract enum fails `ContractEnumTests`: use the contract enum. Coverage: `--collect:"XPlat Code Coverage" -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover` on both runs, then `dotnet tool run reportgenerator -reports:"TestResults/cov/*/*/coverage.opencover.xml" -filefilters:...` merges (85.1% over the three files). Assistant tokens carry the Agent role and hold no `project:settings` (D17: six Q1 W7 rows disagree and stay red). Test-class public methods can't take internal enums: pass a string and `Enum.Parse`. `scripts/github-hook/send.py` (stdlib, `uv run`) signs and posts sample deliveries.
 - 2026-12-21 · BUILD (038 B3) · Cache verdict TRUST. The Tracker applies a pull request delivery: links, moves by automation, hold/complete/wait, `merge_waiting` on issue and card, `branchName`, demo links; 754 of 762 gate integration (D17 six + D20 two red), 946 tracker unit, 371 integration unit, 153 architecture, 147 server seeding; 91.7% branches over the three files; D20-D24.
+- 2026-12-21 · BUILD (039 B1) · Cache verdict TRUST (fingerprints unchanged). V24, `Tcms.Assist`, `Tcms:Assist` options, 16 operations as 501 stubs (404 when AI is off), ERD §0.1 row, export redaction; see "Connect AI". Gate green: format clean, ContractGen 23, Architecture 153, Contract 47, integration subset 218, Assist unit 42, Server unit 309. `tools/Tcms.Scaffold` needed `dotnet restore` first. D9 added `required: []` to `AssistantSessionInput`.
+- 2026-12-21 (039 B2): TRUST on fingerprints; added the Connect AI seams above; build green, 0 warnings.
+
+## Connect AI jobs (039 B3)
+- `Tcms.Assist` is the one AI module: `IAiJobKind` (register scoped, `TryAddEnumerable`) + `IAiJobs.EnqueueAsync` (joins
+  the caller's transaction) are the seam for later AI work. `AiJobStates` = shown state (`WAITING` computed, never
+  stored) and its SQL twin; `AiSpend.ServerAgentTokensAsync`; `ServerAgentLock`. Endpoints in `AssistEndpoints.Jobs.cs`,
+  each `GateWhenAiIsOff`; gateway routes add `GatewaySecretGate` and are never authenticated
+  (`PublicRoutes.CarriesItsOwnCredential`).
+- A claim across companies: `CompanyJobScope.CompanyIdsAsync` + `RunInCompanyAsync` (`GatewayClaim`, `ClaimRotation`).
+- `AssistTest` (integration) deletes every `ai_job` in set-up, so `Acceptance/Assist` is `NonParallelizable`; the filter
+  `.Acceptance.Assist.|.Auth.EndpointAccess` takes about 5 minutes.
+- ~~Known red: `Tcms.Server.UnitTests/AssistSwitchTests` expects the removed stubs (plan 039 D19).~~ Fixed in 039 G1. A
+  `ContractStub` filter does not run it: run the whole project when an operation gets its handler.
+- The contract stub table is empty again (`ContractRouteTableTests` asserts it).
+
+## Connect AI gate (039 G1, 2026-12-22)
+- `appsettings.json` seeds six models; the order is load-bearing (plan 039 D44): config overrides merge by index and
+  `AssistTest` overrides 0–3, so an entry at 4+ must not repeat one of theirs.
+- `TcmsAppFactory` filters its console logger to `Warning`: at `Information` the whole integration run overflowed NUnit's
+  result XML after the last test (D45). The run is ~36 min; `Acceptance.Assist` alone ~5 min.
+- Eight integration reds are 038's D17 (six) and D20 (two).
+- A second local stack on a machine whose Docker address pools are full needs an override file giving `networks.default`
+  its own `ipam` subnet, passed with `-f` on **every** compose command of that stack.

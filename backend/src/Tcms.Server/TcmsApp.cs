@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Options;
+using Tcms.Assist;
 using Tcms.Auth;
 using Tcms.Auth.Ldap;
 using Tcms.Auth.Social;
@@ -89,6 +90,7 @@ public static class TcmsApp
         builder.Services.AddTcmsProject();
         builder.Services.AddTcmsIdentity();
         builder.Services.AddTcmsAuth();
+        builder.Services.AddTcmsAssist();
         builder.Services.AddTcmsRepository(builder.Configuration);
         builder.Services.AddTcmsExecution();
         builder.Services.AddTcmsDocumentation();
@@ -133,6 +135,7 @@ public static class TcmsApp
             .MapOrgChartEndpoints()
             .MapApiTokenEndpoints()
             .MapAssistantEndpoints()
+            .MapAssistEndpoints()
             .MapSuiteEndpoints()
             .MapConditionEndpoints()
             .MapCaseEndpoints()
@@ -205,7 +208,9 @@ public static class TcmsApp
             .MapInvoiceEndpoints()
             .MapBillingSummaryEndpoints()
             .MapClientBillingEndpoints()
-            .MapContractStubs(await ContractDocument.LoadEmbeddedAsync(cancellationToken));
+            .MapContractStubs(
+                await ContractDocument.LoadEmbeddedAsync(cancellationToken),
+                (stub, operation) => stub.GateWhenAiIsOff(operation.Method, operation.Path));
         return app;
     }
 }

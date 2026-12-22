@@ -1,8 +1,8 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-21 (038 Q1)
-**Baseline commit:** `d1ca920f` (038 TD2; 038 Q1's work sits uncommitted on top; the queue commits it). Fingerprints below unchanged: Q1 touched no `.csproj` or props file.
+**Last verified:** 2026-12-21 (039 Q1)
+**Baseline commit:** `a1921ddd` (039 TD1; 039 Q1's work sits uncommitted on top; the queue commits it). Fingerprints below unchanged: Q1 touched no `.csproj` or props file.
 **Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c ·
 `backend/Directory.Build.props` dcd495929003 · `backend/Directory.Packages.props` 70bbcec95f01 (taken 2026-12-19, 033 DOC1) ·
 `backend/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 5e4716291258 (030 Q1 links `src/**/*.cs` under `repo/`)
@@ -452,3 +452,9 @@ superseded 2026-12-19: the Java is deleted.
   `RunOnceAsync` is slow and disturbs the Board tests that count PENDING `tracker.issues_changed` rows. Case 079 (handler fails once) is unbuilt until B3 gives the handler
   type; cases 080/081 race over HTTP and two per-company passes, not two replicas. The V23 contract is `GithubConnection`/`GithubConnectionSecret`, `IssuePullRequest`,
   `MergeWaitingReason`; `Issue` carries `PullRequests`, `BranchName`, `MergeWaiting`, `PrUrl`; `BoardIssueCard.MergeWaiting`.
+- 039 Q1 assist seams: base `Acceptance/Assist/AssistTest` (`[NonParallelizable]`, its own `TcmsAppFactory` with
+  `Tcms:Assist:*` per test, `ai_job` emptied in SetUp because the gateway claim is cross-company, gateway actor, job
+  builders). Clients `Api.Assist|ServerAgents|AiJobs(token)`, `Api.Gateway(secret)`; `Seed.Assist.cs` (`AiJobAsync`);
+  `AssistProbe` (superuser rows); `AssistCapture` (logs, spans, `tcms.assist.*` meters; process-wide, so dispose it).
+  Date job rows from the host clock, never the column default. No person's role holds `project:read` without
+  `project:contribute`. 222 tests, about 4 min, red on `501` until B2/B3.

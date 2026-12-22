@@ -7,7 +7,7 @@ import type { PermissionKey, Project, ProjectWorkflow } from '../../api/types'
 import { TestProviders } from '../../test/TestProviders'
 import { createTestQueryClient } from '../../test/queryClient'
 import { heldPermissions } from '../../test/permissions'
-import { aBudgetBurn, aProjectWorkflow, projectSettings } from '../../test/fixtures'
+import { anAssistStatus, aBudgetBurn, aProjectWorkflow, projectSettings } from '../../test/fixtures'
 import { GeneralSettingsPage } from './GeneralSettingsPage'
 import { ProjectsPage } from '../projects/ProjectsPage'
 
@@ -52,6 +52,7 @@ const WORKFLOW: ProjectWorkflow = aProjectWorkflow({ projectId: 'p1' })
 
 function mockReads(permissions: PermissionKey[], project: Project = LIVE, projects: Project[] = [LIVE]) {
   return vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
+    if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
     if (path.startsWith('/me/permissions')) return heldPermissions(permissions)
     if (path === '/projects') return projects
     // Anchored so `/projects/p1/workflow` is not caught by the project arm's prefix — the harness

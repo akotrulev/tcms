@@ -126,6 +126,10 @@ internal sealed partial class MembershipInviteService(
         {
             errors["email"] = ["Enter a valid email address."];
         }
+        else if (string.Equals(email, ServerAgentAccount.Email, StringComparison.OrdinalIgnoreCase))
+        {
+            errors["email"] = ["That address is reserved by the system and cannot be invited."];
+        }
 
         var displayName = input.DisplayName?.Trim() ?? string.Empty;
         if (displayName.Length == 0)

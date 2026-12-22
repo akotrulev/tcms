@@ -1,0 +1,138 @@
+{
+  "request": {
+    "headers": [
+      "authorization",
+      "x-model-key",
+      "x-model-id",
+      "x-tcms-project"
+    ],
+    "body": {
+      "text": "What is here?",
+      "threadId": "thread-1",
+      "page": {
+        "kind": "case",
+        "params": {
+          "caseId": "TC-1"
+        }
+      }
+    }
+  },
+  "frames": [
+    {
+      "type": "tool-call",
+      "call": {
+        "id": "toolu_stub",
+        "name": "tcms_write_suite",
+        "input": {
+          "action": "create",
+          "name": "Smoke"
+        }
+      }
+    },
+    {
+      "type": "usage",
+      "usage": {
+        "in": 12,
+        "out": 6,
+        "cacheRead": 0,
+        "cacheWrite": 0
+      }
+    },
+    {
+      "type": "tool-result",
+      "toolCallId": "toolu_stub",
+      "name": "tcms_write_suite",
+      "isError": false,
+      "output": {
+        "data": {
+          "ok": true,
+          "data": {
+            "id": "0198c000-0000-7000-8000-0000000000ff",
+            "key": "TS-1",
+            "name": "Smoke",
+            "lockVersion": 0
+          }
+        },
+        "source": "mcp",
+        "as_of": "2026-01-01T00:00:00.000Z"
+      }
+    },
+    {
+      "type": "text-delta",
+      "text": "Done."
+    },
+    {
+      "type": "usage",
+      "usage": {
+        "in": 12,
+        "out": 4,
+        "cacheRead": 0,
+        "cacheWrite": 0
+      }
+    },
+    {
+      "type": "finish",
+      "reason": "completed"
+    }
+  ],
+  "refusedDelete": [
+    {
+      "type": "tool-call",
+      "call": {
+        "id": "toolu_stub",
+        "name": "tcms_write_suite",
+        "input": {
+          "action": "delete",
+          "suite": "TS-1"
+        }
+      }
+    },
+    {
+      "type": "usage",
+      "usage": {
+        "in": 12,
+        "out": 6,
+        "cacheRead": 0,
+        "cacheWrite": 0
+      }
+    },
+    {
+      "type": "tool-result",
+      "toolCallId": "toolu_stub",
+      "name": "tcms_write_suite",
+      "isError": true,
+      "output": {
+        "error": {
+          "code": "upstream_error"
+        }
+      }
+    },
+    {
+      "type": "text-delta",
+      "text": "Done."
+    },
+    {
+      "type": "usage",
+      "usage": {
+        "in": 12,
+        "out": 4,
+        "cacheRead": 0,
+        "cacheWrite": 0
+      }
+    },
+    {
+      "type": "finish",
+      "reason": "completed"
+    }
+  ],
+  "refusals": [
+    {
+      "status": 422,
+      "code": "byo_key_rejected"
+    },
+    {
+      "status": 403,
+      "code": "byo_model_not_allowed"
+    }
+  ]
+}

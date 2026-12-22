@@ -1,0 +1,48 @@
+{
+  "name": "@tcms/gateway",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The TCMS assistant gateway: a standalone npm project (not a member of the packages/ workspace) that builds on Anvil 0.1.0 from GitHub Packages. It serves chat on a person's own key and outside assistants in front of @tcms/mcp, and runs AI jobs.",
+  "type": "module",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.lib.json",
+    "start": "node dist/main.js",
+    "test": "vitest run",
+    "lint": "oxlint src scripts",
+    "live-check": "node scripts/live-check.mjs",
+    "doctor": "anvil doctor"
+  },
+  "dependencies": {
+    "@akotrulev/agent": "0.1.0",
+    "@akotrulev/byo": "0.1.0",
+    "@akotrulev/core": "0.1.0",
+    "@akotrulev/gateway": "0.1.0",
+    "@akotrulev/governance": "0.1.0",
+    "@akotrulev/ledger": "0.1.0",
+    "@akotrulev/mcp": "0.1.0",
+    "@akotrulev/memory": "0.1.0",
+    "@akotrulev/oauth": "0.1.0",
+    "@akotrulev/site": "0.1.0",
+    "@akotrulev/store-postgres": "0.1.0",
+    "@akotrulev/telemetry": "0.1.0",
+    "@opentelemetry/api": "1.9.1",
+    "@opentelemetry/exporter-trace-otlp-http": "0.222.0",
+    "@opentelemetry/resources": "2.11.0",
+    "@opentelemetry/sdk-trace": "2.11.0",
+    "pg": "8.23.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@akotrulev/cli": "0.1.0",
+    "@akotrulev/testkit": "0.1.0",
+    "@types/node": "24.13.3",
+    "@types/pg": "8.23.1",
+    "@vitest/coverage-v8": "4.1.12",
+    "typescript": "6.0.3",
+    "vitest": "4.1.12"
+  }
+}

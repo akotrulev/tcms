@@ -1,6 +1,6 @@
 # tooling-engineer — orientation cache
 
-Baseline: `07798581` + 038 T1, 2026-12-21 (CLI and MCP issue reads serve `branchName`, `pullRequests`, `mergeWaiting`; board cards serve `mergeWaiting`; connections are not on the surface). Earlier: `f0bf2e63` + 038 C1 (GitHub connections and pull requests on an issue in `openapi.yaml`). Earlier: `036975c9` + 037 T1 (CLI, MCP and the core are on stacks, open releases, Blocked and the three-column board; `frontend/` is not). Keys, gates and refusal date from
+Baseline: `fe9ce407` + 039 T3, 2026-12-21 (the job runner, see "Assistant gateway"). Before it: `5560277d` + 039 T2 (the gateway, see "Assistant gateway"; `packages/mcp` gained `toolScopes.ts`, 51 tools / 24 write). Earlier: `e09de225` + 039 C1 (`openapi.yaml` carries the AI surface: tag `assist`, 16 operations, 14 schemas, scheme `gatewaySecret` (operation-level `security`) for `/assist/gateway/**`; no CLI or MCP command, so the surface document and the counts below are unchanged; `packages/gateway` is T1's, built 2026-12-21). Earlier: `07798581` + 038 T1 (CLI and MCP issue reads serve `branchName`, `pullRequests`, `mergeWaiting`; board cards serve `mergeWaiting`; connections are not on the surface). Earlier: `f0bf2e63` + 038 C1 (GitHub connections and pull requests on an issue in `openapi.yaml`). Earlier: `036975c9` + 037 T1 (CLI, MCP and the core are on stacks, open releases, Blocked and the three-column board; `frontend/` is not). Keys, gates and refusal date from
 034 T1; other sections from `e784e811`, 2026-09-07.
 Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
 `docs/specs/2026-08-08-mcp-tool-and-command-surface.md` outrank it.
@@ -424,3 +424,40 @@ Trust this as a lead, not evidence; `CLAUDE.md`, `docs/specs/openapi.yaml` and
 - A new credential-shaped response string needs a `BY_DECISION` entry in `client/src/test/responseCredentials.test.ts`
   (`GithubConnectionSecret.secret` was one; C1 missed it and the client suite was red until T1).
 - Surface doc paragraph: "Pull requests on an issue (plan 038 T1)" after the 037 paragraph in `docs/specs/2026-08-08-mcp-tool-and-command-surface.md` §3.
+
+## Contract edits (039 C1)
+- `openapi.yaml` flow-style `{ description: … }` and plain `description:` scalars break the YAML parse at a
+  `: ` inside them (`gen:api` fails with "bad indentation of a mapping entry" at line:col) — quote them.
+- Paged list = `allOf [PageMeta, {required: [items], properties: {items}}]` (`AiJobPage`, `DocPage` style).
+- A credential-shaped string (`token`, `secret`, `apikey`, `credential` substrings) in a response schema needs a
+  `BY_DECISION` entry in `packages/client/src/test/responseCredentials.test.ts`, with its reason.
+- Fixtures: `packages/client/src/test/fixtures.ts` (`assistStatus`…) and `frontend/src/test/fixtures.ts`
+  (`anAssistStatus`…); shared `contractBodies.ts` region did not need an edit for new schemas/paths.
+- The C# models (`ContractModels.g.cs`) and `Tcms.ContractTests` lag until the backend task regenerates them.
+
+## packages/gateway (039 T1, 2026-12-21)
+- Standalone npm project, excluded from the workspace by `"!gateway"` in `packages/package.json`. `@akotrulev/*` at
+  exact `0.1.0`, `.npmrc` reads `${NODE_AUTH_TOKEN}`; locally `NODE_AUTH_TOKEN="$(gh auth token)" npm ci`.
+- Lockfile written by `npx npm@11` (npm 10.9.9 crashes on a fresh vitest 4 tree); `npm ci` under 10 works.
+- `npm run live-check` = `scripts/live-check.mjs` -> `dist/index.js` (build first); `-- --dry-run` uses a loopback stub
+  (`src/stub.ts`). Exit 0 pass / 1 failed / 2 config. Env `LIVE_PROVIDER`, `LIVE_MODEL`, `LIVE_KEY`.
+- Built on byo `buildOwnPlug` + `runKeyTest` and `createAgent`; no `ai` SDK needed. Gate: build, `vitest run`, 89 % branches.
+
+## Assistant gateway (039 T2)
+- `packages/gateway` is its own npm project (not in the `packages` workspace): Anvil `@akotrulev/*` 0.1.0, `pg` 8.23.1.
+  `npm ci` works on npm 10; write its lockfile with `npx -y npm@11 install --save-exact` (npm 10 crashes on add).
+- Entry `src/main.ts`; `src/gateway.ts` `createTcmsGateway`; env `TCMS_GATEWAY_*` in `src/config.ts` (plan 039 §2 plus
+  `TCMS_GATEWAY_HOST`). Errors are `application/problem+json` with `code`.
+- A new or removed MCP tool: `npm run gen:tool-scopes -w @tcms/mcp` (writes `src/tools.generated.json`), else
+  `packages/mcp/src/toolScopes.test.ts` fails.
+- Smoke/test: `cd packages && npm ci && npm run build`, then `cd gateway && npm run build && npx vitest run --coverage`
+  (`src/test/rig.ts` spawns `mcp/dist`). Postgres cases need `TCMS_GATEWAY_TEST_ADMIN_URL` (throwaway only: it drops
+  schema `gateway` and role `tcms_gateway`). Fixture: `test/fixtures/chat-frames.json`.
+- Anvil reopens the MCP session when `forward`'s headers change, so the exchanged credential is cached.
+- **Jobs (039 T3)**: `src/jobs/` (`run.ts` one run path, `runner.ts` poll + report, `route.ts` run route, `timers.ts`);
+  tests `src/jobs.test.ts`. `createTcmsGateway` returns `{fetch, jobs}`. Waits go through `Timers`: the rig's
+  `fakeClock` is both clock and timers. `src/test/stubTcms.ts` has the job endpoints (`jobs.queue`, `claimStatus`,
+  `reportStatus`); `src/stub.ts` takes `calls`, `usage`, `hold`, `echoKey`.
+- Errors: `application/problem+json` from `src/problem.ts`. Spans: `gateway.job.run` via `@opentelemetry/api` **1.9.1**
+  (the trace SDK declares `<1.10.0`), `@opentelemetry/sdk-trace` 2.11.0; Anvil's telemetry refuses span names not its own.
+- The MCP server's refused delete reads as `upstream_error` "Refused: … Nothing was deleted" inside the tool result.

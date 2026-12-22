@@ -1,6 +1,8 @@
 import { Inbox, Moon, Sun } from 'lucide-react';
 import { Link as RouterLink } from 'react-router-dom';
+import { useAssist } from '../api/queries';
 import { Identifier } from '../components/Identifier';
+import { Assistant } from '../features/assistant/Assistant';
 import { Button, Tooltip, TooltipContent, TooltipTrigger } from '../components/ui';
 import { CommandPalette } from './CommandPalette';
 import { CreateMenu } from './CreateMenu';
@@ -30,6 +32,8 @@ export function TopBar() {
    * dark. `resolved` is the provider's own computation of exactly that.
    */
   const isDark = resolved === 'dark';
+  /* With Ask in the bar there is no room for this shortcut at 390px; the launcher still lists My work. */
+  const askTakesItsPlace = useAssist().data?.enabled === true;
 
   return (
     <header className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-1 border-b border-line bg-bar px-2.5">
@@ -52,10 +56,11 @@ export function TopBar() {
 
       <CommandPalette projectId={activeProjectId} />
       {activeProjectId && <CreateMenu projectId={activeProjectId} />}
+      <Assistant />
 
       <Tooltip>
         <TooltipTrigger asChild>
-          <Button variant="quiet" size="icon" asChild>
+          <Button variant="quiet" size="icon" className={askTakesItsPlace ? 'max-sm:hidden' : undefined} asChild>
             <RouterLink to="/my-work" aria-label="My work" data-testid="TopBar.MyWork">
               <Inbox aria-hidden className="size-4" />
             </RouterLink>

@@ -25,8 +25,8 @@ public static class SocialEndpoints
         api.MapGet("/auth/social/{provider}/authorize", AuthorizeAsync);
         api.MapGet("/auth/social/callback", CallbackAsync);
         api.MapGet("/me/social-identities", ListAsync);
-        api.MapPost("/me/social-identities/{provider}", BeginLinkAsync);
-        api.MapDelete("/me/social-identities/{provider}", UnlinkAsync);
+        api.MapPost("/me/social-identities/{provider}", BeginLinkAsync).RequireSession();
+        api.MapDelete("/me/social-identities/{provider}", UnlinkAsync).RequireSession();
         return api;
     }
 

@@ -14,6 +14,7 @@ import {
   useStacks,
   useProjectSettings,
   useProjectWorkflow,
+  useServerAgent,
   useTrackerBindings,
 } from '../../api/queries';
 import { useCan } from '../../auth/useCan';
@@ -23,6 +24,7 @@ import { Skeleton } from '../../components/ui';
 import { formatAge, joinMeta, plural } from '../../lib/format';
 import { importProviderLabels, trackerProviderLabels } from '../../lib/labels';
 import { SETTINGS_SECTIONS, type SettingsSection } from '../../app/nav';
+import { serverAgentSummary } from './serverAgentSummary';
 import { SettingsSubnav } from './SettingsSubnav';
 import { useSettingsSections } from './useSettingsSections';
 
@@ -181,6 +183,8 @@ function SectionFact({ label, projectId }: { label: string; projectId: string })
       return <NotificationsFact projectId={projectId} />;
     case 'Issue tracker':
       return <TrackerFact projectId={projectId} />;
+    case 'Server agent':
+      return <ServerAgentFact projectId={projectId} />;
     case 'People':
       return <PeopleFact projectId={projectId} />;
     case 'CI credentials':
@@ -190,6 +194,15 @@ function SectionFact({ label, projectId }: { label: string; projectId: string })
     default:
       return null;
   }
+}
+
+function ServerAgentFact({ projectId }: { projectId: string }) {
+  const agent = useServerAgent(projectId);
+  return (
+    <Fact testId="Settings.Card.Serveragent.Fact" state={{ ...agent, refetch: () => void agent.refetch() }}>
+      {(data) => <p className="m-0">{serverAgentSummary(data)}</p>}
+    </Fact>
+  );
 }
 
 /**

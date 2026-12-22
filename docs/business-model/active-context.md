@@ -2,6 +2,11 @@
 
 ## Session log (newest first)
 
+- **2026-12-22 · `documenter` · plan 039 DOC1 (connect AI) @ `d4cacd93`.** New guide [connect-ai](areas/connect-ai.md)
+  (AREA-013) and entity [ai-job-lifecycle](entities/ai-job-lifecycle.md) (ENT-005); delivery note 039. Not met: AC2 on an
+  issue page. Screenshots pending. Open for the owner: the guide's Q1–Q7; also the waiting reason *It needs a person
+  to run it* has a label and no work that produces it (the one job kind is the server agent's check).
+
 - **2026-12-21 · `documenter` · plan 038 DOC1 (cards follow pull requests) @ `2e535040`.** New guide
   [pull-requests](areas/pull-requests.md) (AREA-012), because [work](areas/work.md) and [boards](areas/boards.md)
   are at the length limit; boards gains a See also line. [Stacks: set up and retire](areas/stacks-setup.md) read

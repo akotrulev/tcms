@@ -131,6 +131,22 @@ export type IssuePullRequest = S['IssuePullRequest'];
 export type PullRequestState = S['PullRequestState'];
 export type MergeWaitingReason = S['MergeWaitingReason'];
 
+/** Plan 039: AI. The gateway's own shapes (`AiJobRun`, `AiJobClaimed`, `AiJobResult`) are the gateway's, not the SPA's. */
+export type AssistStatus = S['AssistStatus'];
+export type AssistModel = S['AssistModel'];
+export type ServerAgent = S['ServerAgent'];
+export type ServerAgentInput = S['ServerAgentInput'];
+export type AiJob = S['AiJob'];
+export type AiJobState = S['AiJobState'];
+export type AiJobWaitingReason = S['AiJobWaitingReason'];
+export type AiJobPage = S['AiJobPage'];
+export type AiJobRun = S['AiJobRun'];
+export type AiJobClaimed = S['AiJobClaimed'];
+export type AiJobResult = S['AiJobResult'];
+export type AssistantCredential = S['AssistantCredential'];
+export type AssistantSessionInput = S['AssistantSessionInput'];
+export type CurrentAssistant = S['CurrentAssistant'];
+
 // repository
 export type Suite = S['Suite'];
 /**

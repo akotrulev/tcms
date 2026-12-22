@@ -39,6 +39,29 @@ internal sealed class ApiTokenAuthenticator(IServiceScopeFactory scopes, TimePro
         return lookup is null ? null : await AcceptAsync(lookup, cancellationToken);
     }
 
+    /// <summary>
+    /// The row a verified assistant credential names (plan 039), in its company: live, one of the two secretless purposes,
+    /// still its subject's, and the subject's account ACTIVE. Revoking the row stops every credential that names it.
+    /// </summary>
+    public async Task<ApiTokenPrincipal?> ResolveAsync(AssistClaims claims, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(claims);
+        await using var scope = scopes.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<CompanyContext>().EnterCompany(claims.CompanyId);
+        var token = await scope.ServiceProvider.GetRequiredService<TcmsDbContext>().Set<ApiToken>().AsNoTracking()
+            .SingleOrDefaultAsync(row => row.Id == claims.TokenId, cancellationToken);
+        if (token is null || token.OwnerId != claims.UserId || token.Purpose == ApiTokenPurpose.Api
+            || !token.IsUsable(time.GetUtcNow()))
+        {
+            return null;
+        }
+
+        var owner = await scope.ServiceProvider.GetRequiredService<IAppUserRepository>().FindByIdAsync(token.OwnerId, cancellationToken);
+        return owner is { IsActive: true }
+            ? new ApiTokenPrincipal(token.Id, token.CompanyId, token.OwnerId, token.RoleId, token.ProjectId)
+            : null;
+    }
+
     private async Task<ApiTokenLookup?> LookUpAsync(string digest, CancellationToken cancellationToken)
     {
         await using var scope = scopes.CreateAsyncScope();

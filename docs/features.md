@@ -1043,11 +1043,11 @@ one a developer uses now is **self-service** and is described below.
 
 A person connects their own AI assistant from their profile, flags a task as AI-eligible, and the
 assistant fetches it with its whole working context, reports a pull request back and moves it to In
-Review. **This product never runs code, never holds a repository and never calls a model.** It hands
+Review. **This product never runs code and never holds a repository; ~~it never calls a model~~ → where AI is switched on, a separate assistant service calls the model on a person's or a project's own key (2026-12-22).** For an outside assistant it hands
 over a task and records what comes back as *that person, via that assistant*.
 
-**An assistant is a credential, not an account.** There is no agent principal, no orchestrator, no
-runner and no model key anywhere in this system: an assistant is an API token its owner issued for
+**An assistant is a credential, not an account.** ~~There is no agent principal, no orchestrator, no
+runner and no model key anywhere in this system:~~ → see *Connect AI* below for the server agent and keys. an assistant is an API token its owner issued for
 themselves, carrying the fixed `Agent` role, and its reach is that role intersected with the
 owner's own — never more than a Member, so a Manager's assistant cannot change settings, manage
 people, change a stack or approve time. Connecting one therefore needs **no permission at all** — it can never grant more than
@@ -1094,6 +1094,20 @@ mode (the caller's own AI-eligible tasks) and a **context** mode, and `tcms_writ
 into sub-tasks for a person to accept. That needs an issue-proposal record of its own — the existing
 proposal surface is the test-case one, a different subject in a different module — and neither the
 table nor the endpoint exists. Nothing in the product pretends otherwise.
+
+## Connect AI
+
+Built 2026-12-22 (plan 039), off until an operator switches it on.
+
+- **Your own key and Ask** — add a model key under *AI key*; ask from the top bar on any screen. The assistant acts as
+  you, with at most a Member's reach, and deletes nothing. Questions and answers are not stored. On an issue's own page
+  it is not told the project.
+- **Outside apps by address** — connect to one project for 90 days, read only or with changes, and revoke.
+- **Server agent** — a Manager's per-project key, model and monthly token budget; a *Check*.
+- **AI work** — what was asked of AI, who triggered and paid, why it waits; run on your own key, cancel, retry.
+  The server agent's check is the one kind of work so far.
+
+See [the guide](business-model/areas/connect-ai.md).
 
 ## Running It
 

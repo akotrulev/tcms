@@ -104,6 +104,12 @@ tags:
       because no status history exists (D-c), and the flow's fourth band is the issues whose status
       on a past date is not recorded anywhere (D-d).
 
+  - name: assist
+    description: >
+      The AI assistant, the project's server agent and the AI work it runs (039). Absent on an
+      instance with AI off: everything here but `GET /assist` answers 404 there. The
+      `/assist/gateway/**` operations are the gateway's alone and use the `gatewaySecret` scheme.
+
 # =============================================================================
 # PATHS
 # =============================================================================
@@ -8612,7 +8618,9 @@ paths:
       operationId: connectAssistant
       description: |
         Issues an `Agent`-role token owned by the caller, scoped to one project or all, expiring
-        server-side. Returns the secret **once**.
+        server-side. Returns the secret **once**. **A signed-in session only:** a token, a CI
+        credential or an assistant credential is `403`, or a project-bound token could mint itself a
+        wider one that outlives its own revocation.
       requestBody:
         required: true
         content:
@@ -8626,6 +8634,7 @@ paths:
               schema: { $ref: '#/components/schemas/IssuedAssistant' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /me/assistants/{assistantId}:
     parameters:
       - { name: assistantId, in: path, required: true, schema: { type: string, format: uuid } }
@@ -12825,6 +12834,344 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  # ------------------------------------------------------------- assist ----
+  # 039 (connect AI). Everything here but `GET /assist` answers 404 on an instance with AI off
+  # (`Tcms:Assist:Enabled` false), so a client treats 404 on these as "not offered", never as a
+  # missing id. The gateway's own routes (Anvil's, and `POST /api/assist/jobs/{jobId}/run`) are
+  # not in this document: they are not the API's.
+  /assist:
+    get:
+      tags: [assist]
+      summary: Whether AI is on, and the models it offers
+      operationId: getAssist
+      description: |
+        **Any signed-in caller.** The one assist operation that answers on an instance with AI off:
+        `{enabled: false, models: []}`. The model list is the instance's configured one, first entry
+        the default.
+      responses:
+        '200':
+          description: The AI status.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssistStatus' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /assist/sessions:
+    post:
+      tags: [assist]
+      summary: Exchange the session for a 15-minute assistant credential
+      operationId: openAssistantSession
+      description: |
+        **A session only** — a token, a CI credential or an assistant credential is 403. The
+        credential has the caller's own reach (never more, capped like a token) and is tied to the
+        caller's in-app assistant token row, so audit names it. With `projectId` it is bound to that
+        project. `404` for a project the caller cannot read, or when AI is off.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AssistantSessionInput' }
+      responses:
+        '200':
+          description: 'The credential. Send it as `Authorization: Bearer`; it expires in 15 minutes.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssistantCredential' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /me/assistants/current:
+    get:
+      tags: [identity]
+      summary: Which assistant token is calling
+      operationId: getCurrentAssistant
+      description: |
+        **An assistant token only** (an outside assistant's `Agent`-role token). A session, a CI
+        credential or an assistant credential is 403. Used by the gateway to check that what an
+        outside assistant handed over really is an assistant token before it seals it.
+      responses:
+        '200':
+          description: The calling assistant.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CurrentAssistant' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    delete:
+      tags: [identity]
+      summary: Revoke the assistant token that is calling
+      operationId: revokeCurrentAssistant
+      description: |
+        **An assistant token only**, as `getCurrentAssistant`. Immediate, idempotent, and it does
+        not undo anything the assistant already did.
+      responses:
+        '204': { description: 'Revoked.' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /projects/{projectId}/server-agent:
+    parameters:
+      - { $ref: '#/components/parameters/ProjectId' }
+    get:
+      tags: [assist]
+      summary: The project's server agent
+      operationId: getServerAgent
+      description: |
+        `project:read`. `200` with `configured: false` when none is set up. `keyHint` (the key's last
+        four characters) is served only with `project:settings`, otherwise null. The key itself is
+        never served. 404 when AI is off.
+      responses:
+        '200':
+          description: 'The server agent, or `configured: false`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ServerAgent' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [assist]
+      summary: Save the project's server agent
+      operationId: saveServerAgent
+      description: |
+        `project:settings`. `apiKey` (8–500 characters) is required the first time and when
+        `provider` changes, and is write-only. `model` must be in the instance's model list for
+        `provider` (400, keyed `model`); `monthlyTokenBudget` is 1000–1000000000. A new key clears a
+        refusal. Creates the server agent's token row.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ServerAgentInput' }
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ServerAgent' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [assist]
+      summary: Remove the project's server agent
+      operationId: removeServerAgent
+      description: |
+        `project:settings`. Deletes the settings and the key and revokes its token row; pending jobs
+        then wait `NO_SERVER_AGENT`. Idempotent: none set up is still 204.
+      responses:
+        '204': { description: 'Removed.' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /projects/{projectId}/server-agent/check:
+    parameters:
+      - { $ref: '#/components/parameters/ProjectId' }
+    post:
+      tags: [assist]
+      summary: Check the server agent works
+      operationId: checkServerAgent
+      description: |
+        `project:settings`. Enqueues an `agent.check` job (unattended, deduplicated: one open check
+        a project) that asks the model to call `tcms_whoami` and name the project. The answer is the
+        job's outcome, read from `listAiJobs`. `409` `server-agent-not-configured` when none is set
+        up.
+      responses:
+        '202':
+          description: The check is queued. It may be the open one already.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AiJob' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /projects/{projectId}/ai-jobs:
+    parameters:
+      - { $ref: '#/components/parameters/ProjectId' }
+    get:
+      tags: [assist]
+      summary: The project's AI work
+      operationId: listAiJobs
+      description: |
+        `project:read`. Newest first (`createdAt` descending, then `id`). An unknown `state` is a 400.
+      parameters:
+        - name: state
+          in: query
+          description: Only jobs in this shown state.
+          schema: { $ref: '#/components/schemas/AiJobState' }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200':
+          description: One page of jobs.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AiJobPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /projects/{projectId}/ai-jobs/{jobId}:
+    parameters:
+      - { $ref: '#/components/parameters/ProjectId' }
+      - { $ref: '#/components/parameters/JobId' }
+    get:
+      tags: [assist]
+      summary: One AI job
+      operationId: getAiJob
+      description: '`project:read`. A job of another project is a 404.'
+      responses:
+        '200':
+          description: The job.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AiJob' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /projects/{projectId}/ai-jobs/{jobId}/cancel:
+    parameters:
+      - { $ref: '#/components/parameters/ProjectId' }
+      - { $ref: '#/components/parameters/JobId' }
+    post:
+      tags: [assist]
+      summary: Cancel a waiting or running AI job
+      operationId: cancelAiJob
+      description: |
+        `project:contribute`. From `PENDING` (shown `QUEUED` or `WAITING`) or `RUNNING`; any other
+        state is 409. A running job's result is then refused (409) but its tokens are still counted;
+        changes it already made stay.
+      responses:
+        '200':
+          description: The job, now `CANCELLED`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AiJob' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /projects/{projectId}/ai-jobs/{jobId}/retry:
+    parameters:
+      - { $ref: '#/components/parameters/ProjectId' }
+      - { $ref: '#/components/parameters/JobId' }
+    post:
+      tags: [assist]
+      summary: Retry a failed AI job
+      operationId: retryAiJob
+      description: |
+        `project:contribute`. From `FAILED` only (409 otherwise); resets the attempts and returns
+        the job to `PENDING`.
+      responses:
+        '200':
+          description: The job, back to waiting its turn.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AiJob' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /projects/{projectId}/ai-jobs/{jobId}/claim:
+    parameters:
+      - { $ref: '#/components/parameters/ProjectId' }
+      - { $ref: '#/components/parameters/JobId' }
+    post:
+      tags: [assist]
+      summary: Claim a waiting job to run it on the caller's own key
+      operationId: claimAiJob
+      description: |
+        **A session only, with `project:contribute`** — a token, a CI credential or an assistant
+        credential is 403. Called by the gateway on the person's behalf. Marks the job `RUNNING` with
+        `payer: PERSON` and `paidBy` the caller; the credential in the answer is the caller's own,
+        bound to the job's project. The model and key are the caller's and stay with the gateway, so
+        none is served. `409` `job-not-claimable` unless the job is `PENDING`, waiting or queued.
+      responses:
+        '200':
+          description: The run.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AiJobRun' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /assist/gateway/models:
+    get:
+      tags: [assist]
+      summary: The instance's model list, for the gateway
+      operationId: listGatewayModels
+      description: |
+        **The gateway secret only** — opens `/assist/gateway/**` and nothing else; a session or token
+        is 401. The reverse proxy does not expose this path.
+      security:
+        - gatewaySecret: []
+      responses:
+        '200':
+          description: The models, first the default.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/AssistModel' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /assist/gateway/jobs/claim:
+    post:
+      tags: [assist]
+      summary: Claim the next job the server agent may run
+      operationId: claimNextAiJob
+      description: |
+        **The gateway secret only.** Picks the oldest `PENDING` job that is unattended, whose
+        project's server agent is set up, enabled, key not refused and this month's budget not spent.
+        Marks it `RUNNING` with `payer: SERVER_AGENT`, opens a 15-minute lease, and answers the run
+        plus the model and the key. The credential is the server agent's. `204` when nothing may run.
+        The key is in the body and nowhere else; never log it.
+      security:
+        - gatewaySecret: []
+      responses:
+        '200':
+          description: A job to run.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AiJobClaimed' }
+        '204': { description: 'Nothing may run now. Ask again in 5 seconds.' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /assist/gateway/leases/{leaseId}/result:
+    parameters:
+      - { name: leaseId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [assist]
+      summary: Report how a leased job ended
+      operationId: reportAiJobResult
+      description: |
+        **The gateway secret only.** `RETRY` returns the job to `PENDING` with `nextAttemptAt` 1 or 5
+        minutes on, and the third becomes `FAILED`. `KEY_REFUSED` returns it to `PENDING` and, for the
+        server agent, records the refusal. An unknown or expired lease is 404. A cancelled job is 409
+        but its tokens are still counted.
+      security:
+        - gatewaySecret: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AiJobResult' }
+      responses:
+        '204': { description: 'Recorded.' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
 # =============================================================================
 # COMPONENTS
 # =============================================================================
@@ -12835,6 +13182,13 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
+    gatewaySecret:
+      type: http
+      scheme: bearer
+      description: |
+        The AI gateway's shared secret (`Tcms:Assist:GatewaySecret`, 32 characters or more). Opens
+        only `/assist/gateway/**`, which the reverse proxy does not expose. Not a session, not a
+        token: it names no person and no company.
 
   parameters:
     ProjectId:
@@ -24431,6 +24785,217 @@ components:
             — a client may render the sentence over a greyed chart. The shipped screen renders the
             sentence alone.
         sufficiency: { $ref: '#/components/schemas/ReportSufficiency' }
+
+    # ------------------------------------------------------------- assist ---
+    AssistModel:
+      type: object
+      description: One model the instance offers.
+      required: [provider, id, label]
+      properties:
+        provider:
+          type: string
+          enum: [anthropic, openai, google, openrouter]
+        id: { type: string, example: claude-sonnet-5-5 }
+        label: { type: string, example: Claude Sonnet 5.5 }
+
+    AssistStatus:
+      type: object
+      description: Whether AI is on for the instance. `models` is empty when it is off.
+      required: [enabled, models]
+      properties:
+        enabled: { type: boolean }
+        models:
+          type: array
+          items: { $ref: '#/components/schemas/AssistModel' }
+
+    ServerAgent:
+      type: object
+      description: |
+        A project's server agent. `configured: false` says none is set up, and every nullable field
+        is then null. The key is never served; `keyHint` is its last four characters, and only to
+        a caller with `project:settings`.
+      required: [configured, enabled, provider, model, keyHint, monthlyTokenBudget, tokensThisMonth, keyRefusedCode, updatedAt]
+      properties:
+        configured: { type: boolean }
+        enabled: { type: boolean }
+        provider:
+          type: string
+          nullable: true
+          enum: [anthropic, openai, google, openrouter, null]
+        model: { type: string, nullable: true }
+        keyHint:
+          type: string
+          nullable: true
+          description: The key's last 4 characters. Null without `project:settings`.
+        monthlyTokenBudget: { type: integer, format: int64 }
+        tokensThisMonth:
+          type: integer
+          format: int64
+          description: The server agent's tokens this calendar month (UTC).
+        keyRefusedCode:
+          type: string
+          nullable: true
+          description: The vendor's refusal code while the key is refused; cleared by saving a new key.
+        updatedAt: { type: string, format: date-time, nullable: true }
+
+    ServerAgentInput:
+      type: object
+      description: |
+        Saving a server agent. `apiKey` is write-only and required the first time and when
+        `provider` changes.
+      required: [provider, model, enabled, monthlyTokenBudget]
+      properties:
+        provider:
+          type: string
+          enum: [anthropic, openai, google, openrouter]
+        model:
+          type: string
+          minLength: 1
+          description: One of the instance's models for `provider` (`getAssist`).
+        apiKey: { type: string, minLength: 8, maxLength: 500, writeOnly: true }
+        enabled: { type: boolean }
+        monthlyTokenBudget: { type: integer, format: int64, minimum: 1000, maximum: 1000000000 }
+
+    AiJobState:
+      type: string
+      description: |
+        The shown state. Stored: `PENDING`, `RUNNING`, `DONE`, `FAILED`, `CANCELLED`. A `PENDING` job
+        reads `QUEUED` when the server agent will pick it up, else `WAITING` with a reason.
+      enum: [QUEUED, WAITING, RUNNING, DONE, FAILED, CANCELLED]
+
+    AiJobWaitingReason:
+      type: string
+      description: Why a `WAITING` job is not running, the first that applies, in this order.
+      enum: [NEEDS_A_PERSON, NO_SERVER_AGENT, SERVER_AGENT_OFF, KEY_REFUSED, BUDGET_SPENT]
+
+    AiJob:
+      type: object
+      required: [id, kind, title, state, waitingReason, requestedBy, payer, paidBy, provider, model, inputTokens, outputTokens, errorCode, summary, createdAt, startedAt, finishedAt]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, example: agent.check }
+        title: { type: string, maxLength: 200 }
+        state: { $ref: '#/components/schemas/AiJobState' }
+        waitingReason:
+          nullable: true
+          description: Set only while `state` is `WAITING`.
+          allOf:
+            - $ref: '#/components/schemas/AiJobWaitingReason'
+        requestedBy:
+          nullable: true
+          description: Who asked. Null is the product itself.
+          allOf:
+            - $ref: '#/components/schemas/UserRef'
+        payer:
+          type: string
+          nullable: true
+          enum: [SERVER_AGENT, PERSON, null]
+          description: Whose key paid, set at claim.
+        paidBy:
+          nullable: true
+          description: The person whose key paid, when `payer` is `PERSON`.
+          allOf:
+            - $ref: '#/components/schemas/UserRef'
+        provider: { type: string, nullable: true, description: 'Of the last run.' }
+        model: { type: string, nullable: true, description: 'Of the last run.' }
+        inputTokens: { type: integer, format: int64, description: 'Summed over attempts.' }
+        outputTokens: { type: integer, format: int64, description: 'Summed over attempts.' }
+        errorCode: { type: string, nullable: true, description: 'The last failure, for example `run-limit` or `run-timeout`.' }
+        summary: { type: string, nullable: true, maxLength: 2000, description: 'What the run says it did.' }
+        createdAt: { type: string, format: date-time }
+        startedAt: { type: string, format: date-time, nullable: true }
+        finishedAt: { type: string, format: date-time, nullable: true }
+
+    AiJobPage:
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          # `required` does not descend through allOf, so this branch declares its own.
+          required: [items]
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/AiJob' }
+
+    AssistantCredential:
+      type: object
+      description: |
+        A signed bearer of 15 minutes (`typ` `at+assist`), accepted wherever a token is and capped
+        like one. Secret: never logged, never in a span.
+      required: [token, expiresAt]
+      properties:
+        token: { type: string }
+        expiresAt: { type: string, format: date-time }
+
+    AssistantSessionInput:
+      type: object
+      description: Every field is optional; an empty body is every project the caller can reach.
+      required: []
+      properties:
+        projectId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Bind the credential to this project. Omitted or null is every project the caller can reach.
+
+    AiJobRun:
+      type: object
+      description: What the gateway needs to run one job.
+      required: [leaseId, jobId, kind, instructions, input, tools, credential, maxSteps, maxTokens, deadline]
+      properties:
+        leaseId: { type: string, format: uuid, description: 'Lasts 15 minutes; `reportAiJobResult` names it.' }
+        jobId: { type: string, format: uuid }
+        kind: { type: string, example: agent.check }
+        instructions: { type: string }
+        input:
+          type: object
+          additionalProperties: true
+          description: The job's ids and short values, at most 16 kB.
+        tools:
+          type: array
+          items: { type: string, example: tcms_whoami }
+          description: The MCP tool names the run may call.
+        credential: { $ref: '#/components/schemas/AssistantCredential' }
+        maxSteps: { type: integer, example: 30 }
+        maxTokens: { type: integer, example: 200000 }
+        deadline: { type: string, format: date-time, description: '10 minutes from the claim.' }
+
+    AiJobClaimed:
+      description: |
+        The gateway's claim: `AiJobRun` plus the model and the server agent's key. **The key is
+        secret** — held in memory for the run, never logged.
+      allOf:
+        - $ref: '#/components/schemas/AiJobRun'
+        - type: object
+          required: [provider, model, apiKey]
+          properties:
+            provider:
+              type: string
+              enum: [anthropic, openai, google, openrouter]
+            model: { type: string }
+            apiKey: { type: string }
+
+    AiJobResult:
+      type: object
+      description: How a leased run ended, and what it cost. Tokens are counted whatever the outcome.
+      required: [outcome, model, inputTokens, outputTokens]
+      properties:
+        outcome:
+          type: string
+          enum: [DONE, FAILED, RETRY, KEY_REFUSED]
+        errorCode: { type: string, maxLength: 100, description: 'Why it did not end DONE, for example `run-limit`.' }
+        summary: { type: string, maxLength: 2000 }
+        model: { type: string, description: 'The model that ran.' }
+        inputTokens: { type: integer, format: int64, minimum: 0 }
+        outputTokens: { type: integer, format: int64, minimum: 0 }
+
+    CurrentAssistant:
+      type: object
+      required: [tokenId, name, projectId]
+      properties:
+        tokenId: { type: string, format: uuid }
+        name: { type: string }
+        projectId: { type: string, format: uuid, nullable: true, description: 'The one project it is scoped to, or null for every project the owner can reach.' }
 
 security:
   - bearerAuth: []

@@ -8,7 +8,7 @@ import { issueStatusKinds } from '../../lib/labels'
 import { TestProviders } from '../../test/TestProviders'
 import { createTestQueryClient } from '../../test/queryClient'
 import { heldPermissions } from '../../test/permissions'
-import { aProject, anIssueSummary, anIssueType } from '../../test/fixtures'
+import { anAssistStatus, aProject, anIssueSummary, anIssueType } from '../../test/fixtures'
 import { drivingAFailedWrite } from '../../test/renderFailures'
 import { WorkflowSettingsPage } from './WorkflowSettingsPage'
 
@@ -69,6 +69,7 @@ function mockReads({
   held?: ReturnType<typeof anIssueSummary>[]
 } = {}) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
+    if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
     if (path.startsWith('/me/permissions')) return heldPermissions(permissions as never)
     // Anchored so the workflow sub-resource is not caught by the project arm's prefix.
     if (/^\/projects\/[^/]+\/workflow$/.test(path)) return workflow

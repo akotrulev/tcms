@@ -17,7 +17,8 @@
     "build": "tsc -p tsconfig.json && tsc -p tsconfig.lib.json",
     "test": "vitest",
     "test:run": "vitest run",
-    "lint": "oxlint src"
+    "lint": "oxlint src",
+    "gen:tool-scopes": "npm run build && node scripts/gen-tool-scopes.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.0",

@@ -1,0 +1,257 @@
+[
+  {
+    "name": "tcms_approve_timesheet",
+    "write": true,
+    "deletes": false
+  },
+  {
+    "name": "tcms_comment_delete",
+    "write": true,
+    "deletes": true
+  },
+  {
+    "name": "tcms_comment_edit",
+    "write": true,
+    "deletes": false
+  },
+  {
+    "name": "tcms_doc_tree",
+    "write": false,
+    "deletes": false
+  },
+  {
+    "name": "tcms_issue_attach",
+    "write": true,
+    "deletes": false
+  },
+  {
+    "name": "tcms_issue_file_read",
+    "write": false,
+    "deletes": false
+  },
+  {
+    "name": "tcms_issue_file_remove",
+    "write": true,
+    "deletes": true
+  },
+  {
+    "name": "tcms_issue_files",
+    "write": false,
+    "deletes": false
+  },
+  {
+    "name": "tcms_list_artifacts",
+    "write": false,
+    "deletes": false
+  },
+  {
+    "name": "tcms_list_library",
+    "write": false,
+    "deletes": false
+  },
+  {
+    "name": "tcms_list_plans",
+    "write": false,
+    "deletes": false
+  },
+  {
+    "name": "tcms_list_proposals",
+    "write": false,
+    "deletes": false
+  },
+  {
+    "name": "tcms_list_suites",
+    "write": false,
+    "deletes": false
+  },
+  {
+    "name": "tcms_open_case",
+    "write": false,
+    "deletes": false
+  },
+  {
+    "name": "tcms_open_doc_page",
+    "write": false,
+    "deletes": false
+  },
+  {
+    "name": "tcms_open_run",
+    "write": false,
+    "deletes": false
+  },
+  {
+    "name": "tcms_orient",
+    "write": false,
+    "deletes": false
+  },
+  {
+    "name": "tcms_process",
+    "write": false,
+    "deletes": false
+  },
+  {
+    "name": "tcms_read_analytics",
+    "write": false,
+    "deletes": false
+  },
+  {
+    "name": "tcms_read_billing",
+    "write": false,
+    "deletes": false
+  },
+  {
+    "name": "tcms_read_board",
+    "write": false,
+    "deletes": false
+  },
+  {
+    "name": "tcms_read_client",
+    "write": false,
+    "deletes": false
+  },
+  {
+    "name": "tcms_read_issue",
+    "write": false,
+    "deletes": false
+  },
+  {
+    "name": "tcms_read_rate_card",
+    "write": false,
+    "deletes": false
+  },
+  {
+    "name": "tcms_read_release",
+    "write": false,
+    "deletes": false
+  },
+  {
+    "name": "tcms_read_staffing",
+    "write": false,
+    "deletes": false
+  },
+  {
+    "name": "tcms_read_time_rollup",
+    "write": false,
+    "deletes": false
+  },
+  {
+    "name": "tcms_read_timesheet",
+    "write": false,
+    "deletes": false
+  },
+  {
+    "name": "tcms_record_result",
+    "write": true,
+    "deletes": false
+  },
+  {
+    "name": "tcms_report",
+    "write": true,
+    "deletes": false
+  },
+  {
+    "name": "tcms_review_comment",
+    "write": true,
+    "deletes": false
+  },
+  {
+    "name": "tcms_review_verdict",
+    "write": true,
+    "deletes": false
+  },
+  {
+    "name": "tcms_search_cases",
+    "write": false,
+    "deletes": false
+  },
+  {
+    "name": "tcms_shape",
+    "write": false,
+    "deletes": false
+  },
+  {
+    "name": "tcms_triage",
+    "write": false,
+    "deletes": false
+  },
+  {
+    "name": "tcms_whoami",
+    "write": false,
+    "deletes": false
+  },
+  {
+    "name": "tcms_write_absence",
+    "write": true,
+    "deletes": true
+  },
+  {
+    "name": "tcms_write_allocation",
+    "write": true,
+    "deletes": true
+  },
+  {
+    "name": "tcms_write_artifact",
+    "write": true,
+    "deletes": true
+  },
+  {
+    "name": "tcms_write_backlog",
+    "write": true,
+    "deletes": true
+  },
+  {
+    "name": "tcms_write_billing",
+    "write": true,
+    "deletes": true
+  },
+  {
+    "name": "tcms_write_case",
+    "write": true,
+    "deletes": true
+  },
+  {
+    "name": "tcms_write_client",
+    "write": true,
+    "deletes": true
+  },
+  {
+    "name": "tcms_write_doc_page",
+    "write": true,
+    "deletes": true
+  },
+  {
+    "name": "tcms_write_issue",
+    "write": true,
+    "deletes": false
+  },
+  {
+    "name": "tcms_write_plan",
+    "write": true,
+    "deletes": true
+  },
+  {
+    "name": "tcms_write_rate_card",
+    "write": true,
+    "deletes": true
+  },
+  {
+    "name": "tcms_write_release",
+    "write": true,
+    "deletes": false
+  },
+  {
+    "name": "tcms_write_run",
+    "write": true,
+    "deletes": false
+  },
+  {
+    "name": "tcms_write_suite",
+    "write": true,
+    "deletes": true
+  },
+  {
+    "name": "tcms_write_timesheet",
+    "write": true,
+    "deletes": false
+  }
+]

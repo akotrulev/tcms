@@ -175,7 +175,9 @@ question was asked. Built 2026-12-21 (plan 038); spec `docs/specs/2026-12-20-car
 ## Settled 2026-12-20 — plan 024 F6 interview (connect AI)
 
 Settled in the `/product:plan-feature` session for F6 on 2026-12-20, run in the queue: no direction
-question was asked. Not built yet; spec `docs/specs/2026-12-20-connect-ai-design.md`.
+question was asked. ~~Not built yet~~ → built 2026-12-22 (plan 039); spec `docs/specs/2026-12-20-connect-ai-design.md`. Screen labels:
+**Ask** (the in-app assistant), **AI work** (AI jobs), **Server agent**, **AI key** (own key), **Connect by address**.
+Called in code: `Tcms.Assist` (`ServerAgent`, `AiJob`), `packages/gateway`.
 
 - **In-app assistant** — the assistant in the product's own screens. It runs on the person's own key and
   acts as them with at most a Member's reach. Avoid: chatbot, copilot, and plain "assistant" where the

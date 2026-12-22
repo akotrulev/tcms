@@ -73,6 +73,9 @@ import type {
   TimeSubjectType,
   TimesheetState,
   Role,
+  AssistModel,
+  AiJobState,
+  AiJobWaitingReason,
 } from '../api/types';
 
 /**
@@ -1547,3 +1550,27 @@ export const projectColorLabels = {
   'project-7': 'Rust',
   'project-8': 'Plum',
 } as const satisfies Record<ProjectColor, string>;
+
+export const MODEL_VENDOR_LABELS = {
+  anthropic: 'Anthropic',
+  openai: 'OpenAI',
+  google: 'Google',
+  openrouter: 'OpenRouter',
+} satisfies Record<AssistModel['provider'], string>;
+
+export const AI_JOB_STATE_LABELS = {
+  QUEUED: 'Queued',
+  WAITING: 'Waiting',
+  RUNNING: 'Running',
+  DONE: 'Done',
+  FAILED: 'Failed',
+  CANCELLED: 'Cancelled',
+} satisfies Record<AiJobState, string>;
+
+export const AI_JOB_WAITING_LABELS = {
+  NEEDS_A_PERSON: 'It needs a person to run it',
+  NO_SERVER_AGENT: 'No server agent is set up',
+  SERVER_AGENT_OFF: 'The server agent is switched off',
+  KEY_REFUSED: 'The server agent’s key was refused',
+  BUDGET_SPENT: 'This month’s budget is spent',
+} satisfies Record<AiJobWaitingReason, string>;

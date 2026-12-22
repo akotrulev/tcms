@@ -15,6 +15,7 @@ internal static class ExportRedactions
     private static readonly Dictionary<string, IReadOnlyList<string>> DroppedColumns = new(StringComparer.Ordinal)
     {
         ["app_user"] = ["password_hash"],
+        ["server_agent"] = ["key_ciphertext"],
         ["github_connection"] = ["secret"],
         ["membership_invitation"] = ["token_hash"],
         ["notification_channel"] = ["secret"],

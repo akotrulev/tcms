@@ -23,7 +23,7 @@ internal sealed partial class GrantInstanceAdminService(
     /// <param name="grantedBy">The granting operator; null for the bootstrapped first one, whom nobody granted.</param>
     public async Task<GrantInstanceAdminResult> GrantAsync(string email, Guid? grantedBy, CancellationToken cancellationToken)
     {
-        if (await users.FindByEmailAsync(email, cancellationToken) is not { } user)
+        if (await users.FindByEmailAsync(email, cancellationToken) is not { } user || user.Id == ServerAgentAccount.UserId)
         {
             return new GrantInstanceAdminResult.NoSuchUser();
         }

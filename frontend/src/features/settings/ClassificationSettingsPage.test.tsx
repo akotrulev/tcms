@@ -7,7 +7,7 @@ import type { ClassificationDimension, PermissionKey } from '../../api/types'
 import { TestProviders } from '../../test/TestProviders'
 import { createTestQueryClient } from '../../test/queryClient'
 import { heldPermissions } from '../../test/permissions'
-import { aProject } from '../../test/fixtures'
+import { anAssistStatus, aProject } from '../../test/fixtures'
 import { ClassificationSettingsPage } from './ClassificationSettingsPage'
 import { drivingAFailedWrite } from '../../test/renderFailures'
 
@@ -72,6 +72,7 @@ const dimensions: ClassificationDimension[] = [
  */
 function mockApi(onProject: PermissionKey[], inCompany: PermissionKey[]) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
+    if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
     if (path.startsWith('/me/permissions?')) return heldPermissions(onProject, {}, PROJECT)
     if (path.startsWith('/me/permissions')) return heldPermissions(inCompany, {}, null)
     if (path.endsWith('/classification')) return dimensions

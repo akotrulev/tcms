@@ -9,6 +9,7 @@ import { createTestQueryClient } from '../../test/queryClient'
 import { drivingAFailedWrite } from '../../test/renderFailures'
 import { heldPermissions } from '../../test/permissions'
 import {
+  anAssistStatus,
   aNotificationChannel,
   aNotificationDelivery,
   aNotificationSubscription,
@@ -57,6 +58,7 @@ function mockReads(
   deliveries: NotificationDelivery[] = [],
 ) {
   return vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
+    if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
     if (path.startsWith('/me/permissions')) return heldPermissions(permissions, {}, PROJECT)
     if (/^\/projects\/[^/]+$/.test(path)) return aProject({ id: PROJECT, name: 'Banking' })
     if (/^\/projects\/[^/]+\/notification-channels$/.test(path)) return rows

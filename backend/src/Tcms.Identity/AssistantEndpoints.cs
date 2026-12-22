@@ -16,8 +16,8 @@ public static class AssistantEndpoints
     {
         ArgumentNullException.ThrowIfNull(api);
         api.MapGet("/me/assistants", ListAsync);
-        api.MapPost("/me/assistants", ConnectAsync);
-        api.MapDelete("/me/assistants/{assistantId:guid}", RevokeAsync);
+        api.MapPost("/me/assistants", ConnectAsync).RequireSession();
+        api.MapDelete("/me/assistants/{assistantId:guid}", RevokeAsync).RefuseAssistantCredential();
         return api;
     }
 

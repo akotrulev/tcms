@@ -7,6 +7,7 @@ import type { PermissionKey, RoleAssignment, RoleAssignmentInput, Team, User } f
 import { toast } from '../../notifications/toast'
 import { TestProviders } from '../../test/TestProviders'
 import {
+  anAssistStatus,
   aProject,
   aProjectInvitation,
   aRole,
@@ -78,6 +79,7 @@ function serve({
   grants = [...initial]
   users = [...roster]
   const get = vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
+    if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
     if (path.startsWith('/me/permissions')) return heldPermissions(keys)
     if (/^\/projects\/[^/]+$/.test(path)) return aProject({ id: 'p1', name: 'Storefront' })
     if (path === '/role-assignments') return grants
@@ -356,6 +358,7 @@ describe('People — who sees what', () => {
     const { get } = serve()
     const served = get.getMockImplementation()!
     get.mockImplementation((async (path: string) => {
+      if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
       if (path === '/users') throw new ApiError(500, 'boom')
       return served(path)
     }) as never)
@@ -530,6 +533,7 @@ describe('AddPeople', () => {
     const served = get.getMockImplementation()!
     let down = false
     get.mockImplementation((async (path: string) => {
+      if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
       if (down && path === '/users') throw new ApiError(500, 'boom')
       return served(path)
     }) as never)

@@ -77,6 +77,7 @@ public static class IdentityServiceCollectionExtensions
         services.TryAddScoped<ApiTokenService>();
         services.TryAddScoped<IApiTokenService>(provider => provider.GetRequiredService<ApiTokenService>());
         services.TryAddScoped<AssistantService>();
+        services.TryAddScoped<IAiTokens, AiTokens>();
         services.TryAddScoped<ProjectCiCredentialService>();
         services.TryAddScoped<StorageUsageService>();
         return services;

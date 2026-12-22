@@ -5,7 +5,7 @@ Populated 2026-08-03 by `be-documenter` from the backend implementation at `9344
 first-pass documentation run covering 6 confirmed functional areas. `work` (kanban board) and
 `/reports` are deliberately parked, not documented. ~~All of `work` parked~~ → its descriptions,
 comments and files are documented since 2026-12-20 (AREA-007, AREA-008); boards, statuses and Blocked since 2026-12-21 (AREA-011); the backlog
-and time are still not. Stacks and releases are documented since 2026-12-20 (AREA-009, AREA-010); pull requests since 2026-12-21 (AREA-012).
+and time are still not. Stacks and releases are documented since 2026-12-20 (AREA-009, AREA-010); pull requests since 2026-12-21 (AREA-012). Connecting AI is documented since 2026-12-22 (AREA-013).
 
 ## Areas
 - [Identity & Access](areas/identity-access.md) — AREA-001 · Invited people, Everyone signed in, Members, Managers, Company Admins, Operators · Sign in, join a company, staff projects, connect assistants and pipelines · @ `b4ecdae7`
@@ -20,12 +20,15 @@ and time are still not. Stacks and releases are documented since 2026-12-20 (ARE
 - [Stacks: set up and retire](areas/stacks-setup.md) — AREA-010 · Managers · Add, rename, reorder, archive and delete a project's stacks, each with its open release · @ `20ebedc7`
 - [Boards: follow the work from To do to In release](areas/boards.md) — AREA-011 · Members, Managers, Build pipelines · Move cards into a stack's open release, block and unblock, refine stories, shape the workflow · @ `8de907bc`
 - [Pull requests: cards follow the code](areas/pull-requests.md) — AREA-012 · Managers, Members · Connect GitHub, name an issue in a pull request, read what each change does · @ `2e535040`
+- [Connect AI: the assistant, your key and the server agent](areas/connect-ai.md) — AREA-013 · Everyone, Members, Managers, Operators · Own key, assistant, outside apps, server agent and AI work · @ `d4cacd93`
 
 ## Entities
 - [Case/suite authoring lifecycle](entities/case-and-suite-lifecycle.md) — ENT-001; DRAFT→IN_REVIEW→APPROVED→DEPRECATED; owners: Test Repository, Review
 - [Test plan lifecycle](entities/test-plan-lifecycle.md) — ENT-002; DRAFT→IN_REVIEW→APPROVED→ACTIVE→CLOSED; owner: Test Execution
 - [Test run lifecycle](entities/test-run-lifecycle.md) — ENT-003; NOT_STARTED→IN_PROGRESS→COMPLETED/ABORTED; owner: Test Execution
 - [Review record standing](entities/review-record.md) — ENT-004; OUTSIDE_REVIEW/IN_REVIEW/APPROVED, driven by ENT-001/ENT-002; owner: Review & Collaboration
+
+- [AI job lifecycle](entities/ai-job-lifecycle.md) — ENT-005; Pending→Running→Done/Failed/Cancelled; owner: Connect AI
 
 ## Flows
 - [Onboarding and access](flows/onboarding-and-access.md) — FLOW-001; provision → invite → accept → get staffed
@@ -38,8 +41,8 @@ and time are still not. Stacks and releases are documented since 2026-12-20 (ARE
 
 ## Cross-cutting
 - [Glossary](glossary.md) — canonical terms; "project" ≠ "feature," "company" not "tenant"
-- [System overview](system-overview.md) — 12 areas documented; parked: the backlog and time of `work`, and `/reports`
-- [Active context](active-context.md) — last touched 2026-12-21 (plan 038); open questions in one list, plus each guide's own
+- [System overview](system-overview.md) — 13 areas documented; parked: the backlog and time of `work`, and `/reports`
+- [Active context](active-context.md) — last touched 2026-12-21 (plan 038, then 039); open questions in one list, plus each guide's own
 
 No `interaction-map.md` yet — no cross-area conflict sweep has been run against this model
 (that is `business-analyst`'s job, not this documentation pass's).

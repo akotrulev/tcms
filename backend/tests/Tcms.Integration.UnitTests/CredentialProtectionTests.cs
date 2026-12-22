@@ -1,3 +1,4 @@
+using Tcms.Tenancy;
 using System.Text;
 using Microsoft.Extensions.Options;
 
@@ -10,7 +11,7 @@ public sealed class CredentialProtectionTests
     private const string Webhook = "https://hooks.slack.com/services/T00000000/B00000000/XyZ1aBcDeFgHiJkLmNoPqRsT";
 
     private static SecretCipher Cipher(string key = "unit-test-key-of-thirty-two-byte") =>
-        new(Options.Create(new IntegrationOptions { SecretKey = Base64(key) }));
+        new(Base64(key));
 
     private static string Base64(string text) => Convert.ToBase64String(Encoding.UTF8.GetBytes(text));
 

@@ -35,8 +35,8 @@ internal static class IdentityTelemetry
         "tcms.identity.project_invitation.handled", "{invitation}", "Project invitations by outcome: invited, unchanged or invalid.");
 
     /// <summary>
-    /// API tokens minted, by <c>surface</c>: <c>admin</c> (<c>/api-tokens</c>), <c>assistant</c> (<c>/me/assistants</c>) or
-    /// <c>project</c> (a project's CI credentials).
+    /// API tokens minted, by <c>surface</c>: <c>admin</c> (<c>/api-tokens</c>), <c>assistant</c> (<c>/me/assistants</c>),
+    /// <c>project</c> (a project's CI credentials) or <c>server_agent</c> (a server agent's row, on revoke).
     /// </summary>
     public static readonly Counter<long> ApiTokensIssued = Module.Meter.CreateCounter<long>(
         "tcms.identity.api_token.issued", "{token}", "API tokens issued, by the surface that issued them.");

@@ -66,6 +66,15 @@ docker compose run --rm operator provision-company --slug=acme --name="Acme" \
 docker compose run --rm backend seed-demo-data          # lab: same command on the lab host
 ```
 
+```bash
+# AI is compose profile `assist` (`mcp` + `gateway`), off by default. In `.env` set COMPOSE_PROFILES=assist AND
+# TCMS_ASSIST_ENABLED=true; building the gateway needs NODE_AUTH_TOKEN (read:packages) in the shell.
+# A real installation: deploy/README.md, "Switching AI on".
+docker compose --profile assist up --build             # curl http://127.0.0.1:8787/healthz
+# packages/gateway is its own npm project (not in the packages/ workspace); build packages/ first.
+cd packages/gateway && npm ci && npm run build && npm run lint && npm test
+```
+
 A `pgdata` volume the Java backend created cannot be migrated: run `docker compose down -v` once.
 
 ```bash
@@ -159,6 +168,7 @@ failures) can recur on any Linux box~~ → superseded 2026-12-19: the symptom wa
   `Tcms.ArchitectureTests`, `Tcms.ContractGen.Tests`, `Tcms.ContractTests`); frontend build + lint +
   **smoke** tests; packages build + lint + full tests + the release-pack gate. A push to master then
   continuously delivers to the **lab** and publishes the public copy, both gated on those three jobs.
+  A fourth job, `gateway` (build + lint + test of `packages/gateway`, private repository only), gates both too.
 - `tests.yml` (nightly 01:17 UTC): the whole .NET solution, `Tcms.IntegrationTests` included, and the
   full frontend suite, on Linux. `gh workflow run tests.yml` for on demand. This is the only
   machine-run of the integration tests.

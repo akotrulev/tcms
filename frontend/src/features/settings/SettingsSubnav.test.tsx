@@ -7,9 +7,11 @@ import { MANAGER_KEYS, MEMBER_KEYS, heldPermissions } from '../../test/permissio
 import { createTestQueryClient } from '../../test/queryClient'
 import { TestProviders } from '../../test/TestProviders'
 import { SettingsSubnav } from './SettingsSubnav'
+import { anAssistStatus } from '../../test/fixtures'
 
-function renderSubnav(permissions: PermissionKey[], route: string) {
+function renderSubnav(permissions: PermissionKey[], route: string, aiOn = false) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
+    if (path === '/assist') return anAssistStatus(aiOn ? {} : { enabled: false, models: [] })
     if (path.startsWith('/me/permissions')) return heldPermissions(permissions)
     throw new Error(`unmocked read: ${path}`)
   }) as never)
@@ -70,5 +72,16 @@ describe('SettingsSubnav', () => {
     await screen.findByTestId('Settings.Subnav.Imports')
     expect(screen.getByTestId('Settings.Subnav.People')).toHaveAttribute('aria-current', 'page')
     expect(screen.queryByTestId('Settings.Subnav.CIcredentials') !== null).toBe(offered)
+  })
+
+  it.each([
+    ['a Manager', MANAGER_KEYS, true, true],
+    ['a Manager with AI off', MANAGER_KEYS, false, false],
+    ['a Member', MEMBER_KEYS, true, false],
+  ] as const)('AC8 AC24 TP-182 TP-205: Server agent for %s', async (_who, keys, aiOn, offered) => {
+    renderSubnav([...keys], '/projects/p1/settings/general', aiOn)
+
+    await screen.findByTestId('Settings.Subnav.Imports')
+    await waitFor(() => expect(screen.queryByTestId('Settings.Subnav.Serveragent') !== null).toBe(offered))
   })
 })
