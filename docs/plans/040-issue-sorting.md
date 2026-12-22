@@ -7,11 +7,11 @@ plan 024, F7).
 
 **Status:** Built: the contract, `V25`, the Area rename, the lists and the four values by hand with confirm (C1, B1,
 B2), sorting, the queue and area proposals (B3), the job and what queues it (B4), the MCP and CLI half (T1) and the
-screens (FE1, FE2), each as its own `As built` says. Next: E1, G1. Red for G1 to resolve with the user: three Q2 cases
+screens (FE1, FE2), each as its own `As built` says. The evaluation (E1) is built. Next: G1. Red for G1 to resolve with the user: three Q2 cases
 (D26, D27) and two Q1 cases (D29). Red for G1 to fix: `MigrateVerbTests` still counts 24 migrations and `BoardSchemaTests` one
 classification dimension. Built and unverified:
 the sorting telemetry, nothing has run the parts together with a real gateway (G1), coverage is unmeasured, the demo seed
-has not been run, and the evaluation (AC21) is the owner's run.
+has not been run, and the evaluation (AC21) is the owner's run: no real model has answered it.
 
 **Runs after:** 039
 
@@ -267,6 +267,13 @@ or every create requests a sort and, with AI off, only the job is not enqueued (
 TP-057, which expects `true`; taken). In the second case the four-values case also shows that a hand edit leaving nothing
 to fill does not end the wait: only `take` or `apply` does. G1 resolves it with the user.
 
+**D30 — What the evaluation gates, and how it asks (2026-12-22).** Task E1 gives 80% for area and audience and also says
+to assert the summary. Both readings: a broken summary or a followed injection fails the run; or only the two rates AC21
+names do (taken: `stack` and `summary` are printed, not gated, and the two injection issues count like any other case).
+The run sends one issue per call, so a miss names its issue; a real run hands over up to 20 at once, which this does not
+measure. With no tool connected, the user message carries what `take` would answer and asks for the `apply` arguments. No
+`temperature: 0`: the model takes no sampling parameters, so scores can move between runs (`--repeat 3` averages them).
+
 ## Answered questions
 
 None: the interview asked no direction question.
@@ -278,7 +285,7 @@ None.
 ## Go-live checks
 
 Not tasks, and nothing waits for them; the owner's. **The evaluation:**
-`cd backend/evals/sorting && ANTHROPIC_API_KEY=… npx promptfoo eval`, passing at 80% for area and for
+`cd backend/evals/sorting && npm ci && ANTHROPIC_API_KEY=… npx promptfoo eval`, passing at 80% for area and for
 audience (AC21); record the date, model and scores in this file. **One real run:** with plan 039's gateway
 and a server agent, create an issue and watch it get its four values.
 
@@ -760,6 +767,14 @@ ends failed on the assertions (an echo answers nothing right), which proves they
 - Include: empty area list, pending proposals to reuse, a description that tries to give instructions, an
   issue with too little text.
 - **Not in E1:** running it against a vendor (the owner's go-live check).
+- **As built (2026-12-22):** `backend/evals/sorting/`: `cases.json` (30 issues over three list sets: `shop`, `clinic` and
+  `new`, whose area list is empty), `prompt.cjs` (reads `Tcms.Assist/Jobs/SortIssues.md` at run time), `tests.cjs`,
+  `assertions.cjs` (metrics `area`, `audience`, `stack`, `summary`), `gate.cjs` (the 80% rates), `promptfooconfig.yaml`,
+  `package.json` pinning `promptfoo` 0.128.0 with its lockfile: `npm ci` there first. No LLM judge. Gate: `validate` exit 0;
+  `eval --providers echo` 0.0% area and audience, 30 of 30 failed, exit 100. Pass side checked against a local stand-in for
+  the Messages API (not committed): 30/30 exit 0, 24/30 areas right = 80.0% exit 0, 23/30 = 76.7% exit 100; the request
+  carried `claude-sonnet-5-5` and no temperature. D30. Unverified: no real model has answered, so AC21 and the wording of
+  the expected answers are untested.
 
 ### FE1 — the lists, the proposals and the Area naming
 
@@ -964,38 +979,9 @@ B4's `SortIssues.md`, so it starts when B4 lands and runs beside T1, FE1 and FE2
 runs beside FE1 or FE2, Q5 never beside T1, and no two `fe` tasks or two `ts` tasks run together (D11). G1
 waits for B4, T1, E1 and FE2, then DOC1.
 
-C1, B1, B2, B3, B4, TD1, TD2, Q1, Q2, Q3, Q4, Q5, T1, FE1 and FE2 have landed; the other three prompts are live.
+C1, B1, B2, B3, B4, TD1, TD2, Q1, Q2, Q3, Q4, Q5, T1, E1, FE1 and FE2 have landed; the other two prompts are live.
 
 ---
-
-### E1 — the evaluation (qa-llm-dotnet, qa)
-
-````
-Depends on: B4
-Agent: qa-llm-dotnet · Stack: qa
-
-You are `qa-llm-dotnet`. Task E1 of docs/plans/040-issue-sorting.md.
-Deliverable: backend/evals/sorting/ holds 30 issues with their lists and expected area, audience and stack,
-and a promptfooconfig.yaml that sends SortIssues.md to claude-sonnet-5-5 and fails below 80% for area or
-for audience.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: D4, D10, task E1, "Go-live checks".
-3. backend/src/Tcms.Assist/Jobs/SortIssues.md.
-4. The spec: `## Data flow`, the shared schemas SortingBatch and SortingAnswers.
-5. The plan: "Close-out — every task".
-
-Traps:
-- Never call a vendor: the gate uses the echo provider.
-- Read the instructions from the file the job reads; do not copy them.
-- This suite is the evidence for AC21 and has no Q task; the owner runs it against the vendor.
-
-Gate: own tests
-  cd backend/evals/sorting && npx promptfoo validate && npx promptfoo eval --providers echo
-  (ends failed on the assertions, which proves they can fail)
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### G1 — the whole set, once (be-dotnet, be)
 
@@ -1046,6 +1032,8 @@ Traps:
   renumbering): fix the count. `Tcms.IntegrationTests` `BoardSchemaTests` expects 1 seeded `classification_dimension`
   and `V25` seeds 2: fix that too. Its 8 plan-038 reds (`GitHubConnectionTests` W7, the `Ci` read, the `WS8` fork row)
   predate this plan.
+- From E1: `backend/Dockerfile.dockerignore` admits all of `backend/`, so an installed `backend/evals/sorting/node_modules`
+  is sent with the image's build context (the image does not copy it). Add `backend/evals/` there.
 
 Gate (this is the last runnable task, so it runs the whole set once more across the plan, in run order):
 run the commands in task G1's block, then the coverage figures it names. Fix what you find by the fix
