@@ -90,6 +90,7 @@ public static class TrackerServiceCollectionExtensions
     {
         services.AddScoped<IssueFiles>();
         services.AddScoped<CheckFiles>();
+        services.AddScoped<ReleaseCheckViews>();
         services.AddScoped<IssueAttachmentService>();
         services.AddScoped<UploadLinkService>();
         services.AddSingleton<UploadLinkRedeemer>();

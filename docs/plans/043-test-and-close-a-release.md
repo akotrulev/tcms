@@ -5,7 +5,7 @@ evidence and what was checked; a failure sends the issue back to Working; the re
 production, smoke tested and closed, and closing carries what still fails to the next release. Spec:
 `docs/specs/2026-12-20-test-and-close-a-release-design.md` (system plan 024, F10).
 
-**Status:** C1, B1, TD1, TD2, Q1–Q5, T1, FE1, FE2 and B2 have landed (2026-12-22): verdicts, their files, must-test and Start testing work in the API, and Q1's 25 acceptance tests pass. Next: B3, then B4, G1, DOC1. Not built: testing on the other reads (counts, area states, the issue's verdicts, the card and agent marks), in production, the smoke test and closing. Built but unverified: Q2's and Q3's acceptance tests have not run; the web app, the CLI and the MCP server have met fetch doubles only, never the server; no test asserts the span `tracker.release.check` or the counter `tcms.tracker.releases.checks`; earlier plans' attachment, issue-write and release-area tests in `Tcms.IntegrationTests` have not run since B2 changed those paths. **Runs after plan 042** (D8), which has landed.
+**Status:** C1, B1, TD1, TD2, Q1–Q5, T1, FE1, FE2, B2 and B3 have landed (2026-12-22): verdicts, their files, must-test and Start testing work in the API, every read shows the counts, area states, the issue's verdicts and the card and agent marks, and Q1's 25 and Q2's 6 acceptance tests pass. Next: B4, then G1, DOC1. Not built: in production, the smoke test and closing. Built but unverified: the reads' `smokeTest`, `carried`, `productionAt`, `productionBy` and `closedBy` (nothing writes them until B4) and the state `setReleaseArea` answers; Q3's acceptance tests have not run; the web app, the CLI and the MCP server have met fetch doubles only, never the server; no test asserts the span `tracker.release.check` or the counter `tcms.tracker.releases.checks`; earlier plans' attachment, issue, release, board and agent-context tests in `Tcms.IntegrationTests` have not run since B2 and B3 changed those paths. **Runs after plan 042** (D8), which has landed.
 
 **Runs after:** 042
 
@@ -223,6 +223,8 @@ TypeScript for the dialogs' previews**, both against §2's tables. Cost: two cop
 
 **D25 — What B2 took where the plan and spec are silent (2026-12-22, B2).** (a) A verdict write answers in this order: the release is reachable (`404`), the caller is a person (`403 person-required`), holds `project:contribute` (`403`), the body's shape (`400`), the release's state (`422`), the key (`404` unknown, `422` not for testing), `replaces` (`409`). (b) Removing a verdict's file of a closed release is `422 release-frozen` for anybody who sees the project, before the uploader-or-Manager rule, as the task words it; the other reading, `403` first. (c) Creating an issue with `mustTest: true` writes `issue.created` and no `issue.must_test_changed` row: D21 and Q1 fix the row for `PATCH` only. (d) `PATCH` with `mustTest: null` clears the mark, as `agentEligible: null` does, under the same person rule; sending `false` for an unmarked issue clears nothing and is allowed to a token. (e) The `detail` of `release-not-cut` and the title and `detail` of `not-a-release-issue` are reworded, since verdicts now answer them too. Cost: none.
 
+**D26 — What B3 took where the plan and spec are silent (2026-12-22, B3).** (a) §2's "any issue has a check other than `CLEARED`" is read as the latest check of each issue, so an area whose only verdict was cleared, and that nobody started, is To do again; the other reading, any row in the history, keeps it In test, and Q2's TP-037 fixes the first. (b) A closed release still in production by its `production_at` serves its current `smokeTest`; the other reading of the contract's "null whenever the release is not in production", null once closed, hides what it was closed on. (c) `carried` is every issue with any check in the release, a cleared one included, that is in or targets another, as §2 words it. Cost: none.
+
 ## Answered questions
 
 None: the interview asked no direction question; the spec's `## Defaults taken` and `## Engineering
@@ -377,6 +379,7 @@ below name. It runs none.
 - `failedIn` and `failedVerdict`: the issue's newest check is `FAIL` and the issue is not `DONE` kind.
 - Board: a failed Working card of a cut release is already listed (plan 037 lists non-done cards whatever their release).
 - **Not in B3:** writes, the steps (B4), screens.
+- **As built (2026-12-22):** every read in the deliverable serves its members: `Releases/ReleaseContentsReader.cs:94-123` (`carried`, `releaseAreas`, `smokeTest`, `testing`), `ReleaseService.cs:270` (`TestingAsync`, null for an open release), `Issues/IssueViews.cs:121` (`verdicts`), `Boards/ProjectCards.cs:63` (`failedIn`), `Agent/AgentContextService.cs:29` (`failedVerdict`). New: `Releases/ReleaseIssues.cs` (a release's listed issues and tasks, and each one's state and must-test, shared by the contents and the list), `Releases/ReleaseCheckViews.cs` (the `TestVerdict` and `SmokeTest` shapes, moved out of `TestVerdictService`), `Boards/CardVerdict.cs`; `TestStateRules.AreaStateOf`, `TestingOf`, `FailureStands`; `ReleaseCheckQueries.VerdictsOn`, `SmokeTestsOf`, `LatestVerdictsAsync` (one query for a board's cards). Past §3's list: `ReleaseAreaService` (its answer reads the area's state from the contents), `TestVerdictService`, `ReleaseCheckQueries`, `ReleaseCheck.Behaviour.cs`, `ProjectRows`, the registration, and `CardWorld` / `ReleaseViewTests` for the new parameters. `releaseAreas` is now one entry per area and part that has issues, with or without a row. `listReleases` reads three more queries for each cut or closed release. No new signal. Q2's tests: 6 of 6 on their first run, no wiring repair. Gate: build `0 Warning(s), 0 Error(s)`, `dotnet format --verify-no-changes` exit 0, `TestingReads` 29 of 29, `Tcms.Acceptance.043Q2` 6 of 6; also the whole `Tcms.Tracker.UnitTests` project 1288, `Tcms.ArchitectureTests` 155, `Tcms.ContractTests` 47. Built and unverified: `smokeTest`, `carried`, `productionAt`, `productionBy`, `closedBy` (Q3's to prove) and `setReleaseArea`'s answered state.
 
 ### Q3 — API acceptance tests: production, the smoke test, closing, needs
 
@@ -643,66 +646,9 @@ landed, FE1 once Q4 has landed, and both bind to the contract, not to the server
 B4; FE2 follows FE1, and T1 runs beside FE1 and FE2. Q4 never runs beside FE1 or FE2, Q5 never beside T1,
 and no two `fe` tasks or two `ts` tasks run together (D12). G1 waits for B4, T1 and FE2, then DOC1.
 
-C1, B1, TD1, TD2, Q1, B2, Q2, Q3, Q4, Q5, T1, FE1 and FE2 have landed; every other task is live.
+C1, B1, TD1, TD2, Q1, B2, Q2, B3, Q3, Q4, Q5, T1, FE1 and FE2 have landed; every other task is live.
 
 ---
-
-### B3 — testing on the reads (be-dotnet, be)
-
-````
-Depends on: Q2, B2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B3 of docs/plans/043-test-and-close-a-release.md: testing on the reads.
-
-Deliverable: `getReleaseContents` carries the areas' states, the counts, the smoke test and the carried list beside B2's per-issue fields; `listReleases` and `getRelease` carry production and counts; the issue detail carries `mustTest` and `verdicts`; board cards carry `failedIn`; the agent context carries `failedVerdict`. `TestingReadsTests.cs` in `tests/Tcms.Tracker.UnitTests/Releases/` covers the area-state rule, the counts and the failed mark branch by branch. Q2's acceptance tests pass.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. `docs/specs/2026-12-20-test-and-close-a-release-design.md`: `## API surface`, `## Data flow`.
-2. The plan: §2, D11, task B3.
-3. `backend/src/Tcms.Tracker/Releases/ReleaseContentsReader.cs`, `ReleaseService.cs`; `Issues/IssueViews.cs`; `Boards/`; `Agent/AgentContextService.cs`.
-4. `backend/tests/Tcms.Acceptance.043Q2/` (the tests you turn green; read-only).
-5. The plan's "Close-out — every task".
-
-Build:
-- One query for the latest check per issue of a release, never one per issue; the same for the board's page of cards.
-- `failedIn` and `failedVerdict`: the issue's newest check is `FAIL` and the issue is not `DONE` kind.
-- Board: a failed Working card of a cut release is already listed (plan 037 lists non-done cards whatever their release).
-- Not in B3: writes, the steps (B4), screens.
-
-Traps:
-- Areas with no `release_area` row (a corrected area) still get a `ReleaseArea` entry with a state.
-- The smoke test and the carried list are read here and produced by B4: Q3 tests them, not Q2.
-- Q2's 6 tests arrange through B2's operations (verdicts, must-test, `started`, part moves), so a refusal while
-  arranging is behaviour, not wiring. The harness clock stands still and several checks share one `created_at`:
-  the latest check is the one with the highest id. TP-040 reads `verdicts` with a CI and an assistant token.
-- Design the `TestingReadsTests` branch by branch (the 80% floor is G1's to measure); measure no coverage here.
-- Q3 is written beside you in its own project, outside Tcms.slnx: leave tests/Tcms.Acceptance.043Q3 alone.
-- C1's contract (D16 d): on an `OPEN` release `ReleaseContents.testing` is all zero, `releaseAreas` empty and
-  `Release` / `ReleaseSummary.testing` null; `smokeTest` is null whenever the release is not in production.
-- B1 left constants for you to replace: `carried`, `smokeTest`, `productionAt`, `productionBy`, `closedBy`,
-  `testing` and the area `testState` (`ReleaseContentsReader`, `ReleaseAreaService`, `ReleaseService.ViewOf`
-  and `SummaryOf`), `verdicts` (`IssueViews`), `failedIn` (`Boards/ProjectCards.cs`), `failedVerdict`
-  (`AgentContextService`). `mustTest`, `status`, `mergeWaiting` and `closedAt` already serve the stored
-  value (D19). `NeedLink.failed` is B4's.
-- B2 landed (D25, its `As built`): reuse `ReleaseCheckQueries` (`CurrentVerdictsAsync`, `VerdictsOf`),
-  `TestStateRules.StateOf` with `LatestCheck`, and `ReleaseCheck.Outcome` / `.Surface`. `ReleaseContentsReader`
-  already serves each issue's `testState` and `verdict` and the area's `startedAt`; the area `testState` is still
-  `TO_DO` there and in `ReleaseAreaService`. The full `TestVerdict` with files is assembled in
-  `TestVerdictService.HistoryAsync` (private): `IssueViews` needs the same shape across releases, so move it
-  where both can call it, with `CheckFiles.OfChecksAsync` and the now public `IssueFiles.ViewsAsync`.
-
-Gate: own tests
-  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test tests/Tcms.Tracker.UnitTests --filter "FullyQualifiedName~TestingReads"
-  dotnet test tests/Tcms.Acceptance.043Q2
-Do not run the unfiltered suites.
-
-Commit: `feat(releases): testing on the release, issue, board and agent reads (043 B3)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B4 — in production, the smoke test, closing (be-dotnet, be)
 
@@ -753,6 +699,15 @@ Traps:
   the `Verdict` factory. `CheckFiles.RowsOf` reaches verdict files only (it filters on the issue), so the smoke
   test's file routes need their own query; a smoke file must stay off the issue paths. The stubbed count in
   `ContractRouteTableTests.cs` is 7 now.
+- B3 landed (D26, its `As built`): `ReleaseIssues.ReadAsync(db, release)` then `.ForTesting(verdicts, catalogue)`
+  with `db.CurrentVerdictsAsync` gives each listed issue's `State` and `MustTest` (its own or a task's):
+  `unpassedKeys` are those not `PASSED`, the must-test blockers are `TestStateRules.TestingOf(…).MustTestBlocking`.
+  The contents already serve `smokeTest` (`ReleaseCheckViews.CurrentSmokeTestAsync`), `productionAt`,
+  `productionBy`, `closedBy` and `carried`, so `ReleaseStepResult.releases` is `ReleaseContentsReader.ReadAsync`;
+  Q3 is their first test. `listSmokeTests` / `recordSmokeTest` add their list view in `ReleaseCheckViews`
+  (`AttachedAsync`, `SmokeTestFileUrl`; rows `db.SmokeTestsOf`).
+- "Has failed" for needs (§2: the latest check in the issue's **current** release is `FAIL`) is not the card's
+  `TestStateRules.FailureStands` (newest in any release, and not done): do not reuse it.
 
 Gate: own tests
   cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes

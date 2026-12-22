@@ -122,9 +122,12 @@ internal sealed partial class ReleaseAreaService(
         await db.SaveChangesAsync(cancellationToken);
         var everyone = await people.ResolveAsync(
             CompanyId, new[] { row.OwnerId }.OfType<Guid>().ToHashSet(), cancellationToken);
+        var read = (await reader.ReadAsync(release, cancellationToken)).ReleaseAreas
+            .SingleOrDefault(each => each.AreaId == row.AreaId && each.Part == row.Part);
         return new ReleaseAreaOutcome.Set(new ReleaseAreaView(
             row.AreaId, row.Name, row.OwnerId is { } id ? everyone.GetValueOrDefault(id) : null, row.Part,
-            Instant.Of(row.TestingStartedAt), AreaTestState.TO_DO));
+            Instant.Of(row.TestingStartedAt),
+            read?.TestState ?? TestStateRules.AreaStateOf([], row.TestingStartedAt is not null)));
     }
 
     private async Task<ReleaseAreaOutcome> ApplyMoveAsync(

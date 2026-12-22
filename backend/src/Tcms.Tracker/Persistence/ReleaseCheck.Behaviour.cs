@@ -33,5 +33,7 @@ public sealed partial class ReleaseCheck
 
     internal TestVerdictResult Outcome => Enum.Parse<TestVerdictResult>(Result);
 
+    internal LatestCheck AsLatest() => new(Outcome, CreatedAt);
+
     internal CheckedSurface? Surface => Checked is null ? null : Enum.Parse<CheckedSurface>(Checked);
 }

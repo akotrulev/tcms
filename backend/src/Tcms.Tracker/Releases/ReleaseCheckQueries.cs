@@ -13,12 +13,37 @@ internal static class ReleaseCheckQueries
             .Where(check => check.ReleaseId == releaseId && check.IssueId == issueId)
             .OrderByDescending(check => check.Id);
 
+    /// <summary>Every verdict on one issue, in every release, newest first.</summary>
+    public static IQueryable<ReleaseCheckRow> VerdictsOn(this TcmsDbContext db, Guid issueId) =>
+        db.Set<ReleaseCheckRow>().AsNoTracking()
+            .Where(check => check.IssueId == issueId)
+            .OrderByDescending(check => check.Id);
+
+    /// <summary>The smoke tests of one release, newest first.</summary>
+    public static IQueryable<ReleaseCheckRow> SmokeTestsOf(this TcmsDbContext db, Guid releaseId) =>
+        db.Set<ReleaseCheckRow>().AsNoTracking()
+            .Where(check => check.ReleaseId == releaseId && check.IssueId == null)
+            .OrderByDescending(check => check.Id);
+
     /// <summary>The current verdict of every issue the release has one for, by issue, in one query.</summary>
-    public static async Task<IReadOnlyDictionary<Guid, ReleaseCheckRow>> CurrentVerdictsAsync(
-        this TcmsDbContext db, Guid releaseId, CancellationToken cancellationToken)
+    public static Task<IReadOnlyDictionary<Guid, ReleaseCheckRow>> CurrentVerdictsAsync(
+        this TcmsDbContext db, Guid releaseId, CancellationToken cancellationToken) =>
+        NewestByIssueAsync(
+            db.Set<ReleaseCheckRow>().AsNoTracking().Where(check => check.ReleaseId == releaseId && check.IssueId != null),
+            cancellationToken);
+
+    /// <summary>The newest verdict of each of the issues that has one, whichever release it was recorded in, in one query.</summary>
+    public static Task<IReadOnlyDictionary<Guid, ReleaseCheckRow>> LatestVerdictsAsync(
+        this TcmsDbContext db, IReadOnlyCollection<Guid> issueIds, CancellationToken cancellationToken) =>
+        NewestByIssueAsync(
+            db.Set<ReleaseCheckRow>().AsNoTracking()
+                .Where(check => check.IssueId != null && issueIds.Contains(check.IssueId.Value)),
+            cancellationToken);
+
+    private static async Task<IReadOnlyDictionary<Guid, ReleaseCheckRow>> NewestByIssueAsync(
+        IQueryable<ReleaseCheckRow> verdicts, CancellationToken cancellationToken)
     {
-        var rows = await db.Set<ReleaseCheckRow>().AsNoTracking()
-            .Where(check => check.ReleaseId == releaseId && check.IssueId != null)
+        var rows = await verdicts
             .GroupBy(check => check.IssueId)
             .Select(checks => checks.OrderByDescending(check => check.Id).First())
             .ToListAsync(cancellationToken);

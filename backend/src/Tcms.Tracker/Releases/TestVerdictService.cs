@@ -16,7 +16,6 @@ using IssueRow = Tcms.Tracker.Persistence.Issue;
 using ProjectEntity = Tcms.Project.Persistence.Project;
 using ReleaseCheckRow = Tcms.Tracker.Persistence.ReleaseCheck;
 using ReleaseRow = Tcms.Tracker.Persistence.Release;
-using StackRow = Tcms.Tracker.Persistence.Stack;
 
 namespace Tcms.Tracker.Releases;
 
@@ -34,10 +33,9 @@ internal sealed partial class TestVerdictService(
     IProjectAccess access,
     ReleaseContentsReader reader,
     IssueFiles files,
-    CheckFiles checkFiles,
+    ReleaseCheckViews checkViews,
     TransitionService transitions,
     TrackerAudit audit,
-    IPeopleDirectory people,
     AfterCommit afterCommit,
     ITokenContext token,
     ICompanyContext companyContext,
@@ -272,29 +270,7 @@ internal sealed partial class TestVerdictService(
         }
 
         var checks = await db.VerdictsOf(release.Id, issue.Id).ToListAsync(cancellationToken);
-        var stackName = await db.Set<StackRow>().AsNoTracking()
-            .Where(stack => stack.Id == release.StackId)
-            .Select(stack => stack.Name)
-            .SingleAsync(cancellationToken);
-        var everyone = await people.ResolveAsync(
-            CompanyId, checks.Select(check => check.CreatedBy).ToHashSet(), cancellationToken);
-        var attached = await checkFiles.OfChecksAsync(checks.Select(check => check.Id).ToList(), cancellationToken);
-        var views = (await files.ViewsAsync(
-                attached.SelectMany(rows => rows).ToList(), file => IssueFiles.Url(issue.IssueKey, file.Id), cancellationToken))
-            .ToDictionary(view => view.Id);
-        return new TestVerdictOutcome.Listed(checks
-            .Select(check => new TestVerdict(
-                attachments: attached[check.Id].Select(file => views[file.Id]).ToList(),
-                @checked: check.Surface,
-                id: check.Id,
-                note: check.Note,
-                recordedAt: Instant.Of(check.CreatedAt),
-                recordedBy: everyone[check.CreatedBy],
-                releaseId: release.Id,
-                result: check.Outcome,
-                stackName: stackName,
-                version: release.Version))
-            .ToList());
+        return new TestVerdictOutcome.Listed(await checkViews.VerdictsAsync(issue.IssueKey, checks, cancellationToken));
     }
 
     [LoggerMessage(
