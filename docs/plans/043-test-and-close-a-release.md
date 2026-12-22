@@ -5,7 +5,7 @@ evidence and what was checked; a failure sends the issue back to Working; the re
 production, smoke tested and closed, and closing carries what still fails to the next release. Spec:
 `docs/specs/2026-12-20-test-and-close-a-release-design.md` (system plan 024, F10).
 
-**Status:** C1, B1, TD1, TD2, Q1–Q5, T1, FE1, FE2, B2, B3 and B4 have landed (2026-12-22): the whole feature is served by the API (verdicts, must-test, Start testing, the reads, the production mark, the smoke test, closing with carry-over, needs at each step) and the screens, CLI and MCP are written. Next: G1, then DOC1. **Red, for the user (D27):** Q3's TP-050, one assertion on the order of a closed release's keys; the other 19 of Q3 pass, run with `Storage__MinFreePercent=1` because this machine's disk is under the server's 5% floor. Built but unverified: the web app, the CLI and the MCP server have met fetch doubles only, never the server; no test asserts the spans `tracker.release.check`, `tracker.release.production` and `tracker.release.close` or the counters `tcms.tracker.releases.checks`, `closed` and `carried_over`; a close is raced against a verdict only; Q1's and Q2's tests, earlier plans' `Tcms.IntegrationTests` (041's `Cut/`, 042's `Needs/`, attachment, issue, release, board, agent context) have not run since these paths changed; coverage is not measured. **Runs after plan 042** (D8), which has landed.
+**Status:** C1 to G1 have landed (2026-12-22); next is DOC1. The whole feature is served by the API, the web pages, the CLI and MCP, and the whole set has run once on the integrated tree (D9). **Red:** TP-050, one assertion on the order of a closed release's keys (D27, this plan's, for the user); 13 older integration tests (038 D17, D20; 040 D26, D27, D29) and web `AC7 TP-007` (050 D17), none this plan's (D29). `Tcms.Storage.UnitTests` and every upload fail on a disk under 5% free, as this machine's is (D31). **Coverage:** .NET 88.5% and web 94.4% of the changed files' branches; packages 99.1% of the changed lines' branches, 76.5% over whole files (D30). **Built but unverified:** J1–J4 are proven only by RTL tests over fetch doubles, and the web app, the CLI and MCP were never driven against the real server; no screen was looked at in a browser; no test asserts the spans `tracker.release.check`, `tracker.release.production` and `tracker.release.close`, the counters `tcms.tracker.releases.checks`, `closed` and `carried_over`, the audit action `release.file_removed` or a lost update's `409`; no test races two closes or two overlapping joint steps, and only a verdict is raced against a close, never an issue write or a cut. **Open for the user:** D27; TD2's two majors, Q-12 (a To test issue failed after the close dialog was read is carried although it was shown as staying, against AC16) and Q-5 (a closed release counts `failed` 0, against AC20). **Runs after plan 042** (D8), which has landed.
 
 **Runs after:** 042
 
@@ -243,6 +243,27 @@ each release in path order, state to list, then the needs of all of them. (d) Re
 audit action `release.file_removed`, which §2's table does not name. (e) The `detail` of `release-not-cut` now also
 speaks of the steps. (f) A close takes the stacks' open releases through `HoldMembershipAsync`, in stack id order, so it
 carries D22 (042): a joint cut beside it can deadlock and one of the two fails with nothing half-written.
+
+**D29 — The older reds stay red (2026-12-22, G1).** The deliverable says every test project and the full Vitest run are
+green. One reading: G1 makes them green, editing whatever that takes. The other, taken as 041 D26 and 042 D23 took it: a
+red an earlier plan recorded as a test it believes wrong is read-only here and the user's to resolve. The 13 in
+`Tcms.IntegrationTests` are 038's D17 (six `GitHubConnectionTests` rows) and D20 (two), and 040's D26 (two), D27 (one)
+and D29 (two); the web one is 050's D17. Each was read in this run and still fails the way its decision says. Cost:
+`tests.yml` stays red nightly, `CLAUDE.md`'s "the integration suite has no allowed reds" is not true, and line 5 of the
+Definition of Done is not met as written.
+
+**D30 — Which branches the 80% floor counts in `packages/` (2026-12-22, G1).** As 042 D24: on the lines this plan added or
+changed, 99.1% (108 of 109), the three suites run together with `@tcms/client` aliased to its source so that what the
+CLI and MCP tests reach in it counts. Over the changed files whole it is 76.5% (1,804 of 2,358), the shortfall being
+older code in the CLI's `reads.ts`; each package alone reads CLI 68.9%, MCP 83.0%, client 47.0%. The other reading,
+whole files, would mean tests for code this plan did not write. Cost: the CLI's whole files stay under the floor.
+
+**D31 — A disk under 5% free (2026-12-22, G1).** This machine had about 4.5% free, under the server's default floor, so
+uploads answer `507`. The integration tests ran with `Storage__MinFreePercent=1` in the environment.
+`StorageRegistrationTests.Should_ResolveEveryStoreOverItsOwnRoot_When_TheModuleIsRegistered` builds its own
+configuration, which that variable does not reach; it failed on the floor, and the project passed 175/175 with `TMPDIR`
+on a temporary disk image (created and removed by this task). The other reading, set the floor in the test's settings,
+is a test edit this gate was told not to make. Cost: the test fails on any machine under 5% free.
 
 ## Answered questions
 
@@ -585,6 +606,7 @@ resolves it.
 - **Not in G1:** feature work, product documentation (DOC1), any hand check: nothing here starts the app,
   a browser or a stack.
 - **First (D9):** `scripts/plan-integrate.sh 043 start` — records this plan's own diff, merges `master` (contract resolved, the three copies regenerated), renumbers this plan's migration past `master`'s and lists the references to fix; exit 3 means conflicts wait. The coverage filters diff `refs/plan-queue/043/base` against `refs/plan-queue/043/head`. **Then the fold:** each Q project's tests and helpers move to `Tcms.IntegrationTests/Acceptance/Testing/` with no assertion changes (a helper-name clash is a rename, never a merge of two bodies), the `QSuiteSetup` shims and the three projects are deleted, and `grep -rn "Acceptance.043Q" backend` finds nothing. **Last:** `scripts/plan-integrate.sh 043 done`, also before stopping BLOCKED.
+- **As built (2026-12-22):** `scripts/plan-integrate.sh 043 start` found `master` (`2083052f`) already merged; `V38__release_testing.sql` stays. The three Q projects are folded into `backend/tests/Tcms.IntegrationTests/Acceptance/Testing/` (25 renames at 100%, the three project files and shims deleted; no helper clash; `grep -rn "Acceptance.043Q" backend` finds nothing). No product code, test or config changed: the gate found no defect of this plan's beyond D27. **Gate:** .NET build 0 warnings and format clean; the 22 non-Docker projects green, `Tcms.Storage.UnitTests` 175/175 only with its temp root off this disk (D31); `Tcms.IntegrationTests` 6046 passed, 14 failed of 6060 in 1 h 2 m, run with `Storage__MinFreePercent=1` (D27, D29); the folded tests 50/51. Frontend build and lint clean, smoke 1810/1810, Vitest 4327/4328 (050 D17); `TestingJourneys` 10/10 in all three runs that held it, no cold-start failure. Packages build, lint, 408 + 258 + 474 tests and `pack:release` green. The three generated contract copies regenerate unchanged. Coverage: `backend/TestResults/coverage/Summary.txt` "Branch coverage: 88.5% (1148 of 1297)"; web 927/982; packages D30. **Definition of Done:** (1) P1 rows green but TP-050 (D27) and TP-084's one web red (D29); TP-071 is proven by `TestStateRulesTests`, which cites no TP id. (2) met: every AC has a passing acceptance test (AC17 one of two), Q1 25, Q2 6, Q3 20, Q4 10, Q5 9. (3) met: nothing skipped or ignored; the one repair is B2's wiring one. (4) TP-049, TP-059, TP-060 green. (5) **not met as written**: D27, D29, D31. (6) met, packages by D30's reading. (7) met. (8) met, in `Status:`. (9) **not met**: TD2's majors Q-5 and Q-12 are the spec owner's and open. (10) test plan §12: answered are OQ1 (D14), OQ2 (a person is asked for before the permission, D25), OQ4, OQ6 (the page groups), OQ8 (`failed` is Failed only; "left" is To test, Ready to re-test and Not tested), OQ9 (Failed), OQ10–OQ12; DOC1 carries OQ3, OQ5, OQ7, OQ13 and OQ14. Not run: `packages/gateway`'s own tests (outside this gate). Nothing was run by hand. Not committed by this task: the queue commits.
 
 ### DOC1 — the documentation and the delivery note
 
@@ -666,72 +688,9 @@ landed, FE1 once Q4 has landed, and both bind to the contract, not to the server
 B4; FE2 follows FE1, and T1 runs beside FE1 and FE2. Q4 never runs beside FE1 or FE2, Q5 never beside T1,
 and no two `fe` tasks or two `ts` tasks run together (D12). G1 waits for B4, T1 and FE2, then DOC1.
 
-C1, B1, TD1, TD2, Q1, B2, Q2, B3, Q3, B4, Q4, Q5, T1, FE1 and FE2 have landed; every other task is live.
+C1, B1, TD1, TD2, Q1, B2, Q2, B3, Q3, B4, Q4, Q5, T1, FE1, FE2 and G1 have landed; every other task is live.
 
 ---
-
-### G1 — the whole set, once (be-dotnet, be)
-
-````
-Depends on: B4, T1, FE2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task G1 of docs/plans/043-test-and-close-a-release.md: the whole set, once.
-
-Deliverable: after `scripts/plan-integrate.sh 043 start` and the fold of Tcms.Acceptance.043Q1, …Q2 and …Q3
-into backend/tests/Tcms.IntegrationTests/Acceptance/Testing/, locally these are green: the .NET build with
-warnings as errors and every test project (the folded acceptance tests included), the frontend build,
-lint, smoke suite and full Vitest run, the packages build, lint, tests and release pack. Branch coverage
-≥ 80% over the plan's changed files in each stack. TD1's Definition of Done is checked line by line.
-Status records what is built but unverified: J1–J4 proven only by fetch-double RTL tests, never driven
-against the server, and each telemetry signal (the spans tracker.release.check, tracker.release.production
-and tracker.release.close, the counters tcms.tracker.releases.checks, closed and carried_over) that no
-test asserts.
-
-First (D9): `scripts/plan-integrate.sh 043 start`. It records this plan's own diff as refs/plan-queue/043/base..head, merges `master` into this branch and renumbers this plan's migration past `master`'s highest, listing the references to fix. Exit 3 means conflicts wait: resolve them as it prints — the contract by hand keeping both sides, then regenerate the three copies (never hand-merge a generated file); code keeps both sides' behaviour — and run it again. A conflict you cannot resolve keeping both: run `scripts/plan-integrate.sh 043 done`, then stop with `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
-Every coverage filter diffs refs/plan-queue/043/base against refs/plan-queue/043/head, never against HEAD: after the merge HEAD holds other plans' files.
-Then the fold, before any test runs: each Q project's tests and helpers move to
-backend/tests/Tcms.IntegrationTests/Acceptance/Testing/ — a move, no assertion changes — and the
-QSuiteSetup shims and the three projects are deleted. A helper-name clash is a rename, never a merge of
-two bodies. `grep -rn "Acceptance.043Q" backend` finds nothing afterwards.
-Last, after your commit: `scripts/plan-integrate.sh 043 done`.
-
-Read, in this order:
-1. CLAUDE.md (Commands).
-2. docs/specs/parallel-work-rules.md: "Plans in parallel", "Tests one task ahead of the code".
-3. The plan: §2, §4, D3–D6, D11, task G1 (its gate commands).
-4. TD1's Definition of Done in docs/test-plans/043-test-and-close-a-release.md.
-5. The plan: "Close-out — every task".
-
-Traps:
-- The frontend gate is `npm run build`, never `tsc --noEmit`; lint is 0 warnings.
-- A render that trips an error boundary fails a Vitest test unless it says why; never build a QueryClient.
-- The packages build order is client → cli → mcp (`npm run build`).
-- A change to openapi.yaml regenerates all three copies.
-- Never run the whole set to check one fix.
-- `TestingJourneys.test.tsx` passed 10 of 10 after FE2. Its `J2 card and issue` failed once at load average 97,
-  the first test of a cold run outrunning the 5 s `waitFor`: if it moves like that in the whole set, it is a
-  cold-start scheduling defect to fix in the code or the harness, never to retry until green.
-- In a Q test you repair wiring only, named in As built; a test you believe wrong stays red as a dated
-  D<n> with both readings.
-- B4 landed (its `As built`): Q3's TP-050 is red on one assertion, the order of a closed release's keys (D27).
-  Put it to the user; do not change the order plan 041 pins, or the assertion, on your own.
-- The server refuses uploads with `507 disk-nearly-full` under 5% free disk, and on 2026-12-22 this machine had
-  about 4.5%. Check `df` before the whole set; if it is still under, say so and run the backend test projects
-  with `Storage__MinFreePercent=1` in the environment, changing no test or config file.
-- `ContractRouteTableTests` expects no stub at all now.
-- Check nothing by hand: no app, browser or stack is started; what no test proves goes in Status as built
-  but unverified.
-
-Gate (this is the last runnable task, so it runs the whole set once more across the plan, in run order):
-run the commands in task G1's block, then the coverage figures it names. Fix what you find by the fix
-loop: reproduce each failure with the narrowest filter, fix it there, rerun only what failed, then the
-whole set once to close; a failure that moves between runs is fixed in the code, never retried until
-green. A failure may belong to any earlier task.
-
-Commit: `test: whole set for testing and closing a release (043 G1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### DOC1 — the documentation and the delivery note (documenter, docs)
 
@@ -754,6 +713,8 @@ Read, in this order:
 Build:
 - Glossary rows *Verdict*, *Ready to re-test*, *Must-test*, *In production*, *Smoke test* and *Carried over* (2026-12-20) gain their "Called in code".
 - Verdicts over MCP and by an assistant are F16's: listed as not delivered here.
+- The delivery note also carries what G1 left open: TP-050's key order (D27: a closed release keeps the contents' order, not number order); AC16's gap (TD2 Q-12: a To test issue failed after the close dialog was read is carried) and AC20's (Q-5: a closed release counts `failed` 0, the carried ones listed apart); test plan §12 OQ3 (no person who sees a project lacks `project:contribute`), OQ5 (CI reads verdicts on the issue only, not on the release reads), OQ7 (a refused status move keeps the verdict and no response says why), OQ13 (two closes at once are untested) and OQ14 (a carried issue later taken out of every release leaves the carried list).
+- The CLI's `release show` does not print the carried list, so after a close `--failed-keys` names none of the carried issues.
 - Not in DOC1: code.
 
 Traps:

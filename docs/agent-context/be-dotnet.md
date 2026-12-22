@@ -1,7 +1,7 @@
 <!-- orientation-cache v1 -->
 # be-dotnet — orientation cache
 
-**Last verified:** 2026-12-22 (043 B4; uncommitted at the time, the queue commits). Delta over 042 G1: the 043 sections at the end.
+**Last verified:** 2026-12-22 (043 G1; uncommitted at the time, the queue commits). Delta over 042 G1: the 043 sections at the end.
 **Before that:** 2026-12-22 (042 G1; uncommitted at the time, the queue commits). Delta over 041 G1 (`5c58242a`): 042's migration is `V37__issue_dependency.sql` (not V27), its acceptance tests are `Tcms.IntegrationTests/Acceptance/Needs/`. `Tcms.IntegrationTests` takes about 57 min here and has 13 recorded reds from 038 and 040 (042 D23); web `AC7 TP-007` is 050's.
 **Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change), + 033 Q1 (`c02569c3`) and B1 (`8f25c5a6`) and B2 (`50aa21a6`) and B3 and B4 (both queue-committed), + 033 O1 (`e92d449a`), C1 (`5863c6e0`) and C2 (queue-committed), + 033 P1, Q2, I1, S1, S2, I2, I3 (`4a9b5703`) and G1 (queue-committed after it), + 034 C1 (`0910397e`), S1 (`595164a4`) and B1 (queue-committed after it), + 034 TD1, TD2, Q1 (`0fbb0622`) and B2 (`06058464`) and B3 (`711117cc`) and B4 (queue-committed after it), + 035 C1 (`41c579f9`), I1 (`10fe48bd`) and B1 (queue-committed after it) and B2 (queue-committed after it) and B3 (queue-committed after it) and B4 (queue-committed after it), + 036 C1 (`df84cf22`), B1, B2 (`8a73ca55`), B3 (`ad13d594`) and B4 (queue-committed after it), + 037 C1 (`d573ad6b`), B1, Q1 (`c85bfbb3`) and B2 (`8cd152f5`) and B3 (`343b604b`) and B4 (queue-committed after it). Plans 025–032 are filed under `docs/plans/implemented/`.
 **Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c ·
@@ -1172,5 +1172,13 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - `Releases/ReleaseCheckViews` shapes `TestVerdict` (across releases) and the current `SmokeTest`;
   `ReleaseCheckQueries`: `VerdictsOf`, `VerdictsOn` (all releases), `SmokeTestsOf`, `CurrentVerdictsAsync`,
   `LatestVerdictsAsync` (a set of issues, one query).
-- A temporary acceptance project: `dotnet test tests/Tcms.Acceptance.043Q2`, ~15 s of tests.
+- ~~A temporary acceptance project: `dotnet test tests/Tcms.Acceptance.043Q2`, ~15 s of tests.~~ → superseded 2026-12-22 (043 G1): folded.
+
+## Whole-set gate (043 G1, 2026-12-22)
+- 043's API acceptance tests are `Tcms.IntegrationTests/Acceptance/Testing/`; the three Q projects are gone. Migration stays `V38`.
+- `Tcms.IntegrationTests`: 6060 tests, 1 h 2 m here; 14 reds: 038 D17/D20 (8), 040 D26/D27/D29 (5), 043 D27 (TP-050).
+  Web: `AC7 TP-007` (050 D17).
+- Disk under 5% free: run integration with `Storage__MinFreePercent=1`. `Tcms.Storage.UnitTests` ignores that
+  variable; give it a `TMPDIR` on another volume (a sparse disk image from `hdiutil` works).
+- `reportgenerator` filters and results: `backend/TestResults/coverage/Summary.txt`; 043's files 88.5% branches.
 
