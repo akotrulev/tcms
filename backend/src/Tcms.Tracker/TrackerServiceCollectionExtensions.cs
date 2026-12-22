@@ -80,6 +80,9 @@ public static class TrackerServiceCollectionExtensions
         services.AddScoped<ReleaseCutService>();
         services.AddScoped<ReleaseAreaService>();
         services.AddScoped<TestVerdictService>();
+        services.AddScoped<ReleaseStepGate>();
+        services.AddScoped<ReleaseStepService>();
+        services.AddScoped<SmokeTestService>();
         services.AddScoped<IVerificationService, VerificationService>();
         services.AddImports();
         services.AddImportRuns();

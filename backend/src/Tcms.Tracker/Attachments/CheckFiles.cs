@@ -10,7 +10,8 @@ namespace Tcms.Tracker.Attachments;
 
 /// <summary>
 /// The files of release checks (plan 043). A verdict's files are served and removed on its issue's attachment paths and are
-/// not among the issue's own (<see cref="IssueFiles.RowsOf"/>). Ungated: the caller has passed the project gate.
+/// not among the issue's own (<see cref="IssueFiles.RowsOf"/>); a smoke test's are served on its release's. Ungated: the
+/// caller has passed the project gate.
 /// </summary>
 internal sealed class CheckFiles(TcmsDbContext db)
 {
@@ -19,6 +20,16 @@ internal sealed class CheckFiles(TcmsDbContext db)
     {
         var onCheck = AttachmentOwner.ReleaseCheck.ColumnValue();
         var checks = db.Set<ReleaseCheckRow>().Where(check => check.IssueId == issueId).Select(check => check.Id);
+        return db.Set<AttachmentRow>().Where(file => file.OwnerType == onCheck && checks.Contains(file.OwnerId));
+    }
+
+    /// <summary>The files of one smoke test of the release; none for a check that is another release's or a verdict.</summary>
+    public IQueryable<AttachmentRow> OfSmokeTest(Guid releaseId, Guid checkId)
+    {
+        var onCheck = AttachmentOwner.ReleaseCheck.ColumnValue();
+        var checks = db.Set<ReleaseCheckRow>()
+            .Where(check => check.Id == checkId && check.ReleaseId == releaseId && check.IssueId == null)
+            .Select(check => check.Id);
         return db.Set<AttachmentRow>().Where(file => file.OwnerType == onCheck && checks.Contains(file.OwnerId));
     }
 

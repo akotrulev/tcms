@@ -31,6 +31,20 @@ public sealed partial class ReleaseCheck
             CreatedBy = userId,
         };
 
+    /// <summary>A person's smoke test of a release in production: a check that names no issue.</summary>
+    internal static ReleaseCheck SmokeTest(
+        Guid id, Guid companyId, Guid releaseId, RecordedSmokeTest smoke, Guid userId, DateTimeOffset now) =>
+        new()
+        {
+            Id = id,
+            CompanyId = companyId,
+            ReleaseId = releaseId,
+            Result = smoke.Result.ToString(),
+            Note = smoke.Note,
+            CreatedAt = now.UtcDateTime,
+            CreatedBy = userId,
+        };
+
     internal TestVerdictResult Outcome => Enum.Parse<TestVerdictResult>(Result);
 
     internal LatestCheck AsLatest() => new(Outcome, CreatedAt);

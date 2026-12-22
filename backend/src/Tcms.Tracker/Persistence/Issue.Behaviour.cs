@@ -267,6 +267,19 @@ public sealed partial class Issue
     }
 
     /// <summary>
+    /// The close's move of an issue that did not pass to the stack's open release: in it when the work is done, only targeting
+    /// it when not. Its part belonged to the release it leaves.
+    /// </summary>
+    internal void CarryOver(Guid releaseId, bool done, Guid actorId, DateTimeOffset now)
+    {
+        ReleaseId = releaseId;
+        ReleaseIncludedAt = done ? ReleaseIncludedAt : null;
+        ReleasePart = null;
+        ReleasePartAreaId = null;
+        Touch(actorId, now);
+    }
+
+    /// <summary>
     /// The part of its area the issue is tested in, with the area it has now. No <c>updated_at</c>: a part is the release's
     /// arrangement and not an edit to the issue.
     /// </summary>

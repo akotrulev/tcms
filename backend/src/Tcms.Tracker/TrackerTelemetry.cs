@@ -81,6 +81,12 @@ internal static class TrackerTelemetry
     /// <summary>One verdict recorded or cleared, from the lock to the commit; tagged with its outcome.</summary>
     public const string ReleaseCheckSpan = "tracker.release.check";
 
+    /// <summary>One production mark, or its undoing, from the lock to the commit; tagged with its outcome.</summary>
+    public const string ReleaseProductionSpan = "tracker.release.production";
+
+    /// <summary>One close of a release, or of several, from the locks to the commit; tagged with its outcome.</summary>
+    public const string ReleaseCloseSpan = "tracker.release.close";
+
     public const string ReleaseTag = "tcms.release.id";
 
     public const string KindTag = "kind";
@@ -89,9 +95,21 @@ internal static class TrackerTelemetry
 
     public const string VerdictKind = "verdict";
 
-    /// <summary>Checks a person recorded, by <c>kind</c> (<c>verdict</c>) and <c>result</c>, counted when the write commits.</summary>
+    public const string SmokeKind = "smoke";
+
+    /// <summary>
+    /// Checks a person recorded, by <c>kind</c> (<c>verdict</c>, <c>smoke</c>) and <c>result</c>, counted when the write commits.
+    /// </summary>
     public static readonly Counter<long> ReleaseChecks = Module.Meter.CreateCounter<long>(
-        "tcms.tracker.releases.checks", "{check}", "Verdicts recorded on cut releases.");
+        "tcms.tracker.releases.checks", "{check}", "Verdicts and smoke tests recorded on cut releases.");
+
+    /// <summary>Releases a person closed, counted when the close commits.</summary>
+    public static readonly Counter<long> ReleasesClosed = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.releases.closed", "{release}", "Releases closed.");
+
+    /// <summary>Issues a close moved to the next release, the tasks under them included, counted when the close commits.</summary>
+    public static readonly Counter<long> IssuesCarriedOver = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.releases.carried_over", "{issue}", "Issues carried over to the next release by a close.");
 
     /// <summary>Releases cut, counted when the cut commits.</summary>
     public static readonly Counter<long> ReleasesCut = Module.Meter.CreateCounter<long>(
@@ -101,7 +119,7 @@ internal static class TrackerTelemetry
     public static readonly Counter<long> ReleasesCutWithoutNeeds = Module.Meter.CreateCounter<long>(
         "tcms.tracker.releases.cut_without_needs", "{release}", "Releases cut with an acknowledged unmet need.");
 
-    /// <summary>How many releases one cut request names.</summary>
+    /// <summary>How many releases one cut, production mark or close request names.</summary>
     public const string ReleasesTag = "releases";
 
     /// <summary>One dry run, from the gate's yes to the assembled preview; tagged with its provider and outcome.</summary>

@@ -58,29 +58,33 @@ internal sealed class ReleaseCheckViews(
             .ToList();
     }
 
-    /// <summary>
-    /// The newest smoke test recorded since the release was marked in production, or null when there is none or the release
-    /// is not in production: undoing the mark leaves the earlier ones behind it.
-    /// </summary>
-    public async Task<SmokeTest?> CurrentSmokeTestAsync(ReleaseRow release, CancellationToken cancellationToken)
+    /// <summary>The smoke test that counts (<c>CurrentSmokeTestRowAsync</c>), or null.</summary>
+    public async Task<SmokeTest?> CurrentSmokeTestAsync(ReleaseRow release, CancellationToken cancellationToken) =>
+        await db.CurrentSmokeTestRowAsync(release, cancellationToken) is { } current
+            ? (await SmokeTestsAsync(release.Id, [current], cancellationToken))[0]
+            : null;
+
+    /// <summary>The smoke tests of one release, in the order given.</summary>
+    public async Task<IReadOnlyList<SmokeTest>> SmokeTestsAsync(
+        Guid releaseId, IReadOnlyList<ReleaseCheckRow> checks, CancellationToken cancellationToken)
     {
-        if (release.ProductionAt is not { } marked
-            || await db.SmokeTestsOf(release.Id).Where(check => check.CreatedAt >= marked)
-                .FirstOrDefaultAsync(cancellationToken) is not { } current)
+        if (checks.Count == 0)
         {
-            return null;
+            return [];
         }
 
-        var everyone = await RecordersAsync([current], cancellationToken);
+        var everyone = await RecordersAsync(checks, cancellationToken);
         var attached = await AttachedAsync(
-            [current], file => SmokeTestFileUrl(release.Id, current.Id, file.Id), cancellationToken);
-        return new SmokeTest(
-            attachments: attached(current.Id),
-            id: current.Id,
-            note: current.Note,
-            recordedAt: Instant.Of(current.CreatedAt),
-            recordedBy: everyone[current.CreatedBy],
-            result: Enum.Parse<SmokeTestResult>(current.Result));
+            checks, file => SmokeTestFileUrl(releaseId, file.OwnerId, file.Id), cancellationToken);
+        return checks
+            .Select(check => new SmokeTest(
+                attachments: attached(check.Id),
+                id: check.Id,
+                note: check.Note,
+                recordedAt: Instant.Of(check.CreatedAt),
+                recordedBy: everyone[check.CreatedBy],
+                result: Enum.Parse<SmokeTestResult>(check.Result)))
+            .ToList();
     }
 
     private Task<IReadOnlyDictionary<Guid, UserRef>> RecordersAsync(

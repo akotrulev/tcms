@@ -5,7 +5,7 @@ evidence and what was checked; a failure sends the issue back to Working; the re
 production, smoke tested and closed, and closing carries what still fails to the next release. Spec:
 `docs/specs/2026-12-20-test-and-close-a-release-design.md` (system plan 024, F10).
 
-**Status:** C1, B1, TD1, TD2, Q1–Q5, T1, FE1, FE2, B2 and B3 have landed (2026-12-22): verdicts, their files, must-test and Start testing work in the API, every read shows the counts, area states, the issue's verdicts and the card and agent marks, and Q1's 25 and Q2's 6 acceptance tests pass. Next: B4, then G1, DOC1. Not built: in production, the smoke test and closing. Built but unverified: the reads' `smokeTest`, `carried`, `productionAt`, `productionBy` and `closedBy` (nothing writes them until B4) and the state `setReleaseArea` answers; Q3's acceptance tests have not run; the web app, the CLI and the MCP server have met fetch doubles only, never the server; no test asserts the span `tracker.release.check` or the counter `tcms.tracker.releases.checks`; earlier plans' attachment, issue, release, board and agent-context tests in `Tcms.IntegrationTests` have not run since B2 and B3 changed those paths. **Runs after plan 042** (D8), which has landed.
+**Status:** C1, B1, TD1, TD2, Q1–Q5, T1, FE1, FE2, B2, B3 and B4 have landed (2026-12-22): the whole feature is served by the API (verdicts, must-test, Start testing, the reads, the production mark, the smoke test, closing with carry-over, needs at each step) and the screens, CLI and MCP are written. Next: G1, then DOC1. **Red, for the user (D27):** Q3's TP-050, one assertion on the order of a closed release's keys; the other 19 of Q3 pass, run with `Storage__MinFreePercent=1` because this machine's disk is under the server's 5% floor. Built but unverified: the web app, the CLI and the MCP server have met fetch doubles only, never the server; no test asserts the spans `tracker.release.check`, `tracker.release.production` and `tracker.release.close` or the counters `tcms.tracker.releases.checks`, `closed` and `carried_over`; a close is raced against a verdict only; Q1's and Q2's tests, earlier plans' `Tcms.IntegrationTests` (041's `Cut/`, 042's `Needs/`, attachment, issue, release, board, agent context) have not run since these paths changed; coverage is not measured. **Runs after plan 042** (D8), which has landed.
 
 **Runs after:** 042
 
@@ -225,6 +225,25 @@ TypeScript for the dialogs' previews**, both against §2's tables. Cost: two cop
 
 **D26 — What B3 took where the plan and spec are silent (2026-12-22, B3).** (a) §2's "any issue has a check other than `CLEARED`" is read as the latest check of each issue, so an area whose only verdict was cleared, and that nobody started, is To do again; the other reading, any row in the history, keeps it In test, and Q2's TP-037 fixes the first. (b) A closed release still in production by its `production_at` serves its current `smokeTest`; the other reading of the contract's "null whenever the release is not in production", null once closed, hides what it was closed on. (c) `carried` is every issue with any check in the release, a cleared one included, that is in or targets another, as §2 words it. Cost: none.
 
+**D27 — TP-050's order of a closed release's keys (B4, 2026-12-22; open, the test is left red).**
+`Should_CarryWhatFailsToTheNextReleaseAndLeaveTheRest_When_Closing` asserts `Keys(closed)` equals STK-1, 3, 5, 8, 9, 10,
+in that order. The server answers 1, 5, 3, 9, 10, 8: the same six, in the order plan 041 gives release contents
+(audience, area, part, number), which its `Cut/` tests pin. `CutTest.Keys` keeps the served order. Reading taken: the
+contents keep 041's order in every state, so the assertion means the set (`Is.EquivalentTo`). The other reading: a closed
+release lists its issues by number; no spec line or contract text says so, and it would change a page 041 built. The
+test's other assertions pass. The user decides in G1.
+
+**D28 — What B4 took where the plan and spec are silent (2026-12-22, B4).** (a) A carried issue keeps
+`release_included_at` by its status kind, as §2 says, so a `FAILED` one that is still done (the move back was refused)
+goes **in** the next release; the B4 prompt's "a carried `FAILED` issue has it cleared" holds for the usual case. (b) A
+need on a task under a failed story does not count as failed: the task has no verdict of its own. The other reading, a
+task fails with its story. (c) A step answers in this order: the release is reachable (`404`), a person (`403
+person-required`), `project:contribute` (`403`), the body (`400`), every `also` release is the project's (`404`), then
+each release in path order, state to list, then the needs of all of them. (d) Removing a smoke test's file writes the
+audit action `release.file_removed`, which §2's table does not name. (e) The `detail` of `release-not-cut` now also
+speaks of the steps. (f) A close takes the stacks' open releases through `HoldMembershipAsync`, in stack id order, so it
+carries D22 (042): a joint cut beside it can deadlock and one of the two fails with nothing half-written.
+
 ## Answered questions
 
 None: the interview asked no direction question; the spec's `## Defaults taken` and `## Engineering
@@ -423,6 +442,7 @@ below name. It runs none.
 - Close writes nothing until every release passed every check (§2); carried issues are moved through plan 041's membership write, with `issue.carried_over` history.
 - The smoke test current row is the newest one with `created_at >= production_at`; `replaces` names it.
 - **Not in B4:** screens, CLI, MCP.
+- **As built (2026-12-22):** the seven operations are served (`Releases/ReleaseStepEndpoints.cs:19-29`). Under `Tcms.Tracker/Releases/`, past §3's list: `ReleaseStepRules.cs` and `SmokeTestRules.cs` (pure), `ReleaseStepService.cs` (mark `:40`, close `:44`, undo `:48`, one release's close and carry-over `:246`), `SmokeTestService.cs` (record, list, the file served and removed), `ReleaseStepGate.cs` (reach, person, permission), `ReleaseStepEndpoints.cs`, and the small types `ReleaseStep`, `StepChoice`, `StepRefusal`, `ReleaseStepOutcome`, `ReleaseStepBody`, `ReleaseStepRefBody`, `SmokeTestBody`, `RecordedSmokeTest`. Elsewhere: `NeedCheck` (the `PRODUCTION` stage `:26`, failed is behind `:35`, `UnmetAtStep` `:57`), `IssueNeeds` / `IssueNeedReader` (`NeedLink.failed` is read from `release_check`), `Release` / `Issue` / `ReleaseCheck` behaviour, `CheckFiles.OfSmokeTest`, `ProblemResults`. `ReleaseCutService.cs` needed no change: its `NeedCheck.Unmet` call now carries the failure. **Telemetry:** spans `tracker.release.production` (mark and undo), `tracker.release.close`, `tracker.release.check` (smoke test too); counters `tcms.tracker.releases.closed` (releases), `tcms.tracker.releases.carried_over` (issues moved, tasks included), `tcms.tracker.releases.checks` with `kind=smoke`. No migration, config key or package. **Wiring repairs to Q3's tests:** none. **Other tests edited:** the `StubbedUntilPlan043B4` rows are gone and `ContractRouteTableTests` expects no stub; `NeedCheckTests` and `IssueNeedsTests` pass the new `inProduction`, `neededFailed` and `Failed` arguments, no expectation changed. New: `ReleaseStepRulesTests`, `NeedStageTests`, `SmokeTestRulesTests` (three rules broken on purpose turned 4 of them red). **Gate:** build `0 Warning(s), 0 Error(s)`; `dotnet format --verify-no-changes` clean; `ReleaseStepRules|NeedStage` green (58); `Tcms.ContractTests` 47/47; also `Tcms.ArchitectureTests` 155/155 and `NeedCheck|IssueNeeds|Registration|SmokeTestRules` green. **`Tcms.Acceptance.043Q3` is 19 of 20: TP-050 is red on one assertion (D27).** It was run with `Storage__MinFreePercent=1` in the environment: the machine's disk had about 4.5% free, under the server's 5% floor, so every upload answered `507 disk-nearly-full` (TP-047 and TP-052 failed that way once). **Unverified:** no test asserts the spans, the counters, the `release.file_removed` audit row or a lost update's `409`; only the verdict is raced against a close, never an issue write or a cut; 041's `Cut/`, 042's `Needs/` and this plan's Q1 and Q2 tests have not run since this change (G1's). Coverage not measured (G1).
 
 ### Q4 — web journey tests: J1–J4 and the page criteria
 
@@ -646,79 +666,9 @@ landed, FE1 once Q4 has landed, and both bind to the contract, not to the server
 B4; FE2 follows FE1, and T1 runs beside FE1 and FE2. Q4 never runs beside FE1 or FE2, Q5 never beside T1,
 and no two `fe` tasks or two `ts` tasks run together (D12). G1 waits for B4, T1 and FE2, then DOC1.
 
-C1, B1, TD1, TD2, Q1, B2, Q2, B3, Q3, Q4, Q5, T1, FE1 and FE2 have landed; every other task is live.
+C1, B1, TD1, TD2, Q1, B2, Q2, B3, Q3, B4, Q4, Q5, T1, FE1 and FE2 have landed; every other task is live.
 
 ---
-
-### B4 — in production, the smoke test, closing (be-dotnet, be)
-
-````
-Depends on: Q3, B3
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B4 of docs/plans/043-test-and-close-a-release.md: in production, the smoke test, closing.
-
-Deliverable: `markInProduction`, `unmarkInProduction`, `recordSmokeTest`, `listSmokeTests`, the smoke-test file routes and `closeRelease` work per plan §2, joint steps included; closing carries failed and ready-to-re-test issues to the open release; `NeedCheck` has the `PRODUCTION` stage and failed-is-behind, also at the cut; the counters `tcms.tracker.releases.closed` and `carried_over` count (name them in As built); `ReleaseStepRulesTests.cs` and `NeedStageTests.cs` in `tests/Tcms.Tracker.UnitTests/Releases/` cover the blocker order, the unmet-needs rule and the stage rule branch by branch. Q3's acceptance tests pass.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. `docs/specs/2026-12-20-test-and-close-a-release-design.md`: `## Data flow`, `## Error handling`, `## API surface`.
-2. The plan: §2, D11, task B4.
-3. `backend/src/Tcms.Tracker/Releases/NeedCheck.cs`, `ReleaseCutService.cs`, `ReleaseMembership.cs`, `TestStateRules.cs`.
-4. `backend/tests/Tcms.Acceptance.043Q3/` (the tests you turn green; read-only).
-5. The plan's "Close-out — every task".
-
-Build:
-- Every step is person-only and locks its releases `FOR UPDATE` in id order.
-- Close writes nothing until every release passed every check (§2); carried issues are moved through plan 041's membership write, with `issue.carried_over` history.
-- The smoke test current row is the newest one with `created_at >= production_at`; `replaces` names it.
-- Not in B4: screens, CLI, MCP.
-
-Traps:
-- `release_check.created_at` comes from `TimeProvider`, never the column default: a re-test is told by comparing it with `status_entered_at`, and the harness clock is not the database's.
-- CI holds no `project:contribute` and the spec still answers it `403 person-required`: check for a person before the permission (test plan OQ2).
-- Plan 041's `Cut/` and 042's `Needs/` tests are regressions this change can cause; G1 runs them, so change no behaviour they pin beyond failed-is-behind.
-- A carried `FAILED` issue has its `release_included_at` cleared; a carried `RETEST` keeps it.
-- The cut's failed rule needs the reader plan 042 built to load latest checks.
-- `uq_release_open_per_stack` is untouched: closing opens no release.
-- Design the step-rule and stage tests branch by branch (the 80% floor is G1's to measure); measure no coverage here.
-- Q4 and Q5 are written beside you in their own trees (frontend and packages): touch nothing there.
-- Q3 landed (D23, its `As built`): each step locks the release row, against a verdict's `FOR NO KEY UPDATE`,
-  before it reads anything it decides on (TP-057 queues both writes behind a held lock); each step's audit row
-  targets the release and carries the project; a joint refusal's `detail` names stack and version.
-- From B1: `NeedLink.failed` is the constant `false` in `Issues/IssueNeeds.cs`; `NeedStage.PRODUCTION` is in
-  the contract and `NeedCheck.StageOf` does not produce it.
-- Remove your "stubbed until" rows in `tests/Tcms.ContractTests` (D19): the `StubbedUntilPlan043B4` array
-  (`ContractParameterBindingTests.cs`), the constant and its eight rows
-  (`ContractConventionTests.Pairing.cs`, pinned both ways), and the stubbed set is empty again
-  (`ContractRouteTableTests.cs`).
-- B2 landed (D25, its `As built`): `ProblemResults.PersonRequired()` and `CheckChanged()` exist;
-  `TestVerdictService.OnReleaseAsync` is the reach, person, permission order. `TrackerTelemetry.ReleaseChecks`
-  counts with `KindTag` / `ResultTag`; add `smoke` beside `VerdictKind`. `ReleaseCheck.Behaviour.cs` has only
-  the `Verdict` factory. `CheckFiles.RowsOf` reaches verdict files only (it filters on the issue), so the smoke
-  test's file routes need their own query; a smoke file must stay off the issue paths. The stubbed count in
-  `ContractRouteTableTests.cs` is 7 now.
-- B3 landed (D26, its `As built`): `ReleaseIssues.ReadAsync(db, release)` then `.ForTesting(verdicts, catalogue)`
-  with `db.CurrentVerdictsAsync` gives each listed issue's `State` and `MustTest` (its own or a task's):
-  `unpassedKeys` are those not `PASSED`, the must-test blockers are `TestStateRules.TestingOf(…).MustTestBlocking`.
-  The contents already serve `smokeTest` (`ReleaseCheckViews.CurrentSmokeTestAsync`), `productionAt`,
-  `productionBy`, `closedBy` and `carried`, so `ReleaseStepResult.releases` is `ReleaseContentsReader.ReadAsync`;
-  Q3 is their first test. `listSmokeTests` / `recordSmokeTest` add their list view in `ReleaseCheckViews`
-  (`AttachedAsync`, `SmokeTestFileUrl`; rows `db.SmokeTestsOf`).
-- "Has failed" for needs (§2: the latest check in the issue's **current** release is `FAIL`) is not the card's
-  `TestStateRules.FailureStands` (newest in any release, and not done): do not reuse it.
-
-Gate: own tests
-  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test tests/Tcms.Tracker.UnitTests --filter "FullyQualifiedName~ReleaseStepRules|FullyQualifiedName~NeedStage"
-  dotnet test tests/Tcms.Acceptance.043Q3
-  dotnet test tests/Tcms.ContractTests
-Do not run the unfiltered suites.
-
-Commit: `feat(releases): in production, smoke test, close and carry-over (043 B4)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### G1 — the whole set, once (be-dotnet, be)
 
@@ -764,6 +714,12 @@ Traps:
   cold-start scheduling defect to fix in the code or the harness, never to retry until green.
 - In a Q test you repair wiring only, named in As built; a test you believe wrong stays red as a dated
   D<n> with both readings.
+- B4 landed (its `As built`): Q3's TP-050 is red on one assertion, the order of a closed release's keys (D27).
+  Put it to the user; do not change the order plan 041 pins, or the assertion, on your own.
+- The server refuses uploads with `507 disk-nearly-full` under 5% free disk, and on 2026-12-22 this machine had
+  about 4.5%. Check `df` before the whole set; if it is still under, say so and run the backend test projects
+  with `Storage__MinFreePercent=1` in the environment, changing no test or config file.
+- `ContractRouteTableTests` expects no stub at all now.
 - Check nothing by hand: no app, browser or stack is started; what no test proves goes in Status as built
   but unverified.
 

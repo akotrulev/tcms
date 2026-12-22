@@ -31,7 +31,7 @@ public sealed class IssueNeedsTests
         },
         new Dictionary<Guid, StackRef> { [Backend] = new(Backend, "Backend"), [Frontend] = new(Frontend, "Frontend") });
 
-    private static Need Link(IssueRow needing, IssueRow needed) => new(new NeedEnd(needing, null), new NeedEnd(needed, null));
+    private static Need Link(IssueRow needing, IssueRow needed) => new(new NeedEnd(needing, null, Failed: false), new NeedEnd(needed, null, Failed: false));
 
     [Test]
     public void Should_OrderByTheOtherIssuesNumber_When_AnIssueNeedsSeveral()
@@ -72,7 +72,7 @@ public sealed class IssueNeedsTests
         var web = Issue(5, Frontend);
         var api = Issue(2, Backend, Open, included: true);
 
-        var link = Needs(new Need(new NeedEnd(web, null), new NeedEnd(api, OpenRelease()))).NeedsOf(web.Id).Single();
+        var link = Needs(new Need(new NeedEnd(web, null, Failed: false), new NeedEnd(api, OpenRelease(), Failed: false))).NeedsOf(web.Id).Single();
 
         Assert.Multiple(() =>
         {
@@ -90,7 +90,7 @@ public sealed class IssueNeedsTests
         var web = Issue(5, Frontend);
         var api = Issue(2, Backend, Open);
 
-        var link = Needs(new Need(new NeedEnd(web, null), new NeedEnd(api, OpenRelease()))).NeedsOf(web.Id).Single();
+        var link = Needs(new Need(new NeedEnd(web, null, Failed: false), new NeedEnd(api, OpenRelease(), Failed: false))).NeedsOf(web.Id).Single();
 
         Assert.Multiple(() =>
         {
