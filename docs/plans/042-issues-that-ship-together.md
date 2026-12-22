@@ -4,7 +4,7 @@
 it; a cut warns when one would go to testers without the other, and cuts both releases in one
 confirmation. Spec: `docs/specs/2026-12-20-issues-that-ship-together-design.md` (system plan 024, F9).
 
-**Status:** Built: C1, B1, B2, Q1–Q4, T1, FE1 and FE2, with TD1 and TD2's documents. Needs are added, removed and shown through the API, the web pages, the CLI and MCP; a cut does not check them yet, and one with `also` answers `501`. Next: B3, then G1, then DOC1. **Built but unverified:** Q2's 12 acceptance tests (none has run); the web, CLI and MCP halves against the real server (fetch doubles only); the counter `tcms.tracker.needs.changed`; the whole set has not run together and coverage is unmeasured (G1). **Runs after plan 041** (D8).
+**Status:** Built: C1, B1, B2, B3, Q1–Q4, T1, FE1 and FE2, with TD1 and TD2's documents. Needs are added, removed and shown through the API, the web pages, the CLI and MCP; a cut refuses an unmet need nobody acknowledged, and `also` cuts several releases in one transaction. Next: G1, then DOC1. **Built but unverified:** the web, CLI and MCP halves against the real server (fetch doubles only); the counters `tcms.tracker.needs.changed` and `tcms.tracker.releases.cut_without_needs` and the span's `releases` tag; the `404` for an `also` release of another project; two cuts, or a cut and an issue write, racing (D22, open); plan 041's cut tests have not run since the cut changed; the whole set has not run together and coverage is unmeasured (G1). **Runs after plan 041** (D8).
 
 **Runs after:** 041
 
@@ -224,6 +224,22 @@ gives it a stack on its own page, or from the waiting list when it is there.
 says "each footer keeps its counts". The bar with the confirm button shows one line per release, named by stack
 and version, so all counts are read where the cut is confirmed. The other reading is a footer under each release's
 section. Cost: none on the journeys; a section's counts are not beside its list.
+
+**D21 — Every refusal of a cut names its release, a single cut's too (B3, 2026-12-22).** Plan §2 says a refusal
+from any release names its stack and version, in the joint cut's paragraph. Built: each `cutRelease` refusal that is one
+release's opens its `detail` with `<stack> <version>: `, with or without `also`; the preview's `release-not-open` does
+not, and `release-needs-unmet` names its pairs. The other reading is that only a cut with `also` names it and a single
+cut keeps plan 041's sentences. Cost: a single cut's `detail` gained a prefix.
+
+**D22 — A joint cut locks release rows in an order the other writers do not use (B3, 2026-12-22; open, G1 puts it to the
+user).** Built as §2 says: release rows `FOR UPDATE` in release id order. `HoldMembershipAsync` (plan 041's one
+membership lock) share-locks open releases in **stack** id order; `PullRequestHandler` takes every active stack's, and an
+issue moving between stacks takes two. The two orders differ once an older stack has been cut, since its next release
+has the newer id. A joint cut and such a write can then each hold one release and wait for the other; Postgres aborts
+one of the two, which fails, and nothing is half-written. The other reading is to lock the cut's releases in stack id
+order: each stack has one open release, so it orders two cuts just as fully and matches every writer; it is one line in
+`ReleaseCutService.LockAsync` (`named.OrderBy(release => release.StackId)`). Not made, because the spec, §2 and the task
+all say release id order. Cost until decided: a rare failed request under concurrency; no test races it.
 
 ## Answered questions
 
@@ -506,6 +522,24 @@ Do not run the unfiltered suites; plan 041's cut tests are G1's.
 - Lock in release id order, never in the order the request names them.
 - Design the `JointCutRules` tests branch by branch against the floor G1 measures; measure nothing.
 - **Not in B3:** the screens, CLI, MCP.
+- **As built (2026-12-22):** `cutRelease` cuts one release or several (`Releases/ReleaseCutService.cs:153`): every
+  release's checks and then the unmet needs run before the first write (`:298`), locks at `:245` (stacks shared, then
+  release rows by release id, then their issues). Pure rules in `CutRules.cs`: `ChoicesOf` (`:51`), `Under`,
+  `Unacknowledged` (`:82`); `CutDecision.NeedsUnmet`; `409 release-needs-unmet` is
+  `ProblemResults.ReleaseNeedsUnmet` (`Tcms.Http/ProblemResults.cs:192`). `also` binds the new `CutRefBody`, not the
+  contract's `CutRef`, whose date would be read in the server's local zone; a missing list is a field error filed as
+  `also[n].<field>`, and an entry with no release or one named twice is a `400` on `also[n].releaseId`. The
+  `release.cut` audit row of each release always holds `cutWithoutNeeds`, an array of `{key, needsKey}` for the pairs
+  whose needing issue is in that release, empty when none. **Signals:** counter
+  `tcms.tracker.releases.cut_without_needs` (`TrackerTelemetry.cs:86`), one per release cut with such a pair; the span
+  `tracker.release.cut` has tag `releases`; `tcms.tracker.releases.cut` and the log line now count each release. Also
+  touched, outside §3's row: `CutOutcome.cs` (`Refused` carries the release's name), `CutRefBody.cs`,
+  `Tcms.Http/ProblemResult.cs` (`About`), `ProblemResults.cs`, `TrackerTelemetry.cs`; B1's
+  `Should_AnswerNotImplemented_When_TheCutNamesFurtherReleases` is deleted with the `501`. Gate green: build 0 warnings,
+  format clean, `JointCutRules|NeedCheck` 49 (16 new), `Tcms.Acceptance.042Q2` 12 of 12 on their first run with **no
+  wiring repair**, architecture 155. Also run: `Tcms.ContractTests` 47 of 47, `Tcms.Tracker.UnitTests` 1220.
+  **Built but unverified:** no test asserts the counter or the tag, covers the `404` for a release of another project,
+  or races two cuts; plan 041's cut tests were not run (G1's). Coverage not measured (G1). Divergences: D21; open: D22.
 
 ### Q3 — web journey tests: needs on the pages, and the cut page
 
@@ -825,72 +859,9 @@ beside B3; FE2 follows FE1, and T1 runs beside FE1 and FE2. Q3 never runs beside
 beside T1, and no two `fe` tasks or two `ts` tasks run together (D12). G1 waits for B3, T1 and FE2, then
 DOC1.
 
-Landed: TD1, C1, TD2, Q3, Q4, B1, FE1, T1, Q2, Q1, FE2, B2 (2026-12-22). Every other prompt is live.
+Landed: TD1, C1, TD2, Q3, Q4, B1, FE1, T1, Q2, Q1, FE2, B2, B3 (2026-12-22). Every other prompt is live.
 
 ---
-
-### B3 — the cut refuses an unmet need, and cuts several releases (be-dotnet, be)
-
-````
-Depends on: Q2, B2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B3 of docs/plans/042-issues-that-ship-together.md.
-
-Deliverable: cutRelease follows plan §2's joint cut: unacknowledged unmet needs answer 409
-release-needs-unmet; `also` cuts several releases in one transaction; the audit names what was cut
-without; the counter tcms.tracker.releases.cut_without_needs counts (name it in As built). Q2's 12
-acceptance tests pass, and tests/Tcms.Tracker.UnitTests/Releases/JointCutRulesTests.cs covers the branches
-of what you changed.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: §2 (unmet, the joint cut), D11, task B3; docs/plans/implemented/041-cut-a-release.md (or
-   docs/plans/041-cut-a-release.md) §2, the cut's order.
-3. The spec: `## Data flow`, `## Error handling`.
-4. backend/tests/Tcms.Acceptance.042Q2/ (the tests you turn green; read-only).
-5. backend/src/Tcms.Tracker/Releases/: ReleaseCutService.cs, CutRules.cs, CutBody.cs,
-   ReleaseCutEndpoints.cs, NeedCheck.cs.
-6. The plan: "Close-out — every task".
-
-Traps:
-- Lock in release id order, never in the order the request names them.
-- Every release's checks run before any write.
-- Save each old release as CUT before inserting its next (uq_release_open_per_stack).
-- Extra acknowledged pairs are ignored; a missing one refuses.
-- Design the JointCutRules tests branch by branch (the 80% floor is G1's to measure); measure no coverage
-  here. Plan 041's cut tests are G1's, not yours.
-- Other tasks run beside you in frontend/ and packages/: touch only backend/.
-- C1 (D14): CutResult.also is in the order CutInput.also named the releases, not in lock order.
-- B1: CutBody already binds `Also` (IReadOnlyList<CutRef>?) and `AcknowledgedNeeds`
-  (IReadOnlyList<NeedPair>?). ReleaseCutEndpoints.CutAsync answers 501 for a non-empty `also`: remove that,
-  and its test Should_AnswerNotImplemented_When_TheCutNamesFurtherReleases (B1's own, not a Q test).
-  CutResult is built with `also: []`; the contract's element type is `Also`.
-- Q2: the tests read, from `detail`, both keys of each unacknowledged pair on `release-needs-unmet` and the
-  refusing release's stack name and version on every other refusal. The `release.cut` audit changes'
-  `cutWithoutNeeds` must hold issue keys, not ids (any JSON shape), only of pairs that were unmet; empty or
-  absent otherwise. They add needs through `PUT /issues/{key}/needs/{needsKey}` as a Member (B2's).
-- B2: inject `Issues/IssueNeedReader` into ReleaseCutService. `ReadAsync(issueIds)` over every issue of every
-  release being cut, tasks included, answers `.Links`; a link is unmet when
-  `NeedCheck.Unmet(link.Needing.Side, link.Needed.Side, cuttingReleaseIds, heldIssueIds)`. Held is issue ids
-  (CutDecision.Proceed.Held is keys), and a held story's tasks are handled inside NeedCheck. A NeedPair is
-  `link.Needing.Issue.IssueKey`, `link.Needed.Issue.IssueKey`.
-- B2: read the links before any release is marked CUT, or a needed issue reads as already in testing. The
-  reader shows the stages as the database has them at that moment.
-- B2: ProblemResults (Tcms.Http) has `NeedRefused` only; `release-needs-unmet` needs its own factory there.
-
-Gate: own tests
-  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test tests/Tcms.Tracker.UnitTests --filter "FullyQualifiedName~JointCutRules|FullyQualifiedName~NeedCheck"
-  dotnet test tests/Tcms.Acceptance.042Q2
-  dotnet test tests/Tcms.ArchitectureTests
-Do not run the unfiltered suites.
-
-Commit: `feat(tracker): a cut checks needs and cuts several releases at once (042 B3)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### G1 — the whole set, once (be-dotnet, be)
 
@@ -935,6 +906,8 @@ Traps:
 - A render that trips an error boundary fails a Vitest test unless it says why; never build a QueryClient.
 - The packages build order is client → cli → mcp (`npm run build`).
 - Never run the whole set to check one fix.
+- D22 is open: put it to the user (release id order against stack id order for a joint cut's row locks) and change
+  `ReleaseCutService.LockAsync` only if they choose stack id order; with nobody to ask, leave it and keep it in Status.
 - In a Q test you repair wiring only, named in As built; a test you believe wrong stays red as a dated D<n>
   with both readings.
 - Check nothing by hand: no app, browser or stack is started; what no test proves goes in Status as built

@@ -187,6 +187,14 @@ public static class ProblemResults
             "No issue would go to testing: the release holds none, or every one is held back.",
             type: "release-empty");
 
+    /// <summary>Plan 042: a cut that would send an issue to testing without what it needs, unless each pair is acknowledged.</summary>
+    /// <param name="unmet">The pairs still to be acknowledged, each as <c>KEY needs KEY</c>.</param>
+    public static ProblemResult ReleaseNeedsUnmet(string unmet) =>
+        Create(409, "Needed issues would be left behind",
+            $"Nothing was cut. These needs are unmet and not acknowledged: {unmet}. Cut the needed issue's release too, hold the "
+            + "other issue back, or acknowledge the need.",
+            type: "release-needs-unmet");
+
     /// <summary>Plan 041: owners and parts belong to a cut release.</summary>
     public static ProblemResult ReleaseNotCut() =>
         Create(422, "That release is not cut",

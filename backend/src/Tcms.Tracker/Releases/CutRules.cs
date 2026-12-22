@@ -21,7 +21,14 @@ internal abstract record CutDecision
     public sealed record VersionTaken(string Version) : CutDecision;
 
     public sealed record Proceed(string NextVersion, IReadOnlySet<string> Held) : CutDecision;
+
+    /// <summary>Needs the cut would go without that the caller has not acknowledged.</summary>
+    public sealed record NeedsUnmet(IReadOnlyList<NeedPair> Pairs) : CutDecision;
 }
+
+/// <summary>One release of a cut, with what the request says of it.</summary>
+/// <param name="Field">What its field errors are filed under: nothing for the release on the path, <c>also[n].</c> for another.</param>
+internal sealed record CutChoice(Guid ReleaseId, string Field, CutBody? Body);
 
 /// <summary>What happens to one issue of the release that is cut.</summary>
 internal enum CutMove
@@ -36,9 +43,49 @@ internal enum CutMove
     MovesOn,
 }
 
-/// <summary>The rules of a cut (plan 041 §2), in the order they refuse, and of the part an issue reads as. Pure.</summary>
+/// <summary>The rules of a cut (plan 041 §2, plan 042 §2), in the order they refuse, and of the part an issue reads as. Pure.</summary>
 internal static class CutRules
 {
+    /// <summary>The releases one request cuts: the one on the path, then those of <c>also</c> in the order it names them.</summary>
+    /// <returns>No choices and the refusal when an entry names no release, or one is named twice.</returns>
+    public static (IReadOnlyList<CutChoice> Choices, CutDecision.Invalid? Invalid) ChoicesOf(Guid releaseId, CutBody? body)
+    {
+        var choices = new List<CutChoice> { new(releaseId, string.Empty, body) };
+        var named = new HashSet<Guid> { releaseId };
+        foreach (var (further, index) in (body?.Also ?? []).Select((further, index) => (further, index)))
+        {
+            var field = $"also[{index}]";
+            if (further?.ReleaseId is not { } id)
+            {
+                return ([], Refused($"{field}.releaseId", "Name the release to cut."));
+            }
+
+            if (!named.Add(id))
+            {
+                return ([], Refused($"{field}.releaseId", "Name each release once."));
+            }
+
+            var own = new CutBody(further.SeenKeys, further.HoldBack, further.NextVersion, further.NextTargetDate);
+            choices.Add(new CutChoice(id, $"{field}.", own));
+        }
+
+        return (choices, null);
+    }
+
+    /// <summary>A release's refusal with its field errors filed under <paramref name="field"/>, the request's path to it.</summary>
+    public static CutDecision Under(string field, CutDecision decision) =>
+        decision is CutDecision.Invalid invalid
+            ? new CutDecision.Invalid(invalid.Errors.ToDictionary(error => field + error.Key, error => error.Value))
+            : decision;
+
+    /// <summary>The unmet needs the caller has not said to cut without. An acknowledged pair that is not unmet is ignored.</summary>
+    public static IReadOnlyList<NeedPair> Unacknowledged(
+        IReadOnlyList<NeedPair> unmet, IReadOnlyList<NeedPair?>? acknowledged)
+    {
+        ArgumentNullException.ThrowIfNull(unmet);
+        return unmet.Except((acknowledged ?? []).OfType<NeedPair>()).ToList();
+    }
+
     /// <param name="version">The version of the release being cut.</param>
     /// <param name="counted">The keys of the issues that would go to testing now.</param>
     /// <param name="taken">Every version the stack holds.</param>

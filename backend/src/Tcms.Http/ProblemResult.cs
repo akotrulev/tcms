@@ -27,6 +27,9 @@ public sealed class ProblemResult : IResult, IStatusCodeHttpResult
 
     int? IStatusCodeHttpResult.StatusCode => Problem.Status;
 
+    /// <summary>This refusal with its detail opened by what refused, for a request over several things.</summary>
+    public ProblemResult About(string subject) => new(Problem with { Detail = $"{subject}: {Problem.Detail}" });
+
     public Task ExecuteAsync(HttpContext httpContext)
     {
         ArgumentNullException.ThrowIfNull(httpContext);
