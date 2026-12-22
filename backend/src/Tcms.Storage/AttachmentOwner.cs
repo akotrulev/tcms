@@ -33,6 +33,9 @@ public enum AttachmentOwner
     /// <summary>A file named in a comment on an issue.</summary>
     IssueComment,
 
-    /// <summary>Uploaded and saved nowhere yet. Its owner is the uploader; a save claims it for an issue or a comment.</summary>
+    /// <summary>Uploaded and saved nowhere yet. Its owner is the uploader; a save claims it for an issue, a comment or a release check.</summary>
     Draft,
+
+    /// <summary>Evidence of a verdict or a smoke test on a cut release.</summary>
+    ReleaseCheck,
 }

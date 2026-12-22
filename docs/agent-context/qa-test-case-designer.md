@@ -1,8 +1,8 @@
 <!-- orientation-cache v1 -->
 # qa-test-case-designer — orientation cache
 
-**Last verified:** 2026-12-22 (042 TD2; gate: DELTA — new suite, earlier suites' rows carried forward unchecked)
-**Baseline commit:** `5c58242a` (042's plan branch; TD2's files are uncommitted on top, the queue commits them)
+**Last verified:** 2026-12-22 (043 TD2; gate: DELTA — new suite, earlier suites' rows carried forward unchecked)
+**Baseline commit:** `2083052f` (043's plan branch; TD2's files are uncommitted on top, the queue commits them)
 **Fingerprints:** none keyed; a suite is invalidated by a change to its spec or contract (below)
 
 A lead, not evidence. Code claims are `#volatile`: re-read the cited file every run.
@@ -27,6 +27,7 @@ A lead, not evidence. Code claims are `#volatile`: re-read the cited file every 
 | `050-operations-modules.md` (+ basis) | spec `docs/specs/2026-12-20-operations-modules-design.md` (2026-12-20), sha256 9d5597057a54; plan §2, D2, D3, D5; test plan v1 | Setup (R-DATA, companies northwind/vertex/fern) → Journeys, Rules (DT-1 16 rows), States (OP-1 56 operations), Data/Interactions, Field → Worked numbers → Cleanup → AC/J, connections, TP matrices; `TC-MOD-001`–`049` |
 | `041-cut-a-release.md` (+ basis) | spec `docs/specs/2026-12-20-cut-a-release-design.md` (2026-12-20), sha256 4262cc4ab1ba; plan §2, D1–D14; test plan v1 (sha256 e67b3e5c575b) | Setup (project SHOP per case, data set R-SHOP, E-HOLD/E-MARK/E-CLOSED) → Journeys, Rules, States, Data/Interactions, Field → Worked numbers → Cleanup → AC/J/TP/§8 matrices (generated from the Source column) → Review; `TC-CUT-001`–`065` |
 | `042-issues-that-ship-together.md` (+ basis) | spec `docs/specs/2026-12-20-issues-that-ship-together-design.md` (2026-12-20), sha256 4896b598de45; plan §2, D1–D14; test plan v1 (sha256 e446edac4832) | Setup (project DEP per case: stacks Backend/Frontend/Mobile, data set R-NEEDS, notation `5→2`, R-STAGES, E-EPIC/E-HOLD/E-DUP/E-CLOSED) → Journeys, Rules, States, Data/Interactions, Field → Worked numbers → Cleanup → AC/J/TP/§8 matrices → Review; `TC-NEED-001`–`056` |
+| `043-test-and-close-a-release.md` (+ basis) | spec `docs/specs/2026-12-20-test-and-close-a-release-design.md` (2026-12-20), sha256 ef646ab59463; plan §2, D1–D16; test plan v1 (sha256 c35a83e874e1) | Setup (data set SHIP: project STK per case, R-CUT, V-PLAIN/V-STATES, E-MERGE/E-NOMOVE/E-REVIEW/E-HOLD) → Journeys, Rules, States, Data/Interactions, Field → Worked numbers W-1…W-9 → Cleanup → J/AC/TP/§8 matrices (generated from the Source column) → Review; `TC-CLOSE-001`–`060` |
 
 ## Conventions
 - A project's task prompt asks for the spec path in every case's Source, written in full (write a placeholder, expand it with a script; build the AC and TP matrices from the Source column the same way).
@@ -47,8 +48,10 @@ A lead, not evidence. Code claims are `#volatile`: re-read the cited file every 
 - 041: basis Q-1–Q-12 and test plan OQ1–OQ8, owner; written before the behaviour. Q-1 (delete or Move out racing a cut) and Q-2 (re-parenting in a cut release) are the open majors.
 - 042: basis Q-1–Q-13 and test plan OQ1–OQ10, owner; written before the behaviour. Q-7 (no CLI next version or date for a `--with` release) is the open major.
 - 050: basis Q-1–Q-9 and test plan OQ1–OQ8, owner; written before the behaviour.
+- 043: basis Q-1–Q-12 and test plan OQ1–OQ14, owner; written before the behaviour. Q-12 (a verdict changes what a close does without changing the keys the dialog sent) and Q-5 (a closed release counts 0 failed after carry-over) are the open majors.
 
 ## Session log
+- 2026-12-22 · BUILD · 043 test and close a release suite (TD2).
 - 2026-12-22 · BUILD · 042 issues that ship together suite (TD2).
 - 2026-12-22 · BUILD · 041 cut a release suite (TD2).
 - 2026-12-22 · BUILD · 050 operations modules suite (TD2).
@@ -58,4 +61,3 @@ A lead, not evidence. Code claims are `#volatile`: re-read the cited file every 
 - 2026-12-20 · BUILD · 037 three-column board suite (TD2).
 - 2026-12-20 · BUILD · 036 stacks and open releases suite (TD2).
 - 2026-12-20 · BUILD · 035 media on issues and comments suite (TD2).
-- 2026-12-20 · BUILD · 034 two project roles suite (TD2).

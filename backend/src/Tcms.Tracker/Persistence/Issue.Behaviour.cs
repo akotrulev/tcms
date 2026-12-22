@@ -115,6 +115,12 @@ public sealed partial class Issue
     }
 
     /// <summary>
+    /// The must-test mark: the release the issue is in cannot close until it has passed. Part of the write it accompanies, so
+    /// it bumps nothing of its own.
+    /// </summary>
+    internal void MarkMustTest(bool mustTest) => MustTest = mustTest;
+
+    /// <summary>
     /// The area, audience and summary a create or PATCH sent, each marked <paramref name="confirmed"/> or not. An area given
     /// by hand answers any proposed one. Part of the write it accompanies, so it bumps nothing of its own.
     /// </summary>

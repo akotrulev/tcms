@@ -1,5 +1,30 @@
 # fe-react — orientation cache
 
+**043 FE2 seams (2026-12-22, DELTA, no version-lane change):** the steps of a cut release. `features/releases/`:
+`releaseSteps.ts` (pure: blockers, unpassed, unmet needs, the step's body), `ReleaseStepDialog.tsx`,
+`ReleaseStepButtons.tsx` (buttons, undo confirm; `TestingSummary`'s `steps` slot), `SmokeTestDrawer.tsx`,
+`checkDrawerParts.tsx` (the frame both drawers share), `CarriedList.tsx`. `api/queries/releases.ts`: `useStepContents`,
+`useReleaseStep`, `useUndoProduction`, `useSmokeTests`, `useRecordSmokeTest`, `useRemoveSmokeTestFile`;
+`keys.smokeTests` under `keys.release`. `features/tracker/TestingSection.tsx` (also `MustTestSwitch`, through
+`useUpdateIssue`); `FileRemoveButton` is the owner-agnostic half of `RemoveFileButton`. `cutNeeds.isStageBelow` is the
+one stage order. `TestingJourneys.test.tsx`: 10 of 10 pass; its first test can outrun the 5 s `waitFor` on a cold start
+on a very loaded machine.
+
+**043 FE1 seams (2026-12-22, DELTA, no version-lane change):** the cut release page tests issues.
+`features/releases/`: `VerdictDrawer.tsx` (a `Dialog` styled as a drawer; FE2's smoke test reuses its parts),
+`ReleaseTestingPanel.tsx` (`TestingSummary`, `CountList`), `ReleaseRowTesting.tsx`, `testingSummary.ts` (pure counts,
+`leftOf`, key lists). `api/queries/releases.ts`: `useTestVerdicts`, `useRecordVerdict`, `useClearVerdict` (optimistic,
+`meta.handled`), `useSetMustTest`; `keys.testVerdicts` sits under `keys.issue`. Labels `testStateLabels`,
+`areaTestStateLabels`, `verdictResultLabels`, `checkedSurfaceLabels`, `inProductionLabel`. Readiness is read and drawn
+for an `OPEN` release only. **Two files differing only in case cannot sit in one folder** (macOS). A count's number and
+words are one text node led by a space: run together, `· 4` + `4 to test` reads `44` to a `textContent` assertion.
+
+**043 Q4 seams (2026-12-22, DELTA, no version-lane change):** `features/releases/TestingJourneys.test.tsx` (10
+journeys, never run; FE1 turns 6 green, FE2 4) renders the whole `AppRouter` over the release page, board, issue page
+and release list. It is read-only; **its header lists the wiring it assumes** (drawer and dialog are dialogs, radio
+names, native state and result selects, a checkbox for must-test, counts as number plus words). Read it before building
+S1–S6.
+
 **042 FE2 seams (2026-12-22, DELTA, no version-lane change):** `CutReleasePage` cuts one or several releases. It holds
 added releases, per-release choices (`cutChoice.ts`) and the acknowledgment; `CutReleaseSection.tsx` draws one release
 (`ReleaseFrame` + body), `CutNeedsLists.tsx` the unmet needs and notes, `cutNeeds.ts` the pure unmet rule (the server
@@ -67,7 +92,10 @@ navigation surface; `ModuleRoute` (`app/router.tsx`) guards module routes and dr
 whole `AppRouter` under `TestProviders` (`userId` set) and `ColorSchemeProvider`, with one path-routed `api.get` double
 over every module screen: reuse its `answer()` arms for another whole-app test. No web contract field names the company.
 
-**Baseline commit:** `7bc465c0` + 039 F2's files · **Last verified:** 2026-12-22 · **Verdict this run (039 F2):** DELTA
+**Baseline commit:** `2083052f` + 043 FE1's and FE2's files · **Last verified:** 2026-12-22 · **Verdict this run (043 FE2):** DELTA
+(no version-lane change.)
+
+~~**Baseline commit:** `7bc465c0` + 039 F2's files · **Last verified:** 2026-12-22 · **Verdict (039 F2):** DELTA~~
 (no version-lane change.)
 
 **039 F2 seams:** routes `/projects/:projectId/ai`, `…/settings/server-agent`, `/assistant/consent`. AI entries carry

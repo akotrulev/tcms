@@ -7,7 +7,7 @@ import type { PermissionKey, ReleaseSummary, Stack } from '../../api/types'
 import { TestProviders } from '../../test/TestProviders'
 import { createTestQueryClient } from '../../test/queryClient'
 import { MANAGER_KEYS, MEMBER_KEYS, heldPermissions } from '../../test/permissions'
-import { aProject, aReadinessSummary, aReleaseSummary, aStack } from '../../test/fixtures'
+import { aProject, aReadinessSummary, aReleaseSummary, aReleaseTesting, aStack } from '../../test/fixtures'
 import { ReleaseListPage } from './ReleaseListPage'
 
 /**
@@ -168,8 +168,40 @@ describe('grouped by stack (AC17)', () => {
 
     await screen.findByTestId('Releases.Table')
     expect(screen.getByTestId('Releases.Row.State')).toHaveTextContent('Closed')
-    expect(screen.getByTestId('Releases.Row.Readiness')).toHaveTextContent('—')
-    expect(screen.getByTestId('Releases.Row.Readiness')).not.toHaveTextContent('Not ready')
+    expect(screen.queryByTestId('Releases.Row.Readiness')).not.toBeInTheDocument()
+    expect(screen.queryByText('Not ready')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['a cut release, nothing counted yet', { status: 'CUT' }, {}, '0 passed0 failed0 left'],
+    ['a cut release', { status: 'CUT' }, { passed: 3, retest: 1, notTested: 1 }, '3 passed0 failed2 left'],
+    ['a closed one that was tested', { status: 'CLOSED' }, { failed: 2 }, '0 passed2 failed0 left'],
+  ] as const)('counts the verdicts of %s', async (_, state, counts, said) => {
+    mockReads([release({ ...state, testing: aReleaseTesting(counts) })])
+    renderPage()
+
+    expect(await screen.findByTestId('Releases.TestingCounts')).toHaveTextContent(said)
+  })
+
+  it.each([
+    ['closed by import, with nothing counted', aReleaseTesting()],
+    ['closed with no testing at all', null],
+  ])('says nothing for a release %s', async (_, testing) => {
+    mockReads([release({ status: 'CLOSED', testing })])
+    renderPage()
+
+    expect(await screen.findByTestId('Releases.Row.NoTesting')).toHaveTextContent('—')
+  })
+
+  it.each([
+    ['CUT', '2026-12-22T09:00:00Z', 'In production'],
+    ['CUT', null, 'Cut'],
+    ['CLOSED', '2026-12-22T09:00:00Z', 'Closed'],
+  ] as const)('reads a %s release marked at %s as %s', async (status, productionAt, said) => {
+    mockReads([release({ status, productionAt })])
+    renderPage()
+
+    expect(await screen.findByTestId('Releases.Row.State')).toHaveTextContent(said)
   })
 
   it('offers no way to create a release or mark one released', async () => {

@@ -78,6 +78,21 @@ internal static class TrackerTelemetry
     /// <summary>One cut of a release, from the lookup to the answer; tagged with its outcome.</summary>
     public const string ReleaseCutSpan = "tracker.release.cut";
 
+    /// <summary>One verdict recorded or cleared, from the lock to the commit; tagged with its outcome.</summary>
+    public const string ReleaseCheckSpan = "tracker.release.check";
+
+    public const string ReleaseTag = "tcms.release.id";
+
+    public const string KindTag = "kind";
+
+    public const string ResultTag = "result";
+
+    public const string VerdictKind = "verdict";
+
+    /// <summary>Checks a person recorded, by <c>kind</c> (<c>verdict</c>) and <c>result</c>, counted when the write commits.</summary>
+    public static readonly Counter<long> ReleaseChecks = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.releases.checks", "{check}", "Verdicts recorded on cut releases.");
+
     /// <summary>Releases cut, counted when the cut commits.</summary>
     public static readonly Counter<long> ReleasesCut = Module.Meter.CreateCounter<long>(
         "tcms.tracker.releases.cut", "{release}", "Releases cut.");

@@ -34,6 +34,9 @@ const filters = (overrides: Partial<ReleaseFilters> = {}): ReleaseFilters => ({
   audience: null,
   area: null,
   owner: null,
+  areaState: null,
+  result: null,
+  mustTest: false,
   query: '',
   ...overrides,
 })

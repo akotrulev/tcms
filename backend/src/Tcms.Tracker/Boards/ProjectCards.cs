@@ -59,6 +59,7 @@ internal sealed class ProjectCards
             epicKey: EpicOf(issue)?.IssueKey,
             epicTitle: EpicOf(issue)?.Title,
             estimateHours: (double?)issue.EstimateHours,
+            failedIn: null,
             hasAcceptanceCriteria: CriteriaColumn.Parse(issue.AcceptanceCriteria).Count > 0,
             iconCode: type.IconCode,
             key: issue.IssueKey,

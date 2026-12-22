@@ -193,4 +193,9 @@ public sealed partial class Issue : ICompanyOwned
     /// The area the issue had when release_part was written. No foreign key: it is compared with issue.area_id and never joined, so that a part given under another area is ignored.
     /// </summary>
     public Guid? ReleasePartAreaId { get; private set; }
+
+    /// <summary>
+    /// The release the issue is in cannot close until it has passed.
+    /// </summary>
+    public bool MustTest { get; private set; }
 }

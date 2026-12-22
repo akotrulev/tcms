@@ -29,4 +29,10 @@ public sealed partial class ReleaseArea
         UpdatedBy = userId;
         LockVersion++;
     }
+
+    /// <summary>
+    /// Testing of the area or part is started once; a later start changes nothing. Part of the write it accompanies, so it
+    /// bumps nothing of its own.
+    /// </summary>
+    internal void StartTesting(DateTimeOffset now) => TestingStartedAt ??= now.UtcDateTime;
 }

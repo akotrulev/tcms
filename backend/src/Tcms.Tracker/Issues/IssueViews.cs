@@ -88,6 +88,7 @@ internal sealed class IssueViews(
             estimateHours: (double?)issue.EstimateHours,
             key: issue.IssueKey,
             mergeWaiting: MergeWaitingOf(issue),
+            mustTest: issue.MustTest,
             neededBy: needs.NeededByOf(issue.Id),
             needs: needs.NeedsOf(issue.Id),
             overdue: Overdue(issue, status, today),
@@ -115,6 +116,7 @@ internal sealed class IssueViews(
             title: issue.Title,
             type: IssueCatalogue.Ref(type),
             updatedAt: Instant.Of(issue.UpdatedAt),
+            verdicts: [],
             watchers: await WatchersOfAsync(issue.Id, cancellationToken));
     }
 

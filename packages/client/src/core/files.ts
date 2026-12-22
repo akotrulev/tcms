@@ -276,7 +276,10 @@ export async function removeFile(
   });
 }
 
-/** One file of the issue or of its comments, or the 404 the content route would give. */
+/**
+ * One file of the issue, of its comments or of a verdict on it, or the 404 the content route would
+ * give. A verdict's files are served on the issue's path and are not in `attachments` (plan 043).
+ */
 export async function fileOf(
   client: TcmsClient,
   key: string,
@@ -285,7 +288,8 @@ export async function fileOf(
 ): Promise<Attachment> {
   requireFileId(fileId, 'file');
   const issue = await client.GET('/issues/{key}', { params: { path: { key } }, tcms: request });
-  const found = issue.attachments.find((file) => file.id === fileId.toLowerCase());
+  const found = [...issue.attachments, ...issue.verdicts.flatMap((verdict) => verdict.attachments)]
+    .find((file) => file.id === fileId.toLowerCase());
   if (!found) {
     throw new TcmsApiError({
       status: 404,

@@ -1,4 +1,4 @@
-import type { CutPreview, IssueNeed, NeedLink, NeedPair } from '../../api/types';
+import type { CutPreview, IssueNeed, NeedLink, NeedPair, NeedStage } from '../../api/types';
 
 /**
  * What the cut page warns about (plan 042 §2), computed from the previews of the releases chosen so
@@ -12,8 +12,22 @@ export interface CutSelection {
   held: ReadonlySet<string>;
 }
 
+/** Where a needed issue stands, in order (plan 042 §2, plan 043 §2). */
+const STAGE_ORDER: Record<NeedStage, number> = {
+  NOT_IN_RELEASE: 0,
+  OPEN: 1,
+  CUT: 2,
+  PRODUCTION: 3,
+  CLOSED: 4,
+};
+
+export function isStageBelow(stage: NeedStage, target: NeedStage): boolean {
+  return STAGE_ORDER[stage] < STAGE_ORDER[target];
+}
+
 /** Why a needed issue is not going, which decides what the page offers. */
 export type UnmetWhy =
+  | { kind: 'failed'; release: string }
   | { kind: 'other-release'; releaseId: string; release: string }
   | { kind: 'held-back' }
   | { kind: 'done' }
@@ -65,7 +79,8 @@ export function cutNeeds(releases: readonly CutSelection[]): CutNeeds {
   for (const need of links.values()) {
     const { issue, needs } = need;
     if (going.has(issue.key)) {
-      if (!going.has(needs.key) && needs.stage !== 'CUT' && needs.stage !== 'CLOSED') {
+      /* One that failed testing is behind wherever its release has got to (plan 043). */
+      if (needs.failed || (!going.has(needs.key) && isStageBelow(needs.stage, 'CUT'))) {
         unmet.push({ need, why: whyUnmet(needs, listed.has(needs.key)) });
       }
     } else if (
@@ -82,6 +97,7 @@ export function cutNeeds(releases: readonly CutSelection[]): CutNeeds {
 
 /** `listed` and not going is held back, as a story or with its story. */
 function whyUnmet(needed: NeedLink, listed: boolean): UnmetWhy {
+  if (needed.failed) return { kind: 'failed', release: releaseName(needed) };
   if (listed) return { kind: 'held-back' };
   if (needed.stage === 'OPEN' && needed.releaseId !== null) {
     return { kind: 'other-release', releaseId: needed.releaseId, release: releaseName(needed) };

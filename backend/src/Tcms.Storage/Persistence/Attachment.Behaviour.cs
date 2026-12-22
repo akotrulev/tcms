@@ -3,7 +3,7 @@ namespace Tcms.Storage.Persistence;
 /// <summary>
 /// The Java <c>Attachment</c>'s factories: one per owner, so no call site ever spells an <c>owner_type</c>. Every
 /// column is set here, and the only change afterwards is a draft being claimed: <see cref="OwnerType"/> and
-/// <see cref="OwnerId"/> move once, from the uploader to an issue or a comment. The claim is <c>Tcms.Tracker</c>'s
+/// <see cref="OwnerId"/> move once, from the uploader to an issue, a comment or a release check. The claim is <c>Tcms.Tracker</c>'s
 /// one conditional <c>UPDATE</c>, not a method here: a loaded row cannot tell that another save claimed it first.
 /// An attachment is otherwise written once and deleted, never edited.
 /// </summary>

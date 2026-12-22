@@ -599,6 +599,9 @@ export function issue(overrides: Partial<Schemas['Issue']> = {}): Schemas['Issue
     // Plan 042: it needs nothing and nothing needs it.
     needs: [],
     neededBy: [],
+    // Plan 043: not must-test, and no tester has recorded anything on it.
+    mustTest: false,
+    verdicts: [],
     ...overrides,
   };
 }
@@ -791,6 +794,7 @@ export function agentTaskContext(
     specExcerpts: [],
     repositories: [projectRepository()],
     needs: [],
+    failedVerdict: null,
     ...overrides,
   };
 }
@@ -959,6 +963,7 @@ export function boardIssueCard(
     hasAcceptanceCriteria: false,
     needs: [],
     neededBy: [],
+    failedIn: null,
     ...overrides,
   };
 }
@@ -1221,6 +1226,10 @@ export function release(overrides: Partial<Schemas['Release']> = {}): Schemas['R
     cutAt: null,
     cutBy: null,
     closedAt: null,
+    closedBy: null,
+    productionAt: null,
+    productionBy: null,
+    testing: null,
     includedCount: 0,
     targetingCount: 0,
     createdAt: NOW,
@@ -1270,6 +1279,10 @@ export function releaseSummary(
     targetingCount: 0,
     createdAt: NOW,
     cutBy: null,
+    closedBy: null,
+    productionAt: null,
+    productionBy: null,
+    testing: null,
     readiness: readinessSummary(),
     ...overrides,
   };
@@ -1279,18 +1292,27 @@ export function releaseSummary(
 export function releaseArea(
   overrides: Partial<Schemas['ReleaseArea']> = {},
 ): Schemas['ReleaseArea'] {
-  return { areaId: null, part: 1, name: null, owner: null, ...overrides };
+  return {
+    areaId: null,
+    part: 1,
+    name: null,
+    owner: null,
+    startedAt: null,
+    testState: 'TO_DO',
+    ...overrides,
+  };
 }
 
 type ReleaseTask = Schemas['ReleaseIssue']['tasks'][number];
 
 /**
- * One issue of a release's contents — no area, no audience, nothing waiting to be sorted. A task
- * given without `needs` is served with none.
+ * One issue of a release's contents — no area, no audience, nothing waiting to be sorted, no verdict.
+ * A task given without `needs` is served with none, and without `mustTest` as not marked.
  */
 export function releaseIssue(
   overrides: Partial<Omit<Schemas['ReleaseIssue'], 'tasks'>> & {
-    tasks?: (Omit<ReleaseTask, 'needs'> & Partial<Pick<ReleaseTask, 'needs'>>)[];
+    tasks?: (Omit<ReleaseTask, 'needs' | 'mustTest'> &
+      Partial<Pick<ReleaseTask, 'needs' | 'mustTest'>>)[];
   } = {},
 ): Schemas['ReleaseIssue'] {
   const { tasks = [], ...rest } = overrides;
@@ -1308,8 +1330,13 @@ export function releaseIssue(
     proposedArea: null,
     sortingPending: false,
     needs: [],
+    status: issueStatus(),
+    mustTest: false,
+    testState: 'TO_TEST',
+    verdict: null,
+    mergeWaiting: null,
     ...rest,
-    tasks: tasks.map((task) => ({ needs: [], ...task })),
+    tasks: tasks.map((task) => ({ needs: [], mustTest: false, ...task })),
   };
 }
 
@@ -1330,6 +1357,13 @@ export function releaseContents(
     areas: [],
     releaseAreas: [],
     issues: [],
+    productionAt: null,
+    productionBy: null,
+    closedAt: null,
+    closedBy: null,
+    smokeTest: null,
+    testing: releaseTesting(),
+    carried: [],
     ...overrides,
   };
 }
@@ -1382,6 +1416,7 @@ export function needLink(
     version: '2.4',
     mergeWaiting: null,
     behind: false,
+    failed: false,
     ...overrides,
   };
 }
@@ -1433,6 +1468,116 @@ export function releasePartInput(
   overrides: Partial<Schemas['ReleasePartInput']> = {},
 ): Schemas['ReleasePartInput'] {
   return { part: 1, ...overrides };
+}
+
+/* -------------------------------------------------------- testing a release (043) ---- */
+
+/** A verdict on an issue of a cut release: passed, a screen checked, no note and no file. */
+export function testVerdict(
+  overrides: Partial<Schemas['TestVerdict']> = {},
+): Schemas['TestVerdict'] {
+  return {
+    id: 'ck-1',
+    releaseId: IDS.release,
+    stackName: 'Backend',
+    version: '2.4',
+    result: 'PASS',
+    checked: 'SCREEN',
+    note: null,
+    recordedBy: userRef(),
+    recordedAt: NOW,
+    attachments: [],
+    ...overrides,
+  };
+}
+
+/** {@link testVerdict} as a release's contents carry it: a count in place of the files. */
+export function testVerdictSummary(
+  overrides: Partial<Schemas['TestVerdictSummary']> = {},
+): Schemas['TestVerdictSummary'] {
+  const { attachments, ...verdict } = testVerdict();
+  return { ...verdict, fileCount: attachments.length, ...overrides };
+}
+
+export function testVerdictInput(
+  overrides: Partial<Schemas['TestVerdictInput']> = {},
+): Schemas['TestVerdictInput'] {
+  return { result: 'PASS', checked: 'SCREEN', ...overrides };
+}
+
+export function smokeTest(overrides: Partial<Schemas['SmokeTest']> = {}): Schemas['SmokeTest'] {
+  return {
+    id: 'ck-9',
+    result: 'PASS',
+    note: null,
+    recordedBy: userRef(),
+    recordedAt: NOW,
+    attachments: [],
+    ...overrides,
+  };
+}
+
+export function smokeTestInput(
+  overrides: Partial<Schemas['SmokeTestInput']> = {},
+): Schemas['SmokeTestInput'] {
+  return { result: 'PASS', ...overrides };
+}
+
+/** The counts of a release with nothing in it. */
+export function releaseTesting(
+  overrides: Partial<Schemas['ReleaseTesting']> = {},
+): Schemas['ReleaseTesting'] {
+  return {
+    toTest: 0,
+    passed: 0,
+    failed: 0,
+    retest: 0,
+    notTested: 0,
+    mustTestBlocking: [],
+    ...overrides,
+  };
+}
+
+/** A failed issue that closing 2.4 moved to 2.5. */
+export function carriedIssue(
+  overrides: Partial<Schemas['CarriedIssue']> = {},
+): Schemas['CarriedIssue'] {
+  return {
+    key: 'ACME-124',
+    title: 'Keep me signed in',
+    releaseId: 'rl-2',
+    version: '2.5',
+    verdict: testVerdictSummary({ result: 'FAIL', note: 'Signed out after a reload.' }),
+    ...overrides,
+  };
+}
+
+export function failedIn(overrides: Partial<Schemas['FailedIn']> = {}): Schemas['FailedIn'] {
+  return { releaseId: IDS.release, stackName: 'Backend', version: '2.4', ...overrides };
+}
+
+export function releaseStepInput(
+  overrides: Partial<Schemas['ReleaseStepInput']> = {},
+): Schemas['ReleaseStepInput'] {
+  return { unpassedKeys: [], ...overrides };
+}
+
+/** The answer to marking one cut release in production. */
+export function releaseStepResult(
+  overrides: Partial<Schemas['ReleaseStepResult']> = {},
+): Schemas['ReleaseStepResult'] {
+  return {
+    releases: [
+      releaseContents({
+        status: 'CUT',
+        cutAt: NOW,
+        cutBy: userRef(),
+        productionAt: NOW,
+        productionBy: userRef(),
+      }),
+    ],
+    ...overrides,
+  };
 }
 
 export function releaseStories(

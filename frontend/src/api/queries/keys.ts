@@ -375,6 +375,11 @@ export const keys = {
   issueComments: (k: string) => ['issues', k, 'comments'] as const,
   issueDocLinks: (k: string) => ['issues', k, 'doc-links'] as const,
   /**
+   * One issue's verdicts in one release (plan 043). Under {@link issue}'s prefix, so removing a
+   * verdict's file, which is an issue attachment, reads them again.
+   */
+  testVerdicts: (k: string, releaseId: string) => ['issues', k, 'verdicts', releaseId] as const,
+  /**
    * The composite an assistant is handed for one task (015 D4).
    *
    * Under `keys.issue`'s prefix, and wanted: the payload embeds the issue itself with its
@@ -654,6 +659,8 @@ export const keys = {
   releaseIssues: (id: string) => ['releases', id, 'issues'] as const,
   /** What a cut or closed release holds (plan 041), under {@link release}'s prefix. */
   releaseContents: (id: string) => ['releases', id, 'contents'] as const,
+  /** A release's smoke tests (plan 043), under {@link release}'s prefix. */
+  smokeTests: (id: string) => ['releases', id, 'smoke-tests'] as const,
   /**
    * What a cut would do (plan 041). **Not** under `['releases', id]`: the cut itself sweeps that
    * prefix, and a preview refetched on the release just cut answers `422 release-not-open`.

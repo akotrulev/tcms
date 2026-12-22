@@ -68,6 +68,22 @@ describe('unmet', () => {
     expect(unmetPairs([frontend([link(web(), api({ stage }))])])).toEqual([])
   })
 
+  it('is not met by one in production', () => {
+    expect(unmetPairs([frontend([link(web(), api({ stage: 'PRODUCTION' }))])])).toEqual([])
+  })
+
+  it.each<NeedStage>(['CUT', 'PRODUCTION', 'CLOSED'])(
+    'counts a needed issue that failed testing, though its release is %s',
+    (stage) => {
+      const failed = api({ stage, failed: true })
+
+      expect(cutNeeds([frontend([link(web(), failed)])]).unmet[0].why).toEqual({
+        kind: 'failed',
+        release: 'Backend 1.0',
+      })
+    },
+  )
+
   it('counts a story’s tasks as going, and holds them back with their story', () => {
     const needing = web({ key: 'WEB-16' })
     const needs = [link(needing)]

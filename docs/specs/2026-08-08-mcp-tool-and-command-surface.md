@@ -193,8 +193,8 @@ Namespaced `tcms_*`. `projectId` and `companyId` **do not appear in any schema**
 | 26 | `tcms_read_issue` | `project:read` | `GET /issues`, `GET /issues/{key}`, `…/comments`, `…/doc-links` | 011 T5 — see §3.4 |
 | 27 | `tcms_read_board` | `project:read` | `GET /projects/{id}/boards`, `GET /boards/{id}`, `…/cards`, `GET /projects/{id}/backlog`, `…/labels` | 012 T5 — see §3.5 |
 | 28 | `tcms_write_backlog` | **any of** `project:contribute` / `project:settings` | `PUT /issues/{key}/rank`, `POST /projects/{id}/labels`, `PATCH`/`DELETE /labels/{id}` | 012 T5 — see §3.5 |
-| 29 | `tcms_read_release` | `project:contribute` | ~~`GET /projects/{id}/releases`, `GET /releases/{id}`, `…/readiness`, `GET /projects/{id}/roadmap`~~ → `GET …/stacks`, `GET …/releases?stackId`, `…/readiness`, `GET …/roadmap`, `…/contents` | 013 T4, **changed by 036 T1** — see §3.14; `contents` since 041 T1 — §3.17 |
-| 30 | `tcms_write_release` | ~~**any of** `project:contribute` / `release:cut`~~ → `project:contribute` | ~~`POST`/`PATCH`/`DELETE /releases`, `POST …/publish`~~ → `PATCH /releases/{id}` ~~only~~, `PUT …/areas`, `PUT …/issues/{key}/part` | 013 T4, **`update` only since 036 T1** — see §3.14; `set-area`, `move-part` since 041 T1 — §3.17 |
+| 29 | `tcms_read_release` | `project:contribute` | ~~`GET /projects/{id}/releases`, `GET /releases/{id}`, `…/readiness`, `GET /projects/{id}/roadmap`~~ → `GET …/stacks`, `GET …/releases?stackId`, `…/readiness`, `GET …/roadmap`, `…/contents` | 013 T4, **changed by 036 T1** — see §3.14; `contents` since 041 T1 — §3.17; testing since 043 T1 — §3.19 |
+| 30 | `tcms_write_release` | ~~**any of** `project:contribute` / `release:cut`~~ → `project:contribute` | ~~`POST`/`PATCH`/`DELETE /releases`, `POST …/publish`~~ → `PATCH /releases/{id}` ~~only~~, `PUT …/areas`, `PUT …/issues/{key}/part` | 013 T4, **`update` only since 036 T1** — see §3.14; `set-area`, `move-part` since 041 T1 — §3.17; `started` since 043 T1 — §3.19 |
 | 31 | `tcms_read_timesheet` | **any of** `time:log` / `time:approve` | `GET /timesheets/periods/current`, `GET /timesheets/periods`, `GET /timesheets/approvals` | 016 T1 — see §3.8 |
 | 32 | `tcms_read_time_rollup` | `project:read` | `GET /time/rollup/issues/{key}`, `GET /time/rollup/epics/{key}` | 016 T1 — see §3.8 |
 | 33 | `tcms_write_timesheet` | `time:log` | `POST /timesheets/entries`, `POST /timesheets/periods/{id}/submit` | 016 T1 — see §3.8 |
@@ -1727,6 +1727,85 @@ are for the positional stack only: a `--with` stack takes its proposed version a
 - **No cut and no `--accept-unmet` on the MCP** (§3.17).
 - **`unneed` marks `tcms_write_issue` destructive**: the hint is per tool. Its other arms go on without
   asking, and the in-app assistant, which cannot be asked, can add a need and remove none.
+
+---
+
+### 3.19 Testing a cut release (043 T1)
+
+Derived from `docs/specs/2026-12-20-test-and-close-a-release-design.md` (`## API surface`, "Consumers")
+and the operations in `docs/specs/openapi.yaml`; no server implemented the testing operations when this
+was written (plan 043 D13). Stack TypeScript, `@modelcontextprotocol/sdk` 1.32.1; no tool and no command
+was added, so the count stays **52**. It **extends** §3.4, §3.13 and §3.17 and inherits their envelope,
+error vocabulary and paging.
+
+| Capability | Intent | Kind | Source | Auth | Idempotent | Flow |
+|---|---|---|---|---|---|---|
+| `tcms release show STACK [VERSION]` (delta) | Each issue of a cut or closed release shows where its testing stands and what was recorded | read | `packages/cli/src/reads.ts` → `…/contents` | `project:contribute` | yes | J |
+| `tcms release show … --passed-keys \| --failed-keys` | Print the keys alone, for a script or a release note | read | as above | `project:contribute` | yes | J |
+| `tcms release area … --start` | Start testing an area or one of its parts | write | `packages/cli/src/writes.ts` → `PUT /releases/{id}/areas` | `project:contribute` | yes; a start happens once | J |
+| `tcms issue edit KEY --must-test \| --no-must-test` | Say that a release cannot close unless this issue passes | write | `packages/cli/src/writes.ts` → `PATCH /issues/{key}` | `issue:write` | yes | K |
+| `tcms issue create … --must-test` | As above, at the time it is raised | write | from the field catalogue → `POST /issues` | `issue:write` | as `issue create` | K |
+| `tcms issue show KEY`, `issue context KEY` (delta) | Say that it is must-test; `context` also says why a tester failed it | read | `packages/cli/src/reads.ts` | `project:read` | yes | L |
+| `tcms_read_release {contents}` (delta) | Test states, verdicts, counts and both key lists | read | `packages/mcp/src/reads.ts` | `project:contribute` | yes | J |
+| `tcms_write_release {set-area}` + `started` | As `release area --start` | write | `packages/mcp/src/writes.ts` | `project:contribute` | yes | J |
+| `tcms_write_issue {create, update}` + `mustTest` | As `--must-test` / `--no-must-test` | write | `packages/mcp/src/writes.ts` | `issue:write` | as before | K |
+| `tcms_read_issue {issue}` (delta) | `mustTest`, `verdicts[]`; with `context`, `failedVerdict` | read | `packages/mcp/src/reads.ts` | `project:read` | yes | L |
+| `tcms issue file-get`, `tcms_issue_file_read` (delta) | A verdict's file is readable by the id the verdict lists | read | `packages/client/src/core/files.ts` | `project:read` | yes | L |
+
+#### Inputs
+
+| Name | Type | Required | Constraints | Example | Notes |
+|---|---|---|---|---|---|
+| `--passed-keys` | boolean | no | a cut or closed release; not with `--failed-keys` or `--json` | | |
+| `--failed-keys` | boolean | no | as above | | `FAILED` and `RETEST` |
+| `--start` / `started` | boolean | one of `owner`, `name`, start | `false` or absent changes nothing; a start is not undone | `true` | with no owner on the part and none given, the token's owner becomes it |
+| `--must-test` / `--no-must-test` / `mustTest` | boolean | no | the two flags exclude each other | `true` | clearing it on an issue of a `CUT` release is refused to a token |
+
+The other inputs are §3.17's and §3.4's.
+
+#### Outputs
+
+- `release show` of a cut or closed release adds `For testing` (the five counts) and, when any stop the
+  close, `Must-test not passed`. Each issue has a `Test:` line: `to test`, `passed`, `failed`,
+  `ready to re-test` or `not tested`, then the current verdict (result, screen or API, who, when, files)
+  and its note on one line, cut at 200 characters. A `CLEARED` row is no verdict. Each area heading ends
+  with `to do`, `in test` or `tested`. `--json` is unchanged: `ReleaseContents` as served.
+- `--passed-keys` / `--failed-keys` print one line, the keys comma-separated in number order, and nothing
+  else; an empty line when there are none. **After a close, the issues carried to the next release are no
+  longer in the closed one**, so neither list names them; `--json` has them under `carried`.
+- `tcms_read_release contents` adds `testing`, `passedKeys`, `failedKeys` (the whole release, not the
+  page), on each area `testState` and `startedAt`, and on each issue `status`, `mustTest`, `testState`,
+  `verdict` (or `null`; a note over 500 characters is cut and marked `noteTruncated`, the whole one is in
+  `tcms_read_issue`) and `mergeWaiting`; tasks add `mustTest`. States and results are the contract's codes.
+- `tcms_read_issue`'s `verdicts[]` and `failedVerdict` are `{result, checked, note, stack, version,
+  recordedBy, recordedAt, attachments[]}`. Notes are text other people wrote.
+- A need read over MCP adds `failed`; the CLI says `(failed testing)` beside where it stands.
+
+#### Errors, and what to do next
+
+| When | Code (CLI exit) | Do next |
+|---|---|---|
+| `--passed-keys` / `--failed-keys` on an open release, together, or with `--json` | — (2) | name a cut or closed version; one list per call |
+| `403` `person-required` (clearing `mustTest` on a cut release's issue) | `forbidden` (4) | a signed-in person does it in the web app |
+| `422 release-frozen`, `release-not-cut` (`--start`) | `invalid_input` (2) | only a cut release is tested |
+
+#### Flows
+
+- **J — follow testing.** `release show STACK VERSION` / `tcms_read_release {stack, version, contents}` →
+  `release area … --start` / `set-area {started: true}` → test **in the web app** → `release show …
+  --failed-keys` / `failedKeys`.
+- **K — mark.** `issue edit KEY --must-test` / `tcms_write_issue {update, mustTest}` → `release show`
+  lists it under `Must-test not passed` until it passes.
+- **L — fix a failure.** `issue context KEY` / `tcms_read_issue {issue, context}` →
+  `failedVerdict.attachments[].id` → `issue file-get KEY ID` / `tcms_issue_file_read`.
+
+#### Not exposed
+
+- **No command or tool records or clears a verdict, marks a release in production or takes that back,
+  records a smoke test, or closes a release.** The server takes these from a signed-in person only; both
+  helps say they are done in the web app. Verdicts for an assistant arrive with a run (the spec's F16).
+- **No verdict history or smoke-test reads of their own**: an issue's `verdicts[]` and the release's
+  `--json` carry them.
 
 ---
 

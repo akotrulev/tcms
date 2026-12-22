@@ -26,6 +26,7 @@ import {
   pullRequestKind,
   resolveId,
   releaseOfStack,
+  testKeys,
   resolveProject,
   shapeOf,
   stackNamed,
@@ -47,9 +48,9 @@ import {
   type CommandContext,
 } from './context.js';
 import { destinationOf, save } from './download.js';
-import { fields, show, showAuthor, showDate, table, type Output } from './output.js';
+import { asData, fields, show, showAuthor, showDate, table, type Output } from './output.js';
 import { printNeeds } from './needs.js';
-import { printContents } from './releaseContents.js';
+import { printContents, testingCounts } from './releaseContents.js';
 
 const whoami: Command = {
   name: 'whoami',
@@ -778,16 +779,6 @@ function blockedCell(block: components['schemas']['IssueBlock'] | null | undefin
 }
 
 /**
- * Somebody else's text on one line. A pull request's title and author login come from GitHub, and
- * a terminal obeys the escape sequences and line breaks a string can carry — so control characters
- * become spaces here, and nothing else about the text is touched.
- */
-function asData(value: string): string {
-  // oxlint-disable-next-line no-control-regex -- the control range is exactly what is being removed
-  return value.replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').trim();
-}
-
-/**
  * The area, audience and summary rows of an issue. A value nobody has confirmed says so on its own
  * row, and an area the sorting proposed but the project does not have is a row of its own.
  */
@@ -802,6 +793,11 @@ export function sortingRows(issue: components['schemas']['Issue']): [string, str
     ['Audience', cell(issue.audience?.name, 'AUDIENCE')],
     ['Summary', cell(issue.summary, 'SUMMARY')],
   ];
+}
+
+/** Plan 043: said only when set, since most issues are not. */
+export function mustTestRow(issue: components['schemas']['Issue']): [string, string][] {
+  return issue.mustTest ? [['Must-test', 'yes']] : [];
 }
 
 /** An issue's stack, marked like {@link sortingRows} when nobody has confirmed it. */
@@ -924,6 +920,7 @@ const issueShow: Command = {
       ...sortingRows(issue),
       stackRow(issue),
       ['Release', releaseStanding(issue)],
+      ...mustTestRow(issue),
       // A mark on the card, not a status — so it is a row of its own rather than part of Status.
       ['Blocked', blockedSentence(issue.blocked)],
       // What to start a branch with so a pull request links itself (plan 038): the server derives it,
@@ -1106,6 +1103,19 @@ const issueQueue: Command = {
   },
 };
 
+/** Plan 043: a tester's `FAIL`, served while the task is not done again. */
+function printFailedVerdict(out: Output, key: string, verdict: components['schemas']['TestVerdict']): void {
+  out.line();
+  out.line(
+    `Failed testing in ${asData(verdict.stackName)} ${asData(verdict.version)} — `
+      + `${asData(verdict.recordedBy.displayName)}, ${showDate(verdict.recordedAt)}`,
+  );
+  for (const line of (verdict.note ?? '').split('\n')) out.line(`  ${asData(line)}`);
+  for (const file of verdict.attachments) {
+    out.line(`  File: ${asData(file.filename)} — tcms issue file-get ${key} ${file.id}`);
+  }
+}
+
 /**
  * `tcms issue context ACME-124` — everything needed to work one task, in one read.
  *
@@ -1134,6 +1144,7 @@ const issueContext: Command = {
       ...sortingRows(found.issue),
       stackRow(found.issue),
       ['Release', releaseStanding(found.issue)],
+      ...mustTestRow(found.issue),
       // The NAMES again, because `issue move --status` is the next command a reader types. Under
       // the review gate a DONE status is simply absent from this list rather than present and
       // refused — see the server's 409 detail, which names the move to make instead.
@@ -1149,6 +1160,9 @@ const issueContext: Command = {
         out.line(`  [${criterion.done ? 'x' : ' '}] ${criterion.text}`);
       }
     }
+
+    // Why the work is back, before what it was meant to do.
+    if (found.failedVerdict) printFailedVerdict(out, found.issue.key, found.failedVerdict);
 
     // Beside the criteria: what the work needs on an environment changes how it is tested (plan 042).
     printNeeds(out, 'Needs', found.needs);
@@ -1752,12 +1766,41 @@ const releaseList: Command = {
 const releaseShow: Command = {
   name: 'release show',
   summary: 'One release, whether it can ship, and once cut what is in it for testing',
-  usage: 'tcms release show Backend [1.4.0]',
+  usage:
+    'tcms release show Backend [1.4.0] [--passed-keys | --failed-keys]\n\n'
+    + '--passed-keys   print only the keys that passed, comma-separated, in number order\n'
+    + '--failed-keys   the same for those failed or ready to re-test\n\n'
+    + 'Both need a cut or closed release. Verdicts, marking a release in production, the smoke test\n'
+    + 'and closing are done in the web app.',
+  options: { 'passed-keys': { type: 'boolean' }, 'failed-keys': { type: 'boolean' } },
   run: async (context) => {
-    const { client, out, json, request } = context;
+    const { client, out, json, options, request } = context;
+    const passed = options['passed-keys'] === true;
+    const failed = options['failed-keys'] === true;
+    if (passed && failed) throw new UsageError('Give --passed-keys or --failed-keys, one per call.');
+    if (json && (passed || failed)) {
+      throw new UsageError('A key list is one line of text. Drop --json, or drop the key flag.');
+    }
+
     const { release: chosen } = await releaseOf(
       context, requireArg(context, 'stack', 0), context.args[1],
     );
+
+    if (passed || failed) {
+      // An open release has nothing tested, and an empty line would read as "nothing passed".
+      if (chosen.status === 'OPEN') {
+        throw new UsageError(
+          `${show(chosen.stackName)} ${show(chosen.version)} is open and has not been tested. `
+            + 'Name a cut or closed version.',
+        );
+      }
+      const keys = testKeys(await client.GET('/releases/{releaseId}/contents', {
+        params: { path: { releaseId: chosen.id } },
+        tcms: request,
+      }));
+      out.line((passed ? keys.passed : keys.failed).join(', '));
+      return;
+    }
 
     const readiness = await client.GET('/releases/{releaseId}/readiness', {
       params: { path: { releaseId: chosen.id } },
@@ -1780,6 +1823,10 @@ const releaseShow: Command = {
         ? [['Cut', `${showDate(contents.cutAt)} by ${show(contents.cutBy?.displayName)}`] as const]
         : []),
       ['Target date', show(chosen.targetDate)],
+      ...(contents ? [['For testing', testingCounts(contents.testing)] as const] : []),
+      ...(contents && contents.testing.mustTestBlocking.length > 0
+        ? [['Must-test not passed', contents.testing.mustTestBlocking.join(', ')] as const]
+        : []),
       ['Readiness', badge(readiness.status, readiness.verdict)],
       [
         'Stories',
@@ -1837,7 +1884,7 @@ const releaseShow: Command = {
 
     if (contents) {
       out.line();
-      printContents(out, contents, { areas: true, needs: true });
+      printContents(out, contents, { areas: true, needs: true, testing: true });
     }
   },
 };

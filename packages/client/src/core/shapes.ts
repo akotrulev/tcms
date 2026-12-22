@@ -1255,6 +1255,14 @@ export const ISSUE_SHAPE: EntityShape = {
         + 'assignee are two separate answers on every screen that shows both.',
     },
     {
+      name: 'mustTest',
+      type: 'boolean',
+      actions: ['create', 'update'],
+      describe:
+        'Marks it must-test: a release carrying it cannot close unless it passes testing. False removes '
+        + 'the mark, except on an issue of a cut release, where a signed-in person does that in the web app.',
+    },
+    {
       name: 'body',
       type: 'string',
       required: 'always',

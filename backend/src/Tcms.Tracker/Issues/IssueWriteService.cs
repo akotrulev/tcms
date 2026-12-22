@@ -239,6 +239,7 @@ internal sealed class IssueWriteService(
             placed.Placement, body.AgentEligible == true, userId, intent, now);
         var byPerson = SortingMarks.ByPerson(userId, token.Token);
         created.WriteSorting(sorting, byPerson);
+        created.MarkMustTest(body.MustTest == true);
         if (body.StackId is not null)
         {
             created.MarkStack(byPerson);
@@ -308,10 +309,17 @@ internal sealed class IssueWriteService(
         CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        if ((patch.Has("stackId") || request.Release is not null)
+        var unmarkingWithAToken = patch.Has("mustTest") && request.MustTest != true && token.Token is not null;
+        if ((patch.Has("stackId") || request.Release is not null || unmarkingWithAToken)
             && !await db.HoldMembershipOfAsync(issue, request.StackId, cancellationToken))
         {
             return new IssueWrite.NotFound();
+        }
+
+        if (unmarkingWithAToken && issue.MustTest
+            && await db.ReleaseSlotAsync(issue.ReleaseId, cancellationToken) is { Status: ReleaseStatus.CUT })
+        {
+            return new IssueWrite.PersonRequired();
         }
 
         var catalogue = await IssueCatalogue.LoadAsync(db, [project.Id], cancellationToken);
@@ -366,11 +374,14 @@ internal sealed class IssueWriteService(
         var wasAssignedTo = issue.AssigneeId;
         var prUrlChanged = !string.Equals(prUrl, issue.PrUrl, StringComparison.Ordinal);
         var eligibilityChanged = agentEligible != issue.AgentEligible;
+        var mustTest = patch.Has("mustTest") ? request.MustTest == true : issue.MustTest;
+        var mustTestChanged = mustTest != issue.MustTest;
         var marked = SortingState.Of(issue);
         var sortedText = SortedText.Of(issue);
         issue.ApplyEdit(edit, placed.Placement, parent?.Id, prUrl, agentEligible, userId, now);
         var byPerson = SortingMarks.ByPerson(userId, token.Token);
         issue.WriteSorting(sorting, byPerson);
+        issue.MarkMustTest(mustTest);
         if (patch.Has("stackId"))
         {
             issue.MarkStack(byPerson);
@@ -394,6 +405,13 @@ internal sealed class IssueWriteService(
             Audit(
                 project, userId, issue, "issue.agent_eligibility_set",
                 new JsonObject { ["key"] = issue.IssueKey, ["agentEligible"] = agentEligible }, now);
+        }
+
+        if (mustTestChanged)
+        {
+            Audit(
+                project, userId, issue, "issue.must_test_changed",
+                new JsonObject { ["key"] = issue.IssueKey, ["mustTest"] = mustTest }, now);
         }
 
         AnnounceAssignment(issue, wasAssignedTo);

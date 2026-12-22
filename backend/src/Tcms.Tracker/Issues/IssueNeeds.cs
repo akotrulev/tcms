@@ -73,6 +73,7 @@ internal sealed class IssueNeeds
     private NeedLink LinkTo(NeedEnd end, bool behind) =>
         new(
             behind: behind,
+            failed: false,
             key: end.Issue.IssueKey,
             mergeWaiting: IssueViews.MergeWaitingOf(end.Issue),
             releaseId: end.In?.Id,

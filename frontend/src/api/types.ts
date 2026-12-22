@@ -914,6 +914,21 @@ export type IssueNeed = S['IssueNeed'];
 export type NeedPair = S['NeedPair'];
 export type ReleaseAreaInput = S['ReleaseAreaInput'];
 export type ReleasePartInput = S['ReleasePartInput'];
+// Plan 043: testing a cut release, the production mark, the smoke test and the close.
+export type TestVerdictResult = S['TestVerdictResult'];
+export type CheckedSurface = S['CheckedSurface'];
+export type IssueTestState = S['IssueTestState'];
+export type AreaTestState = S['AreaTestState'];
+export type TestVerdict = S['TestVerdict'];
+export type TestVerdictSummary = S['TestVerdictSummary'];
+export type TestVerdictInput = S['TestVerdictInput'];
+export type SmokeTest = S['SmokeTest'];
+export type SmokeTestInput = S['SmokeTestInput'];
+export type ReleaseTesting = S['ReleaseTesting'];
+export type CarriedIssue = S['CarriedIssue'];
+export type FailedIn = S['FailedIn'];
+export type ReleaseStepInput = S['ReleaseStepInput'];
+export type ReleaseStepResult = S['ReleaseStepResult'];
 // tracker.stack (plan 036) — a project's product lines, each with one open release
 export type Stack = S['Stack'];
 export type StackRef = S['StackRef'];

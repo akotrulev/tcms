@@ -198,14 +198,30 @@ public static class ProblemResults
     /// <summary>Plan 041: owners and parts belong to a cut release.</summary>
     public static ProblemResult ReleaseNotCut() =>
         Create(422, "That release is not cut",
-            "Owners and parts are set once a release is cut, and this one is still open. Cut it first.",
+            "Owners, parts and verdicts are set once a release is cut, and this one is still open. Cut it first.",
             type: "release-not-cut");
 
-    /// <summary>Plan 041: a task listed under its story is tested with it and has no part of its own.</summary>
+    /// <summary>
+    /// Plan 041: a task listed under its story is tested with it and has no part or verdict of its own. Plan 043: nor has an
+    /// issue that is not in the release.
+    /// </summary>
     public static ProblemResult NotAReleaseIssue() =>
-        Create(422, "That issue has no part of its own",
-            "It is a task listed under its story and is tested with it. Move the story instead.",
+        Create(422, "That issue is not one for testing here",
+            "The release does not test it on its own: it is not in the release, or it is a task listed under its story and is "
+            + "tested with it. Use the story instead.",
             type: "not-a-release-issue");
+
+    /// <summary>Plan 043: an assistant or CI credential asked for what only a signed-in person does. Nothing is written.</summary>
+    public static ProblemResult PersonRequired() =>
+        Create(403, "A person has to do this",
+            "This is recorded by a signed-in person, never with an API token. Sign in and do it in the web app.",
+            type: "person-required");
+
+    /// <summary>Plan 043: somebody else recorded or cleared since the caller read the current verdict.</summary>
+    public static ProblemResult CheckChanged() =>
+        Create(409, "The verdict changed",
+            "Somebody else recorded or cleared it since you read it, so nothing was saved. Read the issue again, then save.",
+            type: "check-changed");
 
     /// <summary>
     /// A lost update: the <c>If-Match</c> sent is not the stored version (Java <c>Problem.stale</c>).

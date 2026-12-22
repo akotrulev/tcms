@@ -20,7 +20,7 @@ public sealed class ScaffoldedMappingTests
         typeof(Board), typeof(BoardColumn), typeof(BoardColumnStatus), typeof(ImportDroppedField), typeof(ImportRun),
         typeof(Issue), typeof(IssueComment), typeof(IssueDependency), typeof(IssueDocLink), typeof(IssueFact), typeof(IssueLabel), typeof(IssueLabelAssignment),
         typeof(IssueStatus), typeof(IssueTransition), typeof(IssueType), typeof(IssueWatcher), typeof(Release), typeof(ReleaseArea),
-        typeof(Stack), typeof(VerificationLink),
+        typeof(ReleaseCheck), typeof(Stack), typeof(VerificationLink),
     ];
 
     [TestCaseSource(nameof(Entities))]

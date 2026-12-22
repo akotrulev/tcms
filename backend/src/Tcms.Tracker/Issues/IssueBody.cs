@@ -25,4 +25,5 @@ public sealed record IssueBody(
     Guid? StatusId,
     Guid? AreaId = null,
     Guid? AudienceId = null,
-    string? Summary = null);
+    string? Summary = null,
+    bool? MustTest = null);

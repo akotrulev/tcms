@@ -104,19 +104,27 @@ internal sealed partial class ReleaseAreaService(
             return Invalid(field, "Choose an area and part this release has.");
         }
 
-        if (body.OwnerId is { } owner && !await access.CanDoAsync(owner, release.ProjectId, Contribute, cancellationToken))
+        if (body.OwnerId is { } named && !await access.CanDoAsync(named, release.ProjectId, Contribute, cancellationToken))
         {
             return Invalid("ownerId", "Choose somebody who works on this project.");
         }
 
         var now = time.GetUtcNow();
         var row = rows.SingleOrDefault(each => each.Part == part) ?? Add(release, body.AreaId, part, userId, now);
-        row.Describe(body.OwnerId, body.Name, userId, now);
+        var starting = body.Started == true;
+        var owner = body.OwnerId ?? (starting && row.OwnerId is null ? userId : null);
+        row.Describe(owner, body.Name, userId, now);
+        if (starting)
+        {
+            row.StartTesting(now);
+        }
+
         await db.SaveChangesAsync(cancellationToken);
         var everyone = await people.ResolveAsync(
             CompanyId, new[] { row.OwnerId }.OfType<Guid>().ToHashSet(), cancellationToken);
         return new ReleaseAreaOutcome.Set(new ReleaseAreaView(
-            row.AreaId, row.Name, row.OwnerId is { } id ? everyone.GetValueOrDefault(id) : null, row.Part));
+            row.AreaId, row.Name, row.OwnerId is { } id ? everyone.GetValueOrDefault(id) : null, row.Part,
+            Instant.Of(row.TestingStartedAt), AreaTestState.TO_DO));
     }
 
     private async Task<ReleaseAreaOutcome> ApplyMoveAsync(

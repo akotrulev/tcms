@@ -1858,6 +1858,7 @@ const writeIssue: ToolDefinition = {
           dueDate: nullableStr(input, 'dueDate'),
           acceptanceCriteria: strings(input, 'acceptanceCriteria'),
           agentEligible: bool(input, 'agentEligible'),
+          mustTest: bool(input, 'mustTest'),
           stackId: await stackIdFor(session, input),
           release: plan?.intent,
           ...await sortingIdsFor(session, input),
@@ -1892,6 +1893,7 @@ const writeIssue: ToolDefinition = {
         targetDate: nullableStr(input, 'targetDate'),
         dueDate: nullableStr(input, 'dueDate'),
         agentEligible: bool(input, 'agentEligible'),
+        mustTest: bool(input, 'mustTest'),
         stackId: await stackIdFor(session, input),
         release: plan?.intent,
         ...await sortingIdsFor(session, input),
@@ -2780,8 +2782,11 @@ async function setReleaseArea(session: Session, input: Record<string, unknown>, 
   const part = partOf(input);
   const owner = nullableStr(input, 'owner');
   const name = nullableStr(input, 'name');
-  if (owner === undefined && name === undefined) {
-    throw new InputError("Give 'owner', 'name' or both. null clears one; leaving it out keeps it.");
+  const started = bool(input, 'started');
+  if (owner === undefined && name === undefined && !started) {
+    throw new InputError(
+      "Give 'owner', 'name' or both, or 'started': true. null clears one; leaving it out keeps it.",
+    );
   }
 
   const classification = area === null
@@ -2808,7 +2813,7 @@ async function setReleaseArea(session: Session, input: Record<string, unknown>, 
 
   return session.client.PUT('/releases/{releaseId}/areas', {
     params: { path },
-    body: releaseAreaBody(current, areaId, part, { ownerId, name: name === '' ? null : name }),
+    body: releaseAreaBody(current, areaId, part, { ownerId, name: name === '' ? null : name, started }),
     tcms,
   });
 }
@@ -2845,7 +2850,9 @@ const writeRelease: ToolDefinition = {
     + '`move-part` moves one of its issues to another part; both need `release`, and '
     + 'tcms_read_release with `contents` shows the areas, parts and owners. There is no create, '
     + 'delete, publish or cut here: a stack opens its release when the stack is made, and a Manager '
-    + 'cuts it. Moving issues in is tcms_write_issue, because it edits the issue.',
+    + 'cuts it. Moving issues in is tcms_write_issue, because it edits the issue. `set-area` with '
+    + '`started: true` starts testing that part. Nothing here records a verdict, marks production, '
+    + 'records a smoke test or closes a release: a person does those in the web app.',
   gate: { mode: 'all', permissions: ['project:contribute'] },
   arms: [
     /*
@@ -2906,6 +2913,12 @@ const writeRelease: ToolDefinition = {
         type: ['string', 'null'],
         maxLength: 60,
         description: 'set-area: the part\'s name; null clears it. Left out, it is kept.',
+      },
+      started: {
+        type: 'boolean',
+        description:
+          'set-area: true starts testing the part, once; it is not undone. With no owner on it and none '
+          + 'given, the person this token belongs to becomes its owner. False or left out changes nothing.',
       },
       issue: idProperty('issue move-part moves', 'ACME-124'),
     },

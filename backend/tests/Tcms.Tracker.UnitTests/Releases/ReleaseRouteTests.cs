@@ -27,7 +27,8 @@ public sealed class ReleaseRouteTests
     };
 
     private static readonly ReleaseView Stored = new(
-        null, DateTimeOffset.UnixEpoch, null, null, null, First, 0, Second, Third, "Main", ReleaseStatus.OPEN, null, 0, DateTimeOffset.UnixEpoch, "2.4");
+        null, null, DateTimeOffset.UnixEpoch, null, null, null, First, 0, null, null, Second, Third, "Main", ReleaseStatus.OPEN, null, 0, null,
+        DateTimeOffset.UnixEpoch, "2.4");
 
     private static TrackerGate<ReleaseOutcome> Allowed(ReleaseOutcome outcome) => new TrackerGate<ReleaseOutcome>.Allowed(outcome);
 

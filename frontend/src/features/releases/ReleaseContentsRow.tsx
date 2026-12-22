@@ -14,6 +14,8 @@ import { plural } from '../../lib/format';
 import { needWhere } from '../../lib/labels';
 import { SuggestedMark } from '../tracker/SuggestedMark';
 import { TypeIcon } from '../tracker/TypeIcon';
+import { RowResult, RowTestingButtons, type RowActions } from './ReleaseRowTesting';
+import { isMustTest } from './testingSummary';
 
 const TEST_ID = 'ReleaseContents';
 
@@ -32,7 +34,19 @@ export interface MoveControl {
  * One issue of a cut or closed release. Its key is the first one in the row: its tasks name other
  * keys, so they come last, behind a button.
  */
-export function ReleaseContentsRow({ issue, move }: { issue: ReleaseIssue; move?: MoveControl }) {
+export function ReleaseContentsRow({
+  issue,
+  showResult,
+  actions,
+  move,
+}: {
+  issue: ReleaseIssue;
+  /** False on a release with no testing to show: one closed by import. */
+  showResult: boolean;
+  /** Absent on a closed release, which is read-only. */
+  actions?: RowActions;
+  move?: MoveControl;
+}) {
   const [tasksShown, setTasksShown] = useState(false);
 
   return (
@@ -47,6 +61,9 @@ export function ReleaseContentsRow({ issue, move }: { issue: ReleaseIssue; move?
           {issue.key}
         </RouterLink>
         <span className="min-w-0 text-[13px] text-ink">{issue.title}</span>
+        {isMustTest(issue) && !(actions && issue.mustTest) && (
+          <Badge tone="plain">{issue.mustTest ? 'Must test' : 'Must test: a task'}</Badge>
+        )}
         {issue.suggested.length > 0 && <SuggestedMark />}
         {issue.proposedArea !== null && (
           <Badge tone="plain">{`Proposed area: ${issue.proposedArea}`}</Badge>
@@ -55,11 +72,13 @@ export function ReleaseContentsRow({ issue, move }: { issue: ReleaseIssue; move?
           <span className="sr-only">Assignee: </span>
           {issue.assignee?.displayName ?? 'Unassigned'}
         </span>
+        {actions && <RowTestingButtons issue={issue} actions={actions} />}
         {move && <MoveToPartMenu issue={issue} move={move} />}
       </div>
       {issue.summary !== null && (
         <p className="m-0 mt-0.5 text-[12px] text-ink-3">{issue.summary}</p>
       )}
+      {showResult && <RowResult issue={issue} saving={actions?.saving ?? false} />}
       <NeedMarks needs={issue.needs} />
       {issue.tasks.length > 0 && (
         <div className="mt-0.5">
@@ -85,6 +104,7 @@ export function ReleaseContentsRow({ issue, move }: { issue: ReleaseIssue; move?
                     {task.key}
                   </RouterLink>
                   <span className="min-w-0 text-[12px] text-ink-2">{task.title}</span>
+                  {task.mustTest && <Badge tone="plain">Must test</Badge>}
                   <NeedMarks needs={task.needs} />
                 </li>
               ))}
@@ -116,6 +136,7 @@ function NeedMarks({ needs }: { needs: readonly NeedLink[] }) {
       </span>
       <span className="text-ink-3">{needWhere(need)}</span>
       {need.behind && <BehindMark />}
+      {need.failed && <span className="text-[color:var(--color-failed)]">failed testing</span>}
     </p>
   ));
 }

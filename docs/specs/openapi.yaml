@@ -9092,6 +9092,9 @@ paths:
         `422` with `type`: `epic-has-no-stack`, `stack-archived`, `release-needs-stack`,
         `release-not-open`, `release-wrong-stack`, and `release-frozen` — **an issue in a `CUT` or
         `CLOSED` release changes neither its stack nor its release**.
+
+        **`mustTest`** (plan 043). Clearing it on an issue of a `CUT` release with an API token is
+        `403` `person-required`.
       requestBody:
         required: true
         content:
@@ -9105,7 +9108,7 @@ paths:
               schema: { $ref: '#/components/schemas/Issue' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
+        '403': { $ref: '#/components/responses/ForbiddenOrPersonRequired' }
         '404': { $ref: '#/components/responses/NotFound' }
         '422':
           description: |
@@ -9753,12 +9756,22 @@ paths:
         A hard delete, row first and bytes second, with an audit row naming the file. A text that
         still names it shows the file as removed.
 
-        `404` when `attachmentId` is not a file of this issue or of one of its comments.
+        A file of one of the issue's verdicts is removed here too (plan 043), and is refused with
+        `422` `release-frozen` once that verdict's release is `CLOSED`.
+
+        `404` when `attachmentId` is not a file of this issue, of one of its comments or of one of
+        its verdicts.
       responses:
         '204': { description: Removed }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '422':
+          description: |
+            The file belongs to a verdict of a closed release (`type` `release-frozen`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
 
   /issues/{key}/attachments/{attachmentId}/content:
     parameters:
@@ -9779,8 +9792,8 @@ paths:
 
         A `Range` header is honoured, so a video can seek.
 
-        `404` when `attachmentId` is not a file of this issue or of one of its comments, and when the
-        row exists and its bytes do not.
+        `404` when `attachmentId` is not a file of this issue, of one of its comments or of one of its
+        verdicts (plan 043), and when the row exists and its bytes do not.
       parameters:
         - name: Range
           in: header
@@ -12029,7 +12042,8 @@ paths:
 
         **Needs** (plan 042). *Going* is every non-epic issue in one of the releases being cut and not
         held back, a story's tasks included. A need is **unmet** when the needing issue is going, the
-        needed one is not, and the needed one's `stage` is `NOT_IN_RELEASE` or `OPEN`.
+        needed one is not, and the needed one's `stage` is `NOT_IN_RELEASE` or `OPEN` — or the needed
+        one has failed testing (plan 043), going or not.
         `acknowledgedNeeds` must hold every unmet pair as the cut finds it; other pairs in it are
         ignored. A cut made with unmet needs records them in the audit trail.
 
@@ -12092,6 +12106,9 @@ paths:
         values are read live, so a corrected area or audience moves it. An area retired since shows
         as no area, and its owner is no longer named; a release area a correction left with no issue
         is not listed.
+
+        Plan 043 adds what testing needs: each issue's `testState` and latest `verdict`, each area's
+        `testState`, the counts, the production mark, the current smoke test and the carried list.
       responses:
         '200':
           description: The contents
@@ -12177,6 +12194,429 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '422':
           description: The release is open (`type` `release-not-cut`) or closed (`release-frozen`), or the issue is a task under its story (`not-a-release-issue`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /releases/{releaseId}/issues/{key}/verdict:
+    parameters:
+      - { name: releaseId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: key, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [tracker]
+      summary: Record a test verdict on an issue of a cut release
+      operationId: recordTestVerdict
+      description: |
+        Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member.
+
+        **A signed-in person only:** a request made with an API token, an assistant's or a CI
+        credential's, is `403` `person-required`. Everybody may read; only a person records what was
+        checked.
+
+        A `CUT` release, in production or not. The verdict is added and nothing is overwritten.
+        `replaces` is the `id` of the `verdict` the caller saw on the issue, and absent when the
+        issue had none. `failed` and `not tested` need a `note`; `passed` and `failed` need
+        `checked`; `not tested` takes no `checked`. A file the note names is claimed for the
+        verdict when it is a draft the caller uploaded into this project.
+
+        **The issue's status follows.** `FAIL` on a done issue moves it to the Working status, and
+        it stays in the release. `PASS` on an issue that is not done moves it to Done.
+        `NOT_TESTED` after a failure that moved the issue returns it to Done, if nothing changed
+        its status since. A move the workflow or review-to-close refuses keeps the verdict and
+        changes no status.
+
+        `key` is an issue for testing in the release: a task listed under its story, or an issue
+        that is not in the release, is `422` `not-a-release-issue`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TestVerdictInput' }
+      responses:
+        '200':
+          description: The issue as the release now reads it.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReleaseIssue' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ForbiddenOrPersonRequired' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: |
+            Somebody else recorded or cleared since `replaces` was read (`type` `check-changed`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422':
+          description: |
+            `type` is `release-not-cut` on an `OPEN` release, `release-frozen` on a `CLOSED` one, or
+            `not-a-release-issue`.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+    delete:
+      tags: [tracker]
+      summary: Clear the current verdict of an issue
+      operationId: clearTestVerdict
+      description: |
+        Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member.
+
+        **A signed-in person only:** a request made with an API token, an assistant's or a CI
+        credential's, is `403` `person-required`. Everybody may read; only a person records what was
+        checked.
+
+        Records a `CLEARED` verdict, so the issue reads `TO_TEST`; every earlier verdict stays in
+        its history with its note and files. A failure that moved the issue is undone as for
+        `NOT_TESTED`. A `CUT` release, in production or not.
+      parameters:
+        - name: replaces
+          in: query
+          description: |
+            The `id` of the verdict being cleared. Absent, or not the current one, or a current
+            one that is already `CLEARED`, is `409` `check-changed`.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The issue as the release now reads it.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReleaseIssue' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ForbiddenOrPersonRequired' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: |
+            There is no current verdict to clear, or it is not the one named (`type` `check-changed`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422':
+          description: |
+            `type` is `release-not-cut` on an `OPEN` release, `release-frozen` on a `CLOSED` one, or
+            `not-a-release-issue`.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /releases/{releaseId}/issues/{key}/verdicts:
+    parameters:
+      - { name: releaseId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: key, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [tracker]
+      summary: Every verdict recorded on an issue in this release
+      operationId: listTestVerdicts
+      description: |
+        Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member.
+
+        A release in any state. Newest first and not paged, clears included; empty when nothing
+        was recorded, which is also the answer for an issue of the project that was never in this
+        release.
+      responses:
+        '200':
+          description: The verdicts, newest first.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/TestVerdict' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /releases/{releaseId}/smoke-tests:
+    parameters:
+      - { name: releaseId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [tracker]
+      summary: Every smoke test recorded for this release
+      operationId: listSmokeTests
+      description: |
+        Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member.
+
+        Newest first and not paged, those recorded before the production mark was undone
+        included. The one that counts is `ReleaseContents.smokeTest`.
+      responses:
+        '200':
+          description: The smoke tests, newest first.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/SmokeTest' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [tracker]
+      summary: Record the smoke test of a release in production
+      operationId: recordSmokeTest
+      description: |
+        Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member.
+
+        **A signed-in person only:** a request made with an API token, an assistant's or a CI
+        credential's, is `403` `person-required`. Everybody may read; only a person records what was
+        checked.
+
+        A `CUT` release that is in production. A release has one current smoke test: recording
+        again replaces it and the history keeps both. `replaces` is the `id` of the current one,
+        and absent when there is none. A `FAIL` needs a `note`, and blocks closing. A file the
+        note names is claimed for the smoke test when it is a draft the caller uploaded into this
+        project.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SmokeTestInput' }
+      responses:
+        '201':
+          description: The smoke test, now the current one.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SmokeTest' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ForbiddenOrPersonRequired' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: |
+            Somebody else recorded one since `replaces` was read (`type` `check-changed`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422':
+          description: |
+            `type` is `release-not-cut`, `release-frozen` or `release-not-in-production`.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /releases/{releaseId}/smoke-tests/{checkId}/attachments/{attachmentId}/content:
+    parameters:
+      - { name: releaseId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: checkId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { $ref: '#/components/parameters/AttachmentId' }
+    get:
+      tags: [tracker]
+      summary: Download or stream a file of a smoke test
+      operationId: getSmokeTestFile
+      description: |
+        `project:read`. What the `url` of a smoke test's `Attachment` points at. Served as
+        `downloadIssueFile` serves an issue's file, with the same headers.
+
+        `404` when `attachmentId` is not a file of this smoke test of this release, and when the
+        row exists and its bytes do not.
+      parameters:
+        - name: Range
+          in: header
+          description: One byte range, such as `bytes=0-1023`.
+          schema: { type: string }
+      responses:
+        '200':
+          description: The whole file
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        '206':
+          description: The range asked for
+          headers:
+            Content-Range: { schema: { type: string }, description: 'Such as `bytes 0-1023/4096`.' }
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '416':
+          description: The range starts past the end of the file. No body.
+          headers:
+            Content-Range: { schema: { type: string }, description: 'The size of the file, as `bytes */4096`.' }
+
+  /releases/{releaseId}/smoke-tests/{checkId}/attachments/{attachmentId}:
+    parameters:
+      - { name: releaseId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: checkId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { $ref: '#/components/parameters/AttachmentId' }
+    delete:
+      tags: [tracker]
+      summary: Remove a file from a smoke test
+      operationId: removeSmokeTestFile
+      description: |
+        Requires `project:contribute` for a file the caller uploaded. Anybody else's file takes
+        `project:settings`, which also removes the caller's own.
+
+        A hard delete, as `deleteIssueFile`. Refused with `422` `release-frozen` once the release
+        is `CLOSED`.
+      responses:
+        '204': { description: Removed }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422':
+          description: |
+            The release is closed (`type` `release-frozen`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /releases/{releaseId}/production:
+    parameters:
+      - { name: releaseId, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      tags: [tracker]
+      summary: Mark a cut release as in production
+      operationId: markInProduction
+      description: |
+        Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member.
+
+        **A signed-in person only:** a request made with an API token, an assistant's or a CI
+        credential's, is `403` `person-required`. Everybody may read; only a person records what was
+        checked.
+
+        Records who and when. It deploys nothing and refuses nothing about test results: a
+        must-test issue that has not passed stops the close, not this. The release stays `CUT`.
+
+        `unpassedKeys` are the keys the dialog showed as not passed: the issues of the release whose
+        `testState` is not `PASSED`. They are compared as a set.
+
+        **Needs** (plan 042's rule). A need of an issue in a release taking the step, its tasks
+        included, is **unmet** when the needed issue has failed, or is in none of the releases
+        taking the step and its `stage` is below the one being taken. `acknowledgedNeeds` must hold
+        every unmet pair as the step finds it; other pairs in it are ignored.
+
+        **A joint step.** `also` names further releases of the same project, each with its own
+        `unpassedKeys`. All of them take the step in one transaction, or none does. A release named
+        twice is a `400`; a release of another project is a `404`. Each refusal below is checked for
+        every release named, and `detail` names the stack and version that refused.
+
+        Refusals:
+        - `409` `release-changed` — the issues that have not passed differ from `unpassedKeys`.
+          Read the contents again.
+        - `409` `release-needs-unmet` — an unmet need is not in `acknowledgedNeeds`; `detail`
+          names the pairs.
+        - `422` `release-not-cut`, `release-frozen`, `release-already-in-production`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReleaseStepInput' }
+      responses:
+        '200':
+          description: Every release that took the step, the one in the path first, then `also` in order.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReleaseStepResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ForbiddenOrPersonRequired' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: |
+            The unpassed issues changed (`type` `release-changed`), or an unmet need was not acknowledged
+            (`release-needs-unmet`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422':
+          description: |
+            `type` is `release-not-cut`, `release-frozen` or `release-already-in-production`.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+    delete:
+      tags: [tracker]
+      summary: Undo the production mark
+      operationId: unmarkInProduction
+      description: |
+        Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member.
+
+        **A signed-in person only:** a request made with an API token, an assistant's or a CI
+        credential's, is `403` `person-required`. Everybody may read; only a person records what was
+        checked.
+
+        While the release is not closed. The smoke test goes with the mark: `smokeTest` is null
+        until one is recorded after the release is marked in production again.
+      responses:
+        '200':
+          description: The release's contents as they now read.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReleaseContents' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ForbiddenOrPersonRequired' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422':
+          description: |
+            `type` is `release-not-cut`, `release-frozen` or `release-not-in-production`.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /releases/{releaseId}/close:
+    parameters:
+      - { name: releaseId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [tracker]
+      summary: Close a release
+      operationId: closeRelease
+      description: |
+        Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member.
+
+        **A signed-in person only:** a request made with an API token, an assistant's or a CI
+        credential's, is `403` `person-required`. Everybody may read; only a person records what was
+        checked.
+
+        In one transaction: the release becomes `CLOSED` with `closedAt` and `closedBy`; every
+        issue that is `FAILED` or `RETEST` moves to the stack's open release with its tasks, **in**
+        it when done and targeting it when not; `TO_TEST` and `NOT_TESTED` issues stay.
+        **A close is not undone.** A closed release is read-only.
+
+        `unpassedKeys` are the keys the dialog showed as not passed: the issues of the release whose
+        `testState` is not `PASSED`. They are compared as a set.
+
+        **Needs** (plan 042's rule). A need of an issue in a release taking the step, its tasks
+        included, is **unmet** when the needed issue has failed, or is in none of the releases
+        taking the step and its `stage` is below the one being taken. `acknowledgedNeeds` must hold
+        every unmet pair as the step finds it; other pairs in it are ignored.
+
+        **A joint step.** `also` names further releases of the same project, each with its own
+        `unpassedKeys`. All of them take the step in one transaction, or none does. A release named
+        twice is a `400`; a release of another project is a `404`. Each refusal below is checked for
+        every release named, and `detail` names the stack and version that refused.
+
+        Refusals, the state ones in this order:
+        - `422` `release-not-cut` or `release-frozen` — the release is open or closed already.
+        - `422` `release-not-in-production` — it has no production mark.
+        - `422` `release-smoke-not-passed` — no smoke test since the mark, or the current one
+          failed.
+        - `422` `release-must-test-unpassed` — a must-test issue has not passed; `detail` names
+          the keys.
+        - `409` `release-changed` — the issues that have not passed differ from `unpassedKeys`.
+        - `409` `release-needs-unmet` — an unmet need is not in `acknowledgedNeeds`; `detail`
+          names the pairs.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReleaseStepInput' }
+      responses:
+        '200':
+          description: Every release that was closed, the one in the path first, then `also` in order.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReleaseStepResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ForbiddenOrPersonRequired' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: |
+            The unpassed issues changed (`type` `release-changed`), or an unmet need was not acknowledged
+            (`release-needs-unmet`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422':
+          description: |
+            `type` is `release-not-cut`, `release-frozen`, `release-not-in-production`,
+            `release-smoke-not-passed` or `release-must-test-unpassed`.
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -13896,6 +14336,16 @@ components:
         `scope`, nothing written. It is checked before the permission, for every caller, and an
         unauthenticated request is still a `401`. On `POST /projects` it answers a non-null
         `clientId` while Clients is off.
+
+        Otherwise it is the `Forbidden` response: the caller lacks the permission the operation needs.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    ForbiddenOrPersonRequired:
+      description: |
+        Either of two refusals. **`type` is `person-required`** when the request was made with an
+        API token, an assistant's or a CI credential's, and only a signed-in person may do this: no
+        `permission` and no `scope`, nothing written.
 
         Otherwise it is the `Forbidden` response: the caller lacks the permission the operation needs.
       content:
@@ -21550,9 +22000,18 @@ components:
         [key, title, type, status, projectId, projectKey, watchers, children,
          allowedTransitions, createdAt, seq, agentEligible, blocked, attachments,
          stackId, stack, releaseState, pullRequests, branchName, mergeWaiting, suggested,
-         sortingPending, needs, neededBy]
+         sortingPending, needs, neededBy, mustTest, verdicts]
       properties:
         key: { type: string, example: ACME-118 }
+        mustTest:
+          type: boolean
+          description: Plan 043. The issue's own must-test mark.
+        verdicts:
+          type: array
+          description: |
+            Plan 043. Every verdict on this issue in every release, newest first, clears included;
+            empty when none. `releaseId`, `stackName` and `version` group them by release.
+          items: { $ref: '#/components/schemas/TestVerdict' }
         seq:
           type: integer
           format: int64
@@ -21992,6 +22451,7 @@ components:
           type: array
           items: { type: string }
         agentEligible: { type: boolean, default: false, description: 'D30. Defaults to false.' }
+        mustTest: { type: boolean, description: 'Plan 043. Marks the issue must-test. Absent means false.' }
 
     IssueUpdate:
       type: object
@@ -22054,6 +22514,12 @@ components:
               text: { type: string }
               done: { type: boolean }
         agentEligible: { type: boolean }
+        mustTest:
+          type: boolean
+          description: |
+            Plan 043. Any `issue:write` sets or clears it, and each change is in the history.
+            **Clearing it on an issue of a `CUT` release is a signed-in person's**: an API token
+            gets `403` `person-required`.
         prUrl: { type: string, nullable: true, description: 'The PR an assistant opened, reported back. Recorded on history as issue.pr_url_set.' }
 
     IssueTransitionInput:
@@ -22487,7 +22953,7 @@ components:
         [key, title, typeName, typeLevel, iconCode, countsTowardCompletion, columnId, status,
          rank, labels, allowedTransitions, subtaskTotal, subtaskDone, agentEligible,
          parentKey, blocked, mergeWaiting, stack, releaseState, releaseVersion, epicTitle, elsewhere,
-         linkedCases, allStoriesDone, hasAcceptanceCriteria, needs, neededBy]
+         linkedCases, allStoriesDone, hasAcceptanceCriteria, needs, neededBy, failedIn]
       description: |
         **Not `BoardCard`.** That schema is `work`'s composite card and carries four `kind`s, a
         `derived` flag and a synthetic id. Every card here is an issue with a real key, so the
@@ -22603,6 +23069,12 @@ components:
           type: array
           description: Plan 042. The issues that need this one, ordered by issue number; empty when none.
           items: { $ref: '#/components/schemas/CardNeed' }
+        failedIn:
+          allOf: [{ $ref: '#/components/schemas/FailedIn' }]
+          nullable: true
+          description: |
+            Plan 043. Set while the issue is not done and its latest verdict is failed, a carried-over
+            one included; the card reads "Failed in Backend 2.4". Null otherwise.
 
     CardMoveInput:
       type: object
@@ -22795,7 +23267,7 @@ components:
       type: object
       required:
         [id, projectId, stackId, stackName, version, status, cutAt, cutBy, closedAt, includedCount,
-         targetingCount, createdAt]
+         targetingCount, createdAt, productionAt, productionBy, closedBy, testing]
       properties:
         id: { type: string, format: uuid }
         projectId: { type: string, format: uuid }
@@ -22835,6 +23307,28 @@ components:
           format: date-time
           nullable: true
           description: Set when the release was closed; null exactly while it is not `CLOSED`.
+        productionAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: |
+            Plan 043. When it was marked in production; null when it is not. Not a status: the
+            release stays `CUT`. A release closed by an import has none.
+        productionBy:
+          allOf: [{ $ref: '#/components/schemas/UserRef' }]
+          nullable: true
+          description: |
+            Plan 043. Who marked it. Null exactly when `productionAt` is.
+        closedBy:
+          allOf: [{ $ref: '#/components/schemas/UserRef' }]
+          nullable: true
+          description: |
+            Plan 043. Who closed it. Null while not `CLOSED`, and for a release an import closed.
+        testing:
+          allOf: [{ $ref: '#/components/schemas/ReleaseTesting' }]
+          nullable: true
+          description: |
+            Plan 043. The counts of a `CUT` or `CLOSED` release; null while it is `OPEN`.
         includedCount:
           type: integer
           description: Counted issues **in** the release (`releaseState` `IN`).
@@ -22880,7 +23374,7 @@ components:
       type: object
       required:
         [id, stackId, stackName, version, status, cutAt, cutBy, closedAt, includedCount,
-         targetingCount, createdAt, readiness]
+         targetingCount, createdAt, readiness, productionAt, productionBy, closedBy, testing]
       description: |
         A row in the release list. It carries its stack and its readiness **inline** because the
         list is grouped by stack and draws two meters and a badge per row, and a list of ids the
@@ -22900,6 +23394,28 @@ components:
           nullable: true
           description: Plan 041. Who cut it, as `Release.cutBy`.
         closedAt: { type: string, format: date-time, nullable: true }
+        productionAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: |
+            Plan 043. When it was marked in production; null when it is not. Not a status: the
+            release stays `CUT`. A release closed by an import has none.
+        productionBy:
+          allOf: [{ $ref: '#/components/schemas/UserRef' }]
+          nullable: true
+          description: |
+            Plan 043. Who marked it. Null exactly when `productionAt` is.
+        closedBy:
+          allOf: [{ $ref: '#/components/schemas/UserRef' }]
+          nullable: true
+          description: |
+            Plan 043. Who closed it. Null while not `CLOSED`, and for a release an import closed.
+        testing:
+          allOf: [{ $ref: '#/components/schemas/ReleaseTesting' }]
+          nullable: true
+          description: |
+            Plan 043. The counts of a `CUT` or `CLOSED` release; null while it is `OPEN`.
         includedCount: { type: integer, description: Counted issues in the release. }
         targetingCount: { type: integer, description: Counted issues only targeting the release. }
         createdAt: { type: string, format: date-time }
@@ -23120,7 +23636,8 @@ components:
         their owners. One response, not paged.
       required:
         [releaseId, stackId, stackName, version, status, cutAt, cutBy, areaLimit, audiences, areas,
-         releaseAreas, issues]
+         releaseAreas, issues, productionAt, productionBy, closedAt, closedBy, smokeTest, testing,
+         carried]
       properties:
         releaseId: { type: string, format: uuid }
         stackId: { type: string, format: uuid }
@@ -23147,8 +23664,38 @@ components:
           items: { $ref: '#/components/schemas/IssueSortingValue' }
         releaseAreas:
           type: array
-          description: Each area, or part of one, with its owner and name. Empty while the release is `OPEN`.
+          description: |
+            One entry per area and part that has issues, with its owner, name and test state. Empty
+            while the release is `OPEN`.
           items: { $ref: '#/components/schemas/ReleaseArea' }
+        productionAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Plan 043. As `Release.productionAt`.
+        productionBy:
+          allOf: [{ $ref: '#/components/schemas/UserRef' }]
+          nullable: true
+        closedAt: { type: string, format: date-time, nullable: true }
+        closedBy:
+          allOf: [{ $ref: '#/components/schemas/UserRef' }]
+          nullable: true
+        smokeTest:
+          allOf: [{ $ref: '#/components/schemas/SmokeTest' }]
+          nullable: true
+          description: |
+            Plan 043. The current one: the newest recorded since `productionAt`. Null when there is
+            none, and whenever the release is not in production.
+        testing:
+          allOf: [{ $ref: '#/components/schemas/ReleaseTesting' }]
+          description: Plan 043. All zero while the release is `OPEN`.
+        carried:
+          type: array
+          description: |
+            Plan 043. **Carried to the next release**: issues with a verdict in this release that
+            are now in or targeting another, ordered by issue number. Empty until a close moves
+            some. A deleted issue is not listed.
+          items: { $ref: '#/components/schemas/CarriedIssue' }
         issues:
           type: array
           description: |
@@ -23160,7 +23707,7 @@ components:
     ReleaseArea:
       type: object
       description: One area's share of a cut release, or one part of it where the area was split.
-      required: [areaId, part, name, owner]
+      required: [areaId, part, name, owner, startedAt, testState]
       properties:
         areaId: { type: string, format: uuid, nullable: true, description: Null is "No area". }
         part: { type: integer, minimum: 1 }
@@ -23169,12 +23716,19 @@ components:
           allOf: [{ $ref: '#/components/schemas/UserRef' }]
           nullable: true
           description: Stays named after leaving the project, until somebody else is set.
+        startedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Plan 043. When somebody started testing it; null when nobody has.
+        testState: { $ref: '#/components/schemas/AreaTestState' }
 
     ReleaseIssue:
       type: object
       required:
         [key, title, type, priority, summary, assignee, areaId, audienceId, part, suggested,
-         proposedArea, sortingPending, tasks, needs]
+         proposedArea, sortingPending, tasks, needs, status, mustTest, testState, verdict,
+         mergeWaiting]
       properties:
         key: { type: string, example: ACME-124 }
         title: { type: string }
@@ -23206,7 +23760,7 @@ components:
           description: The issue's tasks in the same release, tested with it.
           items:
             type: object
-            required: [key, title, type, needs]
+            required: [key, title, type, needs, mustTest]
             properties:
               key: { type: string, example: ACME-125 }
               title: { type: string }
@@ -23215,12 +23769,31 @@ components:
                 type: array
                 description: What the task needs, as `ReleaseIssue.needs`.
                 items: { $ref: '#/components/schemas/NeedLink' }
+              mustTest: { type: boolean, description: Plan 043. The task's own mark; it makes its story must-test. }
         needs:
           type: array
           description: |
             Plan 042. The issues this one needs, ordered by issue number; empty when none. Read live,
             so a `behind` need of a cut release stops being behind when the needed issue catches up.
           items: { $ref: '#/components/schemas/NeedLink' }
+        status: { $ref: '#/components/schemas/IssueStatusRef' }
+        mustTest:
+          type: boolean
+          description: |
+            Plan 043. The issue's own mark: the release cannot close unless it passes. A story also
+            counts as must-test when any of `tasks[].mustTest` is true.
+        testState: { $ref: '#/components/schemas/IssueTestState' }
+        verdict:
+          allOf: [{ $ref: '#/components/schemas/TestVerdictSummary' }]
+          nullable: true
+          description: |
+            Plan 043. The latest verdict in this release, **a `CLEARED` one included**: its `id` is
+            what the next `replaces`. Null when none was ever recorded.
+        mergeWaiting:
+          allOf: [{ $ref: '#/components/schemas/MergeWaitingReason' }]
+          nullable: true
+          description: |
+            Plan 043. As `Issue.mergeWaiting`: a fix merged and held.
 
     CutPreview:
       type: object
@@ -23346,15 +23919,16 @@ components:
       description: |
         Plan 042. Where an issue's work stands, lowest first: `NOT_IN_RELEASE` — no release, or only
         targeting one (merged and waiting included); `OPEN` — in its stack's open release; `CUT` — in
-        a cut release; `CLOSED` — in a closed release. Computed on every read, never stored.
-      enum: [NOT_IN_RELEASE, OPEN, CUT, CLOSED]
+        a cut release; `PRODUCTION` — in a cut release marked in production (plan 043); `CLOSED` — in
+        a closed release. Computed on every read, never stored.
+      enum: [NOT_IN_RELEASE, OPEN, CUT, PRODUCTION, CLOSED]
 
     NeedLink:
       type: object
       description: |
         Plan 042. One need as seen from one end: the issue at the **other** end, and whether the
         needed end of the link is behind. A need of a deleted issue or of an epic is not listed.
-      required: [key, title, stack, status, stage, releaseId, version, mergeWaiting, behind]
+      required: [key, title, stack, status, stage, releaseId, version, mergeWaiting, behind, failed]
       properties:
         key: { type: string, example: ACME-124 }
         title: { type: string }
@@ -23381,8 +23955,14 @@ components:
         behind:
           type: boolean
           description: |
-            The **needed** end of this link is behind the needing one: its stage is below the needing
-            issue's stage, or it is `NOT_IN_RELEASE`. The same value on both ends' lists.
+            The **needed** end of this link is behind the needing one: it has failed testing (plan
+            043), or its stage is below the needing issue's stage, or it is `NOT_IN_RELEASE`. The
+            same value on both ends' lists.
+        failed:
+          type: boolean
+          description: |
+            Plan 043. The issue named here has failed: its latest verdict in the release it is in now
+            is `FAIL`.
 
     CardNeed:
       type: object
@@ -23421,12 +24001,217 @@ components:
         part: { type: integer, minimum: 1 }
         ownerId: { type: string, format: uuid, nullable: true, description: Null clears the owner. }
         name: { type: string, minLength: 1, maxLength: 60, nullable: true, description: Null clears the name. }
+        started:
+          type: boolean
+          description: |
+            Plan 043. **Start testing**: `true` marks the area or part as started, once. Absent or
+            `false` leaves it as it is; a start is not undone. With `ownerId` null on an area that
+            had no owner, `true` makes the caller its owner.
 
     ReleasePartInput:
       type: object
       required: [part]
       properties:
         part: { type: integer, minimum: 1 }
+
+    # ------------------------------------------- tracker.release testing (043) ---
+    TestVerdictResult:
+      type: string
+      description: |
+        Plan 043. What a tester recorded on an issue of a cut release. `CLEARED` is the row a clear
+        adds: the issue reads `TO_TEST` again and the earlier verdicts stay.
+      enum: [PASS, FAIL, NOT_TESTED, CLEARED]
+
+    CheckedSurface:
+      type: string
+      description: Plan 043. What a `PASS` or `FAIL` looked at, a screen or the API only.
+      enum: [SCREEN, API_ONLY]
+
+    IssueTestState:
+      type: string
+      description: |
+        Plan 043. Where an issue for testing stands in a release, computed from its latest verdict
+        there and its status, never stored. `TO_TEST` — no verdict, or cleared. `PASSED`.
+        `FAILED` — failed, and not done or done since before the verdict. `RETEST` — ready to
+        re-test: failed, and done again after it. `NOT_TESTED`.
+      enum: [TO_TEST, PASSED, FAILED, RETEST, NOT_TESTED]
+
+    AreaTestState:
+      type: string
+      description: |
+        Plan 043. Computed, never stored. `TESTED` — no issue of the area or part is `TO_TEST` or
+        `RETEST`. Otherwise `IN_TEST` when testing was started or any issue has a verdict that is
+        not `CLEARED`, and `TO_DO` when neither.
+      enum: [TO_DO, IN_TEST, TESTED]
+
+    TestVerdict:
+      type: object
+      description: |
+        Plan 043. One verdict on one issue in one release, with its files. Never edited.
+      required: [id, releaseId, stackName, version, result, checked, note, recordedBy, recordedAt, attachments]
+      properties:
+        id: { type: string, format: uuid }
+        releaseId: { type: string, format: uuid }
+        stackName: { type: string, example: Backend }
+        version: { type: string, example: '2.4' }
+        result: { $ref: '#/components/schemas/TestVerdictResult' }
+        checked:
+          allOf: [{ $ref: '#/components/schemas/CheckedSurface' }]
+          nullable: true
+          description: |
+            Set exactly for `PASS` and `FAIL`.
+        note:
+          type: string
+          nullable: true
+          maxLength: 20000
+          description: Markdown; a file of the verdict is placed with `![name](attachment:<id>)`. Set for `FAIL` and `NOT_TESTED`.
+        recordedBy: { $ref: '#/components/schemas/UserRef' }
+        recordedAt: { type: string, format: date-time }
+        attachments:
+          type: array
+          description: |
+            The verdict's files, oldest upload first. Their `url` is the issue's attachment path,
+            `downloadIssueFile`; they are not in `Issue.attachments`.
+          items: { $ref: '#/components/schemas/Attachment' }
+
+    TestVerdictSummary:
+      type: object
+      description: Plan 043. `TestVerdict` with the number of its files in place of the files.
+      required: [id, releaseId, stackName, version, result, checked, note, recordedBy, recordedAt, fileCount]
+      properties:
+        id: { type: string, format: uuid }
+        releaseId: { type: string, format: uuid }
+        stackName: { type: string, example: Backend }
+        version: { type: string, example: '2.4' }
+        result: { $ref: '#/components/schemas/TestVerdictResult' }
+        checked:
+          allOf: [{ $ref: '#/components/schemas/CheckedSurface' }]
+          nullable: true
+          description: |
+            Set exactly for `PASS` and `FAIL`.
+        note: { type: string, nullable: true, maxLength: 20000 }
+        recordedBy: { $ref: '#/components/schemas/UserRef' }
+        recordedAt: { type: string, format: date-time }
+        fileCount: { type: integer, minimum: 0 }
+
+    TestVerdictInput:
+      type: object
+      required: [result]
+      properties:
+        result: { type: string, enum: [PASS, FAIL, NOT_TESTED], description: 'A verdict is cleared with `clearTestVerdict`, not here.' }
+        checked:
+          allOf: [{ $ref: '#/components/schemas/CheckedSurface' }]
+          nullable: true
+          description: |
+            Required for `PASS` and `FAIL`, and a `400` with `NOT_TESTED`. There is no default.
+        note: { type: string, nullable: true, maxLength: 20000, description: 'Trimmed. Required for `FAIL` and `NOT_TESTED`; a blank one is a `400` there.' }
+        replaces:
+          type: string
+          format: uuid
+          nullable: true
+          description: The `id` of the issue's current verdict, a `CLEARED` one included; absent when it has none.
+
+    SmokeTest:
+      type: object
+      description: Plan 043. The one check of a release in production. Never edited.
+      required: [id, result, note, recordedBy, recordedAt, attachments]
+      properties:
+        id: { type: string, format: uuid }
+        result: { type: string, enum: [PASS, FAIL] }
+        note: { type: string, nullable: true, maxLength: 20000 }
+        recordedBy: { $ref: '#/components/schemas/UserRef' }
+        recordedAt: { type: string, format: date-time }
+        attachments:
+          type: array
+          description: The smoke test's files, oldest upload first. Their `url` is `getSmokeTestFile`.
+          items: { $ref: '#/components/schemas/Attachment' }
+
+    SmokeTestInput:
+      type: object
+      required: [result]
+      properties:
+        result: { type: string, enum: [PASS, FAIL] }
+        note: { type: string, nullable: true, maxLength: 20000, description: 'Trimmed. Required for `FAIL`.' }
+        replaces:
+          type: string
+          format: uuid
+          nullable: true
+          description: The `id` of the current smoke test; absent when there is none.
+
+    ReleaseTesting:
+      type: object
+      description: |
+        Plan 043. The release's issues for testing, counted by `IssueTestState`; a task listed under
+        its story is not counted.
+      required: [toTest, passed, failed, retest, notTested, mustTestBlocking]
+      properties:
+        toTest: { type: integer, minimum: 0 }
+        passed: { type: integer, minimum: 0 }
+        failed: { type: integer, minimum: 0 }
+        retest: { type: integer, minimum: 0 }
+        notTested: { type: integer, minimum: 0 }
+        mustTestBlocking:
+          type: array
+          description: |
+            The keys, in number order, of the issues that are must-test, by their own mark or a
+            listed task's, and not `PASSED`. They stop the close.
+          items: { type: string }
+
+    CarriedIssue:
+      type: object
+      description: Plan 043. An issue checked in this release that closing moved to another.
+      required: [key, title, releaseId, version, verdict]
+      properties:
+        key: { type: string, example: ACME-124 }
+        title: { type: string }
+        releaseId: { type: string, format: uuid, description: The release the issue is in or targets now. }
+        version: { type: string, example: '2.5', description: The version of that release. }
+        verdict:
+          allOf: [{ $ref: '#/components/schemas/TestVerdictSummary' }]
+          description: The latest verdict it had in this release.
+
+    FailedIn:
+      type: object
+      description: Plan 043. The release an issue last failed testing in, while it is not done again.
+      required: [releaseId, stackName, version]
+      properties:
+        releaseId: { type: string, format: uuid }
+        stackName: { type: string, example: Backend }
+        version: { type: string, example: '2.4' }
+
+    ReleaseStepInput:
+      type: object
+      description: Plan 043. What a production mark or a close takes.
+      required: [unpassedKeys]
+      properties:
+        unpassedKeys:
+          type: array
+          description: The keys the caller was shown as not passed. Empty when every issue passed.
+          items: { type: string }
+        acknowledgedNeeds:
+          type: array
+          description: The unmet needs the caller decided to go on without. Absent or empty acknowledges none.
+          items: { $ref: '#/components/schemas/NeedPair' }
+        also:
+          type: array
+          description: Further releases of the same project to take the same step. Absent or empty takes this one alone.
+          items:
+            type: object
+            required: [releaseId, unpassedKeys]
+            properties:
+              releaseId: { type: string, format: uuid }
+              unpassedKeys:
+                type: array
+                items: { type: string }
+
+    ReleaseStepResult:
+      type: object
+      required: [releases]
+      properties:
+        releases:
+          type: array
+          description: The release in the path first, then `also` in the order it named them.
+          items: { $ref: '#/components/schemas/ReleaseContents' }
 
     StackRef:
       type: object
@@ -24618,7 +25403,7 @@ components:
         carries the target release, the parent/epic keys and the caller-scoped `allowedTransitions`;
         this adds the parent story's acceptance criteria, the epic goal, the linked spec excerpts and
         the project's repositories and build commands.
-      required: [issue, specExcerpts, repositories, needs]
+      required: [issue, specExcerpts, repositories, needs, failedVerdict]
       properties:
         issue: { $ref: '#/components/schemas/Issue' }
         needs:
@@ -24627,6 +25412,12 @@ components:
             Plan 042. What the task needs — the same list as `issue.needs`, named here because it
             changes how the work is tested. Empty when it needs nothing.
           items: { $ref: '#/components/schemas/NeedLink' }
+        failedVerdict:
+          allOf: [{ $ref: '#/components/schemas/TestVerdict' }]
+          nullable: true
+          description: |
+            Plan 043. Why a tester failed it: the latest verdict when that is `FAIL` and the task is not
+            done, with its note and files. Null otherwise.
         story:
           allOf: [{ $ref: '#/components/schemas/AgentStoryContext' }]
           nullable: true

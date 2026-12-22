@@ -16,6 +16,9 @@ public abstract record IssueWrite
 
     public sealed record Forbidden : IssueWrite;
 
+    /// <summary>An API token asked for what only a signed-in person does (plan 043).</summary>
+    public sealed record PersonRequired : IssueWrite;
+
     public sealed record Invalid(IReadOnlyDictionary<string, IReadOnlyList<string>> Errors) : IssueWrite;
 
     public sealed record Created(IssueView View) : IssueWrite;

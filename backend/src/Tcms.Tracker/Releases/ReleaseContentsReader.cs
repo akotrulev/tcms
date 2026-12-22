@@ -3,9 +3,11 @@ using Tcms.Http.Contract;
 using Tcms.Project;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
+using Tcms.Tracker.Attachments;
 using Tcms.Tracker.Issues;
 using Tcms.Tracker.Sorting;
 using IssueRow = Tcms.Tracker.Persistence.Issue;
+using ReleaseCheckRow = Tcms.Tracker.Persistence.ReleaseCheck;
 using ReleaseAreaRow = Tcms.Tracker.Persistence.ReleaseArea;
 using ReleaseAreaView = Tcms.Http.Contract.ReleaseArea;
 using ReleaseRow = Tcms.Tracker.Persistence.Release;
@@ -23,6 +25,7 @@ internal sealed class ReleaseContentsReader(
     IReleaseAreaLimits limits,
     IPeopleDirectory people,
     IssueNeedReader needReader,
+    CheckFiles checkFiles,
     ICompanyContext companyContext)
 {
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
@@ -50,10 +53,13 @@ internal sealed class ReleaseContentsReader(
         var lists = SortingLists.Of(dimensions);
         var vocabulary = SortingVocabulary.Of(dimensions);
         var catalogue = await IssueCatalogue.LoadAsync(db, [release.ProjectId], cancellationToken);
+        var verdicts = await db.CurrentVerdictsAsync(release.Id, cancellationToken);
+        var attached = await checkFiles.OfChecksAsync(verdicts.Values.Select(check => check.Id).ToList(), cancellationToken);
         var everyone = await people.ResolveAsync(
             CompanyId,
             listed.Select(issue => issue.AssigneeId)
                 .Concat(rows.Select(row => row.OwnerId))
+                .Concat(verdicts.Values.Select(check => (Guid?)check.CreatedBy))
                 .Append(release.CutBy)
                 .OfType<Guid>()
                 .ToHashSet(),
@@ -84,21 +90,45 @@ internal sealed class ReleaseContentsReader(
             areaLimit: await limits.OfAsync(release.ProjectId, cancellationToken),
             areas: lists.Areas.Where(value => issues.Any(issue => issue.Area == value.Id)).ToList(),
             audiences: lists.Audiences.Where(value => issues.Any(issue => issue.Audience == value.Id)).ToList(),
+            carried: [],
+            closedAt: Instant.Of(release.ClosedAt),
+            closedBy: null,
             cutAt: Instant.Of(release.CutAt),
             cutBy: PersonOf(everyone, release.CutBy),
             issues: issues
-                .Select(issue => ViewOf(
-                    issue.Row, issue.Area, issue.Audience, issue.Part, tasks[issue.Row.Id], catalogue, vocabulary, everyone, needs))
+                .Select(issue =>
+                {
+                    var check = verdicts.GetValueOrDefault(issue.Row.Id);
+                    var view = ViewOf(
+                        issue.Row, issue.Area, issue.Audience, issue.Part, tasks[issue.Row.Id], catalogue, vocabulary, everyone,
+                        needs);
+                    return check is null
+                        ? view
+                        : view with
+                        {
+                            TestState = TestStateRules.StateOf(
+                                new LatestCheck(check.Outcome, check.CreatedAt),
+                                IssueCatalogue.KindOf(catalogue.Statuses[issue.Row.StatusId]),
+                                issue.Row.StatusEnteredAt),
+                            Verdict = SummaryOf(check, release, stackName, attached[check.Id].Count(), everyone),
+                        };
+                })
                 .ToList(),
+            productionAt: null,
+            productionBy: null,
             releaseAreas: rows.Where(row => shown.Contains((row.AreaId, row.Part)))
                 .OrderBy(row => lists.AreaPosition(row.AreaId) ?? int.MaxValue)
                 .ThenBy(row => row.Part)
-                .Select(row => new ReleaseAreaView(row.AreaId, row.Name, PersonOf(everyone, row.OwnerId), row.Part))
+                .Select(row => new ReleaseAreaView(
+                    row.AreaId, row.Name, PersonOf(everyone, row.OwnerId), row.Part, Instant.Of(row.TestingStartedAt),
+                    AreaTestState.TO_DO))
                 .ToList(),
             releaseId: release.Id,
+            smokeTest: null,
             stackId: release.StackId,
             stackName: stackName,
             status: Enum.Parse<ReleaseStatus>(release.Status),
+            testing: new ReleaseTesting(failed: 0, mustTestBlocking: [], notTested: 0, passed: 0, retest: 0, toTest: 0),
             version: release.Version);
         return (contents, needs);
     }
@@ -118,18 +148,42 @@ internal sealed class ReleaseContentsReader(
             assignee: PersonOf(everyone, issue.AssigneeId),
             audienceId: audience,
             key: issue.IssueKey,
+            mergeWaiting: IssueViews.MergeWaitingOf(issue),
+            mustTest: issue.MustTest,
             needs: needs.NeedsOf(issue.Id),
             part: part,
             priority: Enum.Parse<Priority>(issue.Priority),
             proposedArea: issue.ProposedArea,
             sortingPending: SortRequest.IsWaiting(issue),
+            status: IssueCatalogue.Ref(catalogue.Statuses[issue.StatusId]),
             suggested: SortingMarks.Suggested(SortingState.Of(issue), vocabulary),
             summary: issue.Summary,
             tasks: tasks
-                .Select(task => new Tasks(task.IssueKey, needs.NeedsOf(task.Id), task.Title, IssueCatalogue.Ref(catalogue.Types[task.TypeId])))
+                .Select(task => new Tasks(
+                    task.IssueKey, task.MustTest, needs.NeedsOf(task.Id), task.Title, IssueCatalogue.Ref(catalogue.Types[task.TypeId])))
                 .ToList(),
+            testState: IssueTestState.TO_TEST,
             title: issue.Title,
-            type: IssueCatalogue.Ref(catalogue.Types[issue.TypeId]));
+            type: IssueCatalogue.Ref(catalogue.Types[issue.TypeId]),
+            verdict: null);
+
+    private static TestVerdictSummary SummaryOf(
+        ReleaseCheckRow check,
+        ReleaseRow release,
+        string stackName,
+        int fileCount,
+        IReadOnlyDictionary<Guid, UserRef> everyone) =>
+        new(
+            @checked: check.Surface,
+            fileCount: fileCount,
+            id: check.Id,
+            note: check.Note,
+            recordedAt: Instant.Of(check.CreatedAt),
+            recordedBy: everyone[check.CreatedBy],
+            releaseId: release.Id,
+            result: check.Outcome,
+            stackName: stackName,
+            version: release.Version);
 
     private static UserRef? PersonOf(IReadOnlyDictionary<Guid, UserRef> everyone, Guid? userId) =>
         userId is { } id ? everyone.GetValueOrDefault(id) : null;

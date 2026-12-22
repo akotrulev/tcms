@@ -13,6 +13,7 @@ public static class AttachmentOwnerExtensions
         AttachmentOwner.Issue => "ISSUE",
         AttachmentOwner.IssueComment => "ISSUE_COMMENT",
         AttachmentOwner.Draft => "DRAFT",
+        AttachmentOwner.ReleaseCheck => "RELEASE_CHECK",
         _ => throw new ArgumentOutOfRangeException(nameof(owner), owner, "Not an attachment owner."),
     };
 }

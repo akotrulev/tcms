@@ -1,7 +1,8 @@
 <!-- orientation-cache v1 -->
 # be-dotnet — orientation cache
 
-**Last verified:** 2026-12-22 (042 G1; uncommitted at the time, the queue commits). Delta over 041 G1 (`5c58242a`): 042's migration is `V37__issue_dependency.sql` (not V27), its acceptance tests are `Tcms.IntegrationTests/Acceptance/Needs/`. `Tcms.IntegrationTests` takes about 57 min here and has 13 recorded reds from 038 and 040 (042 D23); web `AC7 TP-007` is 050's.
+**Last verified:** 2026-12-22 (043 B2; uncommitted at the time, the queue commits). Delta over 042 G1: the 043 section at the end.
+**Before that:** 2026-12-22 (042 G1; uncommitted at the time, the queue commits). Delta over 041 G1 (`5c58242a`): 042's migration is `V37__issue_dependency.sql` (not V27), its acceptance tests are `Tcms.IntegrationTests/Acceptance/Needs/`. `Tcms.IntegrationTests` takes about 57 min here and has 13 recorded reds from 038 and 040 (042 D23); web `AC7 TP-007` is 050's.
 **Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change), + 033 Q1 (`c02569c3`) and B1 (`8f25c5a6`) and B2 (`50aa21a6`) and B3 and B4 (both queue-committed), + 033 O1 (`e92d449a`), C1 (`5863c6e0`) and C2 (queue-committed), + 033 P1, Q2, I1, S1, S2, I2, I3 (`4a9b5703`) and G1 (queue-committed after it), + 034 C1 (`0910397e`), S1 (`595164a4`) and B1 (queue-committed after it), + 034 TD1, TD2, Q1 (`0fbb0622`) and B2 (`06058464`) and B3 (`711117cc`) and B4 (queue-committed after it), + 035 C1 (`41c579f9`), I1 (`10fe48bd`) and B1 (queue-committed after it) and B2 (queue-committed after it) and B3 (queue-committed after it) and B4 (queue-committed after it), + 036 C1 (`df84cf22`), B1, B2 (`8a73ca55`), B3 (`ad13d594`) and B4 (queue-committed after it), + 037 C1 (`d573ad6b`), B1, Q1 (`c85bfbb3`) and B2 (`8cd152f5`) and B3 (`343b604b`) and B4 (queue-committed after it). Plans 025–032 are filed under `docs/plans/implemented/`.
 **Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c ·
 `backend/Directory.Build.props` dcd495929003 · `backend/Directory.Packages.props` 771abf07523b
@@ -1095,7 +1096,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   a new Tracker service takes: run the whole unit project, not only your filter.
 
 ## Issue sorting gate (040 G1, 2026-12-22)
-- Migrations head `V36` since 041 G1 (`V26`–`V34` are unused); counted by `MigrateVerbTests` and `TcmsMigratorTests`. Seeded dimensions per project: 2
+- ~~Migrations head `V36` since 041 G1~~ → `V38` since 043 B1 (`V26`–`V34` are unused); counted by `MigrateVerbTests` and `TcmsMigratorTests`. Seeded dimensions per project: 2
   (`BoardSchemaTests`, `ProjectKeyCounterTests`).
 - `Dockerfile.dockerignore` excludes `backend/**/*.md`: an embedded Markdown file needs its own `!` line
   (`Tcms.ArchitectureTests/ImageContextTests`).
@@ -1130,3 +1131,24 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   arguments (`string`, `int?`, `ProblemScope`, the errors dictionary): another parameter type turns 18 contract tests red.
 - A `DateFormatConverter` member of a contract record parses in the server's local zone: bind request dates as `DateOnly`
   in an own body record.
+
+## Testing a cut release (043 B1, 2026-12-22)
+- Head `V38__release_testing.sql`: `release_check` (forced RLS; CHECKs refuse a blank note on FAIL/NOT_TESTED), the
+  production columns on `release`, `release_area.testing_started_at`, `issue.must_test`, owner `RELEASE_CHECK`.
+  29 scripts, 118 policies.
+- Re-scaffold with every Tracker table in one run (24 now, `VerificationLink` is `issue_link`); only changed files differ.
+- Contract stubs stay green by name: `StubbedUntilPlan043B2` / `…B4` in `Tcms.ContractTests` (043 D19) — this
+  replaces the "three are red" note of 042 B1. B2 and B4 delete theirs.
+- A new required response member also breaks positional constructions in `Releases/ReleaseRouteTests`,
+  `ReleaseCutAnswerTests` and `ReleaseAreaServiceTests`, not only `Agent/AgentContextTests`.
+
+## Verdicts (043 B2, 2026-12-22)
+- `Tracker/Releases/`: `TestVerdictService` (release `FOR NO KEY UPDATE`, then stack and open release by
+  `HoldMembershipOfAsync`, then `TransitionService.MoveGatedAsync`), `TestStateRules`, `TestVerdictRules`,
+  `ReleaseCheckQueries` (newest id is current; `CurrentVerdictsAsync` is one query).
+- A person-only write checks `ITokenContext.Token is null` before the permission (`ProblemResults.PersonRequired`).
+- A verdict's files are owned `RELEASE_CHECK`, outside `IssueFiles.RowsOf`; `Attachments/CheckFiles` adds them to
+  the issue's download and removal only.
+- `Seed.ProjectGrantAsync` fails on `uq_role_assignment_user` for a grant the seeded world already holds
+  (`StacksSeeder` grants Manager and Member on both projects).
+- The stubbed count in `ContractRouteTableTests` is 7 (043 B4's operations).

@@ -357,6 +357,9 @@ function usage(out: Output): void {
     out.line(`  ${command.name.padEnd(width)} ${command.summary}`);
   }
   out.line();
+  out.line('Testing a release: verdicts, marking it in production, the smoke test and closing it are');
+  out.line('done in the web app, by a signed-in person. No command records them.');
+  out.line();
   out.line('Global options:');
   out.line('  --project KEY   the project to act in (needed when the token can see several)');
   out.line('  --json          print the API response verbatim (a failure as an error envelope)');

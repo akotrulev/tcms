@@ -29,6 +29,7 @@ const ROW = {
   version: '2.4',
   mergeWaiting: null,
   behind: false,
+  failed: false,
 };
 
 /** A host that can ask, whose person answers `confirm`. */

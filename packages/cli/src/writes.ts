@@ -97,9 +97,9 @@ import {
   stacksOf,
   sortingRows,
 } from './reads.js';
-import { fields, show, showAuthor, table, type Output } from './output.js';
+import { fields, show, showAuthor, showDate, table, type Output } from './output.js';
 import { cutNeeds, printCutNeeds, requireIssueKey, whereItStands } from './needs.js';
-import { printCutPreview } from './releaseContents.js';
+import { AREA_STATE_WORDS, printCutPreview } from './releaseContents.js';
 
 type TestCaseInput = components['schemas']['TestCaseInput'];
 
@@ -1802,6 +1802,7 @@ const issueCreate: Command = {
         // Rendered as a flag by `optionSpecFor` from the catalogue field; absent means false, and
         // `present` drops it rather than sending `false` explicitly — the contract defaults it.
         agentEligible: flag(options['agent-eligible']) ? true : undefined,
+        mustTest: flag(options['must-test']) ? true : undefined,
         ...sorting,
         summary: nullableText(options['summary']),
       }) as components['schemas']['IssueInput'],
@@ -2659,14 +2660,18 @@ function partOf(context: CommandContext): number {
  */
 const releaseArea: Command = {
   name: 'release area',
-  summary: 'Set who tests an area of a cut release, or name one of its parts',
+  summary: 'Set who tests an area of a cut release, name one of its parts or start testing it',
   usage:
-    'tcms release area Backend 2.4 --area NAME|none --part 1 [--owner NAME|none] [--name TEXT]',
+    'tcms release area Backend 2.4 --area NAME|none --part 1 [--owner NAME|none] [--name TEXT] [--start]\n\n'
+    + '--start   mark testing of the part as started, once; it is not undone. With no owner on it\n'
+    + '          and none given, you become its owner.\n\n'
+    + 'Verdicts, marking a release in production, the smoke test and closing are done in the web app.',
   options: {
     area: { type: 'string' },
     part: { type: 'string' },
     owner: { type: 'string' },
     name: { type: 'string' },
+    start: { type: 'boolean' },
   },
   write: { kind: 'edit', permission: 'project:contribute' },
   run: async (context) => {
@@ -2677,8 +2682,9 @@ const releaseArea: Command = {
     const part = partOf(context);
     const owner = first(options['owner']);
     const name = nullableText(options['name']);
-    if (owner === undefined && name === undefined) {
-      throw new UsageError('Give --owner NAME|none, --name TEXT, or both.');
+    const started = options['start'] === true;
+    if (owner === undefined && name === undefined && !started) {
+      throw new UsageError('Give --owner NAME|none, --name TEXT, --start, or several of them.');
     }
 
     const { release } = await releaseOf(context, stackName, version);
@@ -2705,7 +2711,7 @@ const releaseArea: Command = {
 
     const updated = await client.PUT('/releases/{releaseId}/areas', {
       params: { path },
-      body: releaseAreaBody(current, areaId, part, { ownerId, name }),
+      body: releaseAreaBody(current, areaId, part, { ownerId, name, started }),
       tcms: request,
     });
 
@@ -2715,6 +2721,11 @@ const releaseArea: Command = {
       ['Area', `${areaName ?? 'No area'}, part ${String(updated.part)}`],
       ['Owner', show(updated.owner?.displayName)],
       ['Name', show(updated.name)],
+      [
+        'Testing',
+        AREA_STATE_WORDS[updated.testState]
+          + (updated.startedAt ? ` — started ${showDate(updated.startedAt)}` : ''),
+      ],
     ]);
   },
 };
@@ -2763,16 +2774,21 @@ const releaseMovePart: Command = {
  */
 const issueEdit: Command = {
   name: 'issue edit',
-  summary: 'Set an issue\'s area, audience, summary, stack and place in that stack\'s open release',
+  summary: 'Set an issue\'s area, audience, summary, stack, place in its release and must-test mark',
   usage:
     'tcms issue edit ACME-118 [--area NAME|none] [--audience NAME|none] [--summary TEXT]\n'
-    + '                [--stack Backend|none] [--release target|in|none]',
+    + '                [--stack Backend|none] [--release target|in|none]\n'
+    + '                [--must-test | --no-must-test]\n\n'
+    + '--must-test   its release cannot close unless it passes testing. On an issue of a cut release\n'
+    + '              only a signed-in person takes the mark off, in the web app.',
   options: {
     area: { type: 'string' },
     audience: { type: 'string' },
     summary: { type: 'string' },
     stack: { type: 'string' },
     release: { type: 'string' },
+    'must-test': { type: 'boolean' },
+    'no-must-test': { type: 'boolean' },
   },
   write: { kind: 'edit', permission: 'issue:write' },
   run: async (context) => {
@@ -2783,12 +2799,19 @@ const issueEdit: Command = {
 
     const summary = nullableText(options['summary']);
 
-    if (['area', 'audience', 'summary', 'stack', 'release'].every((name) => options[name] === undefined)) {
+    const fields = ['area', 'audience', 'summary', 'stack', 'release', 'must-test', 'no-must-test'];
+    if (fields.every((name) => options[name] === undefined)) {
       throw new UsageError(
         'Give at least one of --area NAME, --audience NAME, --summary TEXT, --stack NAME|none, '
-          + '--release target|in|none.',
+          + '--release target|in|none, --must-test, --no-must-test.',
       );
     }
+    if (options['must-test'] === true && options['no-must-test'] === true) {
+      throw new UsageError('Give --must-test or --no-must-test, not both.');
+    }
+    const mustTest = options['must-test'] === true
+      ? true
+      : options['no-must-test'] === true ? false : undefined;
 
     const plan = wantedRelease === undefined ? undefined : releasePlanFor(releaseWordOf(wantedRelease));
     const stackId = wantedStack === undefined
@@ -2801,6 +2824,7 @@ const issueEdit: Command = {
       summary,
       stackId,
       release: plan?.intent,
+      mustTest,
     }) as components['schemas']['IssueUpdate'];
 
     let issue: components['schemas']['Issue'] | undefined;
@@ -2826,6 +2850,7 @@ const issueEdit: Command = {
       ['Release', issue?.release
         ? `${show(issue.release.version)} — ${issue.releaseState === 'IN' ? 'in the release' : 'targeting'}`
         : '(none)'],
+      ...(mustTest === undefined ? [] : [['Must-test', issue?.mustTest ? 'yes' : 'no'] as const]),
     ]);
   },
 };

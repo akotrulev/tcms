@@ -9,6 +9,8 @@ import {
   aReleaseArea,
   aReleaseContents,
   aReleaseIssue,
+  aSmokeTest,
+  aTestVerdictSummary,
   anIssueType,
   aUserRef,
 } from '../../test/fixtures'
@@ -62,6 +64,7 @@ function serve(served: ReleaseContents = cut(), keys: PermissionKey[] = MEMBER_K
     if (path.startsWith('/me/permissions')) return heldPermissions(keys, {}, 'p1')
     if (path === '/releases/rel1/contents') return contents
     if (/^\/projects\/p1\/members$/.test(path)) return [MILO, NORA]
+    if (/^\/releases\/rel1\/issues\/ACME-\d+\/verdicts$/.test(path)) return []
     throw new Error(`unmocked read: ${path}`)
   }) as never)
   return vi.spyOn(api, 'put')
@@ -395,5 +398,161 @@ describe('needs on a row (plan 042, AC13)', () => {
     await user.click(screen.getByRole('button', { name: '1 task' }))
 
     expect(screen.getByTestId('ReleaseContents.NeedMark')).toHaveTextContent('Needs API-9')
+  })
+})
+
+describe('testing a cut release', () => {
+  const failed = () =>
+    issue(1, {
+      testState: 'FAILED',
+      verdict: aTestVerdictSummary({ id: 'ck1', result: 'FAIL', recordedBy: NORA }),
+    })
+  const chip = () => screen.getAllByTestId('ReleaseContents.ResultChip')[0]
+
+  it('shows the new result while saving, and takes it back when the server refuses', async () => {
+    drivingAFailedWrite()
+    const put = serve()
+    let refuse: (error: unknown) => void = () => {}
+    put.mockImplementation((() => new Promise((_resolve, reject) => (refuse = reject))) as never)
+    const user = open()
+    await loaded()
+    await user.click(screen.getByRole('button', { name: 'Record verdict: ACME-1' }))
+    await user.click(screen.getByRole('radio', { name: 'Passed' }))
+    await user.click(screen.getByRole('radio', { name: 'API only' }))
+
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(chip()).toHaveTextContent('Passed'))
+    expect(rows()[0]).toHaveTextContent('Saving…')
+    refuse(refused(422, 'The release is closed.'))
+    expect(await screen.findByText('The release is closed.')).toBeInTheDocument()
+    expect(chip()).toHaveTextContent('To test')
+  })
+
+  it('keeps the focus on the list when a saved verdict filters its row away', async () => {
+    const put = serve()
+    put.mockImplementation((async () => {
+      contents = cut({ issues: [issue(1, { testState: 'PASSED' }), issue(2)] })
+      return contents.issues[0]
+    }) as never)
+    const user = open('?result=TO_TEST')
+    await loaded()
+    await user.click(screen.getByRole('button', { name: 'Record verdict: ACME-1' }))
+    await user.click(screen.getByRole('radio', { name: 'Passed' }))
+    await user.click(screen.getByRole('radio', { name: 'API only' }))
+
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(screen.getByTestId('ReleaseContents')).toHaveFocus())
+    expect(rows()).toHaveLength(1)
+  })
+
+  it('marks an issue must-test at once, and unmarks it when the server refuses', async () => {
+    drivingAFailedWrite()
+    serve()
+    let refuse: (error: unknown) => void = () => {}
+    vi.spyOn(api, 'patch').mockImplementation(
+      (() => new Promise((_resolve, reject) => (refuse = reject))) as never,
+    )
+    const user = open()
+    await loaded()
+    const toggle = () => screen.getByRole('checkbox', { name: 'Must test: ACME-1' })
+
+    await user.click(toggle())
+
+    await waitFor(() => expect(toggle()).toBeChecked())
+    refuse(refused(403, 'No.'))
+    await waitFor(() => expect(toggle()).not.toBeChecked())
+  })
+
+  it('filters to a person from By person, and back on a second press', async () => {
+    serve()
+    const user = open()
+    await loaded()
+    const nora = () =>
+      within(screen.getByTestId('ReleaseContents.ByPerson')).getByRole('button', { name: 'Nora' })
+
+    await user.click(nora())
+
+    expect(nora()).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByTestId('Address')).toHaveTextContent(`owner=${NORA.id}`)
+    await user.click(nora())
+    expect(screen.getByTestId('Address')).not.toHaveTextContent('owner=')
+  })
+
+  it('ignores a state or result the address makes up', async () => {
+    serve()
+    open('?state=DONE&result=toString&mustTest=yes')
+
+    expect(await loaded()).toHaveLength(2)
+  })
+
+  it.each([
+    ['on a closed release', 'CLOSED', issue(1, { mustTest: true }), 'Must test'],
+    [
+      'through a task on a cut one',
+      'CUT',
+      issue(1, {
+        tasks: [{ key: 'ACME-9', title: 'Wire', type: anIssueType(), mustTest: true }],
+      }),
+      'Must test: a task',
+    ],
+  ] as const)('marks a must-test issue %s', async (_when, status, row, mark) => {
+    serve(cut({ status, issues: [{ ...row, testState: 'PASSED' }] }))
+    open()
+    await loaded()
+
+    expect(rows()[0]).toHaveTextContent(mark)
+  })
+
+  it('names what blocks the close, and copies nothing when no key qualifies', async () => {
+    serve(cut({ issues: [{ ...failed(), mustTest: true }] }))
+    const user = open()
+    await loaded()
+    await user.click(screen.getByRole('button', { name: 'Copy failed' }))
+
+    await user.click(screen.getByRole('button', { name: 'Copy passed' }))
+
+    expect(screen.getByTestId('ReleaseContents.Blocking')).toHaveTextContent('ACME-1')
+    expect(await navigator.clipboard.readText()).toBe('ACME-1')
+  })
+
+  it.each([
+    [null, 'Smoke test: not recorded'],
+    [aSmokeTest({ result: 'FAIL', recordedBy: MILO }), 'Smoke test: Failed by Milo'],
+  ])('shows the smoke test once in production: %#', async (smokeTest, said) => {
+    serve(cut({ productionAt: '2026-12-22T09:00:00Z', smokeTest }))
+    open()
+    await loaded()
+
+    expect(screen.getByTestId('ReleaseContents.SmokeTest')).toHaveTextContent(said)
+  })
+
+  it('offers no testing on a closed release, whose results stay', async () => {
+    serve(cut({ status: 'CLOSED', issues: [failed()] }))
+    open()
+    await loaded()
+
+    expect(chip()).toHaveTextContent('Failed')
+    expect(screen.queryByTestId('ReleaseContents.RecordButton')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('ReleaseContents.MustTestToggle')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('ReleaseContents.StartTestingButton')).not.toBeInTheDocument()
+  })
+
+  it('shows no testing at all on a release closed by import', async () => {
+    serve(cut({ status: 'CLOSED' }))
+    open()
+    await loaded()
+
+    expect(screen.queryByTestId('ReleaseContents.Counts')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('ReleaseContents.ResultChip')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('ReleaseContents.ResultFilter')).not.toBeInTheDocument()
+  })
+
+  it('says a needed issue failed testing', async () => {
+    serve(cut({ issues: [issue(1, { needs: [aNeedLink({ failed: true })] })] }))
+    open()
+
+    expect(await screen.findByTestId('ReleaseContents.NeedMark')).toHaveTextContent('failed testing')
   })
 })

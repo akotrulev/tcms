@@ -202,18 +202,22 @@ internal sealed class ReleaseService(
         ReleaseRow release, (string StackName, int Targeting, int Included) figures, IReadOnlyDictionary<Guid, UserRef> cutters) =>
         new(
             closedAt: Instant.Of(release.ClosedAt),
+            closedBy: null,
             createdAt: Instant.Of(release.CreatedAt),
             cutAt: Instant.Of(release.CutAt),
             cutBy: CutterOf(release, cutters),
             description: release.Description,
             id: release.Id,
             includedCount: figures.Included,
+            productionAt: null,
+            productionBy: null,
             projectId: release.ProjectId,
             stackId: release.StackId,
             stackName: figures.StackName,
             status: Enum.Parse<ReleaseStatus>(release.Status),
             targetDate: Instant.Day(release.TargetDate),
             targetingCount: figures.Targeting,
+            testing: null,
             updatedAt: Instant.Of(release.UpdatedAt),
             version: release.Version);
 
@@ -224,18 +228,22 @@ internal sealed class ReleaseService(
         IReadOnlyDictionary<Guid, UserRef> cutters) =>
         new(
             closedAt: Instant.Of(release.ClosedAt),
+            closedBy: null,
             createdAt: Instant.Of(release.CreatedAt),
             cutAt: Instant.Of(release.CutAt),
             cutBy: CutterOf(release, cutters),
             description: release.Description,
             id: release.Id,
             includedCount: figures.Included,
+            productionAt: null,
+            productionBy: null,
             readiness: readinessSummary,
             stackId: release.StackId,
             stackName: figures.StackName,
             status: Enum.Parse<ReleaseStatus>(release.Status),
             targetDate: Instant.Day(release.TargetDate),
             targetingCount: figures.Targeting,
+            testing: null,
             version: release.Version);
 
     private static UserRef? CutterOf(ReleaseRow release, IReadOnlyDictionary<Guid, UserRef> cutters) =>

@@ -42,15 +42,23 @@ import type {
   IssueSummary,
   IssueTestCase,
   IssueTestCasesInput,
+  IssueTestState,
   Release,
   ReleaseArea,
   ReleaseAreaInput,
   ReleaseContents,
+  ReleaseIssue,
   ReleasePartInput,
   ReleaseReadiness,
+  ReleaseStepInput,
+  ReleaseStepResult,
   ReleaseSummary,
   ReleaseUpdate,
   Roadmap,
+  SmokeTest,
+  SmokeTestInput,
+  TestVerdict,
+  TestVerdictInput,
 } from '../types';
 import { keys } from './keys';
 
@@ -306,17 +314,142 @@ export function useAddWaitingIssue(projectId: string) {
   });
 }
 
-/** A release's issues with their areas, parts and owners (plan 041) — `project:contribute`. */
-export function useReleaseContents(releaseId: string): UseQueryResult<ReleaseContents> {
-  return useQuery({
+function releaseContentsQuery(releaseId: string) {
+  return queryOptions({
     queryKey: keys.releaseContents(releaseId),
     queryFn: ({ signal }) =>
       api.get<ReleaseContents>(`/releases/${releaseId}/contents`, {
         signal,
         timeoutMs: TIMEOUTS.interactive,
       }),
+  });
+}
+
+/** A release's issues with their areas, parts and owners (plan 041) — `project:contribute`. */
+export function useReleaseContents(releaseId: string): UseQueryResult<ReleaseContents> {
+  return useQuery({ ...releaseContentsQuery(releaseId), enabled: releaseId !== '' });
+}
+
+/**
+ * The contents of the releases a step dialog shows (plan 043). Read again when it opens: it confirms an
+ * irreversible write with what these reads showed.
+ */
+export function useStepContents(releaseIds: readonly string[]): UseQueryResult<ReleaseContents>[] {
+  return useQueries({
+    queries: releaseIds.map((id) => ({
+      ...releaseContentsQuery(id),
+      refetchOnMount: 'always' as const,
+    })),
+  });
+}
+
+/**
+ * Mark releases in production, or close them — `project:contribute`, one transaction for all of them.
+ *
+ * `meta.handled`: the refusal is shown in the dialog. A refused step reads every named release again, so
+ * the dialog shows what the server refused it for.
+ */
+export function useReleaseStep(projectId: string, releaseId: string, step: 'production' | 'close') {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: ReleaseStepInput) =>
+      step === 'production'
+        ? api.put<ReleaseStepResult>(`/releases/${releaseId}/production`, input, {
+            timeoutMs: TIMEOUTS.interactive,
+          })
+        : api.post<ReleaseStepResult>(`/releases/${releaseId}/close`, input, {
+            timeoutMs: TIMEOUTS.interactive,
+          }),
+    meta: { handled: true },
+    onError: (_error, input) => {
+      for (const id of [releaseId, ...(input.also ?? []).map((other) => other.releaseId)]) {
+        void client.invalidateQueries({ queryKey: keys.release(id) });
+      }
+    },
+    onSuccess: ({ releases }) => {
+      /* A close moves the failed issues on, so the stacks, the lists and the boards are stale too. */
+      sweepAfterStep(client, projectId);
+      return Promise.all(releases.map((contents) => settleContents(client, contents)));
+    },
+  });
+}
+
+/** Take the production mark back, and the smoke test with it — while the release is not closed. */
+export function useUndoProduction(projectId: string, releaseId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      api.del<ReleaseContents>(`/releases/${releaseId}/production`, {
+        timeoutMs: TIMEOUTS.interactive,
+      }),
+    meta: { handled: true },
+    onSuccess: (contents) => {
+      sweepAfterStep(client, projectId);
+      return settleContents(client, contents);
+    },
+  });
+}
+
+/** Every smoke test recorded on a release, newest first — `project:contribute`. */
+export function useSmokeTests(releaseId: string): UseQueryResult<SmokeTest[]> {
+  return useQuery({
+    queryKey: keys.smokeTests(releaseId),
+    queryFn: ({ signal }) =>
+      api.get<SmokeTest[]>(`/releases/${releaseId}/smoke-tests`, {
+        signal,
+        timeoutMs: TIMEOUTS.interactive,
+      }),
     enabled: releaseId !== '',
   });
+}
+
+/**
+ * Record the release's smoke test; recording again replaces it. `replaces` names the one the person
+ * saw (`409 check-changed`). `meta.handled`: the refusal is shown in the drawer.
+ */
+export function useRecordSmokeTest(releaseId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: SmokeTestInput) =>
+      api.post<SmokeTest>(`/releases/${releaseId}/smoke-tests`, input, {
+        timeoutMs: TIMEOUTS.interactive,
+      }),
+    meta: { handled: true },
+    onSuccess: (smokeTest) => {
+      client.setQueryData<ReleaseContents>(
+        keys.releaseContents(releaseId),
+        (contents) => contents && { ...contents, smokeTest },
+      );
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: keys.release(releaseId) }),
+  });
+}
+
+/** Remove a smoke test's file — its uploader or a Manager, while the release is not closed. */
+export function useRemoveSmokeTestFile(releaseId: string, checkId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (attachmentId: string) =>
+      api.del<void>(`/releases/${releaseId}/smoke-tests/${checkId}/attachments/${attachmentId}`, {
+        timeoutMs: TIMEOUTS.interactive,
+      }),
+    onSettled: () => client.invalidateQueries({ queryKey: keys.release(releaseId) }),
+  });
+}
+
+function sweepAfterStep(client: ReturnType<typeof useQueryClient>, projectId: string) {
+  invalidateReleaseReaders(client, projectId);
+  void client.invalidateQueries({ queryKey: keys.stacksRoot(projectId) });
+  void client.invalidateQueries({ queryKey: keys.issuesRoot(projectId) });
+  void client.invalidateQueries({ queryKey: keys.issueRoot });
+  void client.invalidateQueries({ queryKey: keys.backlogRoot(projectId) });
+  void client.invalidateQueries({ queryKey: keys.boardCardsRoot });
+}
+
+/** The answer is the release's whole contents; its header is a second read. */
+function settleContents(client: ReturnType<typeof useQueryClient>, contents: ReleaseContents) {
+  client.setQueryData(keys.releaseContents(contents.releaseId), contents);
+  return client.invalidateQueries({ queryKey: keys.release(contents.releaseId) });
 }
 
 /**
@@ -348,6 +481,136 @@ export function useMoveReleaseIssue(releaseId: string) {
     meta: { handled: true },
     onSuccess: (contents) => client.setQueryData(keys.releaseContents(releaseId), contents),
   });
+}
+
+/** One issue's verdicts in one release, newest first — `project:contribute`. */
+export function useTestVerdicts(releaseId: string, key: string): UseQueryResult<TestVerdict[]> {
+  return useQuery({
+    queryKey: keys.testVerdicts(key, releaseId),
+    queryFn: ({ signal }) =>
+      api.get<TestVerdict[]>(`${verdictPath(releaseId, key)}s`, {
+        signal,
+        timeoutMs: TIMEOUTS.interactive,
+      }),
+    enabled: releaseId !== '' && key !== '',
+  });
+}
+
+/**
+ * Record a verdict on one issue of a cut release. `replaces` in the input names the verdict the
+ * person saw, so somebody else's is never overwritten (`409 check-changed`).
+ *
+ * `meta.handled`: the refusal is shown in the drawer, which keeps what was typed.
+ */
+export function useRecordVerdict(projectId: string, releaseId: string) {
+  const writes = useVerdictWrite(projectId, releaseId);
+  return useMutation({
+    mutationFn: ({ key, input }: { key: string; input: TestVerdictInput }) =>
+      api.put<ReleaseIssue>(verdictPath(releaseId, key), input, {
+        timeoutMs: TIMEOUTS.interactive,
+      }),
+    meta: { handled: true },
+    onMutate: ({ key, input }) => writes.showAs(key, STATE_AFTER[input.result]),
+    onError: (_error, _variables, previous) => writes.restore(previous),
+    onSuccess: writes.replace,
+    onSettled: (_issue, _error, { key }) => writes.reread(key),
+  });
+}
+
+/** Clear the current verdict: a `CLEARED` one is recorded and the earlier ones are kept. */
+export function useClearVerdict(projectId: string, releaseId: string) {
+  const writes = useVerdictWrite(projectId, releaseId);
+  return useMutation({
+    mutationFn: ({ key, replaces }: { key: string; replaces: string }) =>
+      api.del<ReleaseIssue>(`${verdictPath(releaseId, key)}${qs({ replaces })}`, {
+        timeoutMs: TIMEOUTS.interactive,
+      }),
+    meta: { handled: true },
+    onMutate: ({ key }) => writes.showAs(key, 'TO_TEST'),
+    onError: (_error, _variables, previous) => writes.restore(previous),
+    onSuccess: writes.replace,
+    onSettled: (_issue, _error, { key }) => writes.reread(key),
+  });
+}
+
+/**
+ * Mark an issue of a cut release must-test, or unmark it — `issue:write`. The row changes at once and
+ * changes back if the server refuses, which the global notification says.
+ */
+export function useSetMustTest(releaseId: string) {
+  const client = useQueryClient();
+  const rows = useContentsRows(releaseId);
+  return useMutation({
+    mutationFn: ({ key, mustTest }: { key: string; mustTest: boolean }) =>
+      api.patch<Issue>(`/issues/${encodeURIComponent(key)}`, { mustTest }, {
+        timeoutMs: TIMEOUTS.interactive,
+      }),
+    onMutate: ({ key, mustTest }) => rows.patch(key, { mustTest }),
+    onError: (_error, _variables, previous) => rows.restore(previous),
+    onSettled: (_issue, _error, { key }) =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: keys.release(releaseId) }),
+        client.invalidateQueries({ queryKey: keys.issue(key) }),
+      ]),
+  });
+}
+
+const verdictPath = (releaseId: string, key: string) =>
+  `/releases/${releaseId}/issues/${encodeURIComponent(key)}/verdict`;
+
+const STATE_AFTER: Record<TestVerdictInput['result'], IssueTestState> = {
+  PASS: 'PASSED',
+  FAIL: 'FAILED',
+  NOT_TESTED: 'NOT_TESTED',
+};
+
+/** One row of the cached contents, changed ahead of the server and put back when it refuses. */
+function useContentsRows(releaseId: string) {
+  const client = useQueryClient();
+  const queryKey = keys.releaseContents(releaseId);
+  const write = (key: string, change: (row: ReleaseIssue) => ReleaseIssue) =>
+    client.setQueryData<ReleaseContents>(queryKey, (contents) =>
+      contents && {
+        ...contents,
+        issues: contents.issues.map((row) => (row.key === key ? change(row) : row)),
+      },
+    );
+
+  return {
+    patch: async (key: string, change: Partial<ReleaseIssue>) => {
+      await client.cancelQueries({ queryKey, exact: true });
+      const previous = client
+        .getQueryData<ReleaseContents>(queryKey)
+        ?.issues.find((row) => row.key === key);
+      write(key, (row) => ({ ...row, ...change }));
+      return previous;
+    },
+    restore: (previous: ReleaseIssue | undefined) => {
+      if (previous) write(previous.key, () => previous);
+    },
+    replace: (issue: ReleaseIssue) => write(issue.key, () => issue),
+  };
+}
+
+/** What recording and clearing share: the row, and everything a verdict moves. */
+function useVerdictWrite(projectId: string, releaseId: string) {
+  const client = useQueryClient();
+  const rows = useContentsRows(releaseId);
+  return {
+    showAs: (key: string, testState: IssueTestState) => rows.patch(key, { testState }),
+    restore: rows.restore,
+    replace: rows.replace,
+    /* A verdict can move the issue, so the board and the lists are stale with the release. */
+    reread: (key: string) => {
+      invalidateReleaseReaders(client, projectId);
+      void client.invalidateQueries({ queryKey: keys.issuesRoot(projectId) });
+      void client.invalidateQueries({ queryKey: keys.boardCardsRoot });
+      return Promise.all([
+        client.invalidateQueries({ queryKey: keys.release(releaseId) }),
+        client.invalidateQueries({ queryKey: keys.issue(key) }),
+      ]);
+    },
+  };
 }
 
 /**

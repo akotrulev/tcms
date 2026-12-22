@@ -197,7 +197,8 @@ internal sealed partial class IssueFiles(
         }
     }
 
-    private async Task<IReadOnlyList<AttachmentView>> ViewsAsync(
+    /// <summary>Rows as the wire has them, in the order given, each served at <paramref name="url"/>.</summary>
+    public async Task<IReadOnlyList<AttachmentView>> ViewsAsync(
         IReadOnlyList<AttachmentRow> rows, Func<AttachmentRow, string> url, CancellationToken cancellationToken)
     {
         if (rows.Count == 0)

@@ -19,23 +19,29 @@ import {
 } from '../../components/ui';
 import { toast } from '../../notifications/toast';
 
-export function RemoveFileButton({
-  issueKey,
-  projectId,
-  attachment,
-  testId,
-  afterRemove,
-}: {
-  issueKey: string;
+interface RemoveFileProps {
   projectId: string;
   attachment: Attachment;
   testId: string;
   /** Takes the focus once the file is gone, along with the button that opened the dialog. */
   afterRemove: RefObject<HTMLElement | null>;
-}) {
+}
+
+export function RemoveFileButton({ issueKey, ...file }: RemoveFileProps & { issueKey: string }) {
+  const remove = useRemoveIssueFile(issueKey);
+  return <FileRemoveButton {...file} remove={remove.mutateAsync} />;
+}
+
+/** The button and its confirmation, for a file whose owner says how it is removed. */
+export function FileRemoveButton({
+  projectId,
+  attachment,
+  testId,
+  afterRemove,
+  remove,
+}: RemoveFileProps & { remove: (attachmentId: string) => Promise<unknown> }) {
   const me = useCurrentUserId();
   const gate = useCan(projectId);
-  const remove = useRemoveIssueFile(issueKey);
   const [open, setOpen] = useState(false);
   const confirmed = useRef(false);
   const own = me !== undefined && attachment.uploadedBy?.id === me;
@@ -45,7 +51,7 @@ export function RemoveFileButton({
   const confirm = () => {
     confirmed.current = true;
     setOpen(false);
-    remove.mutateAsync(attachment.id).then(
+    remove(attachment.id).then(
       () => toast('File removed', { variant: 'success' }),
       // The refusal is put back on screen by the hook and said by the global notification.
       () => {},

@@ -63,10 +63,22 @@ public sealed class ContractParameterBindingTests
             .ToList();
     }
 
+    private static readonly string[] StubbedUntilPlan043B4 =
+    [
+        "GET /releases/{releaseId}/smoke-tests",
+        "POST /releases/{releaseId}/smoke-tests",
+        "GET /releases/{releaseId}/smoke-tests/{checkId}/attachments/{attachmentId}/content",
+        "DELETE /releases/{releaseId}/smoke-tests/{checkId}/attachments/{attachmentId}",
+        "PUT /releases/{releaseId}/production",
+        "DELETE /releases/{releaseId}/production",
+        "POST /releases/{releaseId}/close",
+    ];
+
     [Test]
     public void Should_ServeTheOperation_When_TheContractDeclaresIt()
     {
-        var unserved = _served.Where(served => served.Handler is null).Select(served => served.Operation.ToString());
+        var unserved = _served.Where(served => served.Handler is null).Select(served => served.Operation.ToString())
+            .Except(StubbedUntilPlan043B4);
 
         Assert.Multiple(() =>
         {

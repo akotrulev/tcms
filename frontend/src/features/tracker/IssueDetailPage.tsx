@@ -30,6 +30,7 @@ import { StackField } from './StackField';
 import { IssueSummaryLine } from './IssueSummaryLine';
 import { NeedsPanel } from './NeedsPanel';
 import { SortingPanel } from './SortingPanel';
+import { MustTestSwitch, TestingSection } from './TestingSection';
 import { TypeIcon } from './TypeIcon';
 
 /**
@@ -179,6 +180,7 @@ function IssueBody({ issue }: { issue: ReturnType<typeof useIssue>['data'] & {} 
           {issue.type.level === 'TASK' && <TaskPanels issue={issue} />}
           {issue.type.level !== 'EPIC' && <NeedsPanel key={`needs-${issue.key}`} issue={issue} />}
           {issue.type.level !== 'EPIC' && <PullRequestsPanel issue={issue} />}
+          <TestingSection key={`testing-${issue.key}`} issue={issue} />
 
           <CommentFeed key={issue.key} issueKey={issue.key} projectId={issue.projectId} testId={`${TEST_ID}.Comments`} />
         </div>
@@ -199,6 +201,7 @@ function IssueBody({ issue }: { issue: ReturnType<typeof useIssue>['data'] & {} 
               <div className="flex flex-col gap-3">
                 <StackField issue={issue} />
                 <ReleaseField issue={issue} />
+                <MustTestSwitch issue={issue} />
               </div>
             </Panel>
           )}

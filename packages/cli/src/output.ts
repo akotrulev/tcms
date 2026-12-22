@@ -66,6 +66,16 @@ export function fields(out: Output, entries: readonly (readonly [string, string]
 }
 
 /**
+ * Somebody else's text on one line. A pull request's title and author login come from GitHub and a
+ * verdict's note from a tester, and a terminal obeys the escape sequences and line breaks a string can
+ * carry — so control characters become spaces here, and nothing else about the text is touched.
+ */
+export function asData(value: string): string {
+  // oxlint-disable-next-line no-control-regex -- the control range is exactly what is being removed
+  return value.replace(/[\u0000-\u001f\u007f-\u009f]+/g, ' ').trim();
+}
+
+/**
  * A value a column can print.
  *
  * `null` and `undefined` become an em-dash rather than the strings "null" and "undefined", which

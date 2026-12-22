@@ -11912,9 +11912,11 @@ namespace Tcms.Http.Contract
     public partial record Issue
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public Issue(System.Collections.Generic.IReadOnlyList<AcceptanceCriteria>? @acceptanceCriteria, bool @agentEligible, System.Collections.Generic.IReadOnlyList<IssueStatusRef> @allowedTransitions, IssueSortingValue? @area, UserRef? @assignee, System.Collections.Generic.IReadOnlyList<Attachment> @attachments, IssueSortingValue? @audience, IssueBlock? @blocked, string @branchName, System.Collections.Generic.IReadOnlyList<IssueSummary> @children, IssueCompletion? @completion, System.DateTimeOffset @createdAt, string? @description, System.DateTimeOffset? @doneAt, System.DateTimeOffset? @dueDate, string? @epicKey, string? @epicTitle, double? @estimateHours, string @key, MergeWaitingReason? @mergeWaiting, System.Collections.Generic.IReadOnlyList<NeedLink> @neededBy, System.Collections.Generic.IReadOnlyList<NeedLink> @needs, bool? @overdue, string? @parentKey, string? @parentTitle, Priority? @priority, System.Guid @projectId, string @projectKey, string? @proposedArea, string? @prUrl, System.Collections.Generic.IReadOnlyList<IssuePullRequest> @pullRequests, ReleaseRef? @release, IssueReleaseState? @releaseState, UserRef? @reporter, long @seq, bool @sortingPending, StackRef? @stack, System.Guid? @stackId, System.DateTimeOffset? @startDate, IssueStatusRef @status, System.DateTimeOffset? @statusEnteredAt, System.Collections.Generic.IReadOnlyList<SortingField> @suggested, string? @summary, System.DateTimeOffset? @targetDate, string @title, IssueTypeRef @type, System.DateTimeOffset? @updatedAt, System.Collections.Generic.IReadOnlyList<UserRef> @watchers)
+        public Issue(System.Collections.Generic.IReadOnlyList<AcceptanceCriteria>? @acceptanceCriteria, bool @agentEligible, System.Collections.Generic.IReadOnlyList<IssueStatusRef> @allowedTransitions, IssueSortingValue? @area, UserRef? @assignee, System.Collections.Generic.IReadOnlyList<Attachment> @attachments, IssueSortingValue? @audience, IssueBlock? @blocked, string @branchName, System.Collections.Generic.IReadOnlyList<IssueSummary> @children, IssueCompletion? @completion, System.DateTimeOffset @createdAt, string? @description, System.DateTimeOffset? @doneAt, System.DateTimeOffset? @dueDate, string? @epicKey, string? @epicTitle, double? @estimateHours, string @key, MergeWaitingReason? @mergeWaiting, bool @mustTest, System.Collections.Generic.IReadOnlyList<NeedLink> @neededBy, System.Collections.Generic.IReadOnlyList<NeedLink> @needs, bool? @overdue, string? @parentKey, string? @parentTitle, Priority? @priority, System.Guid @projectId, string @projectKey, string? @proposedArea, string? @prUrl, System.Collections.Generic.IReadOnlyList<IssuePullRequest> @pullRequests, ReleaseRef? @release, IssueReleaseState? @releaseState, UserRef? @reporter, long @seq, bool @sortingPending, StackRef? @stack, System.Guid? @stackId, System.DateTimeOffset? @startDate, IssueStatusRef @status, System.DateTimeOffset? @statusEnteredAt, System.Collections.Generic.IReadOnlyList<SortingField> @suggested, string? @summary, System.DateTimeOffset? @targetDate, string @title, IssueTypeRef @type, System.DateTimeOffset? @updatedAt, System.Collections.Generic.IReadOnlyList<TestVerdict> @verdicts, System.Collections.Generic.IReadOnlyList<UserRef> @watchers)
         {
             this.Key = @key;
+            this.MustTest = @mustTest;
+            this.Verdicts = @verdicts;
             this.Seq = @seq;
             this.Title = @title;
             this.Description = @description;
@@ -11966,6 +11968,20 @@ namespace Tcms.Http.Contract
 
         [System.Text.Json.Serialization.JsonPropertyName("key")]
         public string Key { get; init; }
+
+        /// <summary>
+        /// Plan 043. The issue's own must-test mark.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("mustTest")]
+        public bool MustTest { get; init; }
+
+        /// <summary>
+        /// Plan 043. Every verdict on this issue in every release, newest first, clears included;
+        /// <br/>empty when none. `releaseId`, `stackName` and `version` group them by release.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("verdicts")]
+        public System.Collections.Generic.IReadOnlyList<TestVerdict> Verdicts { get; init; }
 
         /// <summary>
         /// The number behind the key, and **the only column that may order issue keys**.
@@ -12700,7 +12716,7 @@ namespace Tcms.Http.Contract
     public partial record IssueInput
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public IssueInput(System.Collections.Generic.IReadOnlyList<string>? @acceptanceCriteria, bool? @agentEligible, System.Guid? @areaId, System.Guid? @assigneeId, System.Guid? @audienceId, string? @description, System.DateTimeOffset? @dueDate, double? @estimateHours, string? @parentKey, Priority? @priority, System.Guid @projectId, IssueReleaseIntent? @release, System.Guid? @stackId, System.DateTimeOffset? @startDate, System.Guid? @statusId, string? @summary, System.DateTimeOffset? @targetDate, string @title, System.Guid @typeId)
+        public IssueInput(System.Collections.Generic.IReadOnlyList<string>? @acceptanceCriteria, bool? @agentEligible, System.Guid? @areaId, System.Guid? @assigneeId, System.Guid? @audienceId, string? @description, System.DateTimeOffset? @dueDate, double? @estimateHours, bool? @mustTest, string? @parentKey, Priority? @priority, System.Guid @projectId, IssueReleaseIntent? @release, System.Guid? @stackId, System.DateTimeOffset? @startDate, System.Guid? @statusId, string? @summary, System.DateTimeOffset? @targetDate, string @title, System.Guid @typeId)
         {
             this.ProjectId = @projectId;
             this.TypeId = @typeId;
@@ -12721,6 +12737,7 @@ namespace Tcms.Http.Contract
             this.Release = @release;
             this.AcceptanceCriteria = @acceptanceCriteria;
             this.AgentEligible = @agentEligible;
+            this.MustTest = @mustTest;
         }
 
         [System.Text.Json.Serialization.JsonPropertyName("projectId")]
@@ -12831,6 +12848,12 @@ namespace Tcms.Http.Contract
         [System.Text.Json.Serialization.JsonPropertyName("agentEligible")]
         public bool? AgentEligible { get; init; }
 
+        /// <summary>
+        /// Plan 043. Marks the issue must-test. Absent means false.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("mustTest")]
+        public bool? MustTest { get; init; }
+
     }
 
     /// <summary>
@@ -12844,7 +12867,7 @@ namespace Tcms.Http.Contract
     public partial record IssueUpdate
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public IssueUpdate(System.Collections.Generic.IReadOnlyList<AcceptanceCriteria2>? @acceptanceCriteria, bool? @agentEligible, System.Guid? @areaId, System.Guid? @assigneeId, System.Guid? @audienceId, string? @description, System.DateTimeOffset? @dueDate, double? @estimateHours, string? @parentKey, Priority? @priority, string? @prUrl, IssueReleaseIntent? @release, System.Guid? @stackId, System.DateTimeOffset? @startDate, string? @summary, System.DateTimeOffset? @targetDate, string? @title)
+        public IssueUpdate(System.Collections.Generic.IReadOnlyList<AcceptanceCriteria2>? @acceptanceCriteria, bool? @agentEligible, System.Guid? @areaId, System.Guid? @assigneeId, System.Guid? @audienceId, string? @description, System.DateTimeOffset? @dueDate, double? @estimateHours, bool? @mustTest, string? @parentKey, Priority? @priority, string? @prUrl, IssueReleaseIntent? @release, System.Guid? @stackId, System.DateTimeOffset? @startDate, string? @summary, System.DateTimeOffset? @targetDate, string? @title)
         {
             this.Title = @title;
             this.Description = @description;
@@ -12862,6 +12885,7 @@ namespace Tcms.Http.Contract
             this.Release = @release;
             this.AcceptanceCriteria = @acceptanceCriteria;
             this.AgentEligible = @agentEligible;
+            this.MustTest = @mustTest;
             this.PrUrl = @prUrl;
         }
 
@@ -12943,6 +12967,15 @@ namespace Tcms.Http.Contract
 
         [System.Text.Json.Serialization.JsonPropertyName("agentEligible")]
         public bool? AgentEligible { get; init; }
+
+        /// <summary>
+        /// Plan 043. Any `issue:write` sets or clears it, and each change is in the history.
+        /// <br/>**Clearing it on an issue of a `CUT` release is a signed-in person's**: an API token
+        /// <br/>gets `403` `person-required`.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("mustTest")]
+        public bool? MustTest { get; init; }
 
         /// <summary>
         /// The PR an assistant opened, reported back. Recorded on history as issue.pr_url_set.
@@ -13833,7 +13866,7 @@ namespace Tcms.Http.Contract
     public partial record BoardIssueCard
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public BoardIssueCard(bool @agentEligible, System.Collections.Generic.IReadOnlyList<IssueStatusRef> @allowedTransitions, bool @allStoriesDone, UserRef? @assignee, IssueBlock? @blocked, System.Guid @columnId, bool @countsTowardCompletion, System.DateTimeOffset? @dueDate, System.Collections.Generic.IReadOnlyList<CardElsewhere> @elsewhere, string? @epicKey, string? @epicTitle, double? @estimateHours, bool @hasAcceptanceCriteria, string @iconCode, string @key, System.Collections.Generic.IReadOnlyList<Label> @labels, LinkedCasesSummary? @linkedCases, MergeWaitingReason? @mergeWaiting, System.Collections.Generic.IReadOnlyList<CardNeed> @neededBy, System.Collections.Generic.IReadOnlyList<CardNeed> @needs, bool? @overdue, string? @parentKey, Priority? @priority, string @rank, IssueReleaseState? @releaseState, string? @releaseVersion, StackRef? @stack, IssueStatusRef @status, int @subtaskDone, int @subtaskTotal, string @title, IssueLevel @typeLevel, string @typeName)
+        public BoardIssueCard(bool @agentEligible, System.Collections.Generic.IReadOnlyList<IssueStatusRef> @allowedTransitions, bool @allStoriesDone, UserRef? @assignee, IssueBlock? @blocked, System.Guid @columnId, bool @countsTowardCompletion, System.DateTimeOffset? @dueDate, System.Collections.Generic.IReadOnlyList<CardElsewhere> @elsewhere, string? @epicKey, string? @epicTitle, double? @estimateHours, FailedIn? @failedIn, bool @hasAcceptanceCriteria, string @iconCode, string @key, System.Collections.Generic.IReadOnlyList<Label> @labels, LinkedCasesSummary? @linkedCases, MergeWaitingReason? @mergeWaiting, System.Collections.Generic.IReadOnlyList<CardNeed> @neededBy, System.Collections.Generic.IReadOnlyList<CardNeed> @needs, bool? @overdue, string? @parentKey, Priority? @priority, string @rank, IssueReleaseState? @releaseState, string? @releaseVersion, StackRef? @stack, IssueStatusRef @status, int @subtaskDone, int @subtaskTotal, string @title, IssueLevel @typeLevel, string @typeName)
         {
             this.Key = @key;
             this.Title = @title;
@@ -13868,6 +13901,7 @@ namespace Tcms.Http.Contract
             this.HasAcceptanceCriteria = @hasAcceptanceCriteria;
             this.Needs = @needs;
             this.NeededBy = @neededBy;
+            this.FailedIn = @failedIn;
         }
 
         /// <summary>
@@ -14057,6 +14091,14 @@ namespace Tcms.Http.Contract
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("neededBy")]
         public System.Collections.Generic.IReadOnlyList<CardNeed> NeededBy { get; init; }
+
+        /// <summary>
+        /// Plan 043. Set while the issue is not done and its latest verdict is failed, a carried-over
+        /// <br/>one included; the card reads "Failed in Backend 2.4". Null otherwise.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("failedIn")]
+        public FailedIn? FailedIn { get; init; }
 
     }
 
@@ -14435,7 +14477,7 @@ namespace Tcms.Http.Contract
     public partial record Release
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public Release(System.DateTimeOffset? @closedAt, System.DateTimeOffset @createdAt, System.DateTimeOffset? @cutAt, UserRef? @cutBy, string? @description, System.Guid @id, int @includedCount, System.Guid @projectId, System.Guid @stackId, string @stackName, ReleaseStatus @status, System.DateTimeOffset? @targetDate, int @targetingCount, System.DateTimeOffset? @updatedAt, string @version)
+        public Release(System.DateTimeOffset? @closedAt, UserRef? @closedBy, System.DateTimeOffset @createdAt, System.DateTimeOffset? @cutAt, UserRef? @cutBy, string? @description, System.Guid @id, int @includedCount, System.DateTimeOffset? @productionAt, UserRef? @productionBy, System.Guid @projectId, System.Guid @stackId, string @stackName, ReleaseStatus @status, System.DateTimeOffset? @targetDate, int @targetingCount, ReleaseTesting? @testing, System.DateTimeOffset? @updatedAt, string @version)
         {
             this.Id = @id;
             this.ProjectId = @projectId;
@@ -14448,6 +14490,10 @@ namespace Tcms.Http.Contract
             this.CutAt = @cutAt;
             this.CutBy = @cutBy;
             this.ClosedAt = @closedAt;
+            this.ProductionAt = @productionAt;
+            this.ProductionBy = @productionBy;
+            this.ClosedBy = @closedBy;
+            this.Testing = @testing;
             this.IncludedCount = @includedCount;
             this.TargetingCount = @targetingCount;
             this.CreatedAt = @createdAt;
@@ -14518,6 +14564,35 @@ namespace Tcms.Http.Contract
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("closedAt")]
         public System.DateTimeOffset? ClosedAt { get; init; }
+
+        /// <summary>
+        /// Plan 043. When it was marked in production; null when it is not. Not a status: the
+        /// <br/>release stays `CUT`. A release closed by an import has none.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("productionAt")]
+        public System.DateTimeOffset? ProductionAt { get; init; }
+
+        /// <summary>
+        /// Plan 043. Who marked it. Null exactly when `productionAt` is.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("productionBy")]
+        public UserRef? ProductionBy { get; init; }
+
+        /// <summary>
+        /// Plan 043. Who closed it. Null while not `CLOSED`, and for a release an import closed.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("closedBy")]
+        public UserRef? ClosedBy { get; init; }
+
+        /// <summary>
+        /// Plan 043. The counts of a `CUT` or `CLOSED` release; null while it is `OPEN`.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("testing")]
+        public ReleaseTesting? Testing { get; init; }
 
         /// <summary>
         /// Counted issues **in** the release (`releaseState` `IN`).
@@ -14621,7 +14696,7 @@ namespace Tcms.Http.Contract
     public partial record ReleaseSummary
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public ReleaseSummary(System.DateTimeOffset? @closedAt, System.DateTimeOffset @createdAt, System.DateTimeOffset? @cutAt, UserRef? @cutBy, string? @description, System.Guid @id, int @includedCount, ReadinessSummary @readiness, System.Guid @stackId, string @stackName, ReleaseStatus @status, System.DateTimeOffset? @targetDate, int @targetingCount, string @version)
+        public ReleaseSummary(System.DateTimeOffset? @closedAt, UserRef? @closedBy, System.DateTimeOffset @createdAt, System.DateTimeOffset? @cutAt, UserRef? @cutBy, string? @description, System.Guid @id, int @includedCount, System.DateTimeOffset? @productionAt, UserRef? @productionBy, ReadinessSummary @readiness, System.Guid @stackId, string @stackName, ReleaseStatus @status, System.DateTimeOffset? @targetDate, int @targetingCount, ReleaseTesting? @testing, string @version)
         {
             this.Id = @id;
             this.StackId = @stackId;
@@ -14633,6 +14708,10 @@ namespace Tcms.Http.Contract
             this.CutAt = @cutAt;
             this.CutBy = @cutBy;
             this.ClosedAt = @closedAt;
+            this.ProductionAt = @productionAt;
+            this.ProductionBy = @productionBy;
+            this.ClosedBy = @closedBy;
+            this.Testing = @testing;
             this.IncludedCount = @includedCount;
             this.TargetingCount = @targetingCount;
             this.CreatedAt = @createdAt;
@@ -14673,6 +14752,35 @@ namespace Tcms.Http.Contract
 
         [System.Text.Json.Serialization.JsonPropertyName("closedAt")]
         public System.DateTimeOffset? ClosedAt { get; init; }
+
+        /// <summary>
+        /// Plan 043. When it was marked in production; null when it is not. Not a status: the
+        /// <br/>release stays `CUT`. A release closed by an import has none.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("productionAt")]
+        public System.DateTimeOffset? ProductionAt { get; init; }
+
+        /// <summary>
+        /// Plan 043. Who marked it. Null exactly when `productionAt` is.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("productionBy")]
+        public UserRef? ProductionBy { get; init; }
+
+        /// <summary>
+        /// Plan 043. Who closed it. Null while not `CLOSED`, and for a release an import closed.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("closedBy")]
+        public UserRef? ClosedBy { get; init; }
+
+        /// <summary>
+        /// Plan 043. The counts of a `CUT` or `CLOSED` release; null while it is `OPEN`.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("testing")]
+        public ReleaseTesting? Testing { get; init; }
 
         /// <summary>
         /// Counted issues in the release.
@@ -15139,7 +15247,7 @@ namespace Tcms.Http.Contract
     public partial record ReleaseContents
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public ReleaseContents(int? @areaLimit, System.Collections.Generic.IReadOnlyList<IssueSortingValue> @areas, System.Collections.Generic.IReadOnlyList<IssueSortingValue> @audiences, System.DateTimeOffset? @cutAt, UserRef? @cutBy, System.Collections.Generic.IReadOnlyList<ReleaseIssue> @issues, System.Collections.Generic.IReadOnlyList<ReleaseArea> @releaseAreas, System.Guid @releaseId, System.Guid @stackId, string @stackName, ReleaseStatus @status, string @version)
+        public ReleaseContents(int? @areaLimit, System.Collections.Generic.IReadOnlyList<IssueSortingValue> @areas, System.Collections.Generic.IReadOnlyList<IssueSortingValue> @audiences, System.Collections.Generic.IReadOnlyList<CarriedIssue> @carried, System.DateTimeOffset? @closedAt, UserRef? @closedBy, System.DateTimeOffset? @cutAt, UserRef? @cutBy, System.Collections.Generic.IReadOnlyList<ReleaseIssue> @issues, System.DateTimeOffset? @productionAt, UserRef? @productionBy, System.Collections.Generic.IReadOnlyList<ReleaseArea> @releaseAreas, System.Guid @releaseId, SmokeTest? @smokeTest, System.Guid @stackId, string @stackName, ReleaseStatus @status, ReleaseTesting @testing, string @version)
         {
             this.ReleaseId = @releaseId;
             this.StackId = @stackId;
@@ -15152,6 +15260,13 @@ namespace Tcms.Http.Contract
             this.Audiences = @audiences;
             this.Areas = @areas;
             this.ReleaseAreas = @releaseAreas;
+            this.ProductionAt = @productionAt;
+            this.ProductionBy = @productionBy;
+            this.ClosedAt = @closedAt;
+            this.ClosedBy = @closedBy;
+            this.SmokeTest = @smokeTest;
+            this.Testing = @testing;
+            this.Carried = @carried;
             this.Issues = @issues;
         }
 
@@ -15196,10 +15311,50 @@ namespace Tcms.Http.Contract
         public System.Collections.Generic.IReadOnlyList<IssueSortingValue> Areas { get; init; }
 
         /// <summary>
-        /// Each area, or part of one, with its owner and name. Empty while the release is `OPEN`.
+        /// One entry per area and part that has issues, with its owner, name and test state. Empty
+        /// <br/>while the release is `OPEN`.
+        /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("releaseAreas")]
         public System.Collections.Generic.IReadOnlyList<ReleaseArea> ReleaseAreas { get; init; }
+
+        /// <summary>
+        /// Plan 043. As `Release.productionAt`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("productionAt")]
+        public System.DateTimeOffset? ProductionAt { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("productionBy")]
+        public UserRef? ProductionBy { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("closedAt")]
+        public System.DateTimeOffset? ClosedAt { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("closedBy")]
+        public UserRef? ClosedBy { get; init; }
+
+        /// <summary>
+        /// Plan 043. The current one: the newest recorded since `productionAt`. Null when there is
+        /// <br/>none, and whenever the release is not in production.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("smokeTest")]
+        public SmokeTest? SmokeTest { get; init; }
+
+        /// <summary>
+        /// Plan 043. All zero while the release is `OPEN`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("testing")]
+        public ReleaseTesting Testing { get; init; }
+
+        /// <summary>
+        /// Plan 043. **Carried to the next release**: issues with a verdict in this release that
+        /// <br/>are now in or targeting another, ordered by issue number. Empty until a close moves
+        /// <br/>some. A deleted issue is not listed.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("carried")]
+        public System.Collections.Generic.IReadOnlyList<CarriedIssue> Carried { get; init; }
 
         /// <summary>
         /// The counted set **in** the release (`releaseState` `IN`): every non-epic issue in it
@@ -15219,12 +15374,14 @@ namespace Tcms.Http.Contract
     public partial record ReleaseArea
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public ReleaseArea(System.Guid? @areaId, string? @name, UserRef? @owner, int @part)
+        public ReleaseArea(System.Guid? @areaId, string? @name, UserRef? @owner, int @part, System.DateTimeOffset? @startedAt, AreaTestState @testState)
         {
             this.AreaId = @areaId;
             this.Part = @part;
             this.Name = @name;
             this.Owner = @owner;
+            this.StartedAt = @startedAt;
+            this.TestState = @testState;
         }
 
         /// <summary>
@@ -15245,13 +15402,23 @@ namespace Tcms.Http.Contract
         [System.Text.Json.Serialization.JsonPropertyName("owner")]
         public UserRef? Owner { get; init; }
 
+        /// <summary>
+        /// Plan 043. When somebody started testing it; null when nobody has.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("startedAt")]
+        public System.DateTimeOffset? StartedAt { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("testState")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<AreaTestState>))]
+        public AreaTestState TestState { get; init; }
+
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
     public partial record ReleaseIssue
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public ReleaseIssue(System.Guid? @areaId, UserRef? @assignee, System.Guid? @audienceId, string @key, System.Collections.Generic.IReadOnlyList<NeedLink> @needs, int @part, Priority @priority, string? @proposedArea, bool @sortingPending, System.Collections.Generic.IReadOnlyList<SortingField> @suggested, string? @summary, System.Collections.Generic.IReadOnlyList<Tasks> @tasks, string @title, IssueTypeRef @type)
+        public ReleaseIssue(System.Guid? @areaId, UserRef? @assignee, System.Guid? @audienceId, string @key, MergeWaitingReason? @mergeWaiting, bool @mustTest, System.Collections.Generic.IReadOnlyList<NeedLink> @needs, int @part, Priority @priority, string? @proposedArea, bool @sortingPending, IssueStatusRef @status, System.Collections.Generic.IReadOnlyList<SortingField> @suggested, string? @summary, System.Collections.Generic.IReadOnlyList<Tasks> @tasks, IssueTestState @testState, string @title, IssueTypeRef @type, TestVerdictSummary? @verdict)
         {
             this.Key = @key;
             this.Title = @title;
@@ -15267,6 +15434,11 @@ namespace Tcms.Http.Contract
             this.SortingPending = @sortingPending;
             this.Tasks = @tasks;
             this.Needs = @needs;
+            this.Status = @status;
+            this.MustTest = @mustTest;
+            this.TestState = @testState;
+            this.Verdict = @verdict;
+            this.MergeWaiting = @mergeWaiting;
         }
 
         [System.Text.Json.Serialization.JsonPropertyName("key")]
@@ -15335,6 +15507,37 @@ namespace Tcms.Http.Contract
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("needs")]
         public System.Collections.Generic.IReadOnlyList<NeedLink> Needs { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("status")]
+        public IssueStatusRef Status { get; init; }
+
+        /// <summary>
+        /// Plan 043. The issue's own mark: the release cannot close unless it passes. A story also
+        /// <br/>counts as must-test when any of `tasks[].mustTest` is true.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("mustTest")]
+        public bool MustTest { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("testState")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<IssueTestState>))]
+        public IssueTestState TestState { get; init; }
+
+        /// <summary>
+        /// Plan 043. The latest verdict in this release, **a `CLEARED` one included**: its `id` is
+        /// <br/>what the next `replaces`. Null when none was ever recorded.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("verdict")]
+        public TestVerdictSummary? Verdict { get; init; }
+
+        /// <summary>
+        /// Plan 043. As `Issue.mergeWaiting`: a fix merged and held.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("mergeWaiting")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<MergeWaitingReason>))]
+        public MergeWaitingReason? MergeWaiting { get; init; }
 
     }
 
@@ -15522,7 +15725,8 @@ namespace Tcms.Http.Contract
     /// <summary>
     /// Plan 042. Where an issue's work stands, lowest first: `NOT_IN_RELEASE` — no release, or only
     /// <br/>targeting one (merged and waiting included); `OPEN` — in its stack's open release; `CUT` — in
-    /// <br/>a cut release; `CLOSED` — in a closed release. Computed on every read, never stored.
+    /// <br/>a cut release; `PRODUCTION` — in a cut release marked in production (plan 043); `CLOSED` — in
+    /// <br/>a closed release. Computed on every read, never stored.
     /// <br/>
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
@@ -15544,9 +15748,14 @@ namespace Tcms.Http.Contract
         CUT = 2,
 
 
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"PRODUCTION")]
+        [System.Runtime.Serialization.EnumMember(Value = @"PRODUCTION")]
+        PRODUCTION = 3,
+
+
         [System.Text.Json.Serialization.JsonStringEnumMemberName(@"CLOSED")]
         [System.Runtime.Serialization.EnumMember(Value = @"CLOSED")]
-        CLOSED = 3,
+        CLOSED = 4,
 
 
     }
@@ -15560,7 +15769,7 @@ namespace Tcms.Http.Contract
     public partial record NeedLink
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public NeedLink(bool @behind, string @key, MergeWaitingReason? @mergeWaiting, System.Guid? @releaseId, StackRef? @stack, NeedStage @stage, IssueStatusRef @status, string @title, string? @version)
+        public NeedLink(bool @behind, bool @failed, string @key, MergeWaitingReason? @mergeWaiting, System.Guid? @releaseId, StackRef? @stack, NeedStage @stage, IssueStatusRef @status, string @title, string? @version)
         {
             this.Key = @key;
             this.Title = @title;
@@ -15571,6 +15780,7 @@ namespace Tcms.Http.Contract
             this.Version = @version;
             this.MergeWaiting = @mergeWaiting;
             this.Behind = @behind;
+            this.Failed = @failed;
         }
 
         [System.Text.Json.Serialization.JsonPropertyName("key")]
@@ -15612,12 +15822,21 @@ namespace Tcms.Http.Contract
         public MergeWaitingReason? MergeWaiting { get; init; }
 
         /// <summary>
-        /// The **needed** end of this link is behind the needing one: its stage is below the needing
-        /// <br/>issue's stage, or it is `NOT_IN_RELEASE`. The same value on both ends' lists.
+        /// The **needed** end of this link is behind the needing one: it has failed testing (plan
+        /// <br/>043), or its stage is below the needing issue's stage, or it is `NOT_IN_RELEASE`. The
+        /// <br/>same value on both ends' lists.
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("behind")]
         public bool Behind { get; init; }
+
+        /// <summary>
+        /// Plan 043. The issue named here has failed: its latest verdict in the release it is in now
+        /// <br/>is `FAIL`.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("failed")]
+        public bool Failed { get; init; }
 
     }
 
@@ -15703,12 +15922,13 @@ namespace Tcms.Http.Contract
     public partial record ReleaseAreaInput
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public ReleaseAreaInput(System.Guid? @areaId, string? @name, System.Guid? @ownerId, int @part)
+        public ReleaseAreaInput(System.Guid? @areaId, string? @name, System.Guid? @ownerId, int @part, bool? @started)
         {
             this.AreaId = @areaId;
             this.Part = @part;
             this.OwnerId = @ownerId;
             this.Name = @name;
+            this.Started = @started;
         }
 
         /// <summary>
@@ -15732,6 +15952,15 @@ namespace Tcms.Http.Contract
         [System.Text.Json.Serialization.JsonPropertyName("name")]
         public string? Name { get; init; }
 
+        /// <summary>
+        /// Plan 043. **Start testing**: `true` marks the area or part as started, once. Absent or
+        /// <br/>`false` leaves it as it is; a start is not undone. With `ownerId` null on an area that
+        /// <br/>had no owner, `true` makes the caller its owner.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("started")]
+        public bool? Started { get; init; }
+
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
@@ -15745,6 +15974,521 @@ namespace Tcms.Http.Contract
 
         [System.Text.Json.Serialization.JsonPropertyName("part")]
         public int Part { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 043. What a tester recorded on an issue of a cut release. `CLEARED` is the row a clear
+    /// <br/>adds: the issue reads `TO_TEST` again and the earlier verdicts stay.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum TestVerdictResult
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"PASS")]
+        [System.Runtime.Serialization.EnumMember(Value = @"PASS")]
+        PASS = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"FAIL")]
+        [System.Runtime.Serialization.EnumMember(Value = @"FAIL")]
+        FAIL = 1,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"NOT_TESTED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"NOT_TESTED")]
+        NOT_TESTED = 2,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"CLEARED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"CLEARED")]
+        CLEARED = 3,
+
+
+    }
+
+    /// <summary>
+    /// Plan 043. What a `PASS` or `FAIL` looked at, a screen or the API only.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum CheckedSurface
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"SCREEN")]
+        [System.Runtime.Serialization.EnumMember(Value = @"SCREEN")]
+        SCREEN = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"API_ONLY")]
+        [System.Runtime.Serialization.EnumMember(Value = @"API_ONLY")]
+        API_ONLY = 1,
+
+
+    }
+
+    /// <summary>
+    /// Plan 043. Where an issue for testing stands in a release, computed from its latest verdict
+    /// <br/>there and its status, never stored. `TO_TEST` — no verdict, or cleared. `PASSED`.
+    /// <br/>`FAILED` — failed, and not done or done since before the verdict. `RETEST` — ready to
+    /// <br/>re-test: failed, and done again after it. `NOT_TESTED`.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum IssueTestState
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"TO_TEST")]
+        [System.Runtime.Serialization.EnumMember(Value = @"TO_TEST")]
+        TO_TEST = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"PASSED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"PASSED")]
+        PASSED = 1,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"FAILED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"FAILED")]
+        FAILED = 2,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"RETEST")]
+        [System.Runtime.Serialization.EnumMember(Value = @"RETEST")]
+        RETEST = 3,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"NOT_TESTED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"NOT_TESTED")]
+        NOT_TESTED = 4,
+
+
+    }
+
+    /// <summary>
+    /// Plan 043. Computed, never stored. `TESTED` — no issue of the area or part is `TO_TEST` or
+    /// <br/>`RETEST`. Otherwise `IN_TEST` when testing was started or any issue has a verdict that is
+    /// <br/>not `CLEARED`, and `TO_DO` when neither.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum AreaTestState
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"TO_DO")]
+        [System.Runtime.Serialization.EnumMember(Value = @"TO_DO")]
+        TO_DO = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"IN_TEST")]
+        [System.Runtime.Serialization.EnumMember(Value = @"IN_TEST")]
+        IN_TEST = 1,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"TESTED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"TESTED")]
+        TESTED = 2,
+
+
+    }
+
+    /// <summary>
+    /// Plan 043. One verdict on one issue in one release, with its files. Never edited.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record TestVerdict
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public TestVerdict(System.Collections.Generic.IReadOnlyList<Attachment> @attachments, CheckedSurface? @checked, System.Guid @id, string? @note, System.DateTimeOffset @recordedAt, UserRef @recordedBy, System.Guid @releaseId, TestVerdictResult @result, string @stackName, string @version)
+        {
+            this.Id = @id;
+            this.ReleaseId = @releaseId;
+            this.StackName = @stackName;
+            this.Version = @version;
+            this.Result = @result;
+            this.Checked = @checked;
+            this.Note = @note;
+            this.RecordedBy = @recordedBy;
+            this.RecordedAt = @recordedAt;
+            this.Attachments = @attachments;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("id")]
+        public System.Guid Id { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("releaseId")]
+        public System.Guid ReleaseId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("stackName")]
+        public string StackName { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("version")]
+        public string Version { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("result")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<TestVerdictResult>))]
+        public TestVerdictResult Result { get; init; }
+
+        /// <summary>
+        /// Set exactly for `PASS` and `FAIL`.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("checked")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<CheckedSurface>))]
+        public CheckedSurface? Checked { get; init; }
+
+        /// <summary>
+        /// Markdown; a file of the verdict is placed with `![name](attachment:&lt;id&gt;)`. Set for `FAIL` and `NOT_TESTED`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("note")]
+        public string? Note { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("recordedBy")]
+        public UserRef RecordedBy { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("recordedAt")]
+        public System.DateTimeOffset RecordedAt { get; init; }
+
+        /// <summary>
+        /// The verdict's files, oldest upload first. Their `url` is the issue's attachment path,
+        /// <br/>`downloadIssueFile`; they are not in `Issue.attachments`.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("attachments")]
+        public System.Collections.Generic.IReadOnlyList<Attachment> Attachments { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 043. `TestVerdict` with the number of its files in place of the files.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record TestVerdictSummary
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public TestVerdictSummary(CheckedSurface? @checked, int @fileCount, System.Guid @id, string? @note, System.DateTimeOffset @recordedAt, UserRef @recordedBy, System.Guid @releaseId, TestVerdictResult @result, string @stackName, string @version)
+        {
+            this.Id = @id;
+            this.ReleaseId = @releaseId;
+            this.StackName = @stackName;
+            this.Version = @version;
+            this.Result = @result;
+            this.Checked = @checked;
+            this.Note = @note;
+            this.RecordedBy = @recordedBy;
+            this.RecordedAt = @recordedAt;
+            this.FileCount = @fileCount;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("id")]
+        public System.Guid Id { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("releaseId")]
+        public System.Guid ReleaseId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("stackName")]
+        public string StackName { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("version")]
+        public string Version { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("result")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<TestVerdictResult>))]
+        public TestVerdictResult Result { get; init; }
+
+        /// <summary>
+        /// Set exactly for `PASS` and `FAIL`.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("checked")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<CheckedSurface>))]
+        public CheckedSurface? Checked { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("note")]
+        public string? Note { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("recordedBy")]
+        public UserRef RecordedBy { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("recordedAt")]
+        public System.DateTimeOffset RecordedAt { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("fileCount")]
+        public int FileCount { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record TestVerdictInput
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public TestVerdictInput(CheckedSurface? @checked, string? @note, System.Guid? @replaces, TestVerdictInputResult @result)
+        {
+            this.Result = @result;
+            this.Checked = @checked;
+            this.Note = @note;
+            this.Replaces = @replaces;
+        }
+
+        /// <summary>
+        /// A verdict is cleared with `clearTestVerdict`, not here.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("result")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<TestVerdictInputResult>))]
+        public TestVerdictInputResult Result { get; init; }
+
+        /// <summary>
+        /// Required for `PASS` and `FAIL`, and a `400` with `NOT_TESTED`. There is no default.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("checked")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<CheckedSurface>))]
+        public CheckedSurface? Checked { get; init; }
+
+        /// <summary>
+        /// Trimmed. Required for `FAIL` and `NOT_TESTED`; a blank one is a `400` there.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("note")]
+        public string? Note { get; init; }
+
+        /// <summary>
+        /// The `id` of the issue's current verdict, a `CLEARED` one included; absent when it has none.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("replaces")]
+        public System.Guid? Replaces { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 043. The one check of a release in production. Never edited.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record SmokeTest
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public SmokeTest(System.Collections.Generic.IReadOnlyList<Attachment> @attachments, System.Guid @id, string? @note, System.DateTimeOffset @recordedAt, UserRef @recordedBy, SmokeTestResult @result)
+        {
+            this.Id = @id;
+            this.Result = @result;
+            this.Note = @note;
+            this.RecordedBy = @recordedBy;
+            this.RecordedAt = @recordedAt;
+            this.Attachments = @attachments;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("id")]
+        public System.Guid Id { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("result")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<SmokeTestResult>))]
+        public SmokeTestResult Result { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("note")]
+        public string? Note { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("recordedBy")]
+        public UserRef RecordedBy { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("recordedAt")]
+        public System.DateTimeOffset RecordedAt { get; init; }
+
+        /// <summary>
+        /// The smoke test's files, oldest upload first. Their `url` is `getSmokeTestFile`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("attachments")]
+        public System.Collections.Generic.IReadOnlyList<Attachment> Attachments { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record SmokeTestInput
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public SmokeTestInput(string? @note, System.Guid? @replaces, SmokeTestInputResult @result)
+        {
+            this.Result = @result;
+            this.Note = @note;
+            this.Replaces = @replaces;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("result")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<SmokeTestInputResult>))]
+        public SmokeTestInputResult Result { get; init; }
+
+        /// <summary>
+        /// Trimmed. Required for `FAIL`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("note")]
+        public string? Note { get; init; }
+
+        /// <summary>
+        /// The `id` of the current smoke test; absent when there is none.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("replaces")]
+        public System.Guid? Replaces { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 043. The release's issues for testing, counted by `IssueTestState`; a task listed under
+    /// <br/>its story is not counted.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record ReleaseTesting
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public ReleaseTesting(int @failed, System.Collections.Generic.IReadOnlyList<string> @mustTestBlocking, int @notTested, int @passed, int @retest, int @toTest)
+        {
+            this.ToTest = @toTest;
+            this.Passed = @passed;
+            this.Failed = @failed;
+            this.Retest = @retest;
+            this.NotTested = @notTested;
+            this.MustTestBlocking = @mustTestBlocking;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("toTest")]
+        public int ToTest { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("passed")]
+        public int Passed { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("failed")]
+        public int Failed { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("retest")]
+        public int Retest { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("notTested")]
+        public int NotTested { get; init; }
+
+        /// <summary>
+        /// The keys, in number order, of the issues that are must-test, by their own mark or a
+        /// <br/>listed task's, and not `PASSED`. They stop the close.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("mustTestBlocking")]
+        public System.Collections.Generic.IReadOnlyList<string> MustTestBlocking { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 043. An issue checked in this release that closing moved to another.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record CarriedIssue
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public CarriedIssue(string @key, System.Guid @releaseId, string @title, TestVerdictSummary @verdict, string @version)
+        {
+            this.Key = @key;
+            this.Title = @title;
+            this.ReleaseId = @releaseId;
+            this.Version = @version;
+            this.Verdict = @verdict;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("key")]
+        public string Key { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("title")]
+        public string Title { get; init; }
+
+        /// <summary>
+        /// The release the issue is in or targets now.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("releaseId")]
+        public System.Guid ReleaseId { get; init; }
+
+        /// <summary>
+        /// The version of that release.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("version")]
+        public string Version { get; init; }
+
+        /// <summary>
+        /// The latest verdict it had in this release.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("verdict")]
+        public TestVerdictSummary Verdict { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 043. The release an issue last failed testing in, while it is not done again.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record FailedIn
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public FailedIn(System.Guid @releaseId, string @stackName, string @version)
+        {
+            this.ReleaseId = @releaseId;
+            this.StackName = @stackName;
+            this.Version = @version;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("releaseId")]
+        public System.Guid ReleaseId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("stackName")]
+        public string StackName { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("version")]
+        public string Version { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 043. What a production mark or a close takes.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record ReleaseStepInput
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public ReleaseStepInput(System.Collections.Generic.IReadOnlyList<NeedPair>? @acknowledgedNeeds, System.Collections.Generic.IReadOnlyList<Also2>? @also, System.Collections.Generic.IReadOnlyList<string> @unpassedKeys)
+        {
+            this.UnpassedKeys = @unpassedKeys;
+            this.AcknowledgedNeeds = @acknowledgedNeeds;
+            this.Also = @also;
+        }
+
+        /// <summary>
+        /// The keys the caller was shown as not passed. Empty when every issue passed.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("unpassedKeys")]
+        public System.Collections.Generic.IReadOnlyList<string> UnpassedKeys { get; init; }
+
+        /// <summary>
+        /// The unmet needs the caller decided to go on without. Absent or empty acknowledges none.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("acknowledgedNeeds")]
+        public System.Collections.Generic.IReadOnlyList<NeedPair>? AcknowledgedNeeds { get; init; }
+
+        /// <summary>
+        /// Further releases of the same project to take the same step. Absent or empty takes this one alone.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("also")]
+        public System.Collections.Generic.IReadOnlyList<Also2>? Also { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record ReleaseStepResult
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public ReleaseStepResult(System.Collections.Generic.IReadOnlyList<ReleaseContents> @releases)
+        {
+            this.Releases = @releases;
+        }
+
+        /// <summary>
+        /// The release in the path first, then `also` in the order it named them.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("releases")]
+        public System.Collections.Generic.IReadOnlyList<ReleaseContents> Releases { get; init; }
 
     }
 
@@ -18315,10 +19059,11 @@ namespace Tcms.Http.Contract
     public partial record AgentTaskContext
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public AgentTaskContext(AgentEpicContext? @epic, Issue @issue, System.Collections.Generic.IReadOnlyList<NeedLink> @needs, System.Collections.Generic.IReadOnlyList<ProjectRepository> @repositories, System.Collections.Generic.IReadOnlyList<AgentSpecExcerpt> @specExcerpts, AgentStoryContext? @story)
+        public AgentTaskContext(AgentEpicContext? @epic, TestVerdict? @failedVerdict, Issue @issue, System.Collections.Generic.IReadOnlyList<NeedLink> @needs, System.Collections.Generic.IReadOnlyList<ProjectRepository> @repositories, System.Collections.Generic.IReadOnlyList<AgentSpecExcerpt> @specExcerpts, AgentStoryContext? @story)
         {
             this.Issue = @issue;
             this.Needs = @needs;
+            this.FailedVerdict = @failedVerdict;
             this.Story = @story;
             this.Epic = @epic;
             this.SpecExcerpts = @specExcerpts;
@@ -18335,6 +19080,14 @@ namespace Tcms.Http.Contract
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("needs")]
         public System.Collections.Generic.IReadOnlyList<NeedLink> Needs { get; init; }
+
+        /// <summary>
+        /// Plan 043. Why a tester failed it: the latest verdict when that is `FAIL` and the task is not
+        /// <br/>done, with its note and files. Null otherwise.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("failedVerdict")]
+        public TestVerdict? FailedVerdict { get; init; }
 
         /// <summary>
         /// The parent story, or null for a task with no story parent.
@@ -23445,12 +24198,13 @@ namespace Tcms.Http.Contract
     public partial record Tasks
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public Tasks(string @key, System.Collections.Generic.IReadOnlyList<NeedLink> @needs, string @title, IssueTypeRef @type)
+        public Tasks(string @key, bool @mustTest, System.Collections.Generic.IReadOnlyList<NeedLink> @needs, string @title, IssueTypeRef @type)
         {
             this.Key = @key;
             this.Title = @title;
             this.Type = @type;
             this.Needs = @needs;
+            this.MustTest = @mustTest;
         }
 
         [System.Text.Json.Serialization.JsonPropertyName("key")]
@@ -23467,6 +24221,12 @@ namespace Tcms.Http.Contract
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("needs")]
         public System.Collections.Generic.IReadOnlyList<NeedLink> Needs { get; init; }
+
+        /// <summary>
+        /// Plan 043. The task's own mark; it makes its story must-test.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("mustTest")]
+        public bool MustTest { get; init; }
 
     }
 
@@ -23533,6 +24293,77 @@ namespace Tcms.Http.Contract
 
         [System.Text.Json.Serialization.JsonPropertyName("next")]
         public Release Next { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum TestVerdictInputResult
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"PASS")]
+        [System.Runtime.Serialization.EnumMember(Value = @"PASS")]
+        PASS = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"FAIL")]
+        [System.Runtime.Serialization.EnumMember(Value = @"FAIL")]
+        FAIL = 1,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"NOT_TESTED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"NOT_TESTED")]
+        NOT_TESTED = 2,
+
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum SmokeTestResult
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"PASS")]
+        [System.Runtime.Serialization.EnumMember(Value = @"PASS")]
+        PASS = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"FAIL")]
+        [System.Runtime.Serialization.EnumMember(Value = @"FAIL")]
+        FAIL = 1,
+
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum SmokeTestInputResult
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"PASS")]
+        [System.Runtime.Serialization.EnumMember(Value = @"PASS")]
+        PASS = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"FAIL")]
+        [System.Runtime.Serialization.EnumMember(Value = @"FAIL")]
+        FAIL = 1,
+
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record Also2
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public Also2(System.Guid @releaseId, System.Collections.Generic.IReadOnlyList<string> @unpassedKeys)
+        {
+            this.ReleaseId = @releaseId;
+            this.UnpassedKeys = @unpassedKeys;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("releaseId")]
+        public System.Guid ReleaseId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("unpassedKeys")]
+        public System.Collections.Generic.IReadOnlyList<string> UnpassedKeys { get; init; }
 
     }
 
