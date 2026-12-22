@@ -10,6 +10,7 @@ using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 using Tcms.Tracker.Issues;
 using Tcms.Tracker.Releases;
+using Tcms.Tracker.Sorting;
 using Tcms.Tracker.Workflow;
 using IssueRow = Tcms.Tracker.Persistence.Issue;
 using IssueTransitionRow = Tcms.Tracker.Persistence.IssueTransition;
@@ -54,13 +55,15 @@ internal sealed partial class PullRequestHandler(
         try
         {
             var outcomes = new List<string>();
+            var queued = new List<Guid>();
             await using (var transaction = await WriteTransaction.BeginAsync(db, cancellationToken))
             {
-                await ApplyAsync(change, outcomes, cancellationToken);
+                await ApplyAsync(change, outcomes, queued, cancellationToken);
                 await db.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
             }
 
+            SortRequest.Count(queued.Count);
             foreach (var outcome in outcomes)
             {
                 TrackerTelemetry.PullRequestMoves.Add(1, new KeyValuePair<string, object?>(TelemetryAttributes.Outcome, outcome));
@@ -73,7 +76,8 @@ internal sealed partial class PullRequestHandler(
         }
     }
 
-    private async Task ApplyAsync(PullRequestChanged change, List<string> outcomes, CancellationToken cancellationToken)
+    private async Task ApplyAsync(
+        PullRequestChanged change, List<string> outcomes, List<Guid> queued, CancellationToken cancellationToken)
     {
         var project = await db.Set<ProjectEntity>().AsNoTracking()
             .SingleOrDefaultAsync(row => row.Id == change.ProjectId, cancellationToken);
@@ -110,11 +114,12 @@ internal sealed partial class PullRequestHandler(
         foreach (var issue in issues)
         {
             var scene = new Scene(project, change, issue, links[issue.Id].ToList(), catalogue, time.GetUtcNow());
-            await ApplyToIssueAsync(scene, named.GetValueOrDefault(issue.IssueKey), outcomes, cancellationToken);
+            await ApplyToIssueAsync(scene, named.GetValueOrDefault(issue.IssueKey), outcomes, queued, cancellationToken);
         }
     }
 
-    private async Task ApplyToIssueAsync(Scene scene, NamedIssue? reference, List<string> outcomes, CancellationToken cancellationToken)
+    private async Task ApplyToIssueAsync(
+        Scene scene, NamedIssue? reference, List<string> outcomes, List<Guid> queued, CancellationToken cancellationToken)
     {
         var (_, change, issue, all, _, now) = scene;
         var link = all.SingleOrDefault(row => row.Url == change.Url);
@@ -143,6 +148,12 @@ internal sealed partial class PullRequestHandler(
         }
 
         var step = PullRequestRules.StepOf(before, after, change.FromFork);
+        if (step == LinkStep.Merged
+            && SortRequest.Mark(issue, await db.ReleaseSlotAsync(issue.ReleaseId, cancellationToken), now, outbox))
+        {
+            queued.Add(issue.Id);
+        }
+
         if (step == LinkStep.None || IsEpic(scene))
         {
             return;

@@ -1,4 +1,6 @@
+using NSubstitute;
 using Tcms.Http.Contract;
+using Tcms.Tenancy;
 using Tcms.Tracker.Issues;
 using Tcms.Tracker.Sorting;
 using Tcms.Tracker.UnitTests.Issues;
@@ -36,9 +38,9 @@ public sealed class SortingBatchTests
     {
         var issue = Issue();
         var before = SortingBatches.Revision(issue);
-        SortRequest.Mark(issue, null, Now);
+        SortRequest.Mark(issue, null, Now, Substitute.For<IOutbox>());
         var first = SortingBatches.Revision(issue);
-        SortRequest.Mark(issue, null, Now.AddSeconds(1));
+        SortRequest.Mark(issue, null, Now.AddSeconds(1), Substitute.For<IOutbox>());
 
         Assert.Multiple(() =>
         {

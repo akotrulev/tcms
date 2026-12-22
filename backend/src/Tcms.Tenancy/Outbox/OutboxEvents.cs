@@ -20,4 +20,10 @@ public static class OutboxEvents
     public const string IssuesChanged = "tracker.issues_changed";
     public const string ProposalAccepted = "repository.proposal_accepted";
     public const string PullRequestChanged = "integration.pull_request_changed";
+
+    /// <summary>Issues of a project wait to be sorted. Aggregate <c>project</c>, payload <c>{projectId}</c>.</summary>
+    public const string IssueSortRequested = "tracker.issue_sort_requested";
+
+    /// <summary>A sorting run ended <c>DONE</c>. Aggregate <c>project</c>, payload <c>{projectId}</c>.</summary>
+    public const string IssuesSorted = "assist.issues_sorted";
 }

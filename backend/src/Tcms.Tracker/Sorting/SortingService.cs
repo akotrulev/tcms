@@ -68,19 +68,13 @@ internal sealed class SortingService(
             var vocabulary = await VocabularyAsync(project.Id, cancellationToken);
             var catalogue = await IssueCatalogue.LoadAsync(db, [project.Id], cancellationToken);
             var releases = await db.ReleaseSlotsAsync(issues, cancellationToken);
-            var now = time.GetUtcNow();
-            var queued = 0;
-            foreach (var issue in issues)
-            {
-                var release = releases.SlotOf(issue);
-                var missing = SortingRules.IsMissingAValue(
-                    SortingState.Of(issue), vocabulary, IsEpic(catalogue, issue), IssueReleaseRules.IsFrozen(release));
-                var waiting = SortRequest.IsWaiting(issue);
-                if (missing && SortRequest.Mark(issue, release, now) && !waiting)
-                {
-                    queued++;
-                }
-            }
+            var missing = issues
+                .Select(issue => (Issue: issue, Release: releases.SlotOf(issue)))
+                .Where(entry => SortingRules.IsMissingAValue(
+                    SortingState.Of(entry.Issue), vocabulary, IsEpic(catalogue, entry.Issue),
+                    IssueReleaseRules.IsFrozen(entry.Release)))
+                .ToList();
+            var queued = SortRequest.MarkAll(missing, time.GetUtcNow(), outbox);
 
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
@@ -102,7 +96,7 @@ internal sealed class SortingService(
         var handedIds = new List<Guid>();
         while (handed.Count < most)
         {
-            var next = await Waiting(projectId).Where(issue => !handedIds.Contains(issue.Id))
+            var next = await db.WaitingIssues(projectId).Where(issue => !handedIds.Contains(issue.Id))
                 .OrderBy(issue => issue.SortRequestedAt).ThenBy(issue => issue.KeySeq)
                 .Take(most - handed.Count)
                 .Select(issue => issue.Id)
@@ -113,7 +107,7 @@ internal sealed class SortingService(
             }
 
             await db.LockIssuesAsync(next, cancellationToken);
-            var rows = await Waiting(projectId).Where(issue => next.Contains(issue.Id))
+            var rows = await db.WaitingIssues(projectId).Where(issue => next.Contains(issue.Id))
                 .OrderBy(issue => issue.SortRequestedAt).ThenBy(issue => issue.KeySeq)
                 .ToListAsync(cancellationToken);
             var releases = await db.ReleaseSlotsAsync(rows, cancellationToken);
@@ -135,7 +129,7 @@ internal sealed class SortingService(
             await db.SaveChangesAsync(cancellationToken);
         }
 
-        var remaining = await Waiting(projectId).CountAsync(issue => !handedIds.Contains(issue.Id), cancellationToken);
+        var remaining = await db.WaitingIssues(projectId).CountAsync(issue => !handedIds.Contains(issue.Id), cancellationToken);
         var batch = new SortingBatch(
             areas: [.. vocabulary.Areas.Values],
             audiences: [.. vocabulary.Audiences.Values],
@@ -146,9 +140,6 @@ internal sealed class SortingService(
         await transaction.CommitAsync(cancellationToken);
         return batch;
     }
-
-    private IQueryable<IssueRow> Waiting(Guid projectId) => db.LiveIssues().Where(issue =>
-        issue.ProjectId == projectId && issue.SortRequestedAt != null && issue.SortAttempts < SortRequest.MaxAttempts);
 
     private async Task<IReadOnlyList<SortingBatchIssue>> BatchIssuesAsync(
         IReadOnlyList<(IssueRow Issue, IReadOnlyList<SortingField> Fillable)> handed,

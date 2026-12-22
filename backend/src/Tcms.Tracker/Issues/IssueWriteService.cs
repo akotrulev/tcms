@@ -231,6 +231,8 @@ internal sealed class IssueWriteService(
             created.MarkStack(byPerson);
         }
 
+        var requested = SortRequest.Mark(
+            created, await db.ReleaseSlotAsync(created.ReleaseId, cancellationToken), now, outbox);
         db.Add(created);
         await AuditAsync(project, userId, created, "issue.created", now, cancellationToken);
         AuditPlacement(project, userId, created, IssuePlacement.None, placed, now);
@@ -252,6 +254,7 @@ internal sealed class IssueWriteService(
             userId, project.Id, created.Description, AttachmentOwner.Issue, created.Id, cancellationToken);
         var view = await views.ViewOfAsync(userId, created, project, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        SortRequest.Count(requested ? 1 : 0);
         TrackerTelemetry.IssuesCreated.Add(
             1, new KeyValuePair<string, object?>(TrackerTelemetry.LevelTag, type.Level.ToString().ToLowerInvariant()));
         return new IssueWrite.Created(view);
@@ -355,7 +358,7 @@ internal sealed class IssueWriteService(
         }
 
         var requested = sortedText != SortedText.Of(issue)
-            && SortRequest.Mark(issue, await db.ReleaseSlotAsync(issue.ReleaseId, cancellationToken), now);
+            && SortRequest.Mark(issue, await db.ReleaseSlotAsync(issue.ReleaseId, cancellationToken), now, outbox);
         await outbox.RecordCoalescedAsync(OutboxEvents.IssuesChanged, cancellationToken);
         var changes = new JsonObject { ["key"] = issue.IssueKey, ["title"] = issue.Title };
         SortingMarks.Record(changes, marked, SortingState.Of(issue), vocabulary);

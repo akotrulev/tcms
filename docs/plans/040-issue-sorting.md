@@ -6,12 +6,12 @@ person confirms what they have checked. Spec: `docs/specs/2026-12-20-issue-sorti
 plan 024, F7).
 
 **Status:** Built: the contract, `V25`, the Area rename, the lists and the four values by hand with confirm (C1, B1,
-B2), sorting, the queue and area proposals (B3), the MCP and CLI half (T1) and the screens (FE1, FE2), each as its own
-`As built` says; the tests of the job (Q3) are written. Next: B4, E1, G1. Only an edit of an issue's text and "sort
-unsorted issues" mark an issue waiting, and nothing enqueues a run yet. Three Q2 cases are red for G1 to resolve with the
-user (D26, D27). Built and unverified: the sorting telemetry, nothing has run the parts together (G1), coverage is unmeasured, the
-demo seed has not been run, and the evaluation (AC21) is the owner's run. A real sorting run also needs plan 039's
-gateway; no task here does.
+B2), sorting, the queue and area proposals (B3), the job and what queues it (B4), the MCP and CLI half (T1) and the
+screens (FE1, FE2), each as its own `As built` says. Next: E1, G1. Red for G1 to resolve with the user: three Q2 cases
+(D26, D27) and two Q1 cases (D29). Red for G1 to fix: `MigrateVerbTests` still counts 24 migrations and `BoardSchemaTests` one
+classification dimension. Built and unverified:
+the sorting telemetry, nothing has run the parts together with a real gateway (G1), coverage is unmeasured, the demo seed
+has not been run, and the evaluation (AC21) is the owner's run.
 
 **Runs after:** 039
 
@@ -258,6 +258,14 @@ it with the user.
 so the group holding the most recently filed issue leads (the other reading, the most recently proposed, needs a column).
 Accept and dismiss act on every live issue carrying the name, one in a cut or closed release included: AC12 says every
 issue, and AC10 is about what sorting changes; the other reading leaves frozen issues carrying the proposal.
+
+**D29 — A create queues with AI off, so two Q1 cases are red (2026-12-22).**
+`Should_SaveAreaAndAudienceAsConfirmed_When_AMemberCreatesWithThemAndAiIsOff` and
+`Should_AddAndThenChangeAllFourByHand_When_AiIsOff` (TP-007) expect `sortingPending: false`. Both were written before a
+create marked anything. Both readings: with AI off, or once a person has given the values, an issue does not wait (Q1);
+or every create requests a sort and, with AI off, only the job is not enqueued (the spec's *Data flow*, §2 and Q3's
+TP-057, which expects `true`; taken). In the second case the four-values case also shows that a hand edit leaving nothing
+to fill does not end the wait: only `take` or `apply` does. G1 resolves it with the user.
 
 ## Answered questions
 
@@ -608,6 +616,25 @@ Do not run the unfiltered suites.
   by a test or as built but unverified.
 - Design the unit tests branch by branch against the floor G1 measures; measure nothing.
 - **Not in B4:** the MCP tool (T1).
+- **As built (2026-12-22):** `SortRequest.Mark(issue, release, now, outbox)` records
+  `tracker.issue_sort_requested`; `MarkAll` (used by "sort unsorted") records one per project. Create
+  (`Issues/IssueWriteService.cs`) and a newly merged delivering link (`PullRequests/PullRequestHandler.cs`, on
+  `LinkStep.Merged`, epics and forks included, any base branch) now call it. `Tcms.Assist`: `SortIssuesKind.cs`,
+  `SortRequestedHandler.cs`, `Jobs/SortIssues.md` (embedded). `Tcms.Tracker`: `Sorting/SortingContinuation.cs` handles
+  `assist.issues_sorted` and asks again while an issue waits. Each module reads the payload as its own `SortingSignal`.
+- Q3: 20 of 20 green, no wiring repair. `QueueTrigger` and `SortIssuesKind` unit tests, the whole Tracker (1037) and
+  Assist (153) unit projects, the architecture tests (153) and the contract tests (47) green; build with 0 warnings,
+  format clean. Also repaired: `Tracker.UnitTests/TrackerServices.cs` lacked the `IClassificationValueWriteService` that
+  B3's `AreaProposalService` needs, so 76 tests failed to build their host.
+- Run beyond the gate: Q1 has 2 reds (D29), Q2 the 3 known ones (D26, D27), `Server.UnitTests` 1
+  (`Should_FindTheCopiedScripts_When_Built` expects 24 scripts, there are 25 since B1's `V25`; not fixed here). The
+  `IntegrationTests` filter `.Tracker.` + `PullRequest` + `.Assist.`: 1086 green, 9 red: plan 038's 8 (its D17, D20) and
+  `BoardSchemaTests.Should_SeedTheBlock_When_AProjectIsSeeded("classification_dimension",1)`, which now reads 2 since
+  `V25` seeds Audience (B1's; not fixed here). The rest of that project was not run.
+- Built but unverified: span `tracker.sorting.apply` and counters `tcms.tracker.sorting.requests` and
+  `tcms.tracker.sorting.fields` (no test asserts any); `SortingContinuation`'s and the create and merge paths have no
+  unit test, only Q3. A `DONE` run that never calls `take` counts no attempt, so it is asked for again, bounded only by
+  the server agent's monthly budget (the spec's rule as written).
 
 ### Q4 — web journey tests: J1–J3 and the screens' criteria
 
@@ -937,61 +964,9 @@ B4's `SortIssues.md`, so it starts when B4 lands and runs beside T1, FE1 and FE2
 runs beside FE1 or FE2, Q5 never beside T1, and no two `fe` tasks or two `ts` tasks run together (D11). G1
 waits for B4, T1, E1 and FE2, then DOC1.
 
-C1, B1, B2, B3, TD1, TD2, Q1, Q2, Q3, Q4, Q5, T1, FE1 and FE2 have landed; the other four prompts are live.
+C1, B1, B2, B3, B4, TD1, TD2, Q1, Q2, Q3, Q4, Q5, T1, FE1 and FE2 have landed; the other three prompts are live.
 
 ---
-
-### B4 — the job and what queues it (be-dotnet, be)
-
-````
-Depends on: Q3, B3
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B4 of docs/plans/040-issue-sorting.md.
-Deliverable: creating, editing or merging raises the sort request, Tcms.Assist enqueues one issues.sort job
-per project when AI is on, a finished run that leaves issues waiting enqueues another, and Q3's
-acceptance tests pass; QueueTriggerTests.cs and SortIssuesKindTests.cs cover the branches.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: §2 (names), D10, task B4 (what SortIssues.md must say).
-3. The spec: `## Data flow`.
-4. backend/tests/Tcms.Acceptance.040Q3/ (the tests you turn green; read-only).
-5. Tcms.Assist's IAiJobKind, IAiJobs and agent.check; Tcms.Tracker/PullRequests/PullRequestHandler.cs;
-   one IOutboxHandler.
-6. The plan: "Close-out — every task".
-
-Traps:
-- Tracker and Assist talk only by the two events; Assist reads no tracker table.
-- A status move, comment, rank or label queues nothing; imports queue nothing.
-- The completion raises assist.issues_sorted only for a DONE run.
-- With AI off, nothing is enqueued.
-- Name the span tracker.sorting.apply and the two counters in As built: asserted by a test, or built but
-  unverified.
-- Design the unit tests branch by branch (the 80% floor is G1's to measure); measure no coverage here.
-- From Q3: the tests deliver events by dispatching Acme's outbox on the AI host until a pass delivers nothing, so
-  the request, the enqueue and the next request all go through the outbox. With AI off an issue still reads
-  `sortingPending: true` and only the job is not enqueued (TP-057). A merge queues an issue that has no stack
-  (TP-052). A `FAILED` or `CANCELLED` run leaves its issues waiting and enqueues nothing until a change (TP-056).
-  No operation changes an issue's type (D23).
-- From B3: `Sorting/SortRequest.Mark(issue, release, now)` marks and records **no event yet**: give it the outbox so
-  that it records `tracker.issue_sort_requested` in the caller's unit of work. Its callers today are
-  `SortingService.RequestAsync` and `IssueWriteService.ApplyUpdateAsync`, which already queues a change of title,
-  description, criteria or parent (`Issues/SortedText`); you add create and the pull-request merge. It returns false for a
-  cut or closed release; `SortRequest.Count` is called after the commit. Read the release with `db.ReleaseSlotAsync`.
-- Q4 and Q5 are written beside you in their own trees (frontend/, packages/): touch only backend/.
-
-Gate: own tests
-  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test tests/Tcms.Assist.UnitTests --filter "FullyQualifiedName~SortIssuesKind"
-  dotnet test tests/Tcms.Tracker.UnitTests --filter "FullyQualifiedName~QueueTrigger"
-  dotnet test tests/Tcms.Acceptance.040Q3
-  dotnet test tests/Tcms.ArchitectureTests
-Do not run the unfiltered suites.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### E1 — the evaluation (qa-llm-dotnet, qa)
 
@@ -1066,6 +1041,11 @@ Traps:
   but unverified.
 - From B3: three folded Q2 cases are red on purpose, to resolve with the user: D26 (`suggested` on a frozen issue,
   two cases) and D27 (a body on the proposals' 404).
+- From B4: two folded Q1 cases are red too, to resolve with the user: D29 (`sortingPending` after a create with AI off).
+  `MigrateVerbTests.Should_FindTheCopiedScripts_When_Built` expects 24 scripts and there are 25 (more after the
+  renumbering): fix the count. `Tcms.IntegrationTests` `BoardSchemaTests` expects 1 seeded `classification_dimension`
+  and `V25` seeds 2: fix that too. Its 8 plan-038 reds (`GitHubConnectionTests` W7, the `Ci` read, the `WS8` fork row)
+  predate this plan.
 
 Gate (this is the last runnable task, so it runs the whole set once more across the plan, in run order):
 run the commands in task G1's block, then the coverage figures it names. Fix what you find by the fix

@@ -17,6 +17,10 @@ internal static class SortingQueries
         return db.Database.ExecuteSqlAsync($"SELECT id FROM issue WHERE id = ANY({ids}) ORDER BY id FOR UPDATE", cancellationToken);
     }
 
+    /// <summary>The live issues of the project that wait to be sorted.</summary>
+    public static IQueryable<IssueRow> WaitingIssues(this TcmsDbContext db, Guid projectId) => db.LiveIssues().Where(issue =>
+        issue.ProjectId == projectId && issue.SortRequestedAt != null && issue.SortAttempts < SortRequest.MaxAttempts);
+
     /// <summary>The releases the issues are in or target, by release id.</summary>
     public static async Task<IReadOnlyDictionary<Guid, ReleaseSlot>> ReleaseSlotsAsync(
         this TcmsDbContext db, IEnumerable<IssueRow> issues, CancellationToken cancellationToken)

@@ -1,4 +1,6 @@
+using NSubstitute;
 using Tcms.Http.Contract;
+using Tcms.Tenancy;
 using Tcms.Tracker.Issues;
 using Tcms.Tracker.Sorting;
 using Tcms.Tracker.UnitTests.Issues;
@@ -11,6 +13,8 @@ public sealed class SortRequestTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 22, 9, 0, 0, TimeSpan.Zero);
 
+    private static readonly IOutbox Outbox = Substitute.For<IOutbox>();
+
     private static IssueRow Issue(IReadOnlyList<AcceptanceCriteria>? criteria = null) =>
         IssueRows.Of(new IssueEdit("Refunds fail", null, criteria ?? [], Priority.MEDIUM, null, null, null, null, null));
 
@@ -22,7 +26,7 @@ public sealed class SortRequestTests
         var issue = Issue();
         var version = issue.LockVersion;
 
-        var marked = SortRequest.Mark(issue, null, Now);
+        var marked = SortRequest.Mark(issue, null, Now, Outbox);
 
         Assert.Multiple(() =>
         {
@@ -35,7 +39,7 @@ public sealed class SortRequestTests
 
     [Test]
     public void Should_StartWaiting_When_TheReleaseIsOpen() =>
-        Assert.That(SortRequest.Mark(Issue(), Release(ReleaseStatus.OPEN), Now), Is.True);
+        Assert.That(SortRequest.Mark(Issue(), Release(ReleaseStatus.OPEN), Now, Outbox), Is.True);
 
     [TestCase(ReleaseStatus.CUT)]
     [TestCase(ReleaseStatus.CLOSED)]
@@ -43,7 +47,7 @@ public sealed class SortRequestTests
     {
         var issue = Issue();
 
-        var marked = SortRequest.Mark(issue, Release(status), Now);
+        var marked = SortRequest.Mark(issue, Release(status), Now, Outbox);
 
         Assert.Multiple(() =>
         {
@@ -57,7 +61,7 @@ public sealed class SortRequestTests
     public void Should_StopWaiting_When_ThreeRunsTookIt()
     {
         var issue = Issue();
-        SortRequest.Mark(issue, null, Now);
+        SortRequest.Mark(issue, null, Now, Outbox);
         issue.CountSortAttempt();
         issue.CountSortAttempt();
         var afterTwo = SortRequest.IsWaiting(issue);
@@ -70,10 +74,10 @@ public sealed class SortRequestTests
     public void Should_CountRunsAfresh_When_MarkedAgain()
     {
         var issue = Issue();
-        SortRequest.Mark(issue, null, Now);
+        SortRequest.Mark(issue, null, Now, Outbox);
         issue.CountSortAttempt();
 
-        SortRequest.Mark(issue, null, Now.AddMinutes(1));
+        SortRequest.Mark(issue, null, Now.AddMinutes(1), Outbox);
 
         Assert.Multiple(() =>
         {

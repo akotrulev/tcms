@@ -70,6 +70,7 @@ public static class TrackerServiceCollectionExtensions
         services.AddScoped<IProjectStacks>(provider => provider.GetRequiredService<StackService>());
         services.AddOutboxHandler<StackChanged, StackChangedNotice>(StackChanged.EventType);
         services.AddOutboxHandler<PullRequestChanged, PullRequestHandler>(OutboxEvents.PullRequestChanged);
+        services.AddOutboxHandler<SortingSignal, SortingContinuation>(OutboxEvents.IssuesSorted);
         services.AddScoped<IPullRequestSeed, PullRequestSeed>();
         services.AddScoped<ReleaseService>();
         services.AddScoped<IReleaseService>(provider => provider.GetRequiredService<ReleaseService>());
