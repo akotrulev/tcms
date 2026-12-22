@@ -5,12 +5,18 @@ moment, and testers get one page of the cut release grouped by audience and area
 plain summary and each area with an owner, large areas split into parts. Spec:
 `docs/specs/2026-12-20-cut-a-release-design.md` (system plan 024, F8).
 
-**Status:** Built: C1, B1, TD1, TD2, Q1, B2, Q2, B3, Q3, Q4, T1, FE1, FE2: the contract, `V26`, the preview, cut
-and contents, the split and its limit, owners and parts, the frozen list, the membership lock, the web pages,
-the CLI and MCP. Next: G1 (the whole set, once), then DOC1. Built but unverified: the whole set has never run
-together, and no older plan's integration test since B3 changed every issue writer; coverage; J1–J3 run on fetch
-doubles only, and no web page, CLI or MCP command has called the server; the cut's span, counter and log lines;
-only a merge is raced against a cut (D23). D25 waits for the user.
+**Status:** Built: C1, B1, TD1, TD2, Q1, B2, Q2, B3, Q3, Q4, T1, FE1, FE2 and G1 (2026-12-22): the whole set ran once
+over the integrated tree, the migration is `V36`, branch coverage is .NET 91.2%, web 91.1% and packages 95.6% of the
+changed lines (D27). Next: DOC1. Red, all from earlier plans and left for the user (D26): 13 integration tests (038 D17,
+D20; 040 D26, D27, D29) and one web test (050 D17). Built but unverified: J1–J3 are proven only by fetch-double RTL
+tests, never driven against the server; no web page, CLI or MCP command has called it, and nothing was looked at in a
+browser; no test asserts the span `tracker.release.cut`, the counter `tcms.tracker.releases.cut`, the cut's log line or
+the areas' one; only a merge is raced against a cut (no include, edit, exclude, move, delete or stack archive during
+one, and no two area writes at once); a move in an area with no `release_area` row, and a retired area there, against a
+database; `packages/gateway` was not run. Open for the user or the spec owner: D25 (a parent change on a cut release is
+not refused) and OQ4 (a plain Manager has no credential for AC15's command-line cut). Minor defects accepted: renaming a
+part whose owner has left the project is refused `400`; `release cut` has no `Idempotency-Key`, so repeating it after a
+lost answer cuts the next release; a closed release imported after a cut leaves the next cut no owner to carry.
 
 **Runs after:** 040
 
@@ -49,7 +55,7 @@ follows is what tasks must agree on.
 
 | Thing | Name |
 |---|---|
-| Migration | `V26__release_cut.sql` |
+| Migration | ~~`V26__release_cut.sql`~~ → `V36__release_cut.sql` (renumbered by G1, D8) |
 | Table, columns | `release_area`; `release.cut_by`; `issue.release_part`, `issue.release_part_area_id`; `project_settings.release_area_limit` |
 | Unique index | `uq_release_area` (`company_id`, `release_id`, `area_id`, `part`) `NULLS NOT DISTINCT` |
 | Operations | `getCutPreview`, `cutRelease`, `getReleaseContents`, `setReleaseArea`, `moveReleaseIssue` |
@@ -288,6 +294,22 @@ change of stack, release or type, and a delete; it does not name `PATCH` `parent
 list covers it, since moving a sub-task under another story, or out, changes which issues are listed. The other:
 a parent is not membership. B3 took the second and added no refusal. Cost: on a cut release's page a parent edit
 can turn a listed issue into a task under its story, or the reverse.
+
+**D26 — The older reds stay red (2026-12-22, G1).** The deliverable says every test project and the full Vitest run
+are green. One reading: G1 makes them green, editing whatever test or code that takes. The other: a red that an earlier
+plan recorded as a test it believes wrong is read-only here and the user's to resolve. G1 took the second. The 13 in
+`Tcms.IntegrationTests` are 038's D17 (six `GitHubConnectionTests` rows) and D20 (`IssuePullRequestReadTests` for `Ci`,
+`WS8`), and 040's D26 (two frozen-release rows), D27 (one bodiless `404`) and D29 (two AI-off rows), each failing the way
+its decision says. The web one is 050's D17 (AC7 TP-007), red on `master` `562a0ff2` too (run on an exported copy).
+`CLAUDE.md`'s "the integration suite has no allowed reds" is out of date on this. Cost: `tests.yml` stays red nightly,
+and the Definition of Done's "all green" line is not met.
+
+**D27 — Which branches the 80% floor counts (2026-12-22, G1).** G1 says "the plan's changed files"; §4 says "the plan's
+code". Whole changed files: .NET 91.25% (897/983), web 91.07% (612/672), packages 71.75% (1,379/1,922): client 100%,
+MCP 82.4%, CLI 63.8%, the CLI's shortfall being older code in `reads.ts`, `context.ts` and `main.ts`. Lines the plan
+added or changed: .NET 91.24% (323/354), web 97.5% (351/360), packages 95.63% (197/206). G1 took the lines for the
+packages, as 040 D32 did, and added no test for code this plan did not write. Cost: the CLI's whole files stay under
+the floor.
 
 ## Answered questions
 
@@ -828,6 +850,23 @@ wrong stays red as a dated `D<n>` with both readings, and the user resolves it.
 - **Not in G1:** feature work, product documentation (DOC1), any hand check: nothing here starts the app,
   a browser or a stack.
 - **First (D8):** `scripts/plan-integrate.sh 041 start` — records this plan's own diff, merges `master` (contract resolved, the three copies regenerated), renumbers this plan's migration past `master`'s and lists the references to fix; exit 3 means conflicts wait. The coverage filters diff `refs/plan-queue/041/base` against `refs/plan-queue/041/head`. **Then the fold:** each Q project's tests and helpers move to `Tcms.IntegrationTests/Acceptance/Cut/` with no assertion changes (a helper-name clash is a rename, never a merge of two bodies), the `QSuiteSetup` shims and both projects are deleted, and `grep -rn "Acceptance.041Q" backend` finds nothing. **Last:** `scripts/plan-integrate.sh 041 done`, also before stopping BLOCKED.
+- **As built (2026-12-22):** `scripts/plan-integrate.sh 041 start`: `master` (`562a0ff2`) was already merged in, no
+  conflict; `V26__release_cut.sql` → `V36__release_cut.sql`, with `TcmsMigratorTests` (`Range(1, 25)`, 35, 36) and the
+  spec's migration row following. Fold: 16 files to `backend/tests/Tcms.IntegrationTests/Acceptance/Cut/` as pure
+  renames, no rename of a helper, shims and projects deleted, `grep -rn "Acceptance.041Q" backend` empty. No product
+  code changed; one test added, `packages/client/src/core/releaseContents.test.ts` (19; the file ran only through the
+  CLI's and MCP's `dist` import, so its own package counted 0%).
+  Gate: build 0 warnings, format clean; 23 Docker-free projects 5,866 passed; `Tcms.IntegrationTests` 5,945 of 5,958 in
+  50 min (D26), the 26 folded Cut tests green; packages build, lint, cli 346, client 258, mcp 449, `pack:release`; web
+  build, lint, smoke 1,785, Vitest 4,111 of 4,112 (D26); coverage D27. Measured otherwise than the block: OpenCover, not
+  Cobertura (a Cobertura merge takes the larger branch count, not the union); `packages/client` measured too;
+  `@vitest/coverage-v8` installed `--no-save` in `packages/`. Not committed by this task: the queue commits.
+  **Definition of Done:** P1 rows — each with a task executor ran green; TP-059 and TP-061 hold D26's reds. AC1–AC18 —
+  each has a passing acceptance test; Q1 18, Q2 8, Q3 6, Q4 9. No acceptance test skipped or re-asserted. TP-028 green;
+  every writer that can join an open release calls the membership lock (grep of the callers; sorting gives a stack only
+  to an issue with none). Build and format met; "every test project green" not met (D26). Coverage met (D27). `grep` met.
+  `Status:` names the unverified. Open: OQ4, which TD1 §13 rates major; D25; D26. §12: OQ1, OQ2, OQ6 answered; OQ3 and
+  OQ5 answered by B2; OQ7 and OQ8 stand in `Status:`; OQ4 is open, for DOC1's delivery note.
 
 ### DOC1 — the documentation and the delivery note
 
@@ -913,69 +952,9 @@ beside B3; FE2 follows FE1, and T1 runs beside FE1 and FE2. Q3 never runs beside
 beside T1, and no two `fe` tasks or two `ts` tasks run together (D11). G1 waits for B3, T1 and FE2, then
 DOC1.
 
-C1, B1, TD1, TD2, Q1, B2, Q2, B3, Q3, Q4, FE1, FE2 and T1 have landed; the other two prompts are live.
+C1, B1, TD1, TD2, Q1, B2, Q2, B3, Q3, Q4, FE1, FE2, T1 and G1 have landed; DOC1's prompt is live.
 
 ---
-
-### G1 — the whole set, once (be-dotnet, be)
-
-````
-Depends on: B3, T1, FE2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task G1 of docs/plans/041-cut-a-release.md.
-
-Deliverable: after `scripts/plan-integrate.sh 041 start` and the fold of Tcms.Acceptance.041Q1 and …Q2
-into backend/tests/Tcms.IntegrationTests/Acceptance/Cut/, locally these are green: the .NET build with
-warnings as errors and every test project (the folded acceptance tests included), the frontend build,
-lint, smoke suite and full Vitest run, the packages build, lint, tests and release pack. Branch coverage
-≥ 80% over the plan's changed files in each stack. TD1's Definition of Done is checked line by line.
-Status records what is built but unverified: J1–J3 proven only by fetch-double RTL tests, never driven
-against the server, and each telemetry signal (the span tracker.release.cut, its log line, the counter
-tcms.tracker.releases.cut) that no test asserts.
-
-First (D8): `scripts/plan-integrate.sh 041 start`. It records this plan's own diff as refs/plan-queue/041/base..head, merges `master` into this branch and renumbers this plan's migration past `master`'s highest, listing the references to fix. Exit 3 means conflicts wait: resolve them as it prints — the contract by hand keeping both sides, then regenerate the three copies (never hand-merge a generated file); code keeps both sides' behaviour — and run it again. A conflict you cannot resolve keeping both: run `scripts/plan-integrate.sh 041 done`, then stop with `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
-Every coverage filter diffs refs/plan-queue/041/base against refs/plan-queue/041/head, never against HEAD: after the merge HEAD holds other plans' files.
-Then the fold, before any test runs: each Q project's tests and helpers move to
-backend/tests/Tcms.IntegrationTests/Acceptance/Cut/ — a move, no assertion changes — and the QSuiteSetup
-shims and both projects are deleted. A helper-name clash is a rename, never a merge of two bodies.
-`grep -rn "Acceptance.041Q" backend` finds nothing afterwards.
-Last, after your commit: `scripts/plan-integrate.sh 041 done`.
-
-Read, in this order:
-1. CLAUDE.md.
-2. docs/specs/parallel-work-rules.md: "Plans in parallel", "Tests one task ahead of the code".
-3. The plan: §2, §4, D3–D5, D10, task G1 (its gate commands).
-4. TD1's Definition of Done in docs/test-plans/041-cut-a-release.md.
-5. The plan: "Close-out — every task".
-
-Traps:
-- `master` already holds `V35`, so `start` renames `V26__release_cut.sql` to `V36` or later. Then
-  `TcmsMigratorTests` expects `Enumerable.Range(1, 25).Append(35).Append(36)` (adjust to what `master`
-  holds); `MigrateVerbTests` pins the file count, 27 plus whatever `master` added.
-- `Directory.Packages.props` pins `YamlDotNet` 18.1.2 (D15): keep the higher version in a conflict.
-- The frontend gate is `npm run build`, never `tsc --noEmit`; lint is 0 warnings.
-- A render that trips an error boundary fails a Vitest test unless it says why; never build a QueryClient.
-- The packages build order is client → cli → mcp (`npm run build`).
-- Never run the whole set to check one fix.
-- B3 landed (its `As built`, D23–D25). Every issue writer now takes the membership lock, reloads the issue, and
-  `DeleteAsync` and `ApplyUpdateAsync` hold a transaction from the start; no older plan's integration test has
-  run since. A red in the stack, board, workflow, pull-request or issue tests may come from that.
-- D25 (a parent change on a cut release is not refused) is the user's to answer: carry it in Status.
-- In a Q test you repair wiring only, named in As built; a test you believe wrong stays red as a dated
-  D<n> with both readings.
-- Check nothing by hand: no app, browser or stack is started; what no test proves goes in Status as built
-  but unverified.
-
-Gate (this is the last runnable task, so it runs the whole set once more across the plan, in run order):
-run the commands in task G1's block, then the coverage figures it names. Fix what you find by the fix
-loop: reproduce each failure with the narrowest filter, fix it there, rerun only what failed, then the
-whole set once to close; a failure that moves between runs is fixed in the code, never retried until
-green. A failure may belong to any earlier task.
-
-Commit: `chore: cutting a release, gated whole (041 G1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### DOC1 — the documentation and the delivery note (documenter, docs)
 
@@ -1003,6 +982,9 @@ Read, in this order:
 Traps:
 - What was not built is listed under Not delivered, never described as built.
 - The glossary rows Release area, Part, Area owner and Held back gain "Called in code".
+- Two things are open and go in the delivery note: OQ4 (a plain Manager has no credential for AC15's command-line
+  cut) and D25 (a parent change on a cut release is not refused). The accepted minor defects are in `Status:`.
+- D26's red tests belong to plans 038, 040 and 050; they are not this delivery's.
 
 Gate: own tests — the documenter's doc lint over the documents you touched and over docs/deliveries/.
 
