@@ -271,6 +271,7 @@ No. The PM, Dev and QA boards and the statuses Ready to develop, Ready for test,
 ## See also
 
 - [Releases](releases.md) — each stack's open release and how an issue is planned into it.
+- [Cut a release](release-testing.md) — what **Cut** on a stack's group does.
 - [Stacks: set up and retire](stacks-setup.md) — the stacks whose releases are the groups.
 - [Pull requests](pull-requests.md) — how a pull request moves a card.
 
@@ -285,14 +286,14 @@ These are questions for the product owner that the code cannot answer. Write the
 | Q3 | The Blocked reason is trimmed, and spaces alone count as empty. Is that right? | A reason of spaces is refused |  |
 | Q4 | A Manager's own statuses were converted by what they meant: not started became To do, in progress became Working, finished became Done. Is that right for every project? | An issue may have landed in a column its team did not expect |  |
 | Q5 | Can a pipeline block a card? It holds the permission to edit issues. | The reason is recorded under the person who made the credential |  |
-| Q6 | A release that is cut hides its finished cards and an issue moved back to Working stays in it. No screen can cut a release yet, so nobody sees this. Is it right? | The rule is built and unreachable |  |
+| Q6 | A cut release hides its finished cards, and an issue moved back to Working stays in it. Is that right? | The list testers read and the board differ |  |
 | Q7 | The disabled **Remove** of a status with a role explains itself in a tooltip a mouse never shows. Should the reason be written on the screen? | Managers see a disabled button with no reason |  |
 
 ## About this document
 
 **Created:** 2026-12-21
-**Last updated:** 2026-12-21
-**Describes:** the product as it was on 2026-12-21
+**Last updated:** 2026-12-22
+**Describes:** the product as it was on 2026-12-22
 **Screenshots:** pending — the lab runs the main line, which does not yet hold these screens
 
-<!-- guide · id: AREA-011 · owner: product:doc-business-model · source: documenter @ 8de907bc · spec: 2026-12-20-three-column-board-design · audience: shareable -->
+<!-- guide · id: AREA-011 · owner: product:doc-business-model · source: documenter @ efbc4415 · spec: 2026-12-20-three-column-board-design · audience: shareable -->

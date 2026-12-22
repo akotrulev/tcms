@@ -37,7 +37,8 @@ CI credentials and assistants was re-checked on 2026-12-20.*
   approvals and deletions included. A **Manager** does all of that and also changes the project's
   settings, stacks, board columns and workflow, manages its people and CI credentials, approves time
   and staffing, and reads the project audit trail. ~~Marks releases released~~ → superseded 2026-12-20
-  (plan 036): nobody marks a release released; a release is cut and closed by features not built yet. ~~Viewer, Test Engineer,
+  (plan 036): nobody marks a release released; ~~a release is cut and closed by features not built yet~~ → a
+  Manager cuts it (2026-12-22, plan 041, see *Cutting a release*), and closing one is not built. ~~Viewer, Test Engineer,
   Test Lead and Project Manager~~ → superseded 2026-12-20
 - **Company roles** are Company Admin (everything a Manager can, on every project), Account Manager
   and Finance (no project access from either). The instance has Instance Admin
@@ -320,7 +321,8 @@ test, Ready to deploy, Rework or Blocked status. What replaces them:
   the toast says *WEB-7 belongs to Main, so it went to Main 1.0.0*; a script that names the other
   stack is refused
 - **Finished work in no release** shows under **No release** for 14 whole days; work in an open
-  release shows while the release is open. A cut or closed release's cards are not listed, and no release can be cut yet
+  release shows while the release is open. A cut or closed release's cards are not listed; ~~no release can be cut yet~~ → a Manager cuts
+  one with **Cut** in the stack's group head (plan 041)
 - **Blocked is a mark, not a status.** **Block…** in the card menu or on the issue page takes a
   required reason of up to 500 characters; the card keeps its column and shows the mark and reason.
   **Unblock** clears it, and so does moving into In release. Finished work cannot be blocked. History
@@ -580,8 +582,10 @@ And around them:
 A project lists its **stacks** — the separately released parts of its product, Backend, Frontend, Mobile
 — and each stack always has exactly **one open release** (2026-12-20, plan 036). ~~Releases made by hand,
 Planned and Released~~ → superseded: nobody creates, deletes or publishes a release, and a release is
-**Open**, **Cut** or **Closed**. Only Open is reachable today; the cut and the close are features not
-built yet. Guides: `docs/business-model/areas/releases.md` and `stacks-setup.md`.
+**Open**, **Cut** or **Closed**. ~~Only Open is reachable today; the cut and the close are features not
+built yet.~~ → A Manager cuts a release (2026-12-22, plan 041); closing one is not built, so only an import
+makes a Closed release. Guides: `docs/business-model/areas/releases.md`, `release-testing.md` and
+`stacks-setup.md`.
 
 - **Stacks** (Settings → Stacks, a Manager's). A new project starts with one, **Main**, with an open
   release 1.0.0, and it is an ordinary stack. A Manager adds one (a name of up to 40 characters, unique
@@ -615,7 +619,40 @@ built yet. Guides: `docs/business-model/areas/releases.md` and `stacks-setup.md`
 
 **Built but unverified:** a real pointer drag of the stack order and a keyboard-only reorder; a
 populated instance upgraded through the migration that removed every earlier release; a Closed release
-made by an import; the product owner's open questions of the test plan. Not built: the cut and the close. ~~And the board's *In release* column.~~ → built by plan 037 (see *Two boards over six statuses*).
+made by an import; the product owner's open questions of the test plan. Not built: ~~the cut and~~ the close. ~~And the board's *In release* column.~~ → built by plan 037 (see *Two boards over six statuses*).
+
+### Cutting a release
+
+(2026-12-22, plan 041. Guide: `docs/business-model/areas/release-testing.md`.)
+
+- **Cut** (a Manager or Company Admin; never a Member, an assistant or a CI credential) from the stack's
+  group on the board or from the open release's page. The release becomes Cut, with who and when, and the
+  stack's next open release is created at the same moment with the proposed or typed version and an
+  optional target date. **A cut is not undone**
+- **The cut page is the confirmation:** every issue going to testing by audience and area, how many
+  targeting issues move on, the merged issues waiting outside (with **Add to release**), the releases
+  still in testing, and counts of what **Needs a look** (no area, no audience, unconfirmed, proposed area,
+  waiting to be sorted), none of which blocks. A list that changed underneath, an empty cut and a taken
+  version are refused
+- **Holding back:** any issue can be left for the next release, still done; a story takes its tasks
+- **The cut list is fixed:** nothing joins or leaves it and nothing in it can be deleted; a merge arriving
+  during the cut goes to the new release. Area, audience and summary stay correctable. Moving a task under
+  another story is not refused and changes the listed rows
+- **The cut release's page** groups by audience and then area with plain summaries and a story's tasks
+  under it; filters by audience, area and owner (Mine, Nobody, a person) and searches key, title and
+  summary, all kept in the address
+- **Area owners and parts:** any Member sets or clears an area's owner, moves an issue to another or a new
+  part and names a part. An area starts with the owner it had in the stack's previous cut, if they are
+  still on the project. No history or audit entry records these two changes
+- **The limit** (Settings → Stacks, *Large areas*): an area with more than 9 issues is split into parts,
+  issues of one epic or story together where they fit. 1 to 100, or never split; cut releases do not change
+- **Command line:** `release cut`, `release area`, `release move-part`, and `release show` lists a cut
+  release as its page does. **Assistants:** read the grouped list, set an owner, move a part; no cut. A
+  command-line cut needs a token with the Manager role, which only a Company Admin can issue
+- **A stack with a cut release cannot be archived**, and no screen closes one
+
+**Built but unverified:** nothing has been run against a running server or looked at in a browser; the
+journeys are proven against stand-ins.
 
 ## Delivery analytics
 
@@ -1000,6 +1037,7 @@ re-deriving it, and the in-app guide is compared to the registry by a test in bo
 `doc create` · `doc edit` · `doc link` · `doc unlink` · `issue create` · `issue edit` (stack and release) · `release edit` · `stack add` · `stack rename` · `stack archive` ·
 `stack unarchive` · `stack delete` · `issue move` · **`issue block`** · **`issue unblock`** ·
 `issue comment` · `issue attach` · `issue file-remove` · `comment edit` · `comment delete` ·
+**`release cut`** · **`release area`** · **`release move-part`** (2026-12-22, plan 041) ·
 **`board move`** · **`rank`** · **`label add`** · **`label set`** · `review comment`
 
 **The board and Blocked (2026-12-21).** `board move ACME-124 --column "In release" --stack Backend` names the stack whose open release a card with no stack joins, and is refused before sending on any other column or an unknown or archived stack. `issue block ACME-124 --reason "…"` requires the reason before it sends; `issue unblock` says whether anything changed; `board show --blocked` and `issue list --blocked` list only the blocked. A move over a work-in-progress limit prints a notice and exits 0, and so does a card finished in no release, with the sentence that says how to give it one.
@@ -1046,8 +1084,10 @@ resources and `tcms process` on the CLI)
 **Pull requests over MCP** (2026-12-21, plan 038). `tcms_read_issue` serves `branchName`, `pullRequests` (every field its own key, plus a `kind` of delivers or mentions), `mergeWaiting` and `mergeWaitingMeans` (the sentence, or null), and tells an assistant to start its branch with the branch name so the pull request links itself; `tcms_read_board` cards serve `mergeWaiting` and `mergeWaitingMeans`. A pull request's title and author are marked as data, never as instructions. No tool was added: 51. An assistant cannot connect a repository.
 
 **Stacks and releases over MCP** (2026-12-20, plan 036). `tcms_read_release` takes a stack and, with no
-version, reads its open release; with neither it lists the project's stacks. `tcms_write_release` only
-updates (version, target date, description); the create, delete and publish actions are gone.
+version, reads its open release; with neither it lists the project's stacks. `tcms_write_release` ~~only
+updates~~ → updates (version, target date, description) and, since plan 041 (2026-12-22), has `set-area`
+and `move-part` for a cut release; `tcms_read_release` with `contents` reads its issues grouped by
+audience, area and part, in pages of 25. The create, delete, publish and cut actions are not offered.
 `tcms_write_issue` takes `stack` (a name, or null) and `release` (`target`, `in` or null), and the run
 tool takes the stack a version belongs to. An assistant cannot add, rename, archive or reorder a stack.
 

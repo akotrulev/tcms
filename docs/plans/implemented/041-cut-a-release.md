@@ -5,18 +5,21 @@ moment, and testers get one page of the cut release grouped by audience and area
 plain summary and each area with an owner, large areas split into parts. Spec:
 `docs/specs/2026-12-20-cut-a-release-design.md` (system plan 024, F8).
 
-**Status:** Built: C1, B1, TD1, TD2, Q1, B2, Q2, B3, Q3, Q4, T1, FE1, FE2 and G1 (2026-12-22): the whole set ran once
-over the integrated tree, the migration is `V36`, branch coverage is .NET 91.2%, web 91.1% and packages 95.6% of the
-changed lines (D27). Next: DOC1. Red, all from earlier plans and left for the user (D26): 13 integration tests (038 D17,
-D20; 040 D26, D27, D29) and one web test (050 D17). Built but unverified: J1–J3 are proven only by fetch-double RTL
-tests, never driven against the server; no web page, CLI or MCP command has called it, and nothing was looked at in a
-browser; no test asserts the span `tracker.release.cut`, the counter `tcms.tracker.releases.cut`, the cut's log line or
-the areas' one; only a merge is raced against a cut (no include, edit, exclude, move, delete or stack archive during
-one, and no two area writes at once); a move in an area with no `release_area` row, and a retired area there, against a
-database; `packages/gateway` was not run. Open for the user or the spec owner: D25 (a parent change on a cut release is
-not refused) and OQ4 (a plain Manager has no credential for AC15's command-line cut). Minor defects accepted: renaming a
-part whose owner has left the project is refused `400`; `release cut` has no `Idempotency-Key`, so repeating it after a
-lost answer cuts the next release; a closed release imported after a cut leaves the next cut no owner to carry.
+**Status:** Delivered (2026-12-22): every task has landed. A Manager cuts a stack's open release on the web or the
+command line, holding issues back; testers get the cut release by audience and area with owners and parts; the limit is
+a project setting; the guide is `docs/business-model/areas/release-testing.md` and the delivery note
+`docs/deliveries/041-cut-a-release.md`. The migration is `V36`, branch coverage is .NET 91.2%, web 91.1% and packages
+95.6% of the changed lines (D27). Red, all from earlier plans and left for the user (D26): 13 integration tests (038
+D17, D20; 040 D26, D27, D29) and one web test (050 D17). Built but unverified: J1–J3 are proven only by fetch-double
+RTL tests, never driven against the server; no web page, CLI or MCP command has called it, and nothing was looked at in
+a browser (the guide's screenshots are pending); no test asserts the span `tracker.release.cut`, the counter
+`tcms.tracker.releases.cut`, the cut's log line or the areas' one; only a merge is raced against a cut (no include,
+edit, exclude, move, delete or stack archive during one, and no two area writes at once); a move in an area with no
+`release_area` row, and a retired area there, against a database; `packages/gateway` was not run. Open for the user or
+the spec owner: D25 (a parent change on a cut release is not refused), OQ4 (a plain Manager has no credential for
+AC15's command-line cut) and AC16's history, which no screen shows. Minor defects accepted: renaming a part whose owner
+has left the project is refused `400`; `release cut` has no `Idempotency-Key`, so repeating it after a lost answer cuts
+the next release; a closed release imported after a cut leaves the next cut no owner to carry.
 
 **Runs after:** 040
 
@@ -310,6 +313,12 @@ MCP 82.4%, CLI 63.8%, the CLI's shortfall being older code in `reads.ts`, `conte
 added or changed: .NET 91.24% (323/354), web 97.5% (351/360), packages 95.63% (197/206). G1 took the lines for the
 packages, as 040 D32 did, and added no test for code this plan did not write. Cost: the CLI's whole files stay under
 the floor.
+
+**D28 — The cut has a guide of its own (2026-12-22, DOC1).** The deliverable says "the release guide in
+`docs/business-model/`" describes the cut. One reading: `areas/releases.md` carries it. The other: that guide is at
+the 2,500-word limit, and the guide rules split it by person. DOC1 took the second: `areas/release-testing.md`
+(AREA-016) holds the cut, the cut release's page, owners, parts and the limit; `releases.md` has its stale lines
+corrected and links it. Cost: a reader of the releases guide follows one link.
 
 ## Answered questions
 
@@ -886,6 +895,16 @@ HEAD ~14k; changes 8k; read-back 6k; churn ×1.2.
   code".
 - This task deletes the last prompt block, so it files the plan (Close-out step 8).
 - **First (D8):** `git merge --no-edit master`; a conflict in `docs/` keeps both sides, one outside it stops `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
+- **As built (2026-12-22):** `git merge --no-edit master` answered "Already up to date". New
+  `docs/business-model/areas/release-testing.md` (AREA-016, D28) and `entities/release-lifecycle.md` (ENT-006);
+  `areas/releases.md`, `stacks-setup.md`, `boards.md`, `issue-sorting.md`, `glossary.md` (the four rows and *Release
+  cut* gain "Called in code"), `INDEX.md`, `system-overview.md`, `active-context.md`, `docs/features.md`
+  (*Cutting a release*) and `docs/deliveries/041-cut-a-release.md` updated or written from the code at `efbc4415`.
+  Not delivered, as the note says: AC8 (a parent change, D25), AC15 (OQ4: the token a Company Admin issues also names
+  that admin as the cutter, since a token's owner is its issuer) and AC16 (no screen shows an issue's history).
+  Gate: `doc-lint.py --dir docs/business-model` 0 errors (17 warnings: pending screenshots and product names);
+  `--dir docs/deliveries` 0 errors. Screenshots pending: no app or browser was run. Seen while tracing, not changed:
+  `frontend/src/lib/permissions.ts:116` still names `release:cut` "mark a release released".
 
 ## Close-out — every task
 
@@ -952,43 +971,4 @@ beside B3; FE2 follows FE1, and T1 runs beside FE1 and FE2. Q3 never runs beside
 beside T1, and no two `fe` tasks or two `ts` tasks run together (D11). G1 waits for B3, T1 and FE2, then
 DOC1.
 
-C1, B1, TD1, TD2, Q1, B2, Q2, B3, Q3, Q4, FE1, FE2, T1 and G1 have landed; DOC1's prompt is live.
-
----
-
-### DOC1 — the documentation and the delivery note (documenter, docs)
-
-````
-Depends on: G1
-Agent: documenter · Stack: docs
-
-You are `documenter`. Task DOC1 of docs/plans/041-cut-a-release.md.
-
-Deliverable: docs/features.md and the release guide in docs/business-model/ describe the cut, holding
-back, the cut release's page, area owners and parts, the limit, and the CLI and MCP commands, as the code
-at HEAD does; docs/deliveries/041-cut-a-release.md states what people can do now, what works differently
-(a cut release's issues cannot be deleted; a cut is not undone) and which acceptance criteria were not
-delivered.
-
-First (D8): `git merge --no-edit master`. Resolve a conflict in `docs/` keeping both sides; a conflict outside `docs/` → `PLAN_QUEUE: BLOCKED integration conflict in <files>`. Document only this plan's feature, as HEAD holds it after the merge.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: every As built note, task DOC1.
-3. The spec: `## Goal`, `## Acceptance criteria` — for purpose, never as proof of what was built.
-4. docs/business-model/INDEX.md, the release guide, docs/features.md's release sections, then the code.
-5. The plan: "Close-out — every task".
-
-Traps:
-- What was not built is listed under Not delivered, never described as built.
-- The glossary rows Release area, Part, Area owner and Held back gain "Called in code".
-- Two things are open and go in the delivery note: OQ4 (a plain Manager has no credential for AC15's command-line
-  cut) and D25 (a parent change on a cut release is not refused). The accepted minor defects are in `Status:`.
-- D26's red tests belong to plans 038, 040 and 050; they are not this delivery's.
-
-Gate: own tests — the documenter's doc lint over the documents you touched and over docs/deliveries/.
-
-Commit: `docs: cutting a release (041 DOC1)`.
-This task deletes the last prompt block: file the plan (Close-out step 8).
-Close out per the plan's "Close-out — every task" before you stop.
-````
+C1, B1, TD1, TD2, Q1, B2, Q2, B3, Q3, Q4, FE1, FE2, T1, G1 and DOC1 have landed; no prompt is left.

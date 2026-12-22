@@ -11,7 +11,7 @@ Plan the work of each part of your product into its open release, and see where 
 - A Member edits the open release's version, target date and description; the version only has to be unique within its stack.
 - The release list groups releases by stack, and the timeline, calendar, burn-up and project overview follow the same releases.
 - A release counts every issue targeting or in it once, and an issue whose parent is in the same release is not counted again.
-- There is no Mark released: nothing on a screen moves a release from Open to Cut or Closed.
+- A Manager cuts the open release, which fixes its list for testing; nothing on a screen closes a release.
 
 ## Who uses it
 
@@ -26,7 +26,7 @@ Plan the work of each part of your product into its open release, and see where 
 - **Open release** — the one release of a stack that is collecting work, with a version, an optional target date and a description.
 - **Targeting** — an issue planned for the open release, not yet done in it. It counts towards the release's scope.
 - **In the release** — an issue whose work is in the open release. It counts as done.
-- **Cut** and **Closed** — the two later states of a release. Everything in them is read-only.
+- **Cut** and **Closed** — the two later states of a release. Their list of issues is fixed.
 
 ```mermaid
 flowchart LR
@@ -59,13 +59,13 @@ flowchart LR
 **Where:** **Releases** › a release
 
 1. Read the header: its state, its stack, its readiness and its target date.
-2. Read the two lists, *In the release* and *Targeting*, and the readiness panels below them.
+2. Read the two lists of an open release, *In the release* and *Targeting*, and the readiness panels below them.
 3. To see the release's burn-up, choose **Burn-up**.
 
 **What happens next**
 
 - The burn-up draws once the release has an issue, and reads “In the release” against “Total scope”.
-- A Cut or Closed release shows no **Edit**, **Move in** or **Move out**.
+- A Cut or Closed release shows no **Edit**, **Move in** or **Move out**. It lists its issues by audience and area instead.
 
 ### Change the open release's version, date or description
 
@@ -224,7 +224,7 @@ tcms run create --name Nightly --release 2.4.0 --stack Backend
 | An issue's stack | Any issue but an epic; active stacks only | *Tag an issue with a stack* | on the issue |
 | An issue's release | Only the open release of its own stack, and only once it has a stack | *Plan an issue for the open release* | on the issue |
 | A stack change | Moves an issue to the new stack's open release, keeping Targeting or In; clearing the stack clears the release | *Tag an issue with a stack* | no — fixed in the system |
-| Frozen issues | An issue in a Cut or Closed release changes neither stack nor release | *Tag an issue with a stack* | no — fixed in the system |
+| Frozen issues | An issue in a Cut or Closed release changes neither stack nor release, and cannot be deleted | *Tag an issue with a stack* | no — fixed in the system |
 | Results naming a stack | Match the stack's name without regard to capitals | *Post test results that name a stack* | no — fixed in the system |
 
 ## How it is calculated
@@ -246,9 +246,9 @@ Where: epics are not counted, and an issue whose parent is in the same release i
 
 ## Good to know
 
-### Can I cut or close a release here?
+### Can I close a release here?
 
-No. Nothing on the screens moves a release from Open to Cut or Closed. Only an import makes a Closed release.
+No. A Manager can cut one. Only an import makes a Closed release.
 
 ### What happened to the releases that existed before stacks?
 
@@ -256,6 +256,7 @@ They were removed. Their issues fell to no release, and test runs kept their ver
 
 ## See also
 
+- [Releases: cut a release and share out its testing](release-testing.md) — what happens when a release is cut.
 - [Stacks: set up and retire](stacks-setup.md) — adding, renaming and archiving the stacks the releases belong to.
 - [Work: descriptions, comments and files](work.md) — what an issue's description and comments hold.
 - [Identity & Access](identity-access.md) — who is a Member or a Manager, and CI credentials.
@@ -275,7 +276,8 @@ These are questions for the product owner that the code cannot answer. Write the
 ## About this document
 
 **Created:** 2026-12-20
-**Describes:** the product as it was on 2026-12-20
+**Last updated:** 2026-12-22
+**Describes:** the product as it was on 2026-12-22
 **Screenshots:** pending — the lab runs the main line, which does not yet hold these screens
 
-<!-- guide · id: AREA-009 · owner: product:doc-business-model · source: documenter @ 20ebedc7 · spec: 2026-12-20-stacks-and-open-releases-design · audience: shareable -->
+<!-- guide · id: AREA-009 · owner: product:doc-business-model · source: documenter @ efbc4415 · spec: 2026-12-20-stacks-and-open-releases-design · audience: shareable -->

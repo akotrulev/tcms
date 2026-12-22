@@ -224,7 +224,7 @@ These are questions for the product owner that the code cannot answer. Write the
 |---|---|---|---|
 | Q1 | Should a change of an issue's type sort it again? | No screen or tool changes a type today | |
 | Q2 | May a Manager still nest one area under another? | The screens offer no tree, but a request from outside the web app can set a parent | |
-| Q3 | May a person still edit or confirm values on an issue in a cut release? | Only sorting is barred; no release can be cut yet | |
+| Q3 | May a person still edit or confirm values on an issue in a cut release? | Only sorting is barred, and the cut release's page follows a correction | |
 | Q4 | Should a suggested value count as missing for **Sort unsorted issues**? | Today only empty fields count | |
 | Q5 | Should the stack of an issue in a cut release still read as suggested? | It does | |
 | Q6 | Should an issue created while AI is off be left not waiting? | It is marked waiting, and no screen says so | |

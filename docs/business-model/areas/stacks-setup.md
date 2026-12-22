@@ -89,7 +89,7 @@ Use it to retire a stack whose product is no longer released.
 | Situation | What you see | What to do |
 |---|---|---|
 | The open release holds issues | “The open release of Backend holds 3 issues. Move them to another release or take them out, then archive.” | Move the issues, then archive |
-| A release of the stack is Cut | “Release 2.4.0 of Backend is cut and not closed yet. Archive the stack once it is.” | Wait until it is closed |
+| A release of the stack is Cut | “Release 2.4.0 of Backend is cut and not closed yet. Archive the stack once it is.” | ~~Wait until it is closed~~ No screen closes a release, so the stack stays |
 
 ### Unarchive a stack
 
@@ -206,6 +206,7 @@ Where: while the result is already taken in the stack, it is advanced again. The
 ## See also
 
 - [Releases: planning work into each stack's open release](releases.md) — tagging issues and editing the open release.
+- [Cut a release](release-testing.md) — cutting, and the *Large areas* limit on the Stacks screen.
 - [Company & Project Administration](company-project-administration.md) — project settings and creation.
 - [Identity & Access](identity-access.md) — who is a Manager, and CI credentials.
 
@@ -222,8 +223,8 @@ These are questions for the product owner that the code cannot answer. Write the
 ## About this document
 
 **Created:** 2026-12-20
-**Last updated:** 2026-12-21
-**Describes:** the product as it was on 2026-12-21
+**Last updated:** 2026-12-22
+**Describes:** the product as it was on 2026-12-22
 **Screenshots:** pending — the lab runs the main line, which does not yet hold these screens
 
-<!-- guide · id: AREA-010 · owner: product:doc-business-model · source: documenter @ 20ebedc7 · spec: 2026-12-20-stacks-and-open-releases-design · audience: shareable -->
+<!-- guide · id: AREA-010 · owner: product:doc-business-model · source: documenter @ efbc4415 · spec: 2026-12-20-stacks-and-open-releases-design · audience: shareable -->
