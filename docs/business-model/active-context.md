@@ -2,6 +2,11 @@
 
 ## Session log (newest first)
 
+- **2026-12-22 · `documenter` · plan 040 DOC1 (issue sorting) @ `f642756d`.** New guide
+  [issue-sorting](areas/issue-sorting.md) (AREA-015), DEC-003; Feature → Area in two older guides and the glossary;
+  delivery note 040. Not met: a re-sort on a type change; no history on the issue page (audit trail only).
+  Screenshots pending. Open for the owner: the guide's Q1–Q6.
+
 - **2026-12-22 · `documenter` · plan 050 DOC1 (operations modules) @ `116487d2`.** New guide
   [operations-modules](areas/operations-modules.md) (AREA-014); glossary *Operations module* and *Switched off* named in
   code; delivery note 050. What Time, Staffing, Clients and Billing themselves do is still in no guide. Screenshots

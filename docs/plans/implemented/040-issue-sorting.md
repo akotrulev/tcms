@@ -5,14 +5,13 @@ what changed without anyone typing them; a person or their assistant sets or cor
 person confirms what they have checked. Spec: `docs/specs/2026-12-20-issue-sorting-design.md` (system
 plan 024, F7).
 
-**Status:** Built and gated (C1–G1, 2026-12-22): the contract, `V25`, the Area rename, the lists and the four values by
-hand with confirm, sorting, the queue and area proposals, the job and its triggers, the MCP and CLI half, the screens and
-the evaluation suite. Next: DOC1. **Red, for the user to resolve:** D26 (`suggested` on a frozen issue, two cases), D27
-(a body on the proposals' 404) and D29 (`sortingPending` after a create with AI off, two cases); plan 038's 8 reds remain.
-**Not delivered:** a re-sort on a change of issue type (D23). **Built but unverified:** J1–J3 (fetch doubles only, never
-against the server); the spans `tracker.sorting.apply`, `.take`, `.request`, `.confirm` and the counters
-`tcms.tracker.sorting.requests` and `.fields` (no test asserts them); the one real run with plan 039's gateway; the demo
-seed; the image build with `SortIssues.md` (a text test only); `packages/gateway`'s tests; and AC21, the owner's run.
+**Status:** Delivered (C1–DOC1, 2026-12-22): area, audience, stack and summary by hand and by sorting, confirm, the queue,
+area proposals, the job and its triggers, MCP and CLI, screens, the evaluation suite, the guide and the delivery note.
+**Red, for the user to resolve:** D26 (two cases), D27 (one), D29 (two); plan 038's 8 reds; 050's "AC7 TP-007" palette test
+(DOC1's `As built`). **Not delivered:** a re-sort on a change of issue type (D23); no issue history on the issue page (audit
+trail only). **Built but unverified:** J1–J3 against the server; the sorting spans and counters; the one real run with 039's
+gateway; the demo seed; the image build with `SortIssues.md`; `packages/gateway`'s tests; `IntegrationTests` after the merge
+with 050; screenshots; AC21, the owner's run.
 
 **Runs after:** 039
 
@@ -940,7 +939,16 @@ what people can do now, what works differently and which criteria were not deliv
 - No screenshots are taken (no task starts the app): the delivery note says `**Screenshots:** pending`.
 - Add the go-live checks' state, the evaluation first, to the delivery note.
 - **First (D8):** `git merge --no-edit master`; a conflict in `docs/` keeps both sides, one outside it stops `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
-
+- **As built (2026-12-22):** `master` (`c4256e70`, plan 050) merged as `f642756d`. It conflicted outside `docs/`
+  (`TcmsMigratorTests.cs`, `schema.d.ts`), so the task first stopped as the prompt says; the user then said to merge. Resolved:
+  scripts `V1`–`V25` and `V35`; `schema.d.ts` regenerated; surface spec §3.16 for issue sorting (§3.15 is 050's);
+  `MigrateVerbTests` counts 26; two 050 test doubles answer `/projects/p1/classification`. Gates on the merge: backend build,
+  format and every no-Docker project green; packages build and tests green; frontend build, lint and 3994 of 3995 tests.
+  `IntegrationTests` not run. **Red, test believed wrong, left as it is:** 050's `ModulesJourneys.test.tsx` "AC7 TP-007": the
+  palette's "Search all test cases for “Timesheet”" row repeats the typed word; it fails the same on `master` alone.
+  Written: `docs/business-model/areas/issue-sorting.md` (AREA-015), `decisions/sorting-write-rules.md` (DEC-003), Feature → Area
+  in two guides, glossary, overview, index, `docs/features.md`, `docs/deliveries/040-issue-sorting.md`. Doc lint: 0 errors in
+  `business-model` and `deliveries`. Screenshots pending.
 
 ## Close-out — every task
 
@@ -1011,38 +1019,4 @@ B4's `SortIssues.md`, so it starts when B4 lands and runs beside T1, FE1 and FE2
 runs beside FE1 or FE2, Q5 never beside T1, and no two `fe` tasks or two `ts` tasks run together (D11). G1
 waits for B4, T1, E1 and FE2, then DOC1.
 
-C1, B1, B2, B3, B4, TD1, TD2, Q1, Q2, Q3, Q4, Q5, T1, E1, FE1, FE2 and G1 have landed; DOC1's prompt is live.
-
----
-
-### DOC1 — the documentation and the delivery note (documenter, docs)
-
-````
-Depends on: G1
-Agent: documenter · Stack: docs
-
-You are `documenter`. Task DOC1 of docs/plans/040-issue-sorting.md.
-Deliverable: docs/business-model/ describes areas, audiences and sorting as the code at HEAD does them,
-docs/features.md says Area where it said Feature, and docs/deliveries/040-issue-sorting.md says what people
-can do now, what works differently and which criteria were not delivered.
-
-First (D8): `git merge --no-edit master`. Resolve a conflict in `docs/` keeping both sides; a conflict outside `docs/` → `PLAN_QUEUE: BLOCKED integration conflict in <files>`. Document only this plan's feature, as HEAD holds it after the merge.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: task DOC1, the `As built` notes, "Go-live checks".
-3. The spec, as the source of purpose, never as evidence.
-4. docs/business-model/INDEX.md and the areas the plan's tasks touched.
-5. The plan: "Close-out — every task".
-
-Traps:
-- Trace the code; what was planned and not built goes in the delivery note's *Not delivered* table.
-- The evaluation's state goes in the delivery note.
-- From G1: not delivered is the re-sort on a change of issue type (D23). D26, D27 and D29 are open with the user; describe
-  what the code does (a frozen issue still lists a suggested stack, the proposals' 404 has no body, a create waits for
-  sorting even with AI off). Carry OQ4–OQ7 of the test plan §12 into the delivery note; the plan's `Status:` names what is
-  unverified. The report now says "Failures by area" and "(no area)".
-
-Gate: the documenter's doc lint over the documents you touched and over docs/deliveries.
-Close out per the plan's "Close-out — every task" before you stop.
-````
+C1, B1, B2, B3, B4, TD1, TD2, Q1, Q2, Q3, Q4, Q5, T1, E1, FE1, FE2, G1 and DOC1 have landed.
