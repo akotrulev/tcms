@@ -905,6 +905,13 @@ export type ReleaseIssue = S['ReleaseIssue'];
 export type CutPreview = S['CutPreview'];
 export type CutInput = S['CutInput'];
 export type CutResult = S['CutResult'];
+// Plan 042: an issue that needs an issue of another stack, and the joint cut.
+export type CutRef = S['CutRef'];
+export type NeedStage = S['NeedStage'];
+export type NeedLink = S['NeedLink'];
+export type CardNeed = S['CardNeed'];
+export type IssueNeed = S['IssueNeed'];
+export type NeedPair = S['NeedPair'];
 export type ReleaseAreaInput = S['ReleaseAreaInput'];
 export type ReleasePartInput = S['ReleasePartInput'];
 // tracker.stack (plan 036) — a project's product lines, each with one open release

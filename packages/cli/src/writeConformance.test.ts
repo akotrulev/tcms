@@ -359,6 +359,17 @@ const INVOCATIONS: Record<string, Invocation> = {
       'POST /issues/ACME-124/attachments': { status: 200, body: issue() },
     },
   },
+  // Plan 042: the two need writes. Neither carries a header — a PUT and a DELETE of the pair.
+  'issue need': {
+    argv: () => ['issue', 'need', 'ACME-124', 'ACME-125'],
+    path: '/issues/ACME-124/needs/ACME-125',
+    routes: { 'PUT /issues/ACME-124/needs/ACME-125': { status: 200, body: issue() } },
+  },
+  'issue unneed': {
+    argv: () => ['issue', 'unneed', 'ACME-124', 'ACME-125', '--yes'],
+    path: '/issues/ACME-124/needs/ACME-125',
+    routes: { 'DELETE /issues/ACME-124/needs/ACME-125': { status: 200, body: issue() } },
+  },
   'issue file-remove': {
     argv: () => ['issue', 'file-remove', 'ACME-124', FILE_ID, '--yes'],
     path: `/issues/ACME-124/attachments/${FILE_ID}`,

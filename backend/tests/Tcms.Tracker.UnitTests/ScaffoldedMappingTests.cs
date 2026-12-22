@@ -18,7 +18,7 @@ public sealed class ScaffoldedMappingTests
     private static readonly Type[] Entities =
     [
         typeof(Board), typeof(BoardColumn), typeof(BoardColumnStatus), typeof(ImportDroppedField), typeof(ImportRun),
-        typeof(Issue), typeof(IssueComment), typeof(IssueDocLink), typeof(IssueFact), typeof(IssueLabel), typeof(IssueLabelAssignment),
+        typeof(Issue), typeof(IssueComment), typeof(IssueDependency), typeof(IssueDocLink), typeof(IssueFact), typeof(IssueLabel), typeof(IssueLabelAssignment),
         typeof(IssueStatus), typeof(IssueTransition), typeof(IssueType), typeof(IssueWatcher), typeof(Release), typeof(ReleaseArea),
         typeof(Stack), typeof(VerificationLink),
     ];
@@ -53,6 +53,7 @@ public sealed class ScaffoldedMappingTests
     }
 
     [TestCase(typeof(BoardColumnStatus), "CompanyId,ColumnId,StatusId")]
+    [TestCase(typeof(IssueDependency), "CompanyId,IssueId,NeedsIssueId")]
     [TestCase(typeof(IssueLabelAssignment), "CompanyId,IssueId,LabelId")]
     [TestCase(typeof(IssueTransition), "FromStatusId,ToStatusId")]
     [TestCase(typeof(IssueWatcher), "IssueId,UserId")]

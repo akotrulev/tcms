@@ -2,6 +2,14 @@
 
 ## Session log (newest first)
 
+- **2026-12-22 · `documenter` · plan 042 DOC1 (issues that ship together) @ `81092f46`.** New guide
+  [release-needs](areas/release-needs.md) (AREA-017), because [release-testing](areas/release-testing.md) is at the
+  length limit; release-testing, releases and boards point at it, and release-testing quotes its refusals with the
+  stack and version they now open with. ENT-006 gains the needs check; glossary *Needs*, *Behind* and *Joint cut*
+  named in code; delivery note 042. Not built: the warning at closing (F10); a command-line choice of version and date
+  for a further stack. Screenshots pending. **Unverified:** nothing ran against a real server. Open for the owner: the
+  guide's Q1–Q6, and the lock order of a joint cut (plan 042 D22). No defect found while tracing.
+
 - **2026-12-22 · `documenter` · plan 041 DOC1 (cut a release) @ `efbc4415`.** New guide
   [release-testing](areas/release-testing.md) (AREA-016), ENT-006; releases, stacks-setup, boards and issue-sorting
   re-checked for the cut; glossary *Release cut*, *Release area*, *Part*, *Area owner* and *Held back* named in code;
@@ -172,6 +180,12 @@ were answered by the product: **Security** has "Sign out everywhere else" and "C
     inherited one even when it grants *less*) intuitive enough for administrators without a UI
     warning when it reduces someone's access? Frontend behaviour not traced.
     `decisions/permission-scope-resolution.md`
+
+### Issues that ship together (2026-12-22)
+Q1–Q6 of `areas/release-needs.md` (a done needed issue with no stack, a held-back needing issue in an added release,
+how long **Cut without them** stays ticked, "behind" on the needed card, choosing a further stack's version on the
+command line, needs on the audit screen) are held in the guide. Plan 042 D22, the lock order of a joint cut, waits
+for the owner too.
 
 ### Cutting a release (2026-12-22)
 Q1–Q6 of `areas/release-testing.md` (a cut stack cannot be archived, a task moved under another story, the

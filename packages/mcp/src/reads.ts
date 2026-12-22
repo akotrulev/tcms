@@ -666,6 +666,23 @@ export function commentRow(comment: components['schemas']['IssueComment']): Reco
 }
 
 /**
+ * One end of a need (plan 042). `key` is what `tcms_write_issue need` takes; the release's and the
+ * stack's ids are dropped. `behind` is about the **needed** end of the link.
+ */
+export function needRow(link: components['schemas']['NeedLink']): Record<string, unknown> {
+  return {
+    key: link.key,
+    title: link.title,
+    stack: link.stack?.name ?? null,
+    status: link.status.name,
+    stage: link.stage,
+    version: link.version,
+    mergeWaiting: link.mergeWaiting,
+    behind: link.behind,
+  };
+}
+
+/**
  * One issue as this surface hands it back — ids traded for the names every write arm takes.
  *
  * Extracted in 015 T4 rather than written twice: `agent-context` carries a whole `Issue` inside it,
@@ -690,6 +707,8 @@ function projected(detail: components['schemas']['Issue']): Record<string, unkno
     pullRequests: detail.pullRequests.map(pullRequestRow),
     // The code stays, and what it asks of a person is beside it.
     mergeWaitingMeans: detail.mergeWaiting ? mergeWaitingSentence(detail.mergeWaiting) : null,
+    needs: detail.needs.map(needRow),
+    neededBy: detail.neededBy.map(needRow),
     children: detail.children.map((child) => ({
       key: child.key,
       title: child.title,
@@ -720,7 +739,9 @@ const readIssue: ToolDefinition = {
     + 'person has to do. Its files are in '
     + '`attachments`; look at one with '
     + 'tcms_issue_file_read. `area`, `audience` and `summary` say what the change is; `suggested` '
-    + 'names those (and STACK) that nobody has confirmed. **Start here when you have been asked to do some '
+    + 'names those (and STACK) that nobody has confirmed. `needs` are issues of other stacks this one '
+    + 'cannot work without, `neededBy` those that need it; `behind` marks a needed one that lags. '
+    + '**Start here when you have been asked to do some '
     + 'work**: `queue` lists what has been flagged for you, and `context` on one of them fetches '
     + 'everything needed to do it in a single read.',
   gate: { mode: 'all', permissions: ['project:read'] },
@@ -854,7 +875,7 @@ const readIssue: ToolDefinition = {
       const context = await session.client.GET('/issues/{key}/agent-context', {
         params: { path: { key } }, tcms,
       });
-      return { ...context, issue: projected(context.issue) };
+      return { ...context, issue: projected(context.issue), needs: context.needs.map(needRow) };
     }
 
     const detail = await session.client.GET('/issues/{key}', { params: { path: { key } }, tcms });
@@ -1595,13 +1616,16 @@ function contentsAnswer(
             key: issue.key,
             title: issue.title,
             type: issue.type.name,
+            needs: issue.needs.map(needRow),
             priority: issue.priority,
             summary: issue.summary,
             assignee: issue.assignee?.displayName ?? null,
             suggested: issue.suggested,
             proposedArea: issue.proposedArea,
             sortingPending: issue.sortingPending,
-            tasks: issue.tasks.map((task) => ({ key: task.key, title: task.title })),
+            tasks: issue.tasks.map((task) => (
+              { key: task.key, title: task.title, needs: task.needs.map(needRow) }
+            )),
           })),
         }];
       });
@@ -1638,7 +1662,7 @@ const readRelease: ToolDefinition = {
     + 'a stack, so two stacks may both have 1.0.0); add `readiness` for the full answer — the '
     + 'counts, and the issues that stand in the way with the cases that failed under each; add '
     + '`contents` for the issues themselves, by audience, then area and part, each part with its '
-    + 'owner; ask for '
+    + 'owner and each issue with what it `needs` of other stacks; ask for '
     + '`roadmap` for one lane per stack with its releases and epics, plus the epics that cannot be '
     + 'drawn under one. **hasRun false means NOTHING has been executed against this version, and '
     + 'passed/failed are then null and not zero.** Report that as "no run yet"; reading a null as 0 '

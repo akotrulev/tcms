@@ -1,5 +1,5 @@
 import { useDraggable } from '@dnd-kit/core';
-import { ChevronsUp, Flag, GitMerge, GripVertical, ListChecks } from 'lucide-react';
+import { ChevronsUp, Flag, GitMerge, GripVertical, Link2, ListChecks } from 'lucide-react';
 import {
   useEffect,
   useRef,
@@ -8,7 +8,8 @@ import {
   type PointerEventHandler,
 } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
-import type { BoardIssueCard, BoardOpenRelease } from '../../api/types';
+import type { BoardIssueCard, BoardOpenRelease, CardNeed } from '../../api/types';
+import { BehindMark } from '../../components/BehindMark';
 import { Identifier } from '../../components/Identifier';
 import { Badge } from '../../components/kit';
 import { cn } from '../../lib/cn';
@@ -50,6 +51,10 @@ const BOARD_CARD_ID = 'ProjectBoard.Card';
  *
  * **A waiting merge is a mark too** (plan 038 S3): `Merged · needs a stack | a second person | a move`,
  * the icon and the words, under the Blocked mark, as `ProjectBoard.Card.<key>.MergeWaiting`.
+ *
+ * **Needs are marks too** (plan 042 S2): `Needs API-7` or `Needs 2`, with the word *behind* when any
+ * of them is, and `Needed by …` beside it; with two or more, the keys are in `title` and in the
+ * accessible text. Ids `ProjectBoard.Card.<key>.Needs` and `….NeededBy`.
  *
  * **The stack chip is the parent's decision** (`stackChip`): two or more active stacks, and not
  * inside the card's own group, where the heading already says it.
@@ -248,6 +253,22 @@ export function BoardCardFace({
         </p>
       )}
 
+      {card.needs.length > 0 && (
+        <NeedsMark
+          verb="Needs"
+          needs={card.needs}
+          showBehind
+          testId={overlay ? `${testId}.Needs` : `${BOARD_CARD_ID}.${card.key}.Needs`}
+        />
+      )}
+      {card.neededBy.length > 0 && (
+        <NeedsMark
+          verb="Needed by"
+          needs={card.neededBy}
+          testId={overlay ? `${testId}.NeededBy` : `${BOARD_CARD_ID}.${card.key}.NeededBy`}
+        />
+      )}
+
       {readiness && <ReadinessSignals card={card} testId={`${testId}.Readiness`} />}
 
       <div
@@ -330,6 +351,48 @@ export function BoardCardFace({
         <div className={cn('absolute right-1.5 bottom-1.5', revealOnHover)}>{moveMenu}</div>
       )}
     </article>
+  );
+}
+
+function NeedsMark({
+  verb,
+  needs,
+  showBehind = false,
+  testId,
+}: {
+  verb: 'Needs' | 'Needed by';
+  needs: readonly CardNeed[];
+  showBehind?: boolean;
+  testId: string;
+}) {
+  const behind = showBehind && needs.some((need) => need.behind);
+  const keys = needs
+    .map((need) => (showBehind && need.behind ? `${need.key} (behind)` : need.key))
+    .join(', ');
+  const full = `${verb} ${keys}`;
+
+  return (
+    <p
+      data-testid={testId}
+      title={full}
+      className="m-0 mb-2 flex min-w-0 items-center gap-1 text-[11.5px] leading-[1.4] text-ink-2"
+    >
+      <Link2 aria-hidden size={12} className="flex-none text-steel" />
+      {needs.length === 1 ? (
+        <>
+          <span className="min-w-0 truncate">{`${verb} ${needs[0].key}`}</span>
+          {behind && <BehindMark />}
+        </>
+      ) : (
+        <>
+          <span aria-hidden className="flex min-w-0 items-center gap-1">
+            <span className="truncate">{`${verb} ${needs.length}`}</span>
+            {behind && <BehindMark />}
+          </span>
+          <span className="sr-only">{full}</span>
+        </>
+      )}
+    </p>
   );
 }
 

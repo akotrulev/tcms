@@ -65,6 +65,8 @@ internal sealed class ProjectCards
             labels: labelsByIssue[issue.Id].ToList(),
             linkedCases: LinkedCasesOf(issue, type),
             mergeWaiting: IssueViews.MergeWaitingOf(issue),
+            neededBy: rows.Needs.CardNeededByOf(issue.Id),
+            needs: rows.Needs.CardNeedsOf(issue.Id),
             overdue: IssueViews.Overdue(issue, status, today),
             parentKey: ParentOf(issue)?.IssueKey,
             priority: PriorityOf(issue),

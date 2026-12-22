@@ -30,6 +30,8 @@ public static class TrackerServiceCollectionExtensions
     {
         services.RegisterModule(typeof(TrackerServiceCollectionExtensions).Assembly);
         services.AddScoped<ProjectScope>();
+        services.AddScoped<IssueNeedReader>();
+        services.AddScoped<IssueNeedService>();
         services.AddScoped<IssueViews>();
         services.AddScoped<IssueService>();
         services.AddScoped<IssueWriteService>();

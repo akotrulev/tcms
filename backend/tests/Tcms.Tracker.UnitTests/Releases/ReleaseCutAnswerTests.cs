@@ -29,7 +29,7 @@ public sealed class ReleaseCutAnswerTests
     [TestCaseSource(nameof(Refusals))]
     public void Should_AnswerTheRefusalsProblem_When_TheRulesRefuse(object reason, int status, string type)
     {
-        var answer = ReleaseCutEndpoints.Answer(Allowed(new CutOutcome.Refused((CutDecision)reason)));
+        var answer = ReleaseCutEndpoints.Answer(Allowed(new CutOutcome.Refused((CutDecision)reason, null)));
 
         Assert.Multiple(() =>
         {
@@ -42,7 +42,7 @@ public sealed class ReleaseCutAnswerTests
     public void Should_Answer400OnTheField_When_TheBodyIsRefused()
     {
         var answer = ReleaseCutEndpoints.Answer(
-            Allowed(new CutOutcome.Refused(new CutDecision.Invalid(FieldErrors.One("holdBack", "no")))));
+            Allowed(new CutOutcome.Refused(new CutDecision.Invalid(FieldErrors.One("holdBack", "no")), null)));
 
         Assert.That(((ProblemResult)answer).Problem.Errors?.Keys, Is.EqualTo(new[] { "holdBack" }));
     }
@@ -51,7 +51,7 @@ public sealed class ReleaseCutAnswerTests
     {
         yield return new TestCaseData(new CutOutcome.Gone(), 404).SetArgDisplayNames("Gone");
         yield return new TestCaseData(new CutOutcome.Stale(), 409).SetArgDisplayNames("Stale");
-        yield return new TestCaseData(new CutOutcome.Previewed(new CutPreview(Contents, [], "2.5.0", 0, [])), 200)
+        yield return new TestCaseData(new CutOutcome.Previewed(new CutPreview(Contents, [], [], "2.5.0", 0, [])), 200)
             .SetArgDisplayNames("Previewed");
     }
 
@@ -81,7 +81,7 @@ public sealed class ReleaseCutAnswerTests
     private static IEnumerable<TestCaseData> SpanOutcomes()
     {
         yield return new TestCaseData(Allowed(new CutOutcome.Stale()), "stale").SetArgDisplayNames("Stale");
-        yield return new TestCaseData(Allowed(new CutOutcome.Refused(new CutDecision.Empty())), "refused").SetArgDisplayNames("Refused");
+        yield return new TestCaseData(Allowed(new CutOutcome.Refused(new CutDecision.Empty(), null)), "refused").SetArgDisplayNames("Refused");
         yield return new TestCaseData(new TrackerGate<CutOutcome>.Denied(), "denied").SetArgDisplayNames("Denied");
         yield return new TestCaseData(new TrackerGate<CutOutcome>.Unreachable(), "unreachable").SetArgDisplayNames("Unreachable");
     }

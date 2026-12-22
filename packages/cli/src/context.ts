@@ -250,6 +250,14 @@ export class Declined extends Error {
   }
 }
 
+/** A cut with needs left unmet and not accepted. Nothing was changed. */
+export class UnmetNeeds extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'UnmetNeeds';
+  }
+}
+
 /** A mistake in how the command was typed, as opposed to a refusal from the server. */
 export class UsageError extends Error {
   constructor(message: string) {

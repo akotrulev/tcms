@@ -15,7 +15,8 @@ namespace Tcms.Tracker.Boards;
 
 /// <summary>Reads a <see cref="ProjectCards"/>, in the same few queries however many cards. Ungated: the caller has passed the gate.</summary>
 internal sealed class ProjectCardsReader(
-    TcmsDbContext db, IPeopleDirectory people, ICompanyContext companyContext, LinkedCaseFacts linkedCases, TimeProvider time)
+    TcmsDbContext db, IPeopleDirectory people, ICompanyContext companyContext, LinkedCaseFacts linkedCases, IssueNeedReader needs,
+    TimeProvider time)
 {
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
 
@@ -50,7 +51,8 @@ internal sealed class ProjectCardsReader(
             await linkedCases.ForIssuesAsync(projectId, issueIds, cancellationToken),
             await db.ReviewSettingsAsync(projectId, cancellationToken),
             stacks.ToDictionary(stack => stack.Id, stack => new StackRef(stack.Id, stack.Name)),
-            OpenReleasesOf(stacks, releases.Values));
+            OpenReleasesOf(stacks, releases.Values),
+            await needs.ReadAsync(issueIds, cancellationToken));
         return new ProjectCards(rows, userId, DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime));
     }
 

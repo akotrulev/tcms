@@ -813,6 +813,8 @@ tcms spec import bundle.json   # a page, its proposed cases and its plan, from o
 tcms issue create | issue move | issue comment
 tcms issue block ACME-1 --reason TEXT        # a mark on the card, not a column; the reason is required
 tcms issue unblock ACME-1                    # clear it (entering the done status clears it too)
+tcms issue need ACME-1 ACME-2                # ACME-1 cannot ship without ACME-2, an issue of another stack
+tcms issue unneed ACME-1 ACME-2              # remove that need; it asks first
 tcms issue attach ACME-1 shot.png            # or: issue comment ACME-1 --body TEXT --file shot.png
 tcms issue file-remove ACME-1 <fileId>       # yours, or anybody's for a Manager
 tcms comment edit ACME-1 <commentId> --body TEXT # your own comment only
@@ -824,6 +826,7 @@ tcms label add | label set
 tcms stack add | stack rename | stack archive | stack unarchive | stack delete   # a Manager's
 tcms release edit Backend [1.4] --date 2026-11-21   # the open release's version, date and description
 tcms release cut Backend [--hold ACME-12] [--next-version 1.5]   # a Manager's; shows what goes, asks, and cannot be undone
+tcms release cut Frontend --with Backend [--accept-unmet]        # both at once; unmet needs stop it without --accept-unmet
 tcms release area Backend 1.4 --area Checkout --part 1 --owner "Milo Tester"   # who tests it; --name names the part
 tcms release move-part Backend 1.4 ACME-12 --part 2   # one above the highest makes a new part
 tcms issue edit ACME-1 --stack Backend --release target   # --release target | in | none; --stack none clears it

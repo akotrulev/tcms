@@ -25,6 +25,7 @@ namespace Tcms.Tracker.Issues;
 /// </summary>
 internal sealed class IssueViews(
     TcmsDbContext db, IssueFiles files,
+    IssueNeedReader needReader,
     IPeopleDirectory people,
     IProjectClassification classification,
     ICompanyContext companyContext,
@@ -56,6 +57,7 @@ internal sealed class IssueViews(
         var stacks = await StacksAsync(children.Append(issue), cancellationToken);
         var vocabulary = SortingVocabulary.Of(await classification.VocabularyAsync(project.Id, cancellationToken));
         var today = Today;
+        var needs = await needReader.ReadAsync([issue.Id], cancellationToken);
         var completion = IssueCatalogue.LevelOf(type) == IssueLevel.EPIC
             ? Completion.Of(children
                 .Select(child => new CountedIssue(
@@ -86,6 +88,8 @@ internal sealed class IssueViews(
             estimateHours: (double?)issue.EstimateHours,
             key: issue.IssueKey,
             mergeWaiting: MergeWaitingOf(issue),
+            neededBy: needs.NeededByOf(issue.Id),
+            needs: needs.NeedsOf(issue.Id),
             overdue: Overdue(issue, status, today),
             parentKey: parent?.IssueKey,
             parentTitle: parent?.Title,

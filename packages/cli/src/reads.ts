@@ -48,6 +48,7 @@ import {
 } from './context.js';
 import { destinationOf, save } from './download.js';
 import { fields, show, showAuthor, showDate, table, type Output } from './output.js';
+import { printNeeds } from './needs.js';
 import { printContents } from './releaseContents.js';
 
 const whoami: Command = {
@@ -945,6 +946,9 @@ const issueShow: Command = {
       );
     }
 
+    printNeeds(out, 'Needs', issue.needs);
+    printNeeds(out, 'Needed by', issue.neededBy);
+
     if (issue.pullRequests.length > 0) {
       out.line();
       // Newest first, as served. Title and author are other people's text, so each is a column of
@@ -1145,6 +1149,9 @@ const issueContext: Command = {
         out.line(`  [${criterion.done ? 'x' : ' '}] ${criterion.text}`);
       }
     }
+
+    // Beside the criteria: what the work needs on an environment changes how it is tested (plan 042).
+    printNeeds(out, 'Needs', found.needs);
 
     if (found.specExcerpts.length > 0) {
       out.line();
@@ -1830,7 +1837,7 @@ const releaseShow: Command = {
 
     if (contents) {
       out.line();
-      printContents(out, contents, { areas: true });
+      printContents(out, contents, { areas: true, needs: true });
     }
   },
 };

@@ -1,9 +1,11 @@
 # ENT-006 — Release lifecycle
 
 **Created:** 2026-12-22 · **Owned by:** `product:state-grid`
-**Derived from:** code by documenter @ efbc4415 on 2026-12-22
-**Areas:** AREA-009 (Releases), AREA-010 (Stacks), AREA-016 (Cut a release) · **Sources:**
-`docs/specs/2026-12-20-stacks-and-open-releases-design.md`, `docs/specs/2026-12-20-cut-a-release-design.md`
+**Derived from:** code by documenter @ 81092f46 on 2026-12-22
+**Last updated:** 2026-12-22 by documenter (plan 042: the needs check on a cut)
+**Areas:** AREA-009 (Releases), AREA-010 (Stacks), AREA-016 (Cut a release), AREA-017 (Issues that ship together) · **Sources:**
+`docs/specs/2026-12-20-stacks-and-open-releases-design.md`, `docs/specs/2026-12-20-cut-a-release-design.md`,
+`docs/specs/2026-12-20-issues-that-ship-together-design.md`
 
 ## States
 
@@ -31,7 +33,8 @@ A stack that is not archived has exactly one Open release. `#observed`
 - The caller holds `release:cut` (Manager, Company Admin, Instance Admin) (041, AC1).
 - The release is Open; the keys sent are the keys it holds now; something is left after holding back; the next version is
   free in the stack and 1 to 40 characters (041, AC6, AC7).
-- One transaction: the stack is locked for share, the release row for update, then its issues.
+- ~~One transaction: the stack is locked for share, the release row for update, then its issues.~~ → one transaction over every release being cut: stacks locked for share, release rows for update in release id order, then their issues (042). All are cut or none.
+- A need left behind (the needing issue goes, the needed one does not and is not cut or closed) refuses the cut unless that pair is acknowledged (042, AC8). `NeedCheck.Unmet`, `CutRules.Unacknowledged`.
 
 ## What a cut does with each issue of the release `#observed`
 

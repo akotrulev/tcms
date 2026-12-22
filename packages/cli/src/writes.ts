@@ -83,6 +83,7 @@ import {
   strictNumber,
   UsageError,
   Declined,
+  UnmetNeeds,
   all,
   type Command,
   type CommandContext,
@@ -97,6 +98,7 @@ import {
   sortingRows,
 } from './reads.js';
 import { fields, show, showAuthor, table, type Output } from './output.js';
+import { cutNeeds, printCutNeeds, requireIssueKey, whereItStands } from './needs.js';
 import { printCutPreview } from './releaseContents.js';
 
 type TestCaseInput = components['schemas']['TestCaseInput'];
@@ -1921,6 +1923,50 @@ const issueUnblock: Command = {
   },
 };
 
+/** `tcms issue need ACME-124 ACME-125` — the first needs the second (plan 042). */
+const issueNeed: Command = {
+  name: 'issue need',
+  summary: 'Say that an issue needs an issue of another stack',
+  usage: 'tcms issue need ACME-124 ACME-125',
+  // A PUT of the pair: sent twice it changes nothing, so no `Idempotency-Key` and no `If-Match`.
+  write: { kind: 'state', permission: 'issue:write' },
+  run: async (context) => {
+    const { client, out, json, request } = context;
+    const key = requireIssueKey(context, 'issue', 0);
+    const needsKey = requireIssueKey(context, 'needed issue', 1);
+
+    const issue = await client.PUT('/issues/{key}/needs/{needsKey}', {
+      params: { path: { key, needsKey } }, tcms: request,
+    });
+
+    const added = issue.needs.find((link) => link.key.toLowerCase() === needsKey.toLowerCase());
+    reportWrite(out, json, issue, [
+      ['Added', `${show(issue.key)} needs ${added?.key ?? needsKey}`],
+      ...(added
+        ? [['Needed work', `${whereItStands(added)}${added.behind ? ' — behind' : ''}`] as const]
+        : []),
+    ]);
+  },
+};
+
+const issueUnneed: Command = {
+  name: 'issue unneed',
+  summary: 'Remove an issue\'s need of another',
+  usage: 'tcms issue unneed ACME-124 ACME-125 [--yes]',
+  write: { kind: 'delete', permission: 'issue:write' },
+  run: async (context) => {
+    const { client, out, json, request } = context;
+    const key = requireIssueKey(context, 'issue', 0);
+    const needsKey = requireIssueKey(context, 'needed issue', 1);
+
+    const issue = await client.DELETE('/issues/{key}/needs/{needsKey}', {
+      params: { path: { key, needsKey } }, tcms: request,
+    });
+
+    reportWrite(out, json, issue, [['Removed', `${show(issue.key)} no longer needs ${needsKey}`]]);
+  },
+};
+
 const issueComment: Command = {
   name: 'issue comment',
   summary: 'Say something about an issue, and start watching it',
@@ -2448,12 +2494,16 @@ const releaseEdit: Command = {
 };
 
 /**
- * `tcms release cut Backend [--hold KEY]… [--next-version V] [--next-date D] [--yes]` — plan 041.
+ * `tcms release cut Backend [--with STACK]… [--accept-unmet]` — plan 041, and plan 042's joint cut.
  *
- * The preview is read, printed and only then confirmed, so it asks here rather than in `main`'s
+ * The previews are read, printed and only then confirmed, so it asks here rather than in `main`'s
  * delete gate, which runs before there is anything to show. A cut is not undone. `seenKeys` are the
  * keys just printed, so a list that changed while the question was open is `409 release-changed`
- * and not a cut of something nobody saw.
+ * and not a cut of something nobody saw. The releases of one command go in **one request**: all of
+ * them are cut or none is.
+ *
+ * A need left unmet stops the command before the question, `--yes` or not; `--accept-unmet` sends
+ * the pairs that were printed, never a bare yes, so a need added since is refused by the server.
  *
  * No `Idempotency-Key`: the operation declares none. Running it again after a lost answer cuts the
  * **next** release, so `tcms release list --state cut` is what says whether the first one landed.
@@ -2462,8 +2512,13 @@ const releaseCut: Command = {
   name: 'release cut',
   summary: 'Cut a stack\'s open release and open the next one (Manager)',
   usage:
-    'tcms release cut Backend [--hold ACME-130]... [--next-version 2.5] [--next-date 2027-01-15] [--yes]',
+    'tcms release cut Backend [--with STACK]... [--hold ACME-130]... [--accept-unmet]\n'
+    + '                 [--next-version 2.5] [--next-date 2027-01-15] [--yes]\n'
+    + '                 --next-version and --next-date are for the first stack; a --with stack takes\n'
+    + '                 its proposed version and no target date.',
   options: {
+    with: { type: 'string', multiple: true },
+    'accept-unmet': { type: 'boolean' },
     hold: { type: 'string', multiple: true },
     'next-version': { type: 'string' },
     'next-date': { type: 'string' },
@@ -2471,55 +2526,118 @@ const releaseCut: Command = {
   write: { kind: 'state', permission: 'release:cut' },
   run: async (context) => {
     const { client, out, json, options, request } = context;
-    const { release: open } = await releaseOf(context, requireArg(context, 'stack'));
-    const path = { releaseId: open.id };
-    const preview = await client.GET('/releases/{releaseId}/cut-preview', {
-      params: { path }, tcms: request,
-    });
 
-    const seenKeys = preview.contents.issues.map((issue) => issue.key);
-    const holdBack = [...new Set(all(options['hold']).map((wanted) => {
-      const found = seenKeys.find((key) => key.toLowerCase() === wanted.toLowerCase());
-      if (!found) {
+    const releaseIds: string[] = [];
+    for (const stackName of [requireArg(context, 'stack'), ...all(options['with'])]) {
+      const { release } = await releaseOf(context, stackName);
+      if (releaseIds.includes(release.id)) {
+        throw new UsageError(`Stack '${stackName}' is named twice. Name each stack once.`);
+      }
+      releaseIds.push(release.id);
+    }
+    const previews: components['schemas']['CutPreview'][] = [];
+    for (const releaseId of releaseIds) {
+      previews.push(await client.GET('/releases/{releaseId}/cut-preview', {
+        params: { path: { releaseId } }, tcms: request,
+      }));
+    }
+
+    const sections = previews.map((preview) => ({
+      preview,
+      seenKeys: preview.contents.issues.map((issue) => issue.key),
+      holdBack: [] as string[],
+    }));
+    for (const wanted of all(options['hold'])) {
+      const matches = (key: string) => key.toLowerCase() === wanted.toLowerCase();
+      const home = sections.find((section) => section.seenKeys.some(matches));
+      if (!home) {
         throw new UsageError(
-          `${wanted} is not one of the issues going to testing: ${seenKeys.join(', ') || '(none)'}. `
+          `${wanted} is not one of the issues going to testing: `
+            + `${sections.flatMap((section) => section.seenKeys).join(', ') || '(none)'}. `
             + 'A task listed under its story goes with it — hold the story back.',
         );
       }
-      return found;
-    }))];
+      const found = home.seenKeys.find(matches)!;
+      if (!home.holdBack.includes(found)) home.holdBack.push(found);
+    }
     const nextVersion = text(options['next-version']) || null;
     const nextTargetDate = text(options['next-date']) || null;
 
+    const needs = cutNeeds(sections);
+    const acceptUnmet = flag(options['accept-unmet']);
+
     // Under `--json` stdout is the answer alone, so what has to be read before agreeing goes to stderr.
-    if (!json || options['yes'] !== true) {
-      printCutPreview(
-        json ? { ...out, line: (line = '') => out.error(line) } : out,
-        preview,
-        { heldBack: holdBack, nextVersion, nextDate: nextTargetDate },
+    const shown = json ? { ...out, line: (line = '') => out.error(line) } : out;
+    const reading = !json || options['yes'] !== true;
+    if (reading) {
+      sections.forEach(({ preview, holdBack }, index) => {
+        if (index > 0) shown.line();
+        printCutPreview(shown, preview, {
+          heldBack: holdBack,
+          nextVersion: index === 0 ? nextVersion : null,
+          nextDate: index === 0 ? nextTargetDate : null,
+        });
+      });
+    }
+    // Unmet needs are said even under `--json --yes`: they are what is being accepted or refused.
+    if (needs.unmet.length > 0 || (reading && needs.ahead.length > 0)) {
+      shown.line();
+      printCutNeeds(shown, sections, needs);
+    }
+
+    const names = previews.map((preview) => `${preview.contents.stackName} ${preview.contents.version}`);
+    const what = names.length === 1
+      ? names[0]!
+      : `${names.slice(0, -1).join(', ')} and ${names.at(-1)!}`;
+    const pairs = needs.unmet.map((link) => ({ key: link.issue.key, needsKey: link.needs.key }));
+    if (pairs.length > 0 && !acceptUnmet) {
+      throw new UnmetNeeds(
+        'Nothing was cut: these would go to testers without what they need — '
+          + `${pairs.map((pair) => `${pair.key} needs ${pair.needsKey}`).join(', ')}. `
+          + 'Cut the other stack too (--with STACK), hold the needing issue back (--hold KEY), or '
+          + 'pass --accept-unmet to cut without them.',
       );
     }
 
-    const what = `${preview.contents.stackName} ${preview.contents.version}`;
-    if (!(await context.confirm(`Cut ${what}? A cut is not undone.`))) {
+    const without = pairs.length > 0 ? ' without the needs listed above' : '';
+    if (!(await context.confirm(`Cut ${what}${without}? A cut is not undone.`))) {
       throw new Declined(process.stdin.isTTY
         ? 'Cancelled. Nothing was cut.'
         : '\'release cut\' asks before it cuts, and there is no terminal to ask at. Nothing was cut. '
           + 'Pass --yes to proceed.');
     }
 
+    const [lead, ...others] = sections;
     const result = await client.POST('/releases/{releaseId}/cut', {
-      params: { path },
-      body: { seenKeys, holdBack, nextVersion, nextTargetDate },
+      params: { path: { releaseId: releaseIds[0]! } },
+      body: {
+        seenKeys: lead!.seenKeys,
+        holdBack: lead!.holdBack,
+        nextVersion,
+        nextTargetDate,
+        ...(others.length > 0
+          ? {
+            also: others.map((section, index) => ({
+              releaseId: releaseIds[index + 1]!,
+              seenKeys: section.seenKeys,
+              holdBack: section.holdBack,
+              nextVersion: null,
+              nextTargetDate: null,
+            })),
+          }
+          : {}),
+        ...(pairs.length > 0 ? { acknowledgedNeeds: pairs } : {}),
+      },
       tcms: request,
     });
 
     if (!json) out.line();
-    reportWrite(out, json, result, [
-      ['Cut', `${what} — ${String(result.contents.issues.length)} issue(s) to test`],
-      ['Next release', `${show(result.next.stackName)} ${show(result.next.version)}`],
-      ['Target date', show(result.next.targetDate)],
-    ]);
+    // `also` answers in the order the request named the releases, which is the order of `names`.
+    reportWrite(out, json, result, [result, ...result.also].flatMap(({ contents, next }, index) => [
+      ['Cut', `${names[index]!} — ${String(contents.issues.length)} issue(s) to test`] as const,
+      ['Next release', `${show(next.stackName)} ${show(next.version)}`] as const,
+      ['Target date', show(next.targetDate)] as const,
+    ]));
   },
 };
 
@@ -3669,6 +3787,8 @@ export const WRITES: readonly Command[] = [
   issueMove,
   issueBlock,
   issueUnblock,
+  issueNeed,
+  issueUnneed,
   issueComment,
   issueAttach,
   issueFileRemove,

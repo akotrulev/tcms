@@ -654,6 +654,31 @@ made by an import; the product owner's open questions of the test plan. Not buil
 **Built but unverified:** nothing has been run against a running server or looked at in a browser; the
 journeys are proven against stand-ins.
 
+### Issues that ship together
+
+(2026-12-22, plan 042. Guide: `docs/business-model/areas/release-needs.md`.)
+
+- **Needs** — a Member, their assistant or a CI credential says an issue needs an issue of **another stack** in
+  the same project, from either end. Both show it under **Needs** and **Needed by**, with stack, status and where
+  the work is. Any number each way, and two may need each other. Never an epic, two issues of one stack, or an
+  issue with no stack. A need stops no move and sets no Blocked mark; it can be added or removed after a cut
+- **Behind** — the needed issue is in no release, or its release has not got as far as the needing one's (open,
+  cut, closed). Computed, never stored
+- **On the cards** *Needs ACME-7* (or *Needs 2*), with *behind* when any is, and *Needed by ACME-20*. **On a cut or
+  closed release's page**, each row and task line names what it needs and where that stands
+- **The cut warns** when an issue would go to testers and what it needs would not: in another stack's open release,
+  held back, done but in no release (**Add to release**), not merged, or with no stack. The needed side gets a
+  note. The cut then happens only after **Cut without them**; the pairs are kept in each cut's audit record
+- **Joint cut** — **Cut Backend 2.5.0 too** adds that release with its own list, hold-backs, next version and date.
+  One confirmation cuts them all, or none
+- **Command line:** `issue need`, `issue unneed` (asks first), both lists in `issue show`, and
+  `release cut Frontend --with Backend [--accept-unmet]`; a further stack takes its proposed version and no date.
+  **Assistants:** add and read needs; remove one only where the app can ask the person to confirm, so the assistant
+  inside the product only adds. No cut
+
+**Built but unverified:** nothing has been run against a running server or looked at in a browser. Not built: the
+same warning when a release is marked in production or closed.
+
 ## Delivery analytics
 
 Four figures on one screen, answering whether a project is converging on its next release. They are
@@ -1038,6 +1063,7 @@ re-deriving it, and the in-app guide is compared to the registry by a test in bo
 `stack unarchive` · `stack delete` · `issue move` · **`issue block`** · **`issue unblock`** ·
 `issue comment` · `issue attach` · `issue file-remove` · `comment edit` · `comment delete` ·
 **`release cut`** · **`release area`** · **`release move-part`** (2026-12-22, plan 041) ·
+**`issue need`** · **`issue unneed`** (2026-12-22, plan 042; `release cut` gained `--with` and `--accept-unmet`) ·
 **`board move`** · **`rank`** · **`label add`** · **`label set`** · `review comment`
 
 **The board and Blocked (2026-12-21).** `board move ACME-124 --column "In release" --stack Backend` names the stack whose open release a card with no stack joins, and is refused before sending on any other column or an unknown or archived stack. `issue block ACME-124 --reason "…"` requires the reason before it sends; `issue unblock` says whether anything changed; `board show --blocked` and `issue list --blocked` list only the blocked. A move over a work-in-progress limit prints a notice and exits 0, and so does a card finished in no release, with the sentence that says how to give it one.
@@ -1099,7 +1125,9 @@ a way to download.
 
 **Defining a board is not on this surface**, and neither is creating or deleting one: composing a
 column array blind against a rule the server enforces in a 422 spends an agent's turns on the
-refusal. Moving a card and setting an issue's labels are arms of `tcms_write_issue` because they
+refusal. Saying an issue needs another, and removing that, are the `need` and `unneed` arms of `tcms_write_issue`
+(2026-12-22); `unneed` asks the person first, and `tcms_read_issue` and `tcms_read_release` show needs. Because
+of it the whole issue-writing tool is now marked as one that can delete. Moving a card and setting an issue's labels are arms of `tcms_write_issue` because they
 cost `issue:write`; ~~ranking and the label writes cost keys only a Project Manager holds~~ →
 `tcms_write_backlog` covers ranking, which a Member may do, and labels, which need a Manager, and the
 tool says which of its actions a credential can use (2026-12-20).

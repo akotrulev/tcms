@@ -48,7 +48,8 @@ public static class ReleaseCutEndpoints
         {
             CutOutcome.Previewed previewed => Results.Ok(previewed.View),
             CutOutcome.Done done => Results.Ok(done.Result),
-            CutOutcome.Refused refused => Refusal(refused.Reason),
+            CutOutcome.Refused { Release: null } refused => Refusal(refused.Reason),
+            CutOutcome.Refused refused => Refusal(refused.Reason).About(refused.Release),
             CutOutcome.Gone => Results.NotFound(),
             CutOutcome.Stale => ProblemResults.Stale("release"),
             var outcome => throw new InvalidOperationException($"{outcome.GetType().Name} has no answer."),
@@ -57,13 +58,15 @@ public static class ReleaseCutEndpoints
         _ => Results.NotFound(),
     };
 
-    private static IResult Refusal(CutDecision reason) => reason switch
+    private static ProblemResult Refusal(CutDecision reason) => reason switch
     {
         CutDecision.Invalid invalid => ProblemResults.BadRequest(invalid.Errors),
         CutDecision.NotOpen => ProblemResults.ReleaseNotOpen(),
         CutDecision.Changed => ProblemResults.ReleaseChanged(),
         CutDecision.Empty => ProblemResults.ReleaseEmpty(),
         CutDecision.VersionTaken taken => ProblemResults.ReleaseVersionTaken(taken.Version),
+        CutDecision.NeedsUnmet unmet => ProblemResults.ReleaseNeedsUnmet(
+            string.Join(", ", unmet.Pairs.Select(pair => $"{pair.Key} needs {pair.NeedsKey}"))),
         _ => throw new InvalidOperationException($"{reason.GetType().Name} has no answer."),
     };
 }

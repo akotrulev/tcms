@@ -248,7 +248,7 @@ erDiagram
 
 | Order | Migration | Contains | Depends on | Online-safe? |
 |---|---|---|---|---|
-| 1 | `V27__issue_dependency.sql` | the table with RLS, grants and the index | `V19`–`V26` | yes: additive |
+| 1 | ~~`V27__issue_dependency.sql`~~ → `V37__issue_dependency.sql` (renumbered at integration, 2026-12-22) | the table with RLS, grants and the index | ~~`V19`–`V26`~~ → `company`, `issue`, `app_user` | yes: additive |
 
 ### Open questions
 

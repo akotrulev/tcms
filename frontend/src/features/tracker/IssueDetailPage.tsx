@@ -28,6 +28,7 @@ import { MergeWaitingBanner, PullRequestsPanel } from './PullRequestsPanel';
 import { ReleaseField } from './ReleaseField';
 import { StackField } from './StackField';
 import { IssueSummaryLine } from './IssueSummaryLine';
+import { NeedsPanel } from './NeedsPanel';
 import { SortingPanel } from './SortingPanel';
 import { TypeIcon } from './TypeIcon';
 
@@ -176,6 +177,7 @@ function IssueBody({ issue }: { issue: ReturnType<typeof useIssue>['data'] & {} 
           )}
           {issue.type.level === 'STORY' && <StoryPanels issue={issue} />}
           {issue.type.level === 'TASK' && <TaskPanels issue={issue} />}
+          {issue.type.level !== 'EPIC' && <NeedsPanel key={`needs-${issue.key}`} issue={issue} />}
           {issue.type.level !== 'EPIC' && <PullRequestsPanel issue={issue} />}
 
           <CommentFeed key={issue.key} issueKey={issue.key} projectId={issue.projectId} testId={`${TEST_ID}.Comments`} />

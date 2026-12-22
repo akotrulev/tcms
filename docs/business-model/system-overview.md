@@ -1,6 +1,6 @@
 # System Overview — TCMS
 
-**Created:** 2026-08-03 · **Last updated:** 2026-12-22 (area 16) · **Owned by:** `be-shared-business-documentation`
+**Created:** 2026-08-03 · **Last updated:** 2026-12-22 (area 17) · **Owned by:** `be-shared-business-documentation`
 **Derived from:** code by `be-documenter` @ `93444b2` on 2026-08-03
 
 ## What this system is, for whom
@@ -21,7 +21,7 @@ the `company_id`/RLS pattern referenced throughout every controller read this se
 `docs/specs/2026-07-30-tcms-erd.md` §0.1 (authoritative, referenced not re-verified line by
 line this session).
 
-## The ~~six~~ → ~~fourteen~~ → ~~fifteen~~ → sixteen functional areas
+## The ~~six~~ → ~~fourteen~~ → ~~fifteen~~ → ~~sixteen~~ → seventeen functional areas
 
 | Area | File | Covers |
 |---|---|---|
@@ -41,6 +41,7 @@ line this session).
 | AREA-014 | [Operations modules](areas/operations-modules.md) | A Company Admin or Instance Admin switches Time, Staffing, Clients and Billing on or off; a new company has all four off |
 | AREA-015 | [Issue sorting](areas/issue-sorting.md) | Every issue gets an area, an audience, a stack and a one-line summary, by hand or by AI; a person confirms, and a Manager decides proposed areas |
 | AREA-016 | [Releases: cut a release and share out its testing](areas/release-testing.md) | A Manager cuts a stack's open release and holds issues back; testers get it by audience and area, with an owner for each area and large areas split into parts |
+| AREA-017 | [Releases: issues that ship together](areas/release-needs.md) | A Member says an issue needs an issue of another stack; a cut that would leave it behind warns, and the releases of several stacks can be cut together |
 
 **Parked, not documented:** ~~the `work` module (kanban board / work items)~~ → its backlog and time (descriptions, comments and files are AREA-007, 2026-12-20; boards, statuses and Blocked are AREA-011, 2026-12-21; pull requests are AREA-012, 2026-12-21) — flagged by
 the requester as in-flight/uncommitted on 2026-08-03; and `/reports` — designed but not implemented

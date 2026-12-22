@@ -13,7 +13,7 @@ public sealed class AgentContextTests
             IssueDocLinkTargetKind.DOC_BLOCK);
 
     private static IssueView Issue(string? parentKey, string? epicKey) => new(
-        [], false, [], null, null, [], null, null, "acme-3", [], null, default, null, null, null, epicKey, null, null, "ACME-3", null, false, parentKey, null,
+        [], false, [], null, null, [], null, null, "acme-3", [], null, default, null, null, null, epicKey, null, null, "ACME-3", null, [], [], false, parentKey, null,
         Priority.MEDIUM, default, "ACME", null, null, [], null, null, null, 3, false, null, null, null, new IssueStatusRef(default, default, "New", 0, null), default,
         [], null, null, "A title", new IssueTypeRef(true, default, IssueLevel.TASK, "Task"), default, []);
 

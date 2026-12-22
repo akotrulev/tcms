@@ -3,8 +3,9 @@ import userEvent from '@testing-library/user-event'
 import { useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, api } from '../../api/client'
-import type { PermissionKey, ReleaseContents, ReleaseIssue } from '../../api/types'
+import type { PermissionKey, ReleaseContents } from '../../api/types'
 import {
+  aNeedLink,
   aReleaseArea,
   aReleaseContents,
   aReleaseIssue,
@@ -25,7 +26,7 @@ const GONE = aUserRef({ id: 'u9', displayName: 'Gil' })
 const CHECKOUT = { id: 'a-chk', name: 'Checkout' }
 const SHOPPERS = { id: 'u-sho', name: 'Shoppers' }
 
-const issue = (n: number, overrides: Partial<ReleaseIssue> = {}) =>
+const issue = (n: number, overrides: Parameters<typeof aReleaseIssue>[0] = {}) =>
   aReleaseIssue({
     key: `ACME-${n}`,
     title: `Story ${n}`,
@@ -357,5 +358,42 @@ describe('moving between parts', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('You no longer have access to this project.')
     expect(rows()).toHaveLength(2)
+  })
+})
+
+describe('needs on a row (plan 042, AC13)', () => {
+  it('shows each need with where it stands, and marks only the behind one', async () => {
+    serve(
+      cut({
+        issues: [
+          issue(1, {
+            needs: [
+              aNeedLink({ key: 'API-7', version: '2.5.0', behind: true }),
+              aNeedLink({ key: 'API-8', stage: 'CUT', version: '2.4.0' }),
+            ],
+          }),
+        ],
+      }),
+    )
+    open()
+    await loaded()
+
+    const [behind, onTime] = screen.getAllByTestId('ReleaseContents.NeedMark')
+
+    expect(behind).toHaveTextContent('Needs API-7In Backend 2.5.0behind')
+    expect(onTime).toHaveTextContent('Needs API-8In testing in Backend 2.4.0')
+    expect(onTime).not.toHaveTextContent('behind')
+  })
+
+  it('shows a task’s needs on its line once the tasks are open', async () => {
+    const task = { key: 'ACME-9', title: 'Wire it up', type: anIssueType({ level: 'TASK' }) }
+    serve(cut({ issues: [issue(1, { tasks: [{ ...task, needs: [aNeedLink({ key: 'API-9' })] }] })] }))
+    const user = open()
+    await loaded()
+    expect(screen.queryByTestId('ReleaseContents.NeedMark')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: '1 task' }))
+
+    expect(screen.getByTestId('ReleaseContents.NeedMark')).toHaveTextContent('Needs API-9')
   })
 })

@@ -26,6 +26,7 @@ internal sealed class AgentContextService(IssueService issues, DocLinkService do
         return new AgentTaskContext(
             epic: epic is null ? null : new AgentEpicContext(epic.Description, epic.Key, epic.Title),
             issue: issue,
+            needs: issue.Needs,
             repositories: await repositories.ForProjectAsync(issue.ProjectId, cancellationToken),
             specExcerpts: Excerpts(await docLinks.ListAsync(userId, key, cancellationToken) ?? []),
             story: story is null ? null : Story(story));

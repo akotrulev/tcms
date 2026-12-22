@@ -522,6 +522,7 @@ Arms, and the header each one's `kind` implies (§4.2/§4.3):
 | `attach-pr` | `edit` | `issue:write` | `PATCH /issues/{key}` — carries **no** `If-Match`, the same wall as `update` |
 | `block` | `state` | `issue:write` | `POST /issues/{key}/block` — body `{reason}` (plan 037 T1) |
 | `unblock` | `state` | `issue:write` | `POST /issues/{key}/unblock` — no body (plan 037 T1) |
+| `need` · `unneed` | `state` · `delete` | `issue:write` | `PUT` · `DELETE /issues/{key}/needs/{needsKey}` (plan 042 T1, §3.18) |
 | `comment` | `state` | `issue:write` | `POST /issues/{key}/comments` |
 
 **Blocked and the stack on a move (plan 037 T1).** Blocked is a mark on the card, not a status, so
@@ -1656,6 +1657,76 @@ inherits its envelope, error vocabulary and paging.
 - **No cut on the MCP**: it costs `release:cut`, which an assistant does not hold, and it is not undone.
 - **No `cut-preview` command of its own**: `release cut` with no terminal and no `--yes` prints it and
   changes nothing.
+
+### 3.18 Issue needs and the joint cut (042 T1)
+
+Derived from `docs/specs/2026-12-20-issues-that-ship-together-design.md` (`## API surface`) and the
+operations in `docs/specs/openapi.yaml`. Stack TypeScript, `@modelcontextprotocol/sdk` 1.32.1; no tool
+was added, so the count stays **52**. It **extends** §3.4 and §3.17 and inherits their envelope, error
+vocabulary and paging.
+
+| Capability | Intent | Kind | Source | Auth | Idempotent | Flow |
+|---|---|---|---|---|---|---|
+| `tcms issue need KEY ON_KEY` | Say that an issue cannot work on an environment without an issue of another stack | write | `packages/cli/src/writes.ts:1927` → `PUT /issues/{key}/needs/{needsKey}` | `issue:write` | yes; no key, no `If-Match` | H |
+| `tcms issue unneed KEY ON_KEY [--yes]` | Remove that need | destructive | `packages/cli/src/writes.ts:1952` → `DELETE`, same path | `issue:write` | yes | H |
+| `tcms issue show KEY` (delta) | Also lists `Needs` and `Needed by`: key, title, stack, status, where each stands | read | `packages/cli/src/reads.ts:896` → `GET /issues/{key}` | `project:read` | yes | H |
+| `tcms issue context KEY` (delta) | The brief also lists what the task needs | read | `packages/cli/src/reads.ts:1117` → `…/agent-context` | `project:read` | yes | leaf |
+| `tcms release show STACK [VERSION]` (delta) | A cut or closed release's issues and tasks show their needs, behind ones marked | read | `packages/cli/src/reads.ts:1752` → `…/contents` | `project:contribute` | yes | leaf |
+| `tcms release cut STACK --with STACK… [--accept-unmet]` | Cut several stacks' open releases at once, all or none, and be told what would go out without what it needs | destructive | `packages/cli/src/writes.ts:2511` → `…/cut-preview` per stack, `POST …/cut` | `release:cut` | no key; as §3.17 | I |
+| `tcms_write_issue {need}` | As `issue need` | write | `packages/mcp/src/writes.ts:2001` | `issue:write` | yes | H |
+| `tcms_write_issue {unneed}` | As `issue unneed`; asks the person first | destructive | `packages/mcp/src/writes.ts:2001` | `issue:write` | yes | H |
+| `tcms_read_issue {issue}` (delta) | `needs`, `neededBy`; with `context`, the brief's `needs` too | read | `packages/mcp/src/reads.ts:710` | `project:read` | yes | H |
+| `tcms_read_release {contents}` (delta) | `needs` on each issue and task | read | `packages/mcp/src/reads.ts:1589` | `project:contribute` | yes | leaf |
+
+#### Inputs
+
+| Name | Type | Required | Constraints | Example | Notes |
+|---|---|---|---|---|---|
+| `KEY` / `issue` | string — an issue key | yes | `^[A-Za-z0-9]{1,10}-\d+$`, checked before any request; not a UUID | `ACME-124` | the needing issue; from `issue list` / `tcms_read_issue` |
+| `ON_KEY` / `needs` | string — an issue key | yes | as above; another stack, the same project | `ACME-125` | the needed issue |
+| `--with` | string — a stack name, repeatable | no | each stack once | `Backend` | from `stack list`; the positional stack is the first |
+| `--accept-unmet` | boolean | to cut with unmet needs | does not answer the question; `--yes` does | | sends the printed pairs as `acknowledgedNeeds` |
+
+With `--with`, `--hold` takes a key of any release in the cut, and `--next-version` and `--next-date`
+are for the positional stack only: a `--with` stack takes its proposed version and no target date.
+
+#### Outputs
+
+- `issue need` prints the pair and where the needed work stands; `issue unneed` prints what was removed.
+  `--json` prints the `Issue` as served, as the MCP arms answer it.
+- A need read over MCP is `{key, title, stack, status, stage, version, mergeWaiting, behind}`; `stage` is
+  `NOT_IN_RELEASE`, `OPEN`, `CUT` or `CLOSED`, `version` null for the first. `behind` is about the
+  **needed** end, so on `neededBy` it says the issue being read is behind.
+- `release cut` prints each release's preview, then `Needs something not in this cut:` with one line per
+  unmet pair and why (held back; in another open release, with the `--with` that takes it; in no release,
+  with `issue edit … --release in` when the work is done or merged), then the needed side's notes, which
+  ask for nothing. Under `--json` these go to stderr, the unmet pairs under `--yes` too, and stdout is the
+  `CutResult`.
+
+#### Errors, and what to do next
+
+| When | Code (CLI exit) | Do next |
+|---|---|---|
+| Unmet needs and no `--accept-unmet`, `--yes` or not | `conflict` (6), before any write | `--with` the other stack, `--hold` the needing issue, or `--accept-unmet` |
+| `409 release-needs-unmet` (a need added after the preview) | `conflict` (6) | run `release cut` again; nothing was cut |
+| A stack named twice; a value that is no issue key | — (2), before any write | name it once; give a key |
+| `422 need-same-issue`, `need-without-stack`, `need-same-stack` | `invalid_input` (2) | `detail` says which; `issue edit KEY --stack NAME` gives a stack |
+| `404` | `not_found` (5) | a key is no live issue of a project the caller can see |
+| `unneed` over MCP from a host that cannot ask | refused, nothing sent | use a host with elicitation, or the CLI |
+
+#### Flows
+
+- **H — link.** `issue show KEY` / `tcms_read_issue {issue}` → `issue need KEY ON_KEY` /
+  `tcms_write_issue {need}` → `issue show KEY`.
+- **I — joint cut (CLI).** `release cut Frontend --with Backend` → read the warnings → answer → `release
+  show` each. With unmet needs, run it again with what it named. §3.17's warning about a lost answer
+  covers every stack of the command: look at `release list --state cut` first.
+
+#### Not exposed
+
+- **No cut and no `--accept-unmet` on the MCP** (§3.17).
+- **`unneed` marks `tcms_write_issue` destructive**: the hint is per tool. Its other arms go on without
+  asking, and the in-app assistant, which cannot be asked, can add a need and remove none.
 
 ---
 

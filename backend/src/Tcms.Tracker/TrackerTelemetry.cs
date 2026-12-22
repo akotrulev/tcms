@@ -82,6 +82,13 @@ internal static class TrackerTelemetry
     public static readonly Counter<long> ReleasesCut = Module.Meter.CreateCounter<long>(
         "tcms.tracker.releases.cut", "{release}", "Releases cut.");
 
+    /// <summary>Releases cut without at least one issue that one of theirs needs, counted when the cut commits.</summary>
+    public static readonly Counter<long> ReleasesCutWithoutNeeds = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.releases.cut_without_needs", "{release}", "Releases cut with an acknowledged unmet need.");
+
+    /// <summary>How many releases one cut request names.</summary>
+    public const string ReleasesTag = "releases";
+
     /// <summary>One dry run, from the gate's yes to the assembled preview; tagged with its provider and outcome.</summary>
     public const string ImportPreviewSpan = "tracker.import.preview";
 
@@ -144,6 +151,12 @@ internal static class TrackerTelemetry
     public const string LevelTag = "level";
 
     public const string RowsTag = "tcms.rows";
+
+    public const string ActionTag = "action";
+
+    /// <summary>Needs added or removed, by <c>action</c> (<c>add</c>, <c>remove</c>). A change that changed nothing is not counted.</summary>
+    public static readonly Counter<long> NeedsChanged = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.needs.changed", "{need}", "Needs added or removed between issues.");
 
     public static ActivitySource Source => Module.Source;
 

@@ -596,6 +596,9 @@ export function issue(overrides: Partial<Schemas['Issue']> = {}): Schemas['Issue
     proposedArea: null,
     suggested: [],
     sortingPending: false,
+    // Plan 042: it needs nothing and nothing needs it.
+    needs: [],
+    neededBy: [],
     ...overrides,
   };
 }
@@ -787,6 +790,7 @@ export function agentTaskContext(
     epic: { key: 'ACME-90', title: 'Account security', goal: 'Nobody stays signed in by accident.' },
     specExcerpts: [],
     repositories: [projectRepository()],
+    needs: [],
     ...overrides,
   };
 }
@@ -953,6 +957,8 @@ export function boardIssueCard(
     linkedCases: null,
     allStoriesDone: false,
     hasAcceptanceCriteria: false,
+    needs: [],
+    neededBy: [],
     ...overrides,
   };
 }
@@ -1276,10 +1282,18 @@ export function releaseArea(
   return { areaId: null, part: 1, name: null, owner: null, ...overrides };
 }
 
-/** One issue of a release's contents — no area, no audience, nothing waiting to be sorted. */
+type ReleaseTask = Schemas['ReleaseIssue']['tasks'][number];
+
+/**
+ * One issue of a release's contents — no area, no audience, nothing waiting to be sorted. A task
+ * given without `needs` is served with none.
+ */
 export function releaseIssue(
-  overrides: Partial<Schemas['ReleaseIssue']> = {},
+  overrides: Partial<Omit<Schemas['ReleaseIssue'], 'tasks'>> & {
+    tasks?: (Omit<ReleaseTask, 'needs'> & Partial<Pick<ReleaseTask, 'needs'>>)[];
+  } = {},
 ): Schemas['ReleaseIssue'] {
+  const { tasks = [], ...rest } = overrides;
   return {
     key: 'ACME-124',
     title: 'Keep me signed in',
@@ -1293,8 +1307,9 @@ export function releaseIssue(
     suggested: [],
     proposedArea: null,
     sortingPending: false,
-    tasks: [],
-    ...overrides,
+    needs: [],
+    ...rest,
+    tasks: tasks.map((task) => ({ needs: [], ...task })),
   };
 }
 
@@ -1328,6 +1343,7 @@ export function cutPreview(
     targetingCount: 0,
     waiting: [],
     inTesting: [],
+    needs: [],
     ...overrides,
   };
 }
@@ -1347,6 +1363,62 @@ export function cutResult(overrides: Partial<Schemas['CutResult']> = {}): Schema
   return {
     contents: releaseContents({ status: 'CUT', cutAt: NOW, cutBy: userRef() }),
     next: release({ id: 'rl-2', version: '2.5' }),
+    also: [],
+    ...overrides,
+  };
+}
+
+/** The other end of a need (plan 042): a Backend issue in its open release, not behind. */
+export function needLink(
+  overrides: Partial<Schemas['NeedLink']> = {},
+): Schemas['NeedLink'] {
+  return {
+    key: 'ACME-125',
+    title: 'Remember the session on the server',
+    stack: { id: IDS.stack, name: 'Backend' },
+    status: issueStatus(),
+    stage: 'OPEN',
+    releaseId: IDS.release,
+    version: '2.4',
+    mergeWaiting: null,
+    behind: false,
+    ...overrides,
+  };
+}
+
+/** A need as a board card names it. */
+export function cardNeed(overrides: Partial<Schemas['CardNeed']> = {}): Schemas['CardNeed'] {
+  return { key: 'ACME-125', behind: false, ...overrides };
+}
+
+/** One link with both ends: a Frontend issue needs {@link needLink}'s Backend one. */
+export function issueNeed(overrides: Partial<Schemas['IssueNeed']> = {}): Schemas['IssueNeed'] {
+  return {
+    issue: needLink({
+      key: 'ACME-124',
+      title: 'Keep me signed in',
+      stack: { id: 'st-2', name: 'Frontend' },
+      releaseId: 'rl-3',
+      version: '3.1',
+    }),
+    needs: needLink(),
+    ...overrides,
+  };
+}
+
+/** The keys of {@link issueNeed}'s link, as a cut acknowledges it. */
+export function needPair(overrides: Partial<Schemas['NeedPair']> = {}): Schemas['NeedPair'] {
+  return { key: 'ACME-124', needsKey: 'ACME-125', ...overrides };
+}
+
+/** A further release of a joint cut, as `CutInput.also` names it. */
+export function cutRef(overrides: Partial<Schemas['CutRef']> = {}): Schemas['CutRef'] {
+  return {
+    releaseId: 'rl-3',
+    seenKeys: ['ACME-125'],
+    holdBack: [],
+    nextVersion: null,
+    nextTargetDate: null,
     ...overrides,
   };
 }

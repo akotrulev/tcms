@@ -24,7 +24,14 @@
  * A release write has no legality the client can predict and no drag to keep up with — the two
  * conditions `projectBoards.ts`' header uses to earn the one optimistic mutation in the product.
  */
-import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
+import {
+  queryOptions,
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+  type UseQueryResult,
+} from '@tanstack/react-query';
 import { TIMEOUTS, api, qs } from '../client';
 import type {
   CaseVerification,
@@ -214,25 +221,35 @@ function settleMembership(client: ReturnType<typeof useQueryClient>, issue: Issu
 }
 
 /**
- * What cutting the release would do (plan 041) — `release:cut`, so the caller says whether to ask.
- *
  * Never served from cache: it is the confirmation of an irreversible write, and the write sends back
  * exactly the keys this read showed.
  */
-export function useCutPreview(
-  releaseId: string,
-  options: { enabled: boolean },
-): UseQueryResult<CutPreview> {
-  return useQuery({
+function cutPreviewQuery(releaseId: string) {
+  return queryOptions({
     queryKey: keys.cutPreview(releaseId),
     queryFn: ({ signal }) =>
       api.get<CutPreview>(`/releases/${releaseId}/cut-preview`, {
         signal,
         timeoutMs: TIMEOUTS.interactive,
       }),
-    enabled: releaseId !== '' && options.enabled,
     gcTime: 0,
   });
+}
+
+/** What cutting the release would do (plan 041) — `release:cut`, so the caller says whether to ask. */
+export function useCutPreview(
+  releaseId: string,
+  options: { enabled: boolean },
+): UseQueryResult<CutPreview> {
+  return useQuery({
+    ...cutPreviewQuery(releaseId),
+    enabled: releaseId !== '' && options.enabled,
+  });
+}
+
+/** The previews of the further releases of a joint cut (plan 042), in the order they were added. */
+export function useAddedCutPreviews(releaseIds: readonly string[]): UseQueryResult<CutPreview>[] {
+  return useQueries({ queries: releaseIds.map(cutPreviewQuery) });
 }
 
 /**
@@ -260,12 +277,13 @@ export function useCutRelease(projectId: string, releaseId: string) {
 }
 
 /**
- * Put a merged issue that is waiting outside into a release, from the cut page. An issue with no
+ * Put a merged or done issue that is outside into a release, from the cut page. An issue with no
  * stack is given one first (`stackId`), then included in that stack's open release.
  *
- * Settled rather than succeeded: the stack may have been saved although the include was refused.
+ * Settled rather than succeeded: the stack may have been saved although the include was refused. A
+ * joint cut (plan 042) reads several previews and any of them may name the issue, so all are swept.
  */
-export function useAddWaitingIssue(projectId: string, releaseId: string) {
+export function useAddWaitingIssue(projectId: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async ({ key, stackId }: { key: string; stackId: string | null }) => {
@@ -281,7 +299,7 @@ export function useAddWaitingIssue(projectId: string, releaseId: string) {
     meta: { handled: true },
     onSuccess: (issue) => settleMembership(client, issue),
     onSettled: () => {
-      void client.invalidateQueries({ queryKey: keys.cutPreview(releaseId) });
+      void client.invalidateQueries({ queryKey: keys.cutPreviewRoot });
       void client.invalidateQueries({ queryKey: keys.issueRoot });
       void client.invalidateQueries({ queryKey: keys.issuesRoot(projectId) });
     },

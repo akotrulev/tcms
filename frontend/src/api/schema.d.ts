@@ -11110,6 +11110,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/issues/{key}/needs/{needsKey}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The needing issue. */
+                key: string;
+                /** @description The issue it needs. */
+                needsKey: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Say that an issue needs an issue of another stack
+         * @description Requires `issue:write` — Instance Admin, Company Admin, Manager, Member, an assistant and a
+         *     CI credential. No body.
+         *
+         *     `key` **needs** `needsKey`: it cannot work on an environment without it (plan 042). Both are
+         *     live issues of one project, both have a stack, and the stacks differ. Two issues may need each
+         *     other. **The rules are checked when the need is added only:** a stack cleared or changed later
+         *     keeps the need, and a need of an issue that was deleted or became an epic is not shown.
+         *
+         *     A need that exists already answers `200` unchanged and records nothing. Records the history
+         *     entry `issue.need_added` on both issues. A need blocks no move, merge or include, and can be
+         *     added to an issue of a cut release.
+         *
+         *     Refusals, all `422` with the `type` shown:
+         *     - `need-same-issue` — `needsKey` is `key`.
+         *     - `need-without-stack` — either issue has no stack (an epic never has one); `detail` names which.
+         *     - `need-same-stack` — both issues have one stack.
+         */
+        put: operations["addIssueNeed"];
+        post?: never;
+        /**
+         * Remove an issue's need of another
+         * @description Requires `issue:write` — the same holders as `addIssueNeed`.
+         *
+         *     Removes "`key` needs `needsKey`"; the need the other way round, if there is one, stays. A need
+         *     that does not exist answers `200` unchanged and records nothing. A `key` or `needsKey` that is
+         *     no live issue of the project is a `404`. Records the history entry `issue.need_removed` on
+         *     both issues.
+         */
+        delete: operations["removeIssueNeed"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/issues/search": {
         parameters: {
             query?: never;
@@ -12989,6 +13038,10 @@ export interface paths {
          *     earlier releases that are still `CUT`. Nothing missing blocks a cut: an issue with no area,
          *     no audience or unconfirmed values is listed, and the caller counts it.
          *
+         *     `needs` (plan 042) is every need with an end among the release's issues, a story's tasks
+         *     included: what the release needs, and what needs it. The caller works out which are unmet for
+         *     the releases and hold-backs it chooses; `POST …/cut` works them out again.
+         *
          *     Refusal: `422` `release-not-open`.
          */
         get: operations["getCutPreview"];
@@ -13027,10 +13080,23 @@ export interface paths {
          *     the order, and an edited title does not refuse a cut. `holdBack` is a subset of `seenKeys`;
          *     any other key is a `400`.
          *
+         *     **Needs** (plan 042). *Going* is every non-epic issue in one of the releases being cut and not
+         *     held back, a story's tasks included. A need is **unmet** when the needing issue is going, the
+         *     needed one is not, and the needed one's `stage` is `NOT_IN_RELEASE` or `OPEN`.
+         *     `acknowledgedNeeds` must hold every unmet pair as the cut finds it; other pairs in it are
+         *     ignored. A cut made with unmet needs records them in the audit trail.
+         *
+         *     **A joint cut** (plan 042). `also` names further open releases of the same project, each with
+         *     what the first one takes. All of them are cut in one transaction, or none is. A release named
+         *     twice is a `400`; a release of another project is a `404`. Each refusal below is checked for
+         *     every release named, and `detail` names the stack and version that refused.
+         *
          *     Refusals:
          *     - `409` `release-changed` — the release's issues are no longer the ones in `seenKeys`. Read
          *       the preview again.
          *     - `409` `release-version-taken` — the stack already has the next version, in any case.
+         *     - `409` `release-needs-unmet` — an unmet need is not in `acknowledgedNeeds`; `detail` names
+         *       the pairs. Read the previews again.
          *     - `422` `release-not-open` — the release is cut or closed already.
          *     - `422` `release-empty` — nothing is in the release, or every issue is held back.
          */
@@ -20415,6 +20481,16 @@ export interface components {
             suggested: components["schemas"]["SortingField"][];
             /** @description Plan 040. The issue is waiting to be sorted. */
             sortingPending: boolean;
+            /**
+             * @description Plan 042. The issues this one needs to work on an environment, ordered by issue number;
+             *     empty when none, and always empty on an epic. Added with `PUT /issues/{key}/needs/{needsKey}`.
+             */
+            needs: components["schemas"]["NeedLink"][];
+            /**
+             * @description Plan 042. The issues that need this one, ordered by issue number; empty when none, and
+             *     always empty on an epic. Here `behind` says **this** issue is behind the one listed.
+             */
+            neededBy: components["schemas"]["NeedLink"][];
         };
         IssueSortingValue: {
             /** Format: uuid */
@@ -21101,6 +21177,13 @@ export interface components {
              *     non-empty; the array itself stays off the card (it is the detail's).
              */
             hasAcceptanceCriteria: boolean;
+            /**
+             * @description Plan 042. The issues this one needs, ordered by issue number; empty when none. The card
+             *     face names them and marks a `behind` one.
+             */
+            needs: components["schemas"]["CardNeed"][];
+            /** @description Plan 042. The issues that need this one, ordered by issue number; empty when none. */
+            neededBy: components["schemas"]["CardNeed"][];
         };
         CardMoveInput: {
             /** Format: uuid */
@@ -21613,10 +21696,22 @@ export interface components {
                 key: string;
                 title: string;
                 type: components["schemas"]["IssueTypeRef"];
+                /** @description What the task needs, as `ReleaseIssue.needs`. */
+                needs: components["schemas"]["NeedLink"][];
             }[];
+            /**
+             * @description Plan 042. The issues this one needs, ordered by issue number; empty when none. Read live,
+             *     so a `behind` need of a cut release stops being behind when the needed issue catches up.
+             */
+            needs: components["schemas"]["NeedLink"][];
         };
         CutPreview: {
             contents: components["schemas"]["ReleaseContents"];
+            /**
+             * @description Plan 042. Every need with an end among the release's issues, a story's tasks included,
+             *     each link once. Ordered by the needing issue's number, then the needed one's.
+             */
+            needs: components["schemas"]["IssueNeed"][];
             /**
              * @description The version proposed for the stack's next open release.
              * @example 2.5
@@ -21656,10 +21751,105 @@ export interface components {
              * @description The new open release's target date. Null gives it none.
              */
             nextTargetDate: string | null;
+            /**
+             * @description Plan 042. Further open releases of the same project to cut in the same transaction. Absent
+             *     or empty cuts this release alone.
+             */
+            also?: components["schemas"]["CutRef"][];
+            /**
+             * @description Plan 042. The unmet needs the caller has decided to cut without. Absent or empty
+             *     acknowledges none; a pair that is not unmet is ignored.
+             */
+            acknowledgedNeeds?: components["schemas"]["NeedPair"][];
+        };
+        /** @description Plan 042. A further release of a joint cut, with what `CutInput` takes for the first. */
+        CutRef: {
+            /** Format: uuid */
+            releaseId: string;
+            /** @description The keys of that release's preview, `contents.issues`. */
+            seenKeys: string[];
+            /** @description Keys from `seenKeys` to move to the next release, still in it. May be empty. */
+            holdBack: string[];
+            /** @description Null takes the proposed version. */
+            nextVersion: string | null;
+            /**
+             * Format: date
+             * @description The new open release's target date. Null gives it none.
+             */
+            nextTargetDate: string | null;
         };
         CutResult: {
             contents: components["schemas"]["ReleaseContents"];
             next: components["schemas"]["Release"];
+            /**
+             * @description Plan 042. The further releases cut with this one, in the order `CutInput.also` named
+             *     them. Empty for a single cut.
+             */
+            also: {
+                contents: components["schemas"]["ReleaseContents"];
+                next: components["schemas"]["Release"];
+            }[];
+        };
+        /**
+         * @description Plan 042. Where an issue's work stands, lowest first: `NOT_IN_RELEASE` — no release, or only
+         *     targeting one (merged and waiting included); `OPEN` — in its stack's open release; `CUT` — in
+         *     a cut release; `CLOSED` — in a closed release. Computed on every read, never stored.
+         * @enum {string}
+         */
+        NeedStage: "NOT_IN_RELEASE" | "OPEN" | "CUT" | "CLOSED";
+        /**
+         * @description Plan 042. One need as seen from one end: the issue at the **other** end, and whether the
+         *     needed end of the link is behind. A need of a deleted issue or of an epic is not listed.
+         */
+        NeedLink: {
+            /** @example ACME-124 */
+            key: string;
+            title: string;
+            /** @description The issue's stack, or null when it was cleared after the need was added. */
+            stack: components["schemas"]["StackRef"] | null;
+            status: components["schemas"]["IssueStatusRef"];
+            stage: components["schemas"]["NeedStage"];
+            /**
+             * Format: uuid
+             * @description The release the issue's work is in. Null exactly when `stage` is `NOT_IN_RELEASE`.
+             */
+            releaseId: string | null;
+            /**
+             * @description The version of that release. Null exactly when `releaseId` is.
+             * @example 2.5
+             */
+            version: string | null;
+            /** @description As `Issue.mergeWaiting`. */
+            mergeWaiting: components["schemas"]["MergeWaitingReason"] | null;
+            /**
+             * @description The **needed** end of this link is behind the needing one: its stage is below the needing
+             *     issue's stage, or it is `NOT_IN_RELEASE`. The same value on both ends' lists.
+             */
+            behind: boolean;
+        };
+        /** @description Plan 042. A need as a board card names it. */
+        CardNeed: {
+            /**
+             * @description The issue at the other end of the link.
+             * @example ACME-124
+             */
+            key: string;
+            /** @description As `NeedLink.behind`. */
+            behind: boolean;
+        };
+        /** @description Plan 042. One link with both ends: `issue` needs `needs`. */
+        IssueNeed: {
+            /** @description The needing issue. */
+            issue: components["schemas"]["NeedLink"];
+            /** @description The needed issue. */
+            needs: components["schemas"]["NeedLink"];
+        };
+        /** @description Plan 042. The keys of one link: `key` needs `needsKey`. */
+        NeedPair: {
+            /** @example ACME-124 */
+            key: string;
+            /** @example ACME-125 */
+            needsKey: string;
         };
         /** @description One release area, and its owner and name as they should now be. */
         ReleaseAreaInput: {
@@ -22718,6 +22908,11 @@ export interface components {
          */
         AgentTaskContext: {
             issue: components["schemas"]["Issue"];
+            /**
+             * @description Plan 042. What the task needs — the same list as `issue.needs`, named here because it
+             *     changes how the work is tested. Empty when it needs nothing.
+             */
+            needs: components["schemas"]["NeedLink"][];
             /** @description The parent story, or null for a task with no story parent. */
             story?: components["schemas"]["AgentStoryContext"] | null;
             epic?: components["schemas"]["AgentEpicContext"] | null;
@@ -28434,6 +28629,71 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    addIssueNeed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The needing issue. */
+                key: string;
+                /** @description The issue it needs. */
+                needsKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The issue `key`, with the need in `needs`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Issue"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The two issues cannot be linked (`type` `need-same-issue`, `need-without-stack` or `need-same-stack`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    removeIssueNeed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The needing issue. */
+                key: string;
+                /** @description The issue it needs. */
+                needsKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The issue `key`, without the need. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Issue"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     searchIssues: {
         parameters: {
             query: {
@@ -31078,7 +31338,10 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The cut release as it now reads, and the stack's new open release. */
+            /**
+             * @description The cut release as it now reads, and the stack's new open release; `also` holds the same
+             *     pair for each further release cut with it.
+             */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -31091,7 +31354,10 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            /** @description The issues changed (`type` `release-changed`), or the next version is taken (`release-version-taken`). */
+            /**
+             * @description The issues changed (`type` `release-changed`), the next version is taken
+             *     (`release-version-taken`), or an unmet need was not acknowledged (`release-needs-unmet`).
+             */
             409: {
                 headers: {
                     [name: string]: unknown;
