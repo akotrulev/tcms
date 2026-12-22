@@ -5,9 +5,12 @@ moment, and testers get one page of the cut release grouped by audience and area
 plain summary and each area with an owner, large areas split into parts. Spec:
 `docs/specs/2026-12-20-cut-a-release-design.md` (system plan 024, F8).
 
-**Status:** Nothing built; nothing is built but unverified. Re-planned 2026-12-22 to plan format v7 (D10).
-**Runs after plan 040** (D7): Plan Queue starts it when that plan merges, beside plan 050. Next after
-that: C1 and B1, with TD1 and TD2 beside them, then Q1. Every acceptance test is unwritten.
+**Status:** Built: C1, B1, TD1, TD2, Q1, B2, Q2, B3, Q3, Q4, T1, FE1, FE2: the contract, `V26`, the preview, cut
+and contents, the split and its limit, owners and parts, the frozen list, the membership lock, the web pages,
+the CLI and MCP. Next: G1 (the whole set, once), then DOC1. Built but unverified: the whole set has never run
+together, and no older plan's integration test since B3 changed every issue writer; coverage; J1–J3 run on fetch
+doubles only, and no web page, CLI or MCP command has called the server; the cut's span, counter and log lines;
+only a merge is raced against a cut (D23). D25 waits for the user.
 
 **Runs after:** 040
 
@@ -260,6 +263,31 @@ OQ5). B2 took the second: stack `FOR SHARE`, then the release row, then the rele
 `FOR NO KEY UPDATE`, so a title edit waits instead of turning the cut into `409`. Cost: a writer that holds
 an issue row and then asks for the release row (`PullRequestHandler`) can deadlock with the cut once B3 adds
 the share lock; Postgres then aborts one of the two.
+
+**D23 — The membership lock also covers what leaves a release, and reads the issue again (2026-12-22, B3).**
+§2 names writes that put an issue into the open release or target it. One reading: only those. The other:
+exclude, a move out of the `DONE` status, `release: NONE`, a stack change and delete too, since the cut does not
+bump the `lock_version` of a task listed under its story, so a removal that read the release before the cut
+committed would take the task out of the cut list. B3 took the second: the lock is followed by a reload of the
+issue; every person's transition, include, exclude and delete takes it, an edit when it sends `stackId` or
+`release`. `PullRequestHandler` takes every active stack's lock before its issue locks, which orders it against
+the cut (D22's deadlock). A story with children in a cut release is refused `422 release-frozen` before the
+`409`. Cost: a card moved while a cut of its stack runs waits for it, and a pull-request delivery waits for a
+cut of any stack of its project.
+
+**D24 — Area and part writes (2026-12-22, B3).** A part number that emptied and lies below the highest is a
+`400`, not reused: the contract allows a part of the area or one above its highest. An area with no
+`release_area` row (issues corrected into it after the cut) gets part 1 beside the new one on its first move,
+or those staying would read as the new part. A retired area is `400` on `areaId`. Both writes lock the release
+row `FOR NO KEY UPDATE`, so two take turns. Neither writes history or an audit row: one reading is that every
+write is audited, the other that §2 names rows for the cut only; B3 took the second. Cost: who set an owner or
+moved an issue is only in a log line, which names neither.
+
+**D25 — A parent change on a cut release is not refused (2026-12-22, B3; for the user).** The spec refuses a
+change of stack, release or type, and a delete; it does not name `PATCH` `parentKey`. One reading: AC8's fixed
+list covers it, since moving a sub-task under another story, or out, changes which issues are listed. The other:
+a parent is not membership. B3 took the second and added no refusal. Cost: on a cut release's page a parent edit
+can turn a listed issue into a task under its story, or the reverse.
 
 ## Answered questions
 
@@ -554,6 +582,28 @@ Do not run the unfiltered suites.
   composed query may wrap it in a subquery.
 - A part left with no issue is deleted with its owner and name; numbers are not renumbered.
 - **Not in B3:** the screens, CLI, MCP.
+- **As built (2026-12-22):** `Tcms.Tracker/Releases/`: `ReleaseAreaService` (+ `ReleaseAreaOutcome`),
+  `ReleaseAreaRules`, `ReleaseAreaBody`, `ReleasePartBody`, `ReleaseAreaEndpoints` (mapped in `TcmsApp.cs`);
+  `ProblemResults.ReleaseNotCut`, `NotAReleaseIssue`; `ReleaseArea.AtCut` is renamed `Create`, beside
+  `Describe`. `cutBy`: `ReleaseService.ViewOf`, `SummaryOf`. Delete: `IssueReleaseRules.DeleteRefusal`. The lock:
+  `ReleaseMembership.LockedOpenReleaseAsync` (the second read), `ReleaseMembershipQueries.HoldMembershipAsync`
+  and `HoldMembershipOfAsync`; EF sends `SELECT id AS "Value" FROM release WHERE stack_id = @p0 AND status =
+  'OPEN' FOR SHARE`, unwrapped (asserted). **Every writer that takes it, by grep:** create and edit with a
+  target or stack (`Issues/IssuePlacementQueries.cs:23`, reached from `IssueWriteService.cs:546`); an edit
+  sending `stackId` or `release` (`IssueWriteService.cs:312`); include and exclude (`:429`, `:461`); delete
+  (`:122`); transition and board move (`Workflow/TransitionService.cs:111`, `:283`, `:297` through
+  `ReleaseMembershipQueries.cs:62`); the pull-request handler (`PullRequests/PullRequestHandler.cs:108`, `:317`,
+  `:332`). Not sorting (it gives a stack only to an issue with none) nor the importer (closed releases only).
+  D23–D25. The last two stubs and their rows in `Tcms.ContractTests` are gone. Signal: one Information log,
+  "Areas of release {ReleaseId} of project {ProjectId} changed: {Change}" (`Set` or `Moved`); no span or metric.
+  Q2: 8 of 8 on the first run, no wiring repair. Unit: `ReleaseAreaServiceTests`, `ReleaseMembershipTests` and
+  `ReleaseViewTests` (`cutBy`); 21 of them seen failing with the behaviour broken. Gate: build 0 warnings, 0
+  errors; format exit 0; `ReleaseAreaService|ReleaseMembership` 52 passed (`ReleaseView` 3); 041Q2 8;
+  architecture 155; contract 47. Coverage not measured (G1). Built and unverified: only a merge is raced against
+  a cut (an include, edit, exclude, move or delete during one is not, nor two area writes at once, nor the
+  handler's lock order against the cut, D22); a move in an area with no `release_area` row and a retired area,
+  against a database; the log line; and no older plan's integration test has run since every issue writer
+  changed.
 
 ### Q3 — web journey tests: J1–J3 and the page criteria
 
@@ -863,75 +913,9 @@ beside B3; FE2 follows FE1, and T1 runs beside FE1 and FE2. Q3 never runs beside
 beside T1, and no two `fe` tasks or two `ts` tasks run together (D11). G1 waits for B3, T1 and FE2, then
 DOC1.
 
-C1, B1, TD1, TD2, Q1, B2, Q2, Q3, Q4, FE1, FE2 and T1 have landed; the other three prompts are live.
+C1, B1, TD1, TD2, Q1, B2, Q2, B3, Q3, Q4, FE1, FE2 and T1 have landed; the other two prompts are live.
 
 ---
-
-### B3 — owners and parts, the frozen list, the racing merge (be-dotnet, be)
-
-````
-Depends on: Q2, B2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B3 of docs/plans/041-cut-a-release.md.
-
-Deliverable: setReleaseArea and moveReleaseIssue work; Release and ReleaseSummary carry cutBy; deleting an
-issue of a cut or closed release answers 422 release-frozen; every membership write takes plan §2's lock.
-Q2's 8 acceptance tests pass, and ReleaseAreaServiceTests.cs and ReleaseMembershipTests.cs cover the
-branches.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: §2 (the part rule, the membership lock), D10, task B3.
-3. The spec: `## API surface`, `## Error handling`.
-4. backend/tests/Tcms.Acceptance.041Q2/ (the tests you turn green; read-only).
-5. backend/src/Tcms.Tracker: Releases/ReleaseMembership.cs, ReleaseService.cs, ReleaseCutService.cs,
-   ReleaseContentsReader.cs, CutRules.cs, Persistence/ReleaseArea.Behaviour.cs, Issues/IssueWriteService.cs
-   (DeleteAsync, and the target and stack writes).
-6. The plan: D22, and "Close-out — every task".
-
-Traps:
-- B2 landed (its `As built`). Reuse `ReleaseContentsReader.ReadAsync` for the answers, `CutRules.PartOf`,
-  `Issue.GivePart`; `ReleaseArea.AtCut` is the only factory so far.
-- The cut locks stack FOR SHARE, then the release row FOR UPDATE, then its issues FOR NO KEY UPDATE (D22).
-  Take the release share lock after the stack share. `PullRequestHandler` locks its issues before either, so
-  for an issue already in the release it can deadlock with a cut: order it, or record what you chose.
-- FOR SHARE needs raw SQL, inside the writer's transaction; check the SQL EF sends.
-- After waiting on a cut, the locking read returns no row: read once more to find the new open release.
-- A part left with no issue is deleted; numbers are not renumbered.
-- The contract (C1): moveReleaseIssue answers 404 for a key that is no issue of the release, 422
-  not-a-release-issue for a task under its story; ReleaseAreaInput's four members are required (D13).
-- Design the unit tests branch by branch (the 80% floor is G1's to measure); measure no coverage here.
-- Q3 and Q4 are written beside you, in frontend/ and packages/: touch neither.
-- Your unit rows are TP-049 and TP-050. G1 checks the test plan's §11: list in As built every writer that
-  calls the one locking method (include, create and edit with a target, stack change, transition and board
-  move, the pull-request handler), found by grep.
-
-- Yours are the last two stubs: delete `StubbedUntilPlan041` (one in `ContractConventionTests.Pairing.cs`,
-  one in `ContractParameterBindingTests.cs`) and its remaining `DivergenceByDecision` rows, and set
-  `ContractRouteTableTests` back to `Is.Empty`. `cutBy: null` is still in two views of `ReleaseService.cs`;
-  `ViewOfAsync` is internal now, and the cut's `next` is built with it.
-- Q1's tests assert no `cutBy` on `Release` or `ReleaseSummary`: cover both views in a unit test of yours.
-- Q2 landed (its `As built`). Its tests also pin: a `400` files errors under exactly one field (`ownerId`,
-  `name`, `part`); `setReleaseArea` on the open release, for an area that release has issues in, is
-  `422 release-not-cut`; a caller with no grant or of another company gets `404`; `moveReleaseIssue` answers
-  the contents with a new part unnamed and unowned and an emptied one gone, also when the same number is made
-  again; a refused delete leaves `deleted_at` null. TP-028 holds a task that only targets `FOR UPDATE`, so the
-  cut must take the release row before it writes that task. No type change is tested (D20).
-
-Gate: own tests
-  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test tests/Tcms.Tracker.UnitTests --filter "FullyQualifiedName~ReleaseAreaService|FullyQualifiedName~ReleaseMembership"
-  dotnet test tests/Tcms.Acceptance.041Q2
-  dotnet test tests/Tcms.ArchitectureTests
-  dotnet test tests/Tcms.ContractTests
-Do not run the unfiltered suites.
-
-Commit: `feat(tracker): area owners and parts, and a cut list that cannot change (041 B3)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### G1 — the whole set, once (be-dotnet, be)
 
@@ -974,6 +958,10 @@ Traps:
 - A render that trips an error boundary fails a Vitest test unless it says why; never build a QueryClient.
 - The packages build order is client → cli → mcp (`npm run build`).
 - Never run the whole set to check one fix.
+- B3 landed (its `As built`, D23–D25). Every issue writer now takes the membership lock, reloads the issue, and
+  `DeleteAsync` and `ApplyUpdateAsync` hold a transaction from the start; no older plan's integration test has
+  run since. A red in the stack, board, workflow, pull-request or issue tests may come from that.
+- D25 (a parent change on a cut release is not refused) is the user's to answer: carry it in Status.
 - In a Q test you repair wiring only, named in As built; a test you believe wrong stays red as a dated
   D<n> with both readings.
 - Check nothing by hand: no app, browser or stack is started; what no test proves goes in Status as built

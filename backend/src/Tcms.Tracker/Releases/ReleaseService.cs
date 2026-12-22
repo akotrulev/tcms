@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Tcms.Http;
 using Tcms.Http.Contract;
+using Tcms.Project;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 using Tcms.Tracker.Imports;
@@ -23,6 +24,7 @@ internal sealed class ReleaseService(
     ProjectScope scope,
     ReadinessService readiness,
     StackService stacks,
+    IPeopleDirectory people,
     ICompanyContext companyContext,
     IIdGenerator ids,
     TimeProvider time) : IReleaseService
@@ -116,25 +118,12 @@ internal sealed class ReleaseService(
     {
         var releases = await db.ReleasesListedAsync(projectId, stackId, status, cancellationToken);
         var figures = await FiguresAsync(releases, cancellationToken);
+        var cutters = await CuttersAsync(releases, cancellationToken);
         var summaries = new List<ReleaseSummary>();
         foreach (var release in releases)
         {
-            var (stackName, targeting, included) = figures(release);
-            summaries.Add(new ReleaseSummary(
-                closedAt: Instant.Of(release.ClosedAt),
-                createdAt: Instant.Of(release.CreatedAt),
-                cutAt: Instant.Of(release.CutAt),
-                cutBy: null,
-                description: release.Description,
-                id: release.Id,
-                includedCount: included,
-                readiness: await readiness.SummaryOfAsync(release, cancellationToken),
-                stackId: release.StackId,
-                stackName: stackName,
-                status: Enum.Parse<ReleaseStatus>(release.Status),
-                targetDate: Instant.Day(release.TargetDate),
-                targetingCount: targeting,
-                version: release.Version));
+            summaries.Add(SummaryOf(
+                release, figures(release), await readiness.SummaryOfAsync(release, cancellationToken), cutters));
         }
 
         return summaries;
@@ -205,24 +194,57 @@ internal sealed class ReleaseService(
     /// <summary>Ungated: the caller has passed the project's gate.</summary>
     internal async Task<ReleaseView> ViewOfAsync(ReleaseRow release, CancellationToken cancellationToken)
     {
-        var (stackName, targeting, included) = (await FiguresAsync([release], cancellationToken))(release);
-        return new ReleaseView(
+        var figures = (await FiguresAsync([release], cancellationToken))(release);
+        return ViewOf(release, figures, await CuttersAsync([release], cancellationToken));
+    }
+
+    internal static ReleaseView ViewOf(
+        ReleaseRow release, (string StackName, int Targeting, int Included) figures, IReadOnlyDictionary<Guid, UserRef> cutters) =>
+        new(
             closedAt: Instant.Of(release.ClosedAt),
             createdAt: Instant.Of(release.CreatedAt),
             cutAt: Instant.Of(release.CutAt),
-            cutBy: null,
+            cutBy: CutterOf(release, cutters),
             description: release.Description,
             id: release.Id,
-            includedCount: included,
+            includedCount: figures.Included,
             projectId: release.ProjectId,
             stackId: release.StackId,
-            stackName: stackName,
+            stackName: figures.StackName,
             status: Enum.Parse<ReleaseStatus>(release.Status),
             targetDate: Instant.Day(release.TargetDate),
-            targetingCount: targeting,
+            targetingCount: figures.Targeting,
             updatedAt: Instant.Of(release.UpdatedAt),
             version: release.Version);
-    }
+
+    internal static ReleaseSummary SummaryOf(
+        ReleaseRow release,
+        (string StackName, int Targeting, int Included) figures,
+        ReadinessSummary readinessSummary,
+        IReadOnlyDictionary<Guid, UserRef> cutters) =>
+        new(
+            closedAt: Instant.Of(release.ClosedAt),
+            createdAt: Instant.Of(release.CreatedAt),
+            cutAt: Instant.Of(release.CutAt),
+            cutBy: CutterOf(release, cutters),
+            description: release.Description,
+            id: release.Id,
+            includedCount: figures.Included,
+            readiness: readinessSummary,
+            stackId: release.StackId,
+            stackName: figures.StackName,
+            status: Enum.Parse<ReleaseStatus>(release.Status),
+            targetDate: Instant.Day(release.TargetDate),
+            targetingCount: figures.Targeting,
+            version: release.Version);
+
+    private static UserRef? CutterOf(ReleaseRow release, IReadOnlyDictionary<Guid, UserRef> cutters) =>
+        release.CutBy is { } id ? cutters.GetValueOrDefault(id) : null;
+
+    private Task<IReadOnlyDictionary<Guid, UserRef>> CuttersAsync(
+        IEnumerable<ReleaseRow> releases, CancellationToken cancellationToken) =>
+        people.ResolveAsync(
+            CompanyId, releases.Select(release => release.CutBy).OfType<Guid>().ToHashSet(), cancellationToken);
 
     /// <summary>
     /// What a release's row does not hold: its stack's name, and how many counted issues (<see cref="CountedSet"/>) only target it

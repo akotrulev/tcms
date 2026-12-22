@@ -12,15 +12,15 @@ internal static class IssuePlacementQueries
 {
     /// <summary>
     /// The project's stack and its open release, or null when the project has no such stack. A caller that is about to place an
-    /// issue in the open release passes <paramref name="holding"/>: the stack row is share-locked first, so an archive that deletes
-    /// the open release and a targeting cannot both succeed (plan 036 AC5).
+    /// issue in the open release passes <paramref name="holding"/>: the membership lock is taken first, so neither an archive that
+    /// deletes the open release (plan 036 AC5) nor a cut (plan 041) can interleave.
     /// </summary>
     public static async Task<StackFacts?> StackFactsAsync(
         this TcmsDbContext db, Guid projectId, Guid stackId, bool holding, CancellationToken cancellationToken)
     {
         if (holding)
         {
-            await db.ShareStackAsync(stackId, cancellationToken);
+            await db.HoldMembershipAsync([stackId], cancellationToken);
         }
 
         var stack = await db.Set<StackRow>().AsNoTracking()

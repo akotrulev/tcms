@@ -76,6 +76,7 @@ public static class TrackerServiceCollectionExtensions
         services.AddScoped<IReleaseService>(provider => provider.GetRequiredService<ReleaseService>());
         services.AddScoped<ReleaseContentsReader>();
         services.AddScoped<ReleaseCutService>();
+        services.AddScoped<ReleaseAreaService>();
         services.AddScoped<IVerificationService, VerificationService>();
         services.AddImports();
         services.AddImportRuns();

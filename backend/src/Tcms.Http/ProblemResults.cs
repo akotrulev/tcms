@@ -180,6 +180,18 @@ public static class ProblemResults
             "No issue would go to testing: the release holds none, or every one is held back.",
             type: "release-empty");
 
+    /// <summary>Plan 041: owners and parts belong to a cut release.</summary>
+    public static ProblemResult ReleaseNotCut() =>
+        Create(422, "That release is not cut",
+            "Owners and parts are set once a release is cut, and this one is still open. Cut it first.",
+            type: "release-not-cut");
+
+    /// <summary>Plan 041: a task listed under its story is tested with it and has no part of its own.</summary>
+    public static ProblemResult NotAReleaseIssue() =>
+        Create(422, "That issue has no part of its own",
+            "It is a task listed under its story and is tested with it. Move the story instead.",
+            type: "not-a-release-issue");
+
     /// <summary>
     /// A lost update: the <c>If-Match</c> sent is not the stored version (Java <c>Problem.stale</c>).
     /// </summary>

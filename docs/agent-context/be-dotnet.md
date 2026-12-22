@@ -961,22 +961,27 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - `Tcms.Assist/AssistEndpoints.cs` maps the module; jobs and gateway routes are still `501` stubs (B3).
 - Full integration suite ~12 min: run it in the background.
 
-## Cut a release (041; after B2)
+## Cut a release (041; after B3)
 - `V26__release_cut.sql` (G1 renumbers it past `V35`): `release_area` (forced RLS), `release.cut_by`,
   `issue.release_part(_area_id)`, `project_settings.release_area_limit` (default 9, null = never split). 27 scripts, 116 policies.
 - `Tcms.Tracker/Releases/`: `ReleaseCutService` (preview, cut, contents), `ReleaseContentsReader`, `CutRules` (refusals,
   `MoveOf`, `PartOf`), `AreaSplit`, `SortingLists` (live Area/Audience in list order), `ReleaseCutEndpoints`.
 - The cut locks stack `FOR SHARE` → release `FOR UPDATE` → its issues `FOR NO KEY UPDATE`. The writers' release `FOR SHARE`
-  (plan §2 membership lock) is B3's.
+  (plan §2 membership lock) is `Releases/ReleaseMembershipQueries.HoldMembershipAsync` (stack share → open release
+  share, id order); `HoldMembershipOfAsync` also reloads the issue. **A new issue writer that can join or leave an open
+  release calls it before reading the issue's values or locking its row** (the reload would otherwise lose an update).
+- `ReleaseAreaService` + `ReleaseAreaRules` (pure): the two writes on a cut release. Delete refusal:
+  `IssueReleaseRules.DeleteRefusal`.
 - `CountedSet.InReleaseIdsAsync` = the counted predicate over `IN` issues only (D14); `CountsOfAsync` stays mixed.
 - `Contract.ReleaseArea`/`ReleaseIssue` collide with `Persistence.ReleaseArea`/`Reporting.Analytics.ReleaseIssue`: alias.
 - `Tcms.Project.IReleaseAreaLimits` (ungated) reads the limit; a new port there needs a substitute in `TrackerServices`.
   `ProjectSettingsBody.ReleaseAreaLimit` is a `JsonElement`: absent keeps, null = never split.
 - History: `issue.release_cut`, `issue.release_held_back`, moved-on reuses `issue.release_targeted`; audit `release.cut`.
-- Two `501` stubs until B3 (areas, part): `StubbedUntilPlan041` + `DivergenceByDecision` rows in `Tcms.ContractTests`.
+- No `501` stub is left from 041 (`ContractRouteTableTests` expects none).
 - A new `ProjectSettingsUpdate` in a test sends `releaseAreaLimit: 9`, not null.
 
 ## Session log
+- 2026-12-22 · BUILD (041 B3) · Cache verdict DELTA (041 B1–B2 queue-committed). Area owners and parts, `cutBy`, frozen delete, membership lock; build + format clean, 55 new/filtered unit, 155 architecture, 47 contract, 041Q2 8/8. In zsh `for f in $VAR` does not split: use an array.
 - 2026-12-22 · BUILD (041 B2) · Cache verdict DELTA (uncommitted B1 tree). Cut, preview, contents, split, limit setting; build + format clean, 1102 tracker / 191 project / 304 server unit, 155 architecture, 47 contract, 041Q1 18/18.
 - 2026-12-22 · BUILD (041 B1) · Cache verdict DELTA (`Directory.Packages.props` changed: YamlDotNet advisory, D15). V26, entities, contract models, 5 stubs; build clean, all unit + architecture + contract green, 210 Schema+Tenancy integration.
 - 2026-12-21 · BUILD (037 B2) · V22 seed + conversion + drop of blocking, blocking code removed, DemoStore.MarkBlockedAsync, ~25 earlier tests rewritten to the six-status seed; 573 gate integration, 730 tracker unit, 26 work unit, 145 server seeding unit, 153 architecture, 47 contract, 131 tenancy; BoardUpgradeTests 10, BoardMarksSchemaTests 12.

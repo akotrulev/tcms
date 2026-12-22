@@ -253,7 +253,7 @@ internal sealed partial class ReleaseCutService(
                     works[person] = await access.CanDoAsync(person, release.ProjectId, Contribute, cancellationToken);
                 }
 
-                db.Add(ReleaseAreaRow.AtCut(
+                db.Add(ReleaseAreaRow.Create(
                     ids.NewId(), CompanyId, release.Id, area.Key, part, owner is { } kept && works[kept] ? kept : null, userId, now));
             }
         }
