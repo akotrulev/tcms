@@ -4,7 +4,7 @@
 people finished, a short AI-written digest per project, and the share of issue changes AI made.
 Spec: `docs/specs/2026-12-20-what-happened-design.md` (system plan 024, F14).
 
-**Status:** Built: C1, B1–B6, TD1, TD2, Q1–Q7, FE1, FE2, T1 and E1: Home's reads answer, digests are written, queued daily and asked for, and no operation of the plan answers `501`. The digest has an evaluation of 12 examples (`backend/evals/digest/`). Next: G1, then DOC1. Built but unverified: what each task's `As built` names; nothing has run the whole set, measured coverage or driven the web app or the CLI against the server, no model has read `WriteDigest.md` (the evaluation's run against the model is the owner's), no test asserts the `work.home.*` spans or the `tcms.work.digests_written` and `tcms.assist.digest_jobs_queued` counters, and no test reaches `writeDigest`'s permission `403`. Re-planned 2026-12-22 to plan format v7 (D12).
+**Status:** Built and gated: C1 to G1 (2026-12-23). Home's reads answer, digests are written, queued daily and asked for, no operation of the plan answers `501`, and the migration is `V44` (D37). The whole set ran once on the integrated tree: all 160 Home acceptance tests and Q6's five journeys pass; branch coverage .NET 91.3%, web 90.8%, packages 97.9% of the plan's lines (D39). Next: DOC1. **Red, for the user (D38):** plan 050's web journey "AC9 TP-009", red because of this plan and waiting for your yes to open the picker at `/projects` (D28); the rest were red before this plan. **Built but unverified:** J1–J3 are proven only by fetch-double RTL tests, and the web app and the CLI have never been driven against the server; nothing was opened in a browser (layout, 390 px, keyboard order, screen reader); no model has read `WriteDigest.md` (the evaluation's run against the model is the owner's); no test asserts the spans `work.home.needs_you`, `work.home.activity`, `work.home.ai_share` or the counters `tcms.work.digests_written` and `tcms.assist.digest_jobs_queued`; no test reaches the permission `403` of `writeDigest` or `requestDigest` over HTTP, the queue's SQL reading of a changed release, or the 200-item done cap; `packages/gateway` was not built or tested with the two new tools (its registry needs `NODE_AUTH_TOKEN`). **Open, minor:** OQ1–OQ12 of the test plan are built as D26–D35 and its §12 assume and no owner has confirmed them (OQ7: a person's waiting digest job stops the project's daily one); `compose.yaml` and `deploy/compose.prod.yaml` do not pass the digest hour through (D35 f). Re-planned 2026-12-22 to plan format v7 (D12).
 **Runs after plans 046, 047, 048 and 050** (D8): Plan Queue starts it when the last of them merges, beside nothing: every other plan of 040–050 lands before it. The only metered work is the evaluation and one real run, both the owner's
 (`## Go-live checks`).
 
@@ -57,59 +57,9 @@ E1 starts once B6 has landed (it evaluates `WriteDigest.md`), beside T1, FE1 and
 FE1 or FE2, Q7 never beside T1, and no two `fe` tasks or two `ts` tasks run together (D13). G1 waits for B6,
 T1, E1 and FE2, then DOC1.
 
-C1, B1, B2, B3, B4, B5, B6, TD1, TD2, Q1, Q2, Q3, Q4, Q5, Q6, Q7, FE1, FE2, T1 and E1 have landed; every other task is live.
+C1, B1, B2, B3, B4, B5, B6, TD1, TD2, Q1, Q2, Q3, Q4, Q5, Q6, Q7, FE1, FE2, T1, E1 and G1 have landed; every other task is live.
 
 ---
-
-### G1 — the whole set, once (be-dotnet, be)
-
-````
-Depends on: B6, T1, E1, FE2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task G1 of docs/plans/049-what-happened-and-what-needs-you.md: the whole set, once.
-
-Deliverable: after `scripts/plan-integrate.sh 049 start` and the fold of `Tcms.Acceptance.049Q1` to `…Q5` into `backend/tests/Tcms.IntegrationTests/Acceptance/Home/`, locally these are green: the .NET build with warnings as errors and every test project (the folded acceptance tests included), the frontend build, lint, smoke suite and full Vitest run, the packages build, lint, tests and release pack, and the evaluation's validate. Branch coverage ≥ 80% over the plan's changed files in each stack. TD1's Definition of Done is checked line by line. `Status:` records what is built but unverified: J1–J3 proven only by fetch-double RTL tests, never driven against the server, and each telemetry signal (the spans `work.home.needs_you`, `work.home.activity`, `work.home.ai_share`, the counters `tcms.work.digests_written` and `tcms.assist.digest_jobs_queued`) that no test asserts.
-
-First (D9): `scripts/plan-integrate.sh 049 start`. It records this plan's own diff as refs/plan-queue/049/base..head, merges `master` into this branch and renumbers this plan's migration past `master`'s highest, listing the references to fix. Exit 3 means conflicts wait: resolve them as it prints — the contract by hand keeping both sides, then regenerate the three copies (never hand-merge a generated file); code keeps both sides' behaviour — and run it again. A conflict you cannot resolve keeping both: run `scripts/plan-integrate.sh 049 done`, then stop with `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
-Every coverage filter diffs refs/plan-queue/049/base against refs/plan-queue/049/head, never against HEAD: after the merge HEAD holds other plans' files.
-Then the fold, before any test runs: each Q project's tests and helpers move to backend/tests/Tcms.IntegrationTests/Acceptance/Home/ — a move, no assertion changes — and the `QSuiteSetup` shims and the five projects are deleted. A helper-name clash is a rename, never a merge of two bodies. `grep -rn "Acceptance.049Q" backend` finds nothing afterwards.
-Last, after your commit: `scripts/plan-integrate.sh 049 done`.
-
-Read, in this order:
-1. CLAUDE.md.
-2. `docs/specs/parallel-work-rules.md`: "Plans in parallel", "Tests one task ahead of the code".
-3. The plan: §2, §4, D3–D7, D12, every task's As built, task G1 (its gate commands).
-4. `docs/test-plans/049-what-happened.md` (Definition of Done).
-5. The plan's "Close-out — every task".
-
-Traps:
-- The frontend gate is `npm run build`, never `tsc --noEmit`; lint is 0 warnings.
-- A render that trips an error boundary fails a Vitest test unless it says why; never build a `QueryClient`.
-- The packages build order is client → cli → mcp (`npm run build`).
-- `packages/` declares no coverage provider: install `@vitest/coverage-v8` there with `--no-save` before the coverage loop, as plans 040–042 did.
-- The test plan's §12 (OQ1–OQ12) lists what waits for the spec or plan owner; carry what is still open into `Status:`.
-- `tierClaims` and `citedFiles` tests live in packages and read frontend and backend comments.
-- B6's `DigestQueueJob` is hosted in every test host and waits on its `TimeProvider`: a test that advances past 04:00 UTC with AI on, a server agent and a change in the 24 hours before gets a `digest.write` job beside its own, which a gateway claim may be handed. A test that turns red that way is an isolation defect.
-- `StacksSettingsPage.test.tsx` (default procedure) and `PackJourneys.test.tsx` `J5` were red before this plan (D16, plan 046 D33): the user decides them.
-- Never run the whole set to check one fix.
-- Under 5% free disk (`df -h .`), every test that uploads answers `507`: run the .NET tests with `Storage__MinFreePercent=0 Storage__WarnFreePercent=0`.
-- In a Q test you repair wiring only, named in As built; a test you believe wrong stays red as a dated D<n> with both readings.
-- Check nothing by hand: no app, browser or stack is started; what no test proves goes in Status as built but unverified.
-- `TcmsMigratorTests` pins the script versions as `Range(34, 10)` and `MigrateVerbTests` counts 35: renumbering `V34` (D9) moves the first, and the script list may not name it.
-
-Gate (this is the last runnable task, so it runs the whole set once more across the plan, in run order):
-run the commands in task G1's block, then the coverage figures it names. Fix what you find by the fix loop: reproduce each failure with the narrowest filter, fix it there, rerun only what failed, then the whole set once to close; a failure that moves between runs is fixed in the code, never retried until green. A failure may belong to any earlier task.
-
-Not in G1: feature work, product documentation (DOC1), the vendor evaluation.
-
-Also (D28): `ModulesJourneys.test.tsx` "AC9 TP-009 …" is red because it opens the picker at `/`; ask the user before changing that address.
-
-Also (D20): add `tcms_read_home`, `tcms_write_digest` and `tcms home` to `frontend/src/features/help/sections.tsx`, with its tool count (65), until both packages' `guideCopies.test.ts` pass.
-
-Commit: `test: home feed, whole set (049 G1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### DOC1 — the documentation and the delivery note (documenter, docs)
 
@@ -138,6 +88,8 @@ Not in DOC1: code.
 
 Traps:
 - What the plan intended and did not build goes in the delivery note's *Not delivered* table.
+- The migration is `V44__home.sql` (D37), whatever earlier notes call it.
+- The delivery note carries, from `Status:` and D38: what is built but unverified, the open questions OQ1–OQ12 of the test plan's §12, the red web journey D28, and that the digest hour (`Tcms__Assist__DigestHourUtc`) is not passed through by either compose file (D35 f).
 
 Gate: own tests — the documenter's doc lint over the documents it touched and over `docs/deliveries/`.
 
@@ -172,7 +124,7 @@ the rules. What follows is what tasks must agree on.
 
 | Thing | Name |
 |---|---|
-| Migration | `V34__home.sql` |
+| Migration | ~~`V34__home.sql`~~ → superseded 2026-12-23: `V44__home.sql` (D37) |
 | Table | `project_digest`; columns `server_agent.daily_digest`, `project.ai_share_from` |
 | Code, `Tcms.Work/Home/`, pure | `HomeRules.cs` (ownership, folding), `ActorRules.cs` (actor kind, change grouping), `ShareRules.cs` (weeks, percent, baseline) |
 | Code, `Tcms.Work/Home/`, reads and writes | `NeedsYouFacts.cs`, `ActivityFacts.cs`, `ShareFacts.cs`, `NeedsYouService.cs`, `ActivityService.cs`, `AiShareService.cs`, `DigestService.cs`, `HomeEndpoints.cs` |
@@ -372,6 +324,16 @@ the landed one wins and the task records it. Cost: B2–B5 read the migrations `
 **D35 — What B6 decided where the spec is silent (2026-12-23, B6).** (a) `requestDigest` asks the project's visibility, then the person, then `project:contribute`, then `since`, then whether AI is on, so a bad period on an instance with AI off is `400`. (b) An archived project's digest may be asked for, as it may be written (D33 d); the daily queue leaves it out. (c) The daily pass also leaves out a project with an open digest job, rather than have the dedupe key answer it, so the counter counts only jobs stored (OQ7 unchanged: a person's waiting job still stops the daily one). (d) The dedupe key is `digest.write` for both kinds of request. (e) A host that is down at the digest hour queues nothing until the next one: the job does not run a pass at start. (f) `DigestHourUtc` is not passed through by `compose.yaml` or `deploy/compose.prod.yaml`, which the task does not own: an operator changes the hour by adding `Tcms__Assist__DigestHourUtc` there. Cost: (a) to (e) are each one predicate; (f) is one line in each compose file.
 
 **D36 — What E1 decided where the plan is silent (2026-12-23, E1).** (a) "Only keys and numbers the material holds". One reading: any number anywhere in the read. The other, taken: each example lists the counts its digest may state, so `aiWork`'s counts and a page's `total`, which cover the read's 30 days and not the digest's period, fail it; and a key counts only as an entry's `issueKey`, not one written in a title or an earlier digest. (b) The evaluation sends `WriteDigest.md` with the reads already answered and asks for the write's arguments, as the other evaluations do; it runs no tool loop and does not send the tools' descriptions. (c) `WriteDigest.md` gained three sentences: how to name who (`by.kind`), that `aiWork` is left out, and that a `blocked` issue waits on a person. Cost: a model that pages wrongly is not caught by the evaluation; leaving blocked issues out is the owner's to reverse, one sentence and one `unlisted` row.
+
+**D37 — The migration is `V44__home.sql` (2026-12-23, G1).** `master` holds `V43__findings.sql`, so `scripts/plan-integrate.sh 049 start` renumbered D2's `V34` (D9); `master` itself was already merged in. Fixed with it: the script's own header, `TcmsMigratorTests`' version range (`Range(35, 10)`), `SchemaConventionTests`' message, the ERD and the spec's migration table. Earlier notes of this plan say `V34`. Cost: a local database that ran `V34__home.sql` from this branch would refuse `V44`; `docker compose down -v` clears it.
+
+**D38 — What the whole set left red (2026-12-23, G1), no test changed.** None is in a Home test.
+(a) This plan's: `ModulesJourneys.test.tsx` "AC9 TP-009" (D28). The prompt says to ask the user before changing the address; G1 asked and had no answer, so it stands.
+(b) Earlier plans', each as its own record says: `Tcms.IntegrationTests` 24 of 6,602 (038 D17 and D20; 040 D26, D27 and D29; 043 D27; 048 D26; 046 D28 and D31), every message read; `Tcms.Tracker.UnitTests` 3 (046 D31); `packages/cli` `releasePack.test.ts` `TP-081` (046 D33); web `PackJourneys.test.tsx` `J5` and `StacksSettingsPage.test.tsx` (D16, 046 D33).
+(c) This machine: `Tcms.Storage.UnitTests` `Should_ResolveEveryStoreOverItsOwnRoot_When_TheModuleIsRegistered` throws `DiskNearlyFullException` with under 5% of the disk free (043 D31).
+One reading of the test plan's Done line "every test project green": the plan is not done while (b) stands. The other, taken: those reds are older than the plan and wait for their owners. Cost: `CLAUDE.md`'s "The integration suite has no allowed reds" is not true of `master` today.
+
+**D39 — How coverage was measured (2026-12-23, G1).** One reading: whole changed files in every stack. Taken for .NET (91.3%, 510 of 558 branches, OpenCover reports merged) and the web (90.8%, 534 of 588). For the packages it gives 71.7% (1,070 of 1,492), because the plan added one command to `cli/src/reads.ts`, whose other 600 branches belong to older commands; there the plan's own lines count, as in 042 D26: 97.9% (47 of 48). G1's loop named `cli` and `mcp`; `client` was measured too, since the plan changed it. Cost: the whole-file figure for the packages is under the floor.
 
 ## Answered questions
 
@@ -734,6 +696,15 @@ wrong stays red as a dated `D<n>` with both readings, and the user resolves it.
 
 - **Not in G1:** feature work, product documentation (DOC1), the vendor evaluation, any hand check: nothing here starts the app, a browser or a stack.
 - **First (D9):** `scripts/plan-integrate.sh 049 start` — records this plan's own diff, merges `master` (contract resolved, the three copies regenerated), renumbers this plan's migration past `master`'s and lists the references to fix; exit 3 means conflicts wait. The coverage filters diff `refs/plan-queue/049/base` against `refs/plan-queue/049/head`. **Then the fold:** each Q project's tests and helpers move to `Tcms.IntegrationTests/Acceptance/Home/` with no assertion changes (a helper-name clash is a rename, never a merge of two bodies), the `QSuiteSetup` shims and the five projects are deleted, and `grep -rn "Acceptance.049Q" backend` finds nothing. **Last:** `scripts/plan-integrate.sh 049 done`, also before stopping BLOCKED.
+
+- **As built (2026-12-23):** `scripts/plan-integrate.sh 049 start` recorded `b6f61062..57e206ea`, found `master` already merged and renumbered the migration to `V44` (D37). The five Q projects' 18 files are in `backend/tests/Tcms.IntegrationTests/Acceptance/Home/` (git reads each as a 100% rename; no name clash, no wiring repair), the shims and projects are deleted and `grep -rn "Acceptance.049Q" backend` finds nothing. `frontend/src/features/help/sections.tsx` names `tcms_read_home`, `tcms_write_digest` (65 tools) and `tcms home` (D20): both `guideCopies.test.ts` pass. No other code changed.
+  - **.NET:** `Tcms.ContractGen` run leaves `Contract/` unchanged; `dotnet build Tcms.slnx` 0 warnings, 0 errors; `dotnet format --verify-no-changes` exit 0. `Tcms.IntegrationTests` 6,578 of 6,602 in 51 min, the 160 Home tests among the passed; the other 22 test projects green but `Tracker` (3) and `Storage` (1) (D38). Run with `Storage__MinFreePercent=0 Storage__WarnFreePercent=0` (under 5% free disk).
+  - **Packages:** `npm ci`, build, lint, `pack:release` green; tests: client 258, mcp 712, cli 594 of 595 (D38).
+  - **Web:** build and lint clean, smoke 1,909, full Vitest 4,985 of 4,988 (D38).
+  - **Evaluation:** `promptfoo validate` passes; `eval --providers echo` fails 36 of 36, as it must.
+  - **Coverage:** .NET 91.3%, web 90.8%, packages 97.9% of the plan's lines (D39).
+  - **Definition of Done:** every §10.2 row is in its file; every AC1–AC25 is cited by a test that passed (AC26 waits for the owner's run); no Home or journey test is skipped. Not met: every test project green (D38). The open questions of its §12 are carried into `Status:` and DOC1's prompt.
+  - **Built and unverified:** as `Status:` lists.
 
 ### DOC1 — the documentation and the delivery note
 

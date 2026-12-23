@@ -1,6 +1,7 @@
 <!-- orientation-cache v1 -->
 # be-dotnet — orientation cache
 
+**Last verified:** 2026-12-23 (049 G1; baseline `57e206ea` plus G1’s uncommitted changes, the queue commits them). Delta over 049 B6: the "049 whole-set gate" section at the end.
 **Last verified:** 2026-12-23 (049 B6; uncommitted at the time, the queue commits). Delta over 049 B5: the "Home: daily digest queue" section at the end.
 **Last verified:** 2026-12-23 (049 B5; uncommitted at the time, the queue commits). Delta over 049 B4: the "Home: AI share and digest" section at the end.
 **Last verified:** 2026-12-23 (049 B4; uncommitted at the time, the queue commits). Delta over 049 B3: the "Home: activity" section at the end.
@@ -1589,3 +1590,16 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - 2026-12-23 · BUILD (049 B6) · Cache verdict DELTA (049 B5; `Tcms.Assist.UnitTests` now takes
   `TimeProvider.Testing`). Build + format clean, 286 `Tcms.Assist.UnitTests`, 26 `Tcms.Acceptance.049Q5`,
   160 architecture, 47 contract.
+
+## 049 whole-set gate (G1, 2026-12-23)
+- 049's API acceptance tests are `Tcms.IntegrationTests/Acceptance/Home/` (160); the five Q projects are gone. Home's
+  migration is `V44__home.sql` (read `V34` in the sections above as `V44`). Scripts 35, policies 132, MCP tools 65,
+  CLI commands 124.
+- `Tcms.IntegrationTests`: 6,602 tests, 51 min at load 30–55; 24 reds, all older plans' (049 D38 names the decisions).
+  `dotnet test --logger "trx;…"` gives the list by class; the console log alone does not.
+- Also red until the user decides: three `Tracker.UnitTests` (046 D31), `packages/cli` `releasePack.test.ts` `TP-081`,
+  two web tests of 044, and `ModulesJourneys` `AC9 TP-009` (049 D28).
+- Coverage: collect with `-- …Configuration.Format=cobertura,opencover` and merge the OpenCover files. For `packages/`,
+  `npm i --no-save @vitest/coverage-v8@<vitest's version>` and `--coverage.reportOnFailure=true`, or a red test leaves no
+  report. `client` `retiredKeys.test.ts` can pass 5 s under load with coverage on.
+- 2026-12-23 · BUILD (049 G1) · Cache verdict TRUST (049 B6; fingerprints unchanged). Build + format clean.

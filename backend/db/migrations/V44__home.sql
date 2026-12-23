@@ -1,11 +1,11 @@
 -- =============================================================================
--- V34 — Home: the project digest, the daily-digest switch, the baseline day (plan 049 B1)
+-- V44 — Home: the project digest, the daily-digest switch, the baseline day (plan 049 B1)
 --
 -- Design: docs/specs/2026-12-20-what-happened-design.md, "Data model". Additive: one table, two columns with a
 -- default and one index. Nothing is back-filled beyond the column defaults.
 --
--- THE VERSION IS V34 whatever lies around it: it was pre-assigned (plan 049 D2), and it depends on V1 and V24 alone,
--- so it applies before or after the V35 to V43 files.
+-- Pre-assigned V34 (plan 049 D2) and renumbered to V44, past the head of master, when the plan was integrated
+-- (plan 049 D9). It depends on V1 and V24 alone.
 -- =============================================================================
 
 
