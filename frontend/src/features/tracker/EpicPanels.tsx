@@ -13,6 +13,7 @@ import {
   TableRow,
 } from '../../components/kit';
 import { completionBases } from '../../lib/labels';
+import { AcceptanceCriteria } from './AcceptanceCriteria';
 import { IssueDescriptionPanel } from './IssueDescriptionPanel';
 import { CompletionMeter } from './CompletionMeter';
 import { LinkedSpecPanel } from './LinkedSpecPanel';
@@ -20,7 +21,8 @@ import { StatusBadge } from './StatusBadge';
 import { TypeIcon } from './TypeIcon';
 
 /**
- * `epic.html`'s body — completion, the goal, the linked specification, and the children.
+ * `epic.html`'s body — completion, the goal, its acceptance criteria, the linked specification, and the
+ * children.
  *
  * **Absent (D-f):** the target-release chip (M3) and the `Labels` row in Details (M2). Neither
  * renders as an empty box: an epic with a blank Release reads as an epic nobody scheduled, which
@@ -63,6 +65,10 @@ export function EpicPanels({ issue }: { issue: Issue }) {
         title="Goal"
         empty="No goal written yet."
       />
+
+      {issue.acceptanceCriteria && issue.acceptanceCriteria.length > 0 && (
+        <AcceptanceCriteria criteria={issue.acceptanceCriteria} testId="Epic.Criteria" />
+      )}
 
       <LinkedSpecPanel issue={issue} />
 

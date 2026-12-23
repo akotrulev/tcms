@@ -166,12 +166,15 @@ describe('tools/list', () => {
 
       Seven since plan 045: `tcms_read_runbook` answers an area's whole runbook, and a cut one loses
       tests.
+
+      Eight since plan 048: `tcms_read_refinement`'s material is a description and 30 comments, and a
+      cut answer proposes again what a person already decided.
     */
     const raised = tools.filter((tool) => tool._meta?.['anthropic/maxResultSizeChars']);
     expect(raised.map((tool) => tool.name).sort())
       .toEqual([
-        'tcms_open_case', 'tcms_open_doc_page', 'tcms_process', 'tcms_read_pack', 'tcms_read_runbook',
-        'tcms_shape', 'tcms_write_sorting',
+        'tcms_open_case', 'tcms_open_doc_page', 'tcms_process', 'tcms_read_pack', 'tcms_read_refinement',
+        'tcms_read_runbook', 'tcms_shape', 'tcms_write_sorting',
       ]);
   });
 

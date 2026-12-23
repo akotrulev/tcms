@@ -33,6 +33,7 @@ import {
   aTimeRollup,
   aTimesheetPeriod,
   projectSettings,
+  aRefinement,
 } from '../../test/fixtures'
 import { MEMBER_KEYS, allModules, heldPermissions } from '../../test/permissions'
 import { createTestQueryClient } from '../../test/queryClient'
@@ -191,6 +192,7 @@ function answer(world: World, path: string): unknown {
 
   if (/^\/issues\/search(\?|$)/.test(path)) return []
   if (/^\/issues\/[^/]+\/(comments|test-cases|doc-links)$/.test(path)) return []
+  if (/^\/issues\/[^/]+\/refinement$/.test(path)) return aRefinement()
   if (/^\/issues\/[^/?]+$/.test(path)) return issue(path.split('/')[2])
   if (/^\/issues(\?|$)/.test(path)) {
     const epic = path.includes('level=EPIC')

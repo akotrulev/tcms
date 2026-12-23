@@ -966,6 +966,7 @@ export function boardIssueCard(
     needs: [],
     neededBy: [],
     failedIn: null,
+    refinementWaiting: 0,
     ...overrides,
   };
 }
@@ -2849,6 +2850,270 @@ export function runEvidence(overrides: Partial<Schemas['RunEvidence']> = {}): Sc
     runId: 'rr-1',
     number: 1,
     results: [runResult()],
+    ...overrides,
+  };
+}
+
+// --- story refinement (plan 048) ---
+
+/** An issue nobody has refined yet: refinable, no round, nothing waiting. */
+export function refinement(overrides: Partial<Schemas['Refinement']> = {}): Schemas['Refinement'] {
+  return {
+    refinable: true,
+    blockedBy: null,
+    latest: null,
+    waiting: [],
+    acceptedCount: 0,
+    rejectedCount: 0,
+    rejected: [],
+    ...overrides,
+  };
+}
+
+/** A first round with no summary and no question, filed by a signed-in person. */
+export function refinementRound(overrides: Partial<Schemas['RefinementRound']> = {}): Schemas['RefinementRound'] {
+  return {
+    proposalId: 'rp-1',
+    round: 1,
+    summary: null,
+    questions: [],
+    createdAt: NOW,
+    createdBy: userRef(),
+    byAssistant: false,
+    ...overrides,
+  };
+}
+
+/** A waiting proposed criterion. */
+export function refinementItem(overrides: Partial<Schemas['RefinementItem']> = {}): Schemas['RefinementItem'] {
+  return {
+    id: 'ri-1',
+    kind: 'CRITERION',
+    title: 'A signed-out session cannot be reused',
+    description: null,
+    type: null,
+    stack: null,
+    criteria: [],
+    needs: [],
+    ...overrides,
+  };
+}
+
+/** A need of another proposed issue. */
+export function refinementNeed(overrides: Partial<Schemas['RefinementNeed']> = {}): Schemas['RefinementNeed'] {
+  return {
+    itemId: 'ri-2',
+    issueKey: null,
+    title: 'Add the sign-out endpoint',
+    ...overrides,
+  };
+}
+
+/** A filing that proposes nothing. */
+export function refinementInput(overrides: Partial<Schemas['RefinementInput']> = {}): Schemas['RefinementInput'] {
+  return {
+    ...overrides,
+  };
+}
+
+/** A proposed issue with its two required members. */
+export function refinementIssueInput(
+  overrides: Partial<Schemas['RefinementIssueInput']> = {},
+): Schemas['RefinementIssueInput'] {
+  return {
+    typeName: 'Sub-task',
+    title: 'Add the sign-out endpoint',
+    ...overrides,
+  };
+}
+
+/** What a filing that stored nothing answers. */
+export function refinementOutcome(
+  overrides: Partial<Schemas['RefinementOutcome']> = {},
+): Schemas['RefinementOutcome'] {
+  return {
+    proposalId: null,
+    round: null,
+    items: [],
+    ...overrides,
+  };
+}
+
+/** A criterion that was stored. */
+export function refinementOutcomeItem(
+  overrides: Partial<Schemas['RefinementOutcomeItem']> = {},
+): Schemas['RefinementOutcomeItem'] {
+  return {
+    kind: 'CRITERION',
+    title: 'A signed-out session cannot be reused',
+    added: true,
+    skipped: null,
+    ...overrides,
+  };
+}
+
+/** One item accepted as proposed. */
+export function refinementAcceptInput(
+  overrides: Partial<Schemas['RefinementAcceptInput']> = {},
+): Schemas['RefinementAcceptInput'] {
+  return {
+    items: [refinementAcceptItem()],
+    ...overrides,
+  };
+}
+
+/** Accepted as proposed: every other member is left out. */
+export function refinementAcceptItem(
+  overrides: Partial<Schemas['RefinementAcceptItem']> = {},
+): Schemas['RefinementAcceptItem'] {
+  return {
+    itemId: 'ri-1',
+    ...overrides,
+  };
+}
+
+/** A need of another proposed issue, as an accept keeps it. */
+export function refinementNeedInput(
+  overrides: Partial<Schemas['RefinementNeedInput']> = {},
+): Schemas['RefinementNeedInput'] {
+  return {
+    itemId: 'ri-2',
+    ...overrides,
+  };
+}
+
+/** An accept that added and created nothing: the items were accepted before. */
+export function refinementAcceptResult(
+  overrides: Partial<Schemas['RefinementAcceptResult']> = {},
+): Schemas['RefinementAcceptResult'] {
+  return {
+    refinement: refinement(),
+    created: [],
+    criteriaAdded: 0,
+    ...overrides,
+  };
+}
+
+/** The issue one accepted item became. */
+export function refinementCreated(
+  overrides: Partial<Schemas['RefinementCreated']> = {},
+): Schemas['RefinementCreated'] {
+  return {
+    itemId: 'ri-2',
+    key: 'ACME-126',
+    ...overrides,
+  };
+}
+
+/** One item rejected. */
+export function refinementRejectInput(
+  overrides: Partial<Schemas['RefinementRejectInput']> = {},
+): Schemas['RefinementRejectInput'] {
+  return {
+    itemIds: ['ri-1'],
+    ...overrides,
+  };
+}
+
+/** A story with nothing but its title, in a project with no active stack. */
+export function refinementMaterial(
+  overrides: Partial<Schemas['RefinementMaterial']> = {},
+): Schemas['RefinementMaterial'] {
+  return {
+    key: 'ACME-124',
+    title: 'Keep me signed in',
+    typeName: 'Story',
+    level: 'STORY',
+    description: null,
+    criteria: [],
+    comments: [],
+    parent: null,
+    children: [],
+    allowedTypes: [],
+    stacks: [],
+    pages: [],
+    accepted: [],
+    rejected: [],
+    waiting: [],
+    ...overrides,
+  };
+}
+
+/** One comment of the refined issue. */
+export function refinementMaterialComment(
+  overrides: Partial<Schemas['RefinementMaterialComment']> = {},
+): Schemas['RefinementMaterialComment'] {
+  return {
+    author: userRef(),
+    at: NOW,
+    body: 'Sign-out must end every session.',
+    ...overrides,
+  };
+}
+
+/** The epic of a refined story. */
+export function refinementMaterialParent(
+  overrides: Partial<Schemas['RefinementMaterialParent']> = {},
+): Schemas['RefinementMaterialParent'] {
+  return {
+    key: 'ACME-100',
+    title: 'Accounts',
+    description: null,
+    ...overrides,
+  };
+}
+
+/** An existing child with no stack. */
+export function refinementMaterialChild(
+  overrides: Partial<Schemas['RefinementMaterialChild']> = {},
+): Schemas['RefinementMaterialChild'] {
+  return {
+    key: 'ACME-125',
+    title: 'Add the sign-out button',
+    typeName: 'Sub-task',
+    stackName: null,
+    status: 'To do',
+    ...overrides,
+  };
+}
+
+/** What a story breaks into. */
+export function refinementAllowedType(
+  overrides: Partial<Schemas['RefinementAllowedType']> = {},
+): Schemas['RefinementAllowedType'] {
+  return {
+    name: 'Sub-task',
+    needsStack: true,
+    ...overrides,
+  };
+}
+
+/** A linked documentation page. */
+export function refinementMaterialPage(
+  overrides: Partial<Schemas['RefinementMaterialPage']> = {},
+): Schemas['RefinementMaterialPage'] {
+  return {
+    id: IDS.page,
+    title: 'Sessions',
+    ...overrides,
+  };
+}
+
+/** Asking with no note. */
+export function refinementRequestInput(
+  overrides: Partial<Schemas['RefinementRequestInput']> = {},
+): Schemas['RefinementRequestInput'] {
+  return {
+    ...overrides,
+  };
+}
+
+/** The stored job. */
+export function refinementRequest(
+  overrides: Partial<Schemas['RefinementRequest']> = {},
+): Schemas['RefinementRequest'] {
+  return {
+    jobId: 'aj-1',
     ...overrides,
   };
 }

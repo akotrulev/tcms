@@ -1,4 +1,5 @@
 import { MoreVertical } from 'lucide-react';
+import { useRef, type ReactNode } from 'react';
 import type { BoardIssueCard, BoardOpenRelease } from '../../api/types';
 import {
   Button,
@@ -15,6 +16,7 @@ import {
   type DropTarget,
   type ServerColumn,
 } from './cardMove';
+import { askEntryOf, useRefinementCards, type AskEntry } from './refinementCards';
 
 /**
  * The `⋮ Move to…` every card carries.
@@ -39,6 +41,9 @@ import {
  * of every column would repeat one sentence per column, so this renders the sentence once and
  * nothing to press — there is no gesture, keyboard path or pointer path that could succeed, which is
  * what "no affordance" has to mean to be honest rather than merely quiet.
+ *
+ * On a refinement board (048) such a card can still be asked about, so it gets a menu holding **Ask
+ * for a proposal** alone, beside the sentence.
  *
  * ## The release column is one entry per group (037)
 
@@ -84,20 +89,14 @@ export function MoveToMenu({
   disabledReason?: string;
   testId: string;
 }) {
-  if (card.allowedTransitions.length === 0) {
-    return (
-      <p data-testid={`${testId}.Immobile`} className="m-0 text-[10.5px] leading-[1.45] text-ink-4">
-        {columns.length > 0 ? columnRefusalFor(card, columns[0]) : null}
-      </p>
-    );
-  }
+  const ask = askEntryOf(useRefinementCards(), card);
+  const trigger = useRef<HTMLButtonElement>(null);
 
-  const blockEntry = blockEntryOf(card, onBlock, onUnblock);
-
-  return (
+  const menu = (entries: ReactNode) => (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
+          ref={trigger}
           variant="quiet"
           size="sm"
           disabled={disabled}
@@ -109,51 +108,88 @@ export function MoveToMenu({
           <MoreVertical aria-hidden className="size-3.5" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        {entriesOf(card, columns, openReleases).map((entry) => {
-          const move = planMove(card, entry.drop, columns, openReleases);
-          return (
-            <DropdownMenuItem
-              key={entry.testId}
-              disabled={move.outcome !== 'MOVE' && move.outcome !== 'ASK'}
-              onSelect={() => {
-                if (move.outcome === 'MOVE' || move.outcome === 'ASK') onMove(entry.drop);
-              }}
-              data-testid={`${testId}.To.${entry.testId}`}
-              className="flex-col items-start gap-0"
-            >
-              <span>{entry.label}</span>
-              {/*
-                The refusal on its own second line, in the menu, where the reader already is. A
-                disabled control cannot carry a tooltip — `disabled:pointer-events-none` means no
-                hover ever reaches one — which is the trap the composite board's card spends a
-                paragraph on and a menu item simply does not have.
-              */}
-              {move.outcome === 'REFUSED' && (
-                <span className="text-[10.5px] leading-[1.4] text-ink-4">{move.reason}</span>
-              )}
-              {/*
-                `NONE` is the card's own column, and the coarse column already holding its status
-                (`resolveColumnMove`). Neither is a refusal: the drop would mean nothing, so the
-                entry says nothing rather than inventing a reason for a non-event.
-              */}
-              {move.outcome === 'NONE' && (
-                <span className="text-[10.5px] leading-[1.4] text-ink-4">already here</span>
-              )}
-            </DropdownMenuItem>
-          );
-        })}
-        {blockEntry && <DropdownMenuSeparator />}
-        {blockEntry && (
-          <DropdownMenuItem
-            onSelect={blockEntry.run}
-            data-testid={`${testId}.${blockEntry.testId}`}
-          >
-            {blockEntry.label}
-          </DropdownMenuItem>
-        )}
-      </DropdownMenuContent>
+      <DropdownMenuContent align="end">{entries}</DropdownMenuContent>
     </DropdownMenu>
+  );
+  const askItem = ask && <AskItem entry={ask} opener={() => trigger.current} />;
+
+  if (card.allowedTransitions.length === 0) {
+    const sentence = (
+      <p data-testid={`${testId}.Immobile`} className="m-0 text-[10.5px] leading-[1.45] text-ink-4">
+        {columns.length > 0 ? columnRefusalFor(card, columns[0]) : null}
+      </p>
+    );
+    if (!askItem) return sentence;
+    return (
+      <div className="flex items-end justify-between gap-2">
+        {sentence}
+        {menu(askItem)}
+      </div>
+    );
+  }
+
+  const blockEntry = blockEntryOf(card, onBlock, onUnblock);
+
+  return menu(
+    <>
+      {entriesOf(card, columns, openReleases).map((entry) => {
+        const move = planMove(card, entry.drop, columns, openReleases);
+        return (
+          <DropdownMenuItem
+            key={entry.testId}
+            disabled={move.outcome !== 'MOVE' && move.outcome !== 'ASK'}
+            onSelect={() => {
+              if (move.outcome === 'MOVE' || move.outcome === 'ASK') onMove(entry.drop);
+            }}
+            data-testid={`${testId}.To.${entry.testId}`}
+            className="flex-col items-start gap-0"
+          >
+            <span>{entry.label}</span>
+            {/*
+              The refusal on its own second line, in the menu, where the reader already is. A
+              disabled control cannot carry a tooltip — `disabled:pointer-events-none` means no
+              hover ever reaches one — which is the trap the composite board's card spends a
+              paragraph on and a menu item simply does not have.
+            */}
+            {move.outcome === 'REFUSED' && (
+              <span className="text-[10.5px] leading-[1.4] text-ink-4">{move.reason}</span>
+            )}
+            {/*
+              `NONE` is the card's own column, and the coarse column already holding its status
+              (`resolveColumnMove`). Neither is a refusal: the drop would mean nothing, so the
+              entry says nothing rather than inventing a reason for a non-event.
+            */}
+            {move.outcome === 'NONE' && (
+              <span className="text-[10.5px] leading-[1.4] text-ink-4">already here</span>
+            )}
+          </DropdownMenuItem>
+        );
+      })}
+      {(blockEntry || askItem) && <DropdownMenuSeparator />}
+      {blockEntry && (
+        <DropdownMenuItem
+          onSelect={blockEntry.run}
+          data-testid={`${testId}.${blockEntry.testId}`}
+        >
+          {blockEntry.label}
+        </DropdownMenuItem>
+      )}
+      {askItem}
+    </>,
+  );
+}
+
+function AskItem({ entry, opener }: { entry: AskEntry; opener: () => HTMLElement | null }) {
+  return (
+    <DropdownMenuItem
+      disabled={entry.refusal !== undefined}
+      onSelect={() => entry.run(opener())}
+      data-testid="BoardCard.AskForProposal"
+      className="flex-col items-start gap-0"
+    >
+      <span>Ask for a proposal</span>
+      {entry.refusal && <span className="text-[10.5px] leading-[1.4] text-ink-4">{entry.refusal}</span>}
+    </DropdownMenuItem>
   );
 }
 

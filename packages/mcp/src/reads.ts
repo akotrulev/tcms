@@ -44,6 +44,7 @@ import {
 } from '@tcms/client';
 
 import { InputError, PAGING_PROPERTIES, bool, idProperty, num, requireStr, str, strings } from './input.js';
+import { readRefinement } from './refinement.js';
 import { readPack } from './releasePack.js';
 import { readRunbook } from './runbook.js';
 import { Picture } from './result.js';
@@ -2465,6 +2466,7 @@ export const READ_TOOLS: readonly ToolDefinition[] = [
   readRelease,
   readPack,
   readRunbook,
+  readRefinement,
   listProposals,
   triage,
   readTimesheet,

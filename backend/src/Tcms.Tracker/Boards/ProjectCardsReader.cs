@@ -4,10 +4,12 @@ using Tcms.Project;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 using Tcms.Tracker.Issues;
+using Tcms.Tracker.Refinement;
 using Tcms.Tracker.Releases;
 using IssueLabelAssignmentRow = Tcms.Tracker.Persistence.IssueLabelAssignment;
 using IssueLabelRow = Tcms.Tracker.Persistence.IssueLabel;
 using IssueTransitionRow = Tcms.Tracker.Persistence.IssueTransition;
+using RefinementItemRow = Tcms.Tracker.Persistence.RefinementItem;
 using ReleaseRow = Tcms.Tracker.Persistence.Release;
 using StackRow = Tcms.Tracker.Persistence.Stack;
 
@@ -53,9 +55,18 @@ internal sealed class ProjectCardsReader(
             stacks.ToDictionary(stack => stack.Id, stack => new StackRef(stack.Id, stack.Name)),
             OpenReleasesOf(stacks, releases.Values),
             await needs.ReadAsync(issueIds, cancellationToken),
-            await VerdictsAsync(issueIds, releases, stacks, cancellationToken));
+            await VerdictsAsync(issueIds, releases, stacks, cancellationToken),
+            await RefinementWaitingAsync(issueIds, cancellationToken));
         return new ProjectCards(rows, userId, DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime));
     }
+
+    private async Task<IReadOnlyDictionary<Guid, int>> RefinementWaitingAsync(
+        IReadOnlyList<Guid> issueIds, CancellationToken cancellationToken) =>
+        await db.Set<RefinementItemRow>().AsNoTracking()
+            .Where(item => issueIds.Contains(item.IssueId) && item.Status == nameof(RefinementItemStatus.PENDING))
+            .GroupBy(item => item.IssueId)
+            .Select(waiting => new { IssueId = waiting.Key, Count = waiting.Count() })
+            .ToDictionaryAsync(waiting => waiting.IssueId, waiting => waiting.Count, cancellationToken);
 
     /// <summary>Each active stack's open release, in stack order (position, then id); a stack with none is left out.</summary>
     private static IReadOnlyList<BoardOpenRelease> OpenReleasesOf(IEnumerable<StackRow> stacks, IEnumerable<ReleaseRow> releases)

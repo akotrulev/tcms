@@ -15,6 +15,30 @@ release page's area head and the pack now hold links, so a component drawing the
 `useEntryWrites().saving` is a map of key to the flag being switched. `releaseFilters.ts` has `isWaiting` and
 `result=waiting|waitingMine`. A run is read only for a row with `run`, a part's runs only with `runCount > 0`: older
 pack and drawer tests throw on an unserved read.
+**048 FE2 seams (2026-12-23, DELTA on baseline `fc683af9` + 048 C1's, Q5's, FE1's and FE2's files, no version-lane
+change):** a refinement board (`BoardConfig.kind === 'REFINEMENT'`) says each card's proposal and asks for one.
+`features/board/useBoardRefinement.ts` is the one place the board reads (`/assist`, one `story.refine` job list) and asks;
+`refinementCards.ts` is the context plus the pure rules (`cardRefinementOf`, `askEntryOf`), null on every other board, so
+a Building board reads neither. `CardRefinementState.tsx` draws the foot, `AskProposalDialog.tsx` the note.
+**`MoveToMenu` reads that context itself**, so an immobile card (an epic) has a menu there with Ask alone.
+`useFollowBoardRefinementJobs` re-reads the cards when a job moves; `useAssist` takes `{ enabled }`. A test drawing a
+refinement board with AI on answers `/assist` and `/projects/<id>/ai-jobs`.
+
+**048 FE1 seams (2026-12-23, DELTA on baseline `fc683af9` + 048 C1's, Q5's and FE1's files, no version-lane change):**
+the **Refinement** panel (`features/tracker/RefinementPanel.tsx`, rows `RefinementItemRow.tsx`, pure `refinementDraft.ts`)
+mounts for EPIC and STORY in `IssueDetailPage`. Data in `api/queries/refinement.ts`; `keys.refinement(key)` sits under
+`keys.issue(key)`, `keys.refinementJobs(p)` under `aiJobsRoot`. Running a job on one's key for one issue:
+`useRequestRefinement.ts`. `Issue` and `BoardIssueCard` have **no id**: match a job to an issue by `subjectKey`.
+**Any test drawing an epic or story page now needs `/assist` and `/issues/<key>/refinement` arms** (and, with AI on,
+`/projects/<id>/ai-jobs`). `userEvent.type` into a permission-gated input needs a wait for it to be enabled first; a
+gateway refusal double uses 400, since 401 reads as an ended session.
+
+**048 Q5 seams (2026-12-23, DELTA on baseline `fc683af9` + 048 C1's and Q5's files, no version-lane change):**
+`features/tracker/RefinementJourneys.test.tsx` (15 tests, never run; FE1 turns `S1 issue page` green, FE2
+`S2 refinement board`) renders the whole `AppRouter` over the issue page and the Refinement board; its header lists the
+controls it assumes. C1 added the `Refinement*` factories to `test/fixtures.ts`, the aliases to `api/types.ts` and
+`refinementWaiting` to `BoardIssueCard`. A refinement board is `BoardKind` `REFINEMENT`; with no swimlanes a card is
+`ProjectBoard.Lane.none.Cell.<column>.Card.<key>` and its menu trigger is named `Move <key>`.
 
 **044 FE2 seams (2026-12-23, DELTA, no version-lane change):** the release page draws each part's sheet
 (`features/releases/SheetStatus.tsx` = `AreaSheet` + `SheetStatus`, through `ReleaseAreaGroup`'s `sheet` slot) and

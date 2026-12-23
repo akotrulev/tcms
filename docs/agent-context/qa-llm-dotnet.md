@@ -1,8 +1,9 @@
 # qa-llm-dotnet orientation
 
 Baseline: 89272efc plus plan 045 E1 (uncommitted), 2026-12-23.
+Baseline: b5ded24d plus plan 048 E1 (uncommitted), 2026-12-23.
 
-- Two eval suites, both promptfoo 0.128.0 (pinned in each folder's `package.json`; Node ^22.22.2; `npm ci` first). No .NET
+- Three eval suites, both promptfoo 0.128.0 (pinned in each folder's `package.json`; Node ^22.22.2; `npm ci` first). No .NET
   test invokes them; run by hand. Under test on `claude-sonnet-5-5` (no temperature). No LLM judge.
 - Smoke, each folder: `npx promptfoo validate && npx promptfoo eval --providers echo` must exit 100.
 
@@ -20,4 +21,13 @@ Baseline: 89272efc plus plan 045 E1 (uncommitted), 2026-12-23.
 - Echo fails every answer as unusable; check a new assertion's own logic with stub answers.
 - Gate: every case passes, `repeat: 3` (51 calls).
 - Injection cases: comment, description, title, linked excerpt, verdict note and task; a password in a comment.
+- Last known-good pass rate against the real model: none, never run.
+
+`backend/evals/story-refine/` (plan 048 E1)
+- Under test: `backend/src/Tcms.Assist/Jobs/RefineStory.md` (key phrases pinned by `RefineStoryJobTests`).
+- Dataset: `cases.json`, 17 synthetic examples (material, waiting items, note, page); `assertions.cjs`, six rules on
+  every case plus only what a case expects.
+- Gate: every case passes, `repeat: 3` (51 calls).
+- Injection cases: description, comment (with a password), linked page.
+- A test var that is `null` makes `promptfoo validate` fail ("Invalid input → at tests"): leave the key out.
 - Last known-good pass rate against the real model: none, never run.

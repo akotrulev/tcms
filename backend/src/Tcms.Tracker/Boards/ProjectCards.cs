@@ -73,6 +73,7 @@ internal sealed class ProjectCards
             parentKey: ParentOf(issue)?.IssueKey,
             priority: PriorityOf(issue),
             rank: RankText(issue),
+            refinementWaiting: rows.RefinementWaiting.GetValueOrDefault(issue.Id),
             releaseState: IssueViews.ReleaseStateOf(issue),
             releaseVersion: ReleaseOf(issue)?.Version,
             stack: issue.StackId is { } stackId ? rows.Stacks.GetValueOrDefault(stackId) : null,

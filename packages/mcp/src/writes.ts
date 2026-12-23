@@ -154,6 +154,7 @@ import {
 } from './input.js';
 import { boardIn, commentRow, fileRow, labelIdsIn, memberIdIn, releaseIn, stacksIn } from './reads.js';
 import type { Session } from './session.js';
+import { writeRefinement } from './refinement.js';
 import { writePack } from './releasePack.js';
 import { writeRunbook, writeRunbookRun } from './runbook.js';
 import { curlLine, linkArguments } from './uploadLink.js';
@@ -3781,6 +3782,7 @@ export const WRITE_TOOLS: readonly ToolDefinition[] = [
   reviewComment,
   reviewVerdict,
   writeIssue,
+  writeRefinement,
   issueAttach,
   issueFileRemove,
   commentEdit,

@@ -18,8 +18,10 @@ import { labelFill } from '../../lib/statusColors';
 import { AiEligibleMarker } from '../tracker/AiEligibleMarker';
 import { TypeIcon } from '../tracker/TypeIcon';
 import { useBlockActions } from './blockActions';
+import { CardRefinementState } from './CardRefinementState';
 import { MoveToMenu } from './MoveToMenu';
 import { ReadinessSignals } from './ReadinessSignals';
+import { useRefinementCards } from './refinementCards';
 import type { DropTarget, ServerColumn } from './cardMove';
 
 const CLICK_AFTER_DRAG_WINDOW_MS = 300;
@@ -58,6 +60,9 @@ const BOARD_CARD_ID = 'ProjectBoard.Card';
  * **Needs are marks too** (plan 042 S2): `Needs API-7` or `Needs 2`, with the word *behind* when any
  * of them is, and `Needed by …` beside it; with two or more, the keys are in `title` and in the
  * accessible text. Ids `ProjectBoard.Card.<key>.Needs` and `….NeededBy`.
+ *
+ * **The proposal's state is the card's foot** (plan 048 S2), on a refinement board only: `Proposing`,
+ * why the job waits, or `7 to review`, as `BoardCard.RefinementState`.
  *
  * **The stack chip is the parent's decision** (`stackChip`): two or more active stacks, and not
  * inside the card's own group, where the heading already says it.
@@ -130,6 +135,7 @@ export function BoardCardFace({
   };
 
   const blockActions = useBlockActions();
+  const refinement = useRefinementCards();
   const moveMenu = (
     <MoveToMenu
       card={card}
@@ -351,6 +357,15 @@ export function BoardCardFace({
           </span>
         )}
       </div>
+
+      {refinement && (
+        <CardRefinementState
+          issueKey={card.key}
+          waiting={card.refinementWaiting}
+          refinement={refinement}
+          testId={overlay ? `${testId}.RefinementState` : 'BoardCard.RefinementState'}
+        />
+      )}
 
       {card.allStoriesDone && (
         <p

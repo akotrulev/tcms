@@ -375,6 +375,16 @@ export {
   useSetRunbookNotes,
   useUpdateRunbookTest,
 } from './runbooks';
+/* Story refinement (plan 048): what waits on an epic or story, deciding it, and the jobs that propose it. */
+export {
+  useAcceptRefinement,
+  useAskForRefinement,
+  useFollowBoardRefinementJobs,
+  useFollowRefinementJobs,
+  useRefinement,
+  useRefinementJobs,
+  useRejectRefinement,
+} from './refinement';
 /*
   GitHub connections (plan 038). One read and two writes; the secret is the result of `connect` and
   of nothing else.

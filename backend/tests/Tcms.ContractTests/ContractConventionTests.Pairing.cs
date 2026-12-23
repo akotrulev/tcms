@@ -15,6 +15,8 @@ public sealed partial class ContractConventionTests
 {
     private const string OmittedWhenNull = "Problem leaves this member off the wire when null, so a 409 without it sends the same body";
 
+
+
     /// <summary>
     /// Every type with members that a handler writes and that is not a generated model, and why it is not one. A request body
     /// needs no row: it is hand-written by rule, so that an absent member is told from a default, and is paired through its

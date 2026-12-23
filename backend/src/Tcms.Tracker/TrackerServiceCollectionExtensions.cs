@@ -13,6 +13,7 @@ using Tcms.Tracker.Facts;
 using Tcms.Tracker.Imports;
 using Tcms.Tracker.Issues;
 using Tcms.Tracker.PullRequests;
+using Tcms.Tracker.Refinement;
 using Tcms.Tracker.Releases;
 using Tcms.Tracker.Releases.Packs;
 using Tcms.Tracker.Releases.Runbooks;
@@ -97,6 +98,10 @@ public static class TrackerServiceCollectionExtensions
         services.AddScoped<PackService>();
         services.AddOutboxHandler<PackJobFinished, PackWriteContinuation>(OutboxEvents.PackJobFinished);
         services.AddScoped<IVerificationService, VerificationService>();
+        services.AddScoped<RefinementViews>();
+        services.AddScoped<RefinementMaterialReader>();
+        services.AddScoped<RefinementService>();
+        services.AddScoped<RefinementAcceptService>();
         services.AddImports();
         services.AddImportRuns();
         return services;

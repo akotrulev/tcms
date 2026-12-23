@@ -1,3 +1,4 @@
+using Tcms.Http;
 using Tcms.Http.Contract;
 using Tcms.Tracker.Issues;
 
@@ -18,6 +19,27 @@ public sealed class CriteriaColumnTests
 
         Assert.That(read.Select(c => (c.Id, c.Text, c.Done, c.Position)), Is.EqualTo(new[] { (Id, "It signs in", true, 0) }));
     }
+
+    [Test]
+    public void Should_KeepTheStoredRowsAndNumberOn_When_CriteriaAreAppended()
+    {
+        AcceptanceCriteria[] stored = [new(true, Id, 4, "It signs in")];
+
+        var appended = CriteriaColumn.Appended(stored, ["It signs out", "It times out"], new UuidV7IdGenerator(TimeProvider.System));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(appended[0], Is.SameAs(stored[0]));
+            Assert.That(
+                appended.Skip(1).Select(c => (c.Text, c.Done, c.Position)),
+                Is.EqualTo(new[] { ("It signs out", false, 5), ("It times out", false, 6) }));
+        });
+    }
+
+    [Test]
+    public void Should_NumberFromZero_When_CriteriaAreAppendedToNone() =>
+        Assert.That(
+            CriteriaColumn.Appended([], ["It signs in"], new UuidV7IdGenerator(TimeProvider.System)).Single().Position, Is.Zero);
 
     [TestCase(null)]
     [TestCase("  ")]
