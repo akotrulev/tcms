@@ -278,21 +278,21 @@ question was asked. ~~Not built yet~~ → built by plan 044; spec `docs/specs/20
 ## Settled 2026-12-20 — plan 024 F16 (runbooks run by an assistant)
 
 Settled in the `/product:plan-feature` session for F16 on 2026-12-20, run in the queue: one direction
-question (which results a run records itself). Not built yet; spec
+question (which results a run records itself). ~~Not built yet~~ → built by plan 045; spec
 `docs/specs/2026-12-20-runbooks-and-runs-design.md`.
 
 - **Runbook** (sharpened) — an area's notes and runbook tests, kept from release to release and extended
-  at each cut. Avoid: test plan, suite, test procedure (a stack's).
+  at each cut. Avoid: test plan, suite, test procedure (a stack's). Called in code a *runbook* (`runbook`, `getRunbook`, `tcms_read_runbook`), one per (project, `areaId`). `backend/src/Tcms.Tracker/Releases/Runbooks/RunbookService.cs`. #observed
 - **Runbook test** — one script in a runbook (`T3`): what to arrange, do and expect. Avoid: test case
-  (the repository's), step.
+  (the repository's), step. Called in code `RunbookTest` (`runbook_test`, its key `T1`; every text is a `runbook_revision`). `backend/src/Tcms.Tracker/Releases/Runbooks/RunbookService.cs`. #observed
 - **Check** (of a sheet entry) — one condition line under its Check heading; runbook tests carry it.
-  Avoid: criterion (an issue's acceptance criterion is one source of a check).
+  Avoid: criterion (an issue's acceptance criterion is one source of a check). Called in code `checkId` and `checkText`, read from the entry's Check heading. `backend/src/Tcms.Tracker/Releases/Runbooks/CheckLines.cs`. #observed
 - **Runbook run** — one run of an area's runbook for one part of one cut release; its **run record** is
-  what it keeps. Avoid: test run (the repository's), session.
+  what it keeps. Avoid: test run (the repository's), session. Called in code `RunbookRun` (`runbook_run`, `startRunbookRun`, `tcms_write_runbook_run`; status `RunbookRunStatus`). `backend/src/Tcms.Tracker/Releases/Runs/RunService.cs`. #observed
 - **Outcome** (of a run, per issue) — passed, failed or not tested as the run found it; a verdict only
-  once recorded. Avoid: verdict, result (one test's).
+  once recorded. Avoid: verdict, result (one test's). Called in code `RunIssue.result` (`RunIssueResult`; `runbook_run_issue`). `backend/src/Tcms.Tracker/Releases/Runs/RunOutcomeRules.cs`. #observed
 - **Waiting for your check** — an outcome the run may not record: a failure, a must-test issue with a
-  screen, or one that differs from a person's verdict. Avoid: pending, unconfirmed.
+  screen, or one that differs from a person's verdict. Avoid: pending, unconfirmed. Called in code `waiting` (`RunWaitingReason`, `RunMark.waiting`, `waitingCount`). `backend/src/Tcms.Tracker/Releases/Runs/RunRecordingRules.cs`. #observed
 
 ## Settled 2026-12-20 — plan 024 F17 (findings verified before they are logged)
 

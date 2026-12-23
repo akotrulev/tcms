@@ -55,6 +55,9 @@ import {
   rankResult,
   release as releaseFixture,
   releaseSummary,
+  runbookNotes,
+  runbookRun,
+  runResult,
   cutPreview,
   cutResult,
   releaseArea as releaseAreaFixture,
@@ -161,6 +164,15 @@ const CREATE_WITHOUT_A_KEY: Record<string, string> = {
   'release pack-save': 'PUT /releases/{releaseId}/issues/{key}/sheet declares no If-Match (plan 044); '
     + 'its version is the body\'s `lockVersion`, which a token may leave out. An entry a person holds '
     + 'is refused (`409 entry-held`), so what two writers race over is drafted text.',
+  'release runbook-save': 'PUT /projects/{projectId}/runbook/notes, POST …/runbook/tests and PUT '
+    + '/runbook-tests/{testId} declare no If-Match (plan 045): the version is the body\'s `replaces`, '
+    + 'refused as `409 runbook-changed`. A new test declares no Idempotency-Key either, so a lost '
+    + 'answer sent again adds a second test, which can be retired.',
+  'release run-start': 'POST /releases/{releaseId}/runbook-runs declares no Idempotency-Key (plan 045). '
+    + 'A lost answer sent again starts another run and abandons the first, which `release runs` shows.',
+  'release run-result': 'PUT …/results/{testId} declares no If-Match (plan 045): one result per run and '
+    + 'test, and only the run\'s starter writes it. A repeat replaces the text; files sent again are '
+    + 'added again.',
   'stack rename': 'PATCH /stacks/{stackId} declares no If-Match and `Stack` carries no lockVersion '
     + '(plan 036). The body is one field and a name is unique per project in any case, so a raced '
     + 'rename costs the earlier of two names, and the loser of a clash gets a `409 stack-name-taken`.',
@@ -348,6 +360,8 @@ interface Invocation {
 }
 
 const FILE_ID = '0b7c5d9e-4f1a-4c2b-9d3e-8a6f2c1b4e70';
+const RUN_ID = 'd4500000-0000-4000-8000-000000000001';
+const TEST_ID = 'd4500000-0000-4000-8000-000000000011';
 const COMMENT_ID = '7e2a9c14-3b6d-4f58-a1c0-5d9e8b2f6a43';
 const SHOT = join(mkdtempSync(join(tmpdir(), 'tcms-cli-')), 'sign-out.png');
 writeFileSync(SHOT, 'bytes');
@@ -724,6 +738,41 @@ const INVOCATIONS: Record<string, Invocation> = {
     argv: () => ['release', 'pack-save', 'Backend', '2.4', 'ACME-124', '--body-file', ENTRY],
     path: '/releases/rl-1/issues/ACME-124/sheet',
     routes: { 'PUT /releases/rl-1/issues/ACME-124/sheet': { status: 200, body: packIssue() } },
+  },
+  'release runbook-save': {
+    argv: () => ['release', 'runbook-save', 'Backend', '2.4', '--area', 'none', '--notes-file', ENTRY],
+    path: '/runbook/notes',
+    routes: {
+      'GET /classification': { status: 200, body: [] },
+      'PUT /runbook/notes': { status: 200, body: runbookNotes() },
+    },
+  },
+  'release run-start': {
+    argv: () => [
+      'release', 'run-start', 'Backend', '2.4', '--area', 'none', '--build', 'b1', '--environment', 'staging',
+    ],
+    path: '/releases/rl-1/runbook-runs',
+    routes: {
+      'GET /classification': { status: 200, body: [] },
+      'POST /releases/rl-1/runbook-runs': { status: 201, body: runbookRun() },
+    },
+  },
+  'release run-result': {
+    argv: () => [
+      'release', 'run-result', 'Backend', '2.4', RUN_ID, TEST_ID,
+      '--outcome', 'NOT_RUN', '--observed', 'No data.',
+    ],
+    path: `/releases/rl-1/runbook-runs/${RUN_ID}/results/${TEST_ID}`,
+    routes: {
+      [`PUT /releases/rl-1/runbook-runs/${RUN_ID}/results/${TEST_ID}`]: { status: 200, body: runResult() },
+    },
+  },
+  'release run-finish': {
+    argv: () => ['release', 'run-finish', 'Backend', '2.4', RUN_ID, '--file', tempJson('finish.json', {})],
+    path: `/releases/rl-1/runbook-runs/${RUN_ID}/finish`,
+    routes: {
+      [`POST /releases/rl-1/runbook-runs/${RUN_ID}/finish`]: { status: 200, body: runbookRun() },
+    },
   },
   'release move-part': {
     argv: () => ['release', 'move-part', 'Backend', '2.4', 'ACME-124', '--part', '2'],

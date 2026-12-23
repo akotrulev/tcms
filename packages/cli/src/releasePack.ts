@@ -11,11 +11,13 @@ import { UsageError } from './context.js';
 import { whereItStands } from './needs.js';
 import { asBlock, asData, show, showDate, type Output } from './output.js';
 import { AREA_STATE_WORDS, RESULT_WORDS, STATE_WORDS, SURFACE_WORDS } from './releaseContents.js';
+import { OUTCOME_WORDS } from './runbook.js';
 
 type Pack = components['schemas']['ReleasePack'];
 type PackIssue = components['schemas']['PackIssue'];
 type PackEntry = components['schemas']['PackEntry'];
 type PackQuestion = components['schemas']['PackQuestion'];
+type PackCheck = components['schemas']['PackCheck'];
 
 /** `question::assumption`, split at the first `::`, so an assumption may hold one. */
 export function packQuestions(flags: readonly string[]): PackQuestion[] {
@@ -73,6 +75,17 @@ function printIssue(out: Output, issue: PackIssue): void {
     if (verdict.note) indented(out, '        ', verdict.note);
   }
   printEntry(out, issue.entry);
+  printChecks(out, issue.checks);
+}
+
+/** Plan 045: each check line with the `checkId` a runbook test carries it by, and the tests that do. */
+function printChecks(out: Output, checks: readonly PackCheck[]): void {
+  if (checks.length === 0) return;
+  out.line('    Checks:');
+  for (const check of checks) {
+    const tests = check.tests.map((test) => (test.outcome ? `${test.key} ${OUTCOME_WORDS[test.outcome]}` : test.key));
+    out.line(`      ${asData(check.checkId)}  ${asData(check.text)} — ${tests.join(', ') || 'no test'}`);
+  }
 }
 
 function printEntry(out: Output, entry: PackEntry | null): void {
@@ -86,6 +99,7 @@ function printEntry(out: Output, entry: PackEntry | null): void {
     : `drafted by ${asData(entry.writtenBy.displayName)}`;
   const marks = [
     ...(entry.evidenceOnly ? ['evidence only'] : []),
+    ...(entry.noScreen ? ['no screen shows it'] : []),
     ...(entry.changedSince ? ['the issue changed since this was written'] : []),
     ...(entry.beforeFix ? ['written before the fix'] : []),
     ...(entry.redraftRequested ? ['redraft asked'] : []),

@@ -166,6 +166,17 @@ export type { ContentsAudience, ContentsGroup } from './core/releaseContents.js'
 
 export { sortingValueToSet } from './core/sorting.js';
 export { packAreaId } from './core/releasePack.js';
+export {
+  MAX_RUN_FILES,
+  RUN_OUTCOMES,
+  RUN_REPORT_RULE,
+  RUN_SURFACES,
+  requireRunbookId,
+  runFinishInput,
+  runOutcome,
+  runbookTestInput,
+  uploadRunFiles,
+} from './core/runbook.js';
 export type { SortingList } from './core/sorting.js';
 
 export { resolveId } from './core/resolve.js';

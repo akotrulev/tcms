@@ -10,13 +10,12 @@ using Tcms.Tenancy.Persistence;
 using Tcms.Tracker.Issues;
 using Tcms.Tracker.Persistence;
 using AttachmentRow = Tcms.Storage.Persistence.Attachment;
-using IssueRow = Tcms.Tracker.Persistence.Issue;
 using UploadLinkView = Tcms.Http.Contract.UploadLink;
 
 namespace Tcms.Tracker.Attachments;
 
 /// <summary>
-/// The one-time upload link's rows. <see cref="IssueAsync"/> runs for a signed-in caller; <see cref="CheckAsync"/> and
+/// The one-time upload link's rows. <see cref="IssueAsync"/> and <see cref="IssueForProjectAsync"/> run for a signed-in caller; <see cref="CheckAsync"/> and
 /// <see cref="StoreAsync"/> run in a scope <see cref="UploadLinkRedeemer"/> entered in the company the link's lookup names,
 /// and answer for whoever issued the link.
 /// </summary>
@@ -41,15 +40,32 @@ internal sealed class UploadLinkService(
             return new TrackerGate<UploadLinkView>.Unreachable();
         }
 
+        return await TracedAsync(
+            userId, issue.ProjectId,
+            () => UploadLink.Issue(ids.NewId(), CompanyId, issue.ProjectId, issue.Id, userId, time.GetUtcNow()),
+            cancellationToken);
+    }
+
+    /// <summary>A link for a file that belongs to no issue yet (plan 045), such as a run result's.</summary>
+    public Task<TrackerGate<UploadLinkView>> IssueForProjectAsync(
+        Guid userId, Guid projectId, CancellationToken cancellationToken) =>
+        TracedAsync(
+            userId, projectId,
+            () => UploadLink.ForProject(ids.NewId(), CompanyId, projectId, userId, time.GetUtcNow()),
+            cancellationToken);
+
+    private async Task<TrackerGate<UploadLinkView>> TracedAsync(
+        Guid userId, Guid projectId, Func<UploadLink> link, CancellationToken cancellationToken)
+    {
         using var activity = TrackerTelemetry.Source.StartActivity(TrackerTelemetry.UploadLinkIssueSpan);
         activity?.SetTag(TelemetryAttributes.CompanyId, CompanyId);
-        activity?.SetTag(TelemetryAttributes.ProjectId, issue.ProjectId);
+        activity?.SetTag(TelemetryAttributes.ProjectId, projectId);
         activity?.SetTag(TelemetryAttributes.UserId, userId);
         try
         {
             var gate = await scope.GatedAsync(
-                userId, issue.ProjectId, WriteIssue,
-                _ => SaveLinkAsync(userId, issue, cancellationToken), cancellationToken);
+                userId, projectId, WriteIssue,
+                _ => SaveLinkAsync(link(), cancellationToken), cancellationToken);
             activity?.SetTag(
                 TelemetryAttributes.Outcome, gate is TrackerGate<UploadLinkView>.Allowed ? "issued" : "forbidden");
             return gate;
@@ -61,10 +77,9 @@ internal sealed class UploadLinkService(
         }
     }
 
-    private async Task<UploadLinkView> SaveLinkAsync(Guid userId, IssueRow issue, CancellationToken cancellationToken)
+    private async Task<UploadLinkView> SaveLinkAsync(UploadLink link, CancellationToken cancellationToken)
     {
         var secret = UploadLinkSecret.Mint();
-        var link = UploadLink.Issue(ids.NewId(), CompanyId, issue.ProjectId, issue.Id, userId, time.GetUtcNow());
         db.Add(link);
         db.Add(UploadLinkLookup.For(UploadLinkSecret.Digest(secret), link));
         await db.SaveChangesAsync(cancellationToken);

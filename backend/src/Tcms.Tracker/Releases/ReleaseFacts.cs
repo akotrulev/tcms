@@ -47,6 +47,26 @@ internal sealed class ReleaseFacts(TcmsDbContext db)
         return rows.ToDictionary(row => row.Id);
     }
 
+    /// <summary>Which of <paramref name="keys"/> are keys of live cases of <paramref name="projectId"/>.</summary>
+    public async Task<IReadOnlyList<string>> LiveCaseKeysAsync(
+        Guid projectId, IReadOnlyCollection<string> keys, CancellationToken cancellationToken)
+    {
+        if (keys.Count == 0)
+        {
+            return [];
+        }
+
+        var wanted = keys.ToArray();
+        return await db.Database.SqlQuery<string>(
+            $"""
+            SELECT c.key AS "Value"
+              FROM test_case c
+             WHERE c.project_id = {projectId}
+               AND c.key = ANY({wanted})
+               AND c.deleted_at IS NULL
+            """).ToListAsync(cancellationToken);
+    }
+
     /// <summary><c>case_health</c>'s latest result of each case that has a row, by case id.</summary>
     public async Task<IReadOnlyDictionary<Guid, LastResult>> LastResultsOfAsync(
         IReadOnlyCollection<Guid> caseIds, CancellationToken cancellationToken)

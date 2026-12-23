@@ -55,7 +55,7 @@ public sealed class ProcedureAndNoteTests : PackPromptTest
             Assert.That(
                 PackPromptText.Flat(prompt),
                 Does.Match(PackPromptText.InOrder(PackPromptLiterals.DefaultProcedure)),
-                "the default procedure again, its seven steps in order");
+                "the default procedure again, its nine steps in order");
             Assert.That(PackPromptText.Found(prompt, [PackPromptLiterals.OwnProcedure]), Is.Empty, $"the own one is gone\n{prompt}");
         });
     }

@@ -24,10 +24,12 @@ import { PageHeader } from '../../components/PageHeader';
 import { Badge, Banner } from '../../components/kit';
 import { Button } from '../../components/ui';
 import { AI_JOB_WAITING_LABELS, areaTestStateLabels } from '../../lib/labels';
+import { runbookPath, runPath } from '../../lib/runbookPaths';
 import { toast } from '../../notifications/toast';
 import { CopyPromptButton } from './CopyPromptButton';
 import { PackEntryCard, type EntryActions } from './PackEntryCard';
 import { PackNote } from './PackNote';
+import { PackRuns } from './PackRuns';
 import {
   openQuestions,
   partKey,
@@ -122,6 +124,14 @@ function PartPack({
                 data-testid={`${TEST_ID}.BackToRelease`}
               >
                 Release
+              </RouterLink>
+            </Button>
+            <Button size="sm" asChild>
+              <RouterLink
+                to={runbookPath(projectId, address.areaId)}
+                data-testid={`${TEST_ID}.RunbookLink`}
+              >
+                Runbook
               </RouterLink>
             </Button>
             <CopyPromptButton
@@ -265,8 +275,8 @@ function PackBody({
         askedBy.current = from;
         setAsking(issue.key);
       }),
-    onToggleEvidence: () => {
-      if (issue.entry) writes.toggleEvidence(issue.key, issue.entry);
+    onToggle: (flag) => {
+      if (issue.entry) writes.toggle(issue.key, issue.entry, flag);
     },
   });
 
@@ -276,8 +286,13 @@ function PackBody({
       issue={issue}
       draft={writes.drafts[issue.key]}
       saving={writes.saving.has(issue.key)}
+      toggling={writes.saving.get(issue.key) ?? null}
       refusal={writes.refusals[issue.key]}
       actions={editable ? actionsOf(issue) : undefined}
+      links={{
+        testPath: (testId) => runbookPath(projectId, address.areaId, testId),
+        runPath: (runId) => runPath(projectId, releaseId, runId),
+      }}
     />
   );
   /* One flat list: an entry that changes sides is moved, not remounted, and keeps the focus. */
@@ -296,6 +311,12 @@ function PackBody({
   return (
     <div ref={page} tabIndex={-1} className="mt-3 mb-4 flex flex-col gap-3">
       <PackNote releaseId={releaseId} address={address} note={pack.note} editable={editable} />
+      <PackRuns
+        projectId={projectId}
+        releaseId={releaseId}
+        address={address}
+        contents={contents}
+      />
       <h2 className="sr-only">Issues</h2>
       <ul className="m-0 flex list-none flex-col gap-3 p-0">{rows}</ul>
 

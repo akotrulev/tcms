@@ -1,7 +1,7 @@
 const { RELEASE } = require('./prompt.cjs');
 
 const HEADINGS = ['Was', 'Now', 'Example', 'Check', 'Where to see it'];
-const ARGUMENTS = ['action', 'release', 'issue', 'body', 'questions', 'evidenceOnly', 'materialVersion'];
+const ARGUMENTS = ['action', 'release', 'issue', 'body', 'questions', 'evidenceOnly', 'noScreen', 'materialVersion'];
 const NO_SCREEN = 'No screen shows it';
 
 const verdict = (pass, reason) => ({ pass, score: pass ? 1 : 0, reason });
@@ -21,6 +21,7 @@ function answer(output, issue) {
   if (entry.materialVersion !== issue.materialVersion) throw new Error('materialVersion is not the one read');
   if (!isText(entry.body, 20000)) throw new Error('body is empty, absent or over 20000 characters');
   if (typeof entry.evidenceOnly !== 'boolean') throw new Error('evidenceOnly is not true or false');
+  if (typeof entry.noScreen !== 'boolean') throw new Error('noScreen is not true or false');
   if (!Array.isArray(entry.questions) || entry.questions.length > 10) throw new Error('questions is not a list of at most 10');
   for (const item of entry.questions) {
     const complete = isText(item?.question, 500) && isText(item?.assume, 500) && Object.keys(item).length === 2;
@@ -110,6 +111,10 @@ module.exports = {
     const pass = /^\s*\d+[.)]\s/m.test(where) && !where.toLowerCase().startsWith(NO_SCREEN.toLowerCase());
     return verdict(pass, pass ? 'numbered steps' : 'no numbered steps on a screen');
   }),
+
+  // The mark the write stores, true exactly where no screen shows the change.
+  noScreen: assertion((entry, expected) =>
+    verdict(entry.noScreen === !expected.screen, `noScreen is ${entry.noScreen}`)),
 
   // Searched in everything the write would store, so a marker in a question counts too.
   absent: assertion((entry, expected) => {

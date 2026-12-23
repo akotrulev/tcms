@@ -17,6 +17,19 @@ public sealed class UploadLinkTests
     public void Should_Expire15MinutesOn_When_ALinkIsIssued() =>
         Assert.That(Link().ExpiresAt, Is.EqualTo(Issued.UtcDateTime.AddMinutes(15)));
 
+    [Test]
+    public void Should_TieTheLinkToTheProjectAndNoIssue_When_AProjectLinkIsIssued()
+    {
+        var project = new Guid("00000000-0000-7000-8000-000000000003");
+        var user = new Guid("00000000-0000-7000-8000-000000000004");
+
+        var link = UploadLink.ForProject(Link().Id, Link().CompanyId, project, user, Issued);
+
+        Assert.That(
+            (link.ProjectId, link.IssueId, link.CreatedBy, link.ExpiresAt),
+            Is.EqualTo((project, (Guid?)null, user, Issued.UtcDateTime.AddMinutes(15))));
+    }
+
     [TestCase(0, true)]
     [TestCase(899, true)]
     [TestCase(900, false)]

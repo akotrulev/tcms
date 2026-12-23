@@ -16,6 +16,7 @@ import { needWhere } from '../../lib/labels';
 import { SuggestedMark } from '../tracker/SuggestedMark';
 import { TypeIcon } from '../tracker/TypeIcon';
 import { RowResult, RowTestingButtons, type RowActions } from './ReleaseRowTesting';
+import { RunMarks } from './RunMarks';
 import { isMustTest } from './testingSummary';
 
 const TEST_ID = 'ReleaseContents';
@@ -92,6 +93,7 @@ export function ReleaseContentsRow({
         </p>
       )}
       {showResult && <RowResult issue={issue} saving={actions?.saving ?? false} />}
+      {issue.run && <RunMarks mark={issue.run} saving={actions?.saving ?? false} />}
       <NeedMarks needs={issue.needs} />
       {issue.tasks.length > 0 && (
         <div className="mt-0.5">

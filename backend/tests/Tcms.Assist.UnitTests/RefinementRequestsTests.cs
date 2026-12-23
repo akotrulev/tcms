@@ -172,7 +172,7 @@ public sealed class RefinementRequestsTests
     }
 
     private void GivenAToken() =>
-        token.Token.Returns(new ApiTokenPrincipal(Job, Job, Milo, Job, Project));
+        token.Token.Returns(new ApiTokenPrincipal(Job, Job, Milo, Job, Project, "API"));
 
     private Task<IResult> AskAsync(RefinableIssue? issue, string? note = null) =>
         new RefinementRequests(

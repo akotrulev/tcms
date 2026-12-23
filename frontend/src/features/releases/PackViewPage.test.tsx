@@ -4,19 +4,31 @@ import { Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AnnouncerProvider } from '../../a11y/AnnouncerProvider'
 import { ApiError, api } from '../../api/client'
-import type { AiJob, PackEntry, PackEntryInput, PackIssue, ReleaseContents, ReleasePack } from '../../api/types'
+import type {
+  AiJob,
+  PackEntry,
+  PackEntryInput,
+  PackIssue,
+  ReleaseContents,
+  ReleasePack,
+  RunSummary,
+} from '../../api/types'
 import { SessionRecoveryContext } from '../../auth/sessionRecoveryContextValue'
 import { TooltipProvider } from '../../components/ui'
 import { toast } from '../../notifications/toast'
 import {
   aNeedLink,
+  aPackCheck,
+  aPackCheckTest,
   aPackEntry,
   aPackIssue,
   aPackPrompt,
   aPackWriteResult,
+  aReleaseArea,
   aReleaseContents,
   aReleaseIssue,
   aReleasePack,
+  aRunSummary,
   aTestVerdictSummary,
   aUserRef,
   anAiJob,
@@ -42,6 +54,8 @@ interface World {
   pack: ReleasePack
   status: ReleaseContents['status']
   jobs: AiJob[]
+  /** Null is a release that counts no run of the part. */
+  runs: RunSummary[] | null
 }
 
 let world: World
@@ -67,17 +81,21 @@ function read(path: string): unknown {
   if (path.startsWith('/releases/rel1/pack/prompt?')) return aPackPrompt({ text: 'Test Payments.' })
   if (path === '/releases/rel1/contents') {
     const issues = world.pack.issues.map(({ key }) => aReleaseIssue({ key, title: `Card ${key}` }))
-    return aReleaseContents({ status: world.status, issues })
+    const releaseAreas = world.runs
+      ? [aReleaseArea({ areaId: 'a-pay', part: 1, runCount: world.runs.length })]
+      : []
+    return aReleaseContents({ status: world.status, issues, releaseAreas })
   }
   if (path.startsWith('/projects/p1/ai-jobs?')) {
     return anAiJobPage({ items: world.jobs, total: world.jobs.length })
   }
   if (path.endsWith('/verdicts')) return []
+  if (path === '/releases/rel1/runbook-runs?areaId=a-pay&part=1' && world.runs) return world.runs
   throw new Error(`unmocked read: ${path}`)
 }
 
 function serve(change: Partial<World> = {}) {
-  world = { ai: true, pack: packOf([issue('PAY-1')]), status: 'CUT', jobs: [], ...change }
+  world = { ai: true, pack: packOf([issue('PAY-1')]), status: 'CUT', jobs: [], runs: null, ...change }
   const refuse = async (path: string) => {
     throw new Error(`unmocked write: ${path}`)
   }
@@ -527,5 +545,138 @@ describe('copying the prompt', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(write).not.toHaveBeenCalled()
     expect(toast).not.toHaveBeenCalled()
+  })
+})
+
+describe('runbook tests and runs (plan 045)', () => {
+  const checked = issue('PAY-1', { lockVersion: 2 }, {
+    checks: [
+      aPackCheck({
+        checkId: 'c1',
+        text: 'A refund needs two people.',
+        tests: [
+          aPackCheckTest({ testId: 'rt1', key: 'T1', title: 'Refund', outcome: 'FAILED', runId: 'rr1', runNumber: 2 }),
+          aPackCheckTest({ testId: 'rt2', key: 'T2', title: 'Late refund' }),
+        ],
+      }),
+      aPackCheck({ checkId: 'c2', text: 'A receipt is sent.', tests: [] }),
+    ],
+  })
+
+  const noScreen = () => screen.getByRole('switch', { name: 'No screen shows it: PAY-1' })
+  const evidence = () => screen.getByRole('switch', { name: 'Close by evidence: PAY-1' })
+
+  it('lists each check with its tests and their latest result, or No test', async () => {
+    serve({ pack: packOf([checked]) })
+    open()
+    await entries()
+
+    const list = screen.getByTestId('Pack.CheckList')
+
+    expect(list).toHaveTextContent(/A refund needs two people\.\s*T1\s*Refund\s*Failed\s*Run 2/)
+    expect(list).toHaveTextContent(/T2\s*Late refund\s*No result in this release/)
+    expect(list).toHaveTextContent(/A receipt is sent\.\s*No test/)
+  })
+
+  it('links a test’s key to its runbook and its run to the run’s record', async () => {
+    serve({ pack: packOf([checked]) })
+    open()
+    await entries()
+
+    expect(screen.getByRole('link', { name: 'T1' })).toHaveAttribute(
+      'href',
+      `/projects/p1/runbooks/a-pay?test=${checked.checks[0].tests[0].testId}`,
+    )
+    expect(screen.getByTestId('Pack.CheckRunLink')).toHaveAttribute(
+      'href',
+      `/projects/p1/releases/rel1/runs/${checked.checks[0].tests[0].runId}`,
+    )
+    expect(screen.getByTestId('Pack.RunbookLink')).toHaveAttribute('href', '/projects/p1/runbooks/a-pay')
+  })
+
+  it('draws no list for an entry with no readable check', async () => {
+    serve()
+    open()
+    await entries()
+
+    expect(screen.queryByTestId('Pack.CheckList')).not.toBeInTheDocument()
+  })
+
+  it('saves No screen shows it, set at once, and leaves the other switch as it was', async () => {
+    const { put } = serve({ pack: packOf([checked]) })
+    let answer: () => void = () => {}
+    put.mockImplementation((async (path: string, input: PackEntryInput) => {
+      await new Promise<void>((resolve) => (answer = resolve))
+      return saves(path, input)
+    }) as never)
+    const user = open()
+    await entries()
+
+    await user.click(noScreen())
+    await waitFor(() => expect(noScreen()).toBeChecked())
+    expect(evidence()).not.toBeChecked()
+    await user.click(evidence())
+    answer()
+
+    await waitFor(() => expect(noScreen()).toHaveAttribute('aria-disabled', 'false'))
+    expect(put).toHaveBeenCalledTimes(1)
+    expect(put.mock.calls[0][1]).toEqual({
+      body: 'Check PAY-1.',
+      questions: [],
+      evidenceOnly: false,
+      noScreen: true,
+      lockVersion: 2,
+    })
+  })
+
+  it('says No screen shows it on a closed release, with no switch', async () => {
+    serve({ status: 'CLOSED', pack: packOf([issue('PAY-1', { noScreen: true })]) })
+    open()
+
+    const [entry] = await entries()
+
+    expect(entry).toHaveTextContent('No screen shows it')
+    expect(screen.queryByTestId('Pack.NoScreenSwitch')).not.toBeInTheDocument()
+  })
+
+  it('lists the part’s runs with their state and who started them', async () => {
+    serve({
+      runs: [
+        aRunSummary({ id: 'rr2', number: 2, startedBy: MILO, build: '2.4.0+2', environment: 'staging' }),
+        aRunSummary({ id: 'rr1', number: 1, status: 'FINISHED', finishedAt: '2026-12-22T09:47:00Z' }),
+      ],
+    })
+    open()
+
+    const [second, first] = within(await screen.findByTestId('Pack.RunList')).getAllByRole('listitem')
+
+    expect(second).toHaveTextContent(/Run 2\s*Running\s*by Milo\s*2\.4\.0\+2 on staging/)
+    expect(first).toHaveTextContent(/Run 1\s*Finished/)
+    expect(within(first).getByTestId('Pack.RunLink')).toHaveAttribute(
+      'href',
+      '/projects/p1/releases/rel1/runs/rr1',
+    )
+  })
+
+  it('asks for no run of a part the release counts none of', async () => {
+    const { get } = serve()
+    open()
+    await entries()
+
+    expect(screen.queryByTestId('Pack.RunList')).not.toBeInTheDocument()
+    expect(get.mock.calls.filter(([path]) => String(path).includes('runbook-runs'))).toEqual([])
+  })
+
+  it('offers a retry when the runs cannot be read, and keeps the sheet', async () => {
+    drivingAFailedRead()
+    const { get } = serve({ runs: [aRunSummary()] })
+    get.mockImplementation((async (path: string) => {
+      if (path.includes('runbook-runs')) throw new ApiError(500, 'Broken.')
+      return read(path)
+    }) as never)
+    open()
+
+    expect(await screen.findByTestId('Pack.Runs.Retry')).toBeInTheDocument()
+    expect(await entries()).toHaveLength(1)
   })
 })

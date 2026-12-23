@@ -17,6 +17,7 @@ import {
   aReleaseContents,
   aReleaseIssue,
   aReleaseIssueCases,
+  aRunMark,
   aSmokeTest,
   aTestVerdictSummary,
   anIssueType,
@@ -757,5 +758,109 @@ describe('linked cases on the page (047, S3)', () => {
     await loaded()
 
     expect(suggestButtons()).toHaveLength(0)
+  })
+})
+
+describe('runbook runs on the page (plan 045)', () => {
+  const failed = aRunMark({ result: 'FAIL', waiting: 'FAILED' })
+  /* Checkout is Nora's and Search is Milo's, who is signed in. */
+  const SEARCH = { id: 'a-src', name: 'Search' }
+  const ran = () =>
+    cut({
+      areas: [CHECKOUT, SEARCH],
+      releaseAreas: [
+        aReleaseArea({ areaId: CHECKOUT.id, owner: NORA, runCount: 2, running: true }),
+        aReleaseArea({ areaId: SEARCH.id, owner: MILO, runCount: 1 }),
+      ],
+      issues: [
+        issue(1, { run: failed }),
+        issue(2),
+        issue(3, { areaId: SEARCH.id, run: failed }),
+        issue(4, { areaId: SEARCH.id, run: aRunMark() }),
+      ],
+      waitingCount: 2,
+    })
+
+  const keys = () => rows().map((row) => /ACME-\d+/.exec(row.textContent ?? '')?.[0])
+  const count = () => screen.queryByTestId('ReleaseContents.WaitingCount')
+  const result = () => screen.getByTestId('ReleaseContents.ResultFilter')
+
+  it('counts what waits, shows it on a press and everything on the next', async () => {
+    serve(ran())
+    const user = open()
+    await loaded()
+    expect(count()).toHaveTextContent('2 waiting for your check')
+    expect(count()).toHaveAttribute('aria-pressed', 'false')
+
+    await user.click(count()!)
+    expect(keys()).toEqual(['ACME-1', 'ACME-3'])
+    expect(count()).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByTestId('Address')).toHaveTextContent('result=waiting')
+
+    await user.click(count()!)
+    expect(keys()).toHaveLength(4)
+    expect(screen.getByTestId('Address')).not.toHaveTextContent('result')
+  })
+
+  it('draws no count and no mark when nothing waits', async () => {
+    serve()
+    open()
+    await loaded()
+
+    expect(count()).not.toBeInTheDocument()
+    expect(screen.queryByTestId('ReleaseContents.RunChip')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['Waiting', ['ACME-1', 'ACME-3']],
+    ['Waiting for my check', ['ACME-3']],
+  ])('filters by “%s”', async (option, expected) => {
+    serve(ran())
+    const user = open()
+    await loaded()
+
+    await user.selectOptions(result(), option)
+
+    expect(keys()).toEqual(expected)
+  })
+
+  it('says each area’s runs, and which one is running', async () => {
+    serve(ran())
+    open()
+    await loaded()
+
+    const [checkout, search] = screen.getAllByTestId('ReleaseContents.AreaGroup')
+
+    expect(checkout).toHaveTextContent('Runs (2)')
+    expect(checkout).toHaveTextContent('Run 2 running')
+    expect(search).toHaveTextContent('Runs (1)')
+    expect(search).not.toHaveTextContent('running')
+  })
+
+  it('links each area’s runbook, and its runs to the part’s sheet', async () => {
+    serve(ran())
+    open()
+    await loaded()
+
+    const [checkout] = screen.getAllByTestId('ReleaseContents.AreaGroup')
+
+    expect(within(checkout).getByTestId('ReleaseContents.RunbookLink')).toHaveAttribute(
+      'href',
+      `/projects/p1/runbooks/${CHECKOUT.id}`,
+    )
+    expect(within(checkout).getByTestId('ReleaseContents.RunsLink')).toHaveAttribute(
+      'href',
+      `/projects/p1/releases/rel1/pack?area=${CHECKOUT.id}&part=1`,
+    )
+  })
+
+  it('names a run’s verdict as the assistant’s', async () => {
+    const verdict = aTestVerdictSummary({ recordedBy: NORA, runId: 'rr1', runNumber: 2, byRun: true })
+    serve(cut({ issues: [issue(1, { testState: 'PASSED', verdict })] }))
+    open()
+
+    const [row] = await loaded()
+
+    expect(row).toHaveTextContent('by Nora’s assistant, run 2')
   })
 })

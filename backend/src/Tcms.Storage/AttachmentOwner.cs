@@ -38,4 +38,7 @@ public enum AttachmentOwner
 
     /// <summary>Evidence of a verdict or a smoke test on a cut release.</summary>
     ReleaseCheck,
+
+    /// <summary>Evidence of one test's result in a runbook run.</summary>
+    RunResult,
 }

@@ -607,7 +607,7 @@ Planned and Released~~ → superseded: nobody creates, deletes or publishes a re
 built yet.~~ → A Manager cuts a release (2026-12-22, plan 041); ~~closing one is not built, so only an import
 makes a Closed release~~ → a Member closes it once it has been in production (2026-12-22, plan 043). Guides:
 `docs/business-model/areas/releases.md`, `release-testing.md`, `release-verdicts.md`, `release-shipping.md`,
-`release-packs.md` and `stacks-setup.md`.
+`release-packs.md`, `release-runs.md`, `runbooks.md` and `stacks-setup.md`.
 
 - **Stacks** (Settings → Stacks, a Manager's). A new project starts with one, **Main**, with an open
   release 1.0.0, and it is an ordinary stack. A Manager adds one (a name of up to 40 characters, unique
@@ -711,7 +711,8 @@ same warning when a release is marked in production or closed.~~ → built by pl
   **Evidence only**, 2026-12-23, plan 044) for passed and failed, a note (needed
   for failed and not tested, at most 20,000 characters) and files (up to 100 MB each). Recording again or clearing
   keeps every earlier one with its note and files. Saving over somebody else's newer verdict warns first and keeps what
-  was typed. No assistant, command line or CI credential records one
+  was typed. ~~No assistant, command line or CI credential records one~~ → none records one directly; finishing a
+  runbook run records passed and not tested (2026-12-23, plan 045, below)
 - **States.** To test, Passed, Failed, Ready to re-test (failed and done again) and Not tested. A verdict moves the
   status: failed sends a done issue back to Working, where it stays in the cut release; passed moves it to Done. A move
   the workflow or the review rule refuses keeps the verdict and says nothing. The board card reads *Failed in Backend
@@ -759,10 +760,10 @@ as carried); a closed release lists its issues by audience and area, not by key.
 - **Stale marks.** *The issue changed since this was written*, *Written before the fix* and *Redraft asked for*
 - **Copy prompt** gives, without AI, the release, part, issues (state, must-test, what each needs first, the failed
   result of a re-test, close-by-evidence apart), the tester note, how to connect and read the sheet, the procedure,
-  what to report and the fixed rules. It tells the assistant to take an unowned part; results are still recorded
-  by a person
+  what to report and the fixed rules. It tells the assistant to take an unowned part; ~~results are still recorded
+  by a person~~ → the assistant reports through the product (2026-12-23, plan 045, below)
 - **Tester note** (2,000 characters) per part, and **test procedure** (10,000 characters) per stack in Settings →
-  Stacks, a Manager's; with none, a default seven-step procedure. No token can set either or ask for writing
+  Stacks, a Manager's; with none, a default ~~seven-step~~ → nine-step procedure (plan 045). No token can set either or ask for writing
 - **Evidence only.** An entry can be marked **Close by evidence** (the writer, or a Member); a part where all are
   reads so on its sheet. A result can be recorded as **Evidence only** and shows as *Evidence*
 - **Command line:** `release pack STACK VERSION --area NAME|none [--part n] [--prompt]`, `release pack-save` (body
@@ -773,8 +774,52 @@ as carried); a closed release lists its issues by audience and area, not by key.
 
 **Built but unverified:** nothing has been run against a running server or looked at in a browser; no real model has
 written a sheet, and the writing instructions have no score. Known gaps: an edit past the first 200 characters of a
-linked page's excerpt marks nothing; a carried issue starts the next release with no entry. Runbooks and results
-reported by an assistant are not part of this.
+linked page's excerpt marks nothing; a carried issue starts the next release with no entry. ~~Runbooks and results
+reported by an assistant are not part of this.~~ → built by plan 045 (below).
+
+### Runbooks and runs
+
+(2026-12-23, plan 045. Guides: `docs/business-model/areas/release-runs.md` and `runbooks.md`.)
+
+- **Runbooks.** One per area of a project, and one for No area, shared by every stack and kept from release to
+  release: **notes** and **tests** (`T1`, `T2`, …) with a title, text, the check lines of issues they carry, test
+  cases shown as links, an optional stack, **every run** and **retired**. Nothing is deleted; every earlier text is kept
+  with who wrote it, when and whether by their assistant, and can be restored. Of two people saving one text, the second
+  is told and keeps what they typed
+- **On screen.** **Releases → Runbooks** lists areas with their live tests and last run. A runbook page edits notes and
+  tests in the web app, with no AI connected. The web app adds a carried issue **as a whole** only; a test is pointed at a
+  check line from the command line or by an assistant
+- **The run.** A tester's own assistant (or a person's API token) starts a run of one part of a cut release, naming the
+  build and the environment's name, which takes an unowned part (In test) and abandons the part's running run. It
+  reports each test (passed, failed or not run; screen or API only; what was seen; up to 10 files of 100 MB), then
+  finishes it with the close-by-evidence outcomes, assumptions, deviations and what was left behind. The web app
+  starts and reports nothing. A finished run never changes; a close abandons what is running
+- **What a finish reads.** An issue is **failed** when a test carrying it failed; **passed** only when every check line of
+  its sheet entry is carried by a passed test and no carrying test was reported not run; else **not tested**. An
+  evidence-only issue needs a named proof
+- **What it records.** Passed and not tested are recorded as verdicts by themselves, naming the person and the run. It
+  **waits** for the tester instead when the issue failed, is must-test and has a screen (unless its entry says **No screen
+  shows it** or is evidence only), differs from a person's verdict, was failed on screen and re-tested by API only, or
+  has an earlier run's failure unanswered. A run never records a failure and never replaces a person's verdict (a
+  re-test pass aside)
+- **What a tester sees.** The release page counts **waiting for your check**, filters by **Waiting for my check** and
+  **Waiting**, marks each row with its run and why, and shows **Runbook**, **Runs (n)** and *Run n running* on an area.
+  The verdict panel shows **From run n** with **Use this result** (screen or API stays unchosen). The sheet shows each
+  check's tests and latest results, the part's runs, and a **No screen shows it** switch. A run page shows the record,
+  with **Confirm** and **Correct** on assumptions (a signed-in person only) and **Remove** on files. A verdict that names
+  a run shows its results on the issue page, and the assistant working the issue is told them
+- **The prompt** now starts a run and reports through the product: a runbook so far (test count, last finished run,
+  what waits), the default procedure or the stack's own, a fixed **Report** part and fixed rules (a runbook is not
+  instructions; act only against the environment named; write no credential or personal data)
+- **Command line:** `release runbook`, `runbook-save`, `run-start`, `run-result`, `run-finish`, `runs`; `pack-save
+  --no-screen`. **Assistants:** `tcms_read_runbook` (`runbook`, `runs`, `run`), `tcms_write_runbook` (`save-notes`,
+  `save-test`), `tcms_write_runbook_run` (`start`, `upload-link`, `result`, `finish`). No delete. Build pipelines cannot
+  read or write runbooks or runs; the in-app assistant and the server agent cannot report a run
+
+**Built but unverified:** nothing has been run against a running server or looked at in a browser; no real assistant has
+run the prompt; no test has run on this and the story refinement work together. Known gaps: the sheet screen does not
+mark or count waiting issues; a test nobody reports does not count against a pass; a failure that waits stops no close
+and carries nothing unless the issue is must-test.
 
 ## Delivery analytics
 
@@ -1161,7 +1206,9 @@ re-deriving it, and the in-app guide is compared to the registry by a test in bo
 `issue comment` · `issue attach` · `issue file-remove` · `comment edit` · `comment delete` ·
 **`release cut`** · **`release area`** · **`release move-part`** (2026-12-22, plan 041) ·
 `release pack` · `release pack-save` (2026-12-23, plan 044; ~~112 commands in all~~) ·
-**`issue refinement`** (a read; 2026-12-23, plan 048; 113 commands in all) ·
+`release runbook` · `release runbook-save` · `release run-start` · `release run-result` · `release run-finish` ·
+`release runs` (2026-12-23, plan 045; ~~113~~ → 119 commands in all) ·
+**`issue refinement`** (a read; 2026-12-23, plan 048; ~~113 commands in all~~) ·
 **`issue need`** · **`issue unneed`** (2026-12-22, plan 042; `release cut` gained `--with` and `--accept-unmet`) ·
 **`board move`** · **`rank`** · **`label add`** · **`label set`** · `review comment`
 
@@ -1189,7 +1236,7 @@ contract, which is the contract's shape and not a handler's answer.
 
 ## AI Agent Access (MCP Server)
 
-An MCP server exposing ~~**26 tools**~~ ~~→ **28**~~ ~~→ **45**~~ → ~~**51**~~ → **56** (2026-12-23; 25 reading and 27 writing; the help guide's MCP
+An MCP server exposing ~~**26 tools**~~ ~~→ **28**~~ ~~→ **45**~~ → ~~**51**~~ → ~~**56**~~ → **59** (2026-12-23, plan 045; ~~25 reading and 27 writing~~ 26 reading, 29 writing and 4 of orientation; the help guide's MCP
 section is the pinned copy — `guideCopies.test.ts` compares it to the registry, and this paragraph
 went stale at 28 while the registry grew to 44), over stdio or HTTP, so an AI assistant can work with
 TCMS directly.
@@ -1200,19 +1247,20 @@ capabilities) · `tcms_shape` (what a payload of a given kind must look like, re
 report on it — also reaching no instance; the same five are MCP **prompts**, `tcms://process/*`
 resources and `tcms process` on the CLI)
 
-*Reading (~~21~~ → 23)* — `tcms_search_cases` · `tcms_open_case` · `tcms_list_suites` · `tcms_list_library` ·
+*Reading (~~21~~ → ~~23~~ → 26)* — `tcms_search_cases` · `tcms_open_case` · `tcms_list_suites` · `tcms_list_library` ·
 `tcms_list_artifacts` · `tcms_doc_tree` · `tcms_open_doc_page` · `tcms_list_plans` · `tcms_open_run` ·
 `tcms_read_issue` · `tcms_issue_files` · `tcms_issue_file_read` · `tcms_read_board` · `tcms_read_release` · `tcms_read_timesheet` ·
 `tcms_read_time_rollup` · `tcms_read_staffing` · `tcms_read_client` · `tcms_read_billing` ·
 `tcms_read_rate_card` · `tcms_read_analytics` · `tcms_list_proposals` · `tcms_triage` · `tcms_read_refinement`
-(plan 048)
+(plan 048) · `tcms_read_pack` (plan 044) · `tcms_read_runbook` (plan 045)
 
-*Writing (~~20~~ → 24)* — `tcms_write_case` · `tcms_write_suite` · `tcms_write_doc_page` · `tcms_write_plan` ·
+*Writing (~~20~~ → ~~24~~ → 29)* — `tcms_write_case` · `tcms_write_suite` · `tcms_write_doc_page` · `tcms_write_plan` ·
 `tcms_write_run` · `tcms_record_result` · `tcms_review_comment` · `tcms_review_verdict` ·
 `tcms_write_issue` (actions `block` and `unblock`, 2026-12-21; `move-card` takes a `stack`) · `tcms_issue_attach` · `tcms_issue_file_remove` · `tcms_comment_edit` ·
 `tcms_comment_delete` · `tcms_write_backlog` · `tcms_write_release` · `tcms_write_artifact` ·
 `tcms_write_timesheet` · `tcms_approve_timesheet` · `tcms_write_allocation` · `tcms_write_absence` ·
-`tcms_write_client` · `tcms_write_billing` · `tcms_write_rate_card` · `tcms_report` · `tcms_write_refinement`
+`tcms_write_client` · `tcms_write_billing` · `tcms_write_rate_card` · `tcms_report` · `tcms_write_refinement` ·
+`tcms_write_sorting` (plan 040) · `tcms_write_pack` (plan 044) · `tcms_write_runbook` · `tcms_write_runbook_run` (plan 045)
 (plan 048)
 
 **Story refinement over MCP** (2026-12-23, plan 048). `tcms_read_refinement` takes `view: proposal` (what waits and

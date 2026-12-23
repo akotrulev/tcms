@@ -76,7 +76,7 @@ A 60 MB file would leave 10.05 GB − 60 MB = 9.99 GB, so it is refused.
 |---|---|---|---|
 | Disk reserve | An upload that would leave less than 5% of the disk free is refused, and nothing of it is stored | *Watch the server's disk* | by a deployment setting |
 | Low-space warning | Less than 10% of the disk free | *Watch the server's disk* | by a deployment setting |
-| What counts | Files on issues, comments, test cases, run results, pages and artifacts, unsaved uploads included | *See what your company's files take* | no — fixed in the system |
+| What counts | Files on issues, comments, test cases, run results, runbook run results, pages and artifacts, unsaved uploads included | *See what your company's files take* | no — fixed in the system |
 | Who sees the figures | A company's sizes: its Company Admins and Instance Admins. The disk and all companies: Instance Admins | everywhere | no — fixed in the system |
 
 ## How it is calculated
@@ -109,7 +109,8 @@ These are questions for the product owner that the code cannot answer. Write the
 ## About this document
 
 **Created:** 2026-12-20
-**Describes:** the product as it was on 2026-12-20
+**Last updated:** 2026-12-23
+**Describes:** the product as it was on 2026-12-23
 **Screenshots:** pending — the lab runs the main line, which does not yet hold this screen
 
-<!-- guide · id: AREA-008 · owner: product:doc-business-model · source: documenter @ b4ecdae7 · spec: 2026-12-12-media-on-issues-and-comments · audience: shareable -->
+<!-- guide · id: AREA-008 · owner: product:doc-business-model · source: documenter @ 4f341750 · spec: 2026-12-12-media-on-issues-and-comments · audience: shareable -->

@@ -159,7 +159,7 @@ public sealed class SuggestCasesRequestTests
         access.CanViewAsync(Milo, Project, Arg.Any<CancellationToken>()).Returns(views);
         access.CanDoAsync(Milo, Project, "project:contribute", Arg.Any<CancellationToken>()).Returns(contributes);
         var token = Substitute.For<ITokenContext>();
-        token.Token.Returns(byToken ? new ApiTokenPrincipal(Guid.Empty, Guid.Empty, Milo, Guid.Empty, Project) : null);
+        token.Token.Returns(byToken ? new ApiTokenPrincipal(Guid.Empty, Guid.Empty, Milo, Guid.Empty, Project, "API") : null);
         return new CaseSuggestionRequestService(
             access, token, Options.Create(new AssistOptions { Enabled = enabled }), jobs,
             NullLogger<CaseSuggestionRequestService>.Instance);

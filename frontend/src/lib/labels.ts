@@ -11,6 +11,9 @@
 import type { BadgeTone } from '../components/kit/Badge';
 import type {
   CompanyModule,
+  RunResultOutcome,
+  RunWaitingReason,
+  RunbookRunStatus,
   AbsenceKind,
   BudgetBasis,
   ClientStatus,
@@ -419,6 +422,34 @@ export const checkedChoiceLabels = {
   ...checkedSurfaceLabels,
   EVIDENCE: 'Evidence only',
 } as const satisfies Record<CheckedSurface, string>;
+
+/** One test of a runbook run (plan 045). */
+export const runOutcomeLabels = {
+  PASSED: 'Passed',
+  FAILED: 'Failed',
+  NOT_RUN: 'Not run',
+} as const satisfies Record<RunResultOutcome, string>;
+
+/** Why an issue waits for a person's check after a run (plan 045). */
+export const runWaitingReasonLabels = {
+  MUST_TEST_SCREEN: 'it is must-test and has a screen',
+  FAILED: 'the run failed it',
+  SCREEN_RETEST: 'it failed on screen and was re-tested by API only',
+  PERSON_VERDICT: 'a person recorded another result',
+  EARLIER_FAILURE: 'an earlier run’s failure is unanswered',
+} as const satisfies Record<RunWaitingReason, string>;
+
+/** The release page's result choices about waiting (plan 045), beside the test states. */
+export const runWaitingFilterLabels = {
+  waitingMine: 'Waiting for my check',
+  waiting: 'Waiting',
+} as const;
+
+export const runbookRunStatusLabels = {
+  RUNNING: 'Running',
+  FINISHED: 'Finished',
+  ABANDONED: 'Abandoned',
+} as const satisfies Record<RunbookRunStatus, string>;
 
 /** What a sheet entry says about itself (plan 044), by the flag that is set on it. */
 export const packMarkLabels = {

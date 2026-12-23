@@ -203,8 +203,9 @@ internal sealed partial class PackService(
             .Select(stack => stack.TestProcedure)
             .SingleAsync(cancellationToken);
         var pack = await reader.PackAsync(release, part, cancellationToken);
+        var soFar = await reader.SoFarAsync(release, part, cancellationToken);
         return new PackPrompt(PackPromptBuilder.Build(
-            new PackPromptData(web.Value.BaseUrl, project.Id, project.Name, procedure, pack)));
+            new PackPromptData(web.Value.BaseUrl, project.Id, project.Name, procedure, pack, soFar)));
     }
 
     private async Task<PackOutcome> SaveEntryAsync(
@@ -289,11 +290,11 @@ internal sealed partial class PackService(
         {
             db.Add(ReleasePackEntryRow.Write(
                 ids.NewId(), CompanyId, release.ProjectId, release.Id, issue.Id, content.Body, questions, content.EvidenceOnly,
-                version, userId, hold, now));
+                content.NoScreen, version, userId, hold, now));
         }
         else
         {
-            entry.Rewrite(content.Body, questions, content.EvidenceOnly, version, userId, hold, now);
+            entry.Rewrite(content.Body, questions, content.EvidenceOnly, content.NoScreen, version, userId, hold, now);
         }
     }
 

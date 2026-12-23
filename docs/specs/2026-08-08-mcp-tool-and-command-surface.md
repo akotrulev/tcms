@@ -159,7 +159,7 @@ The count below is the **outcome** of this rule, not a target.
 
 ---
 
-## 3. The MCP surface — ~~21~~ ~~26~~ ~~28~~ ~~30~~ ~~34~~ ~~37~~ ~~39~~ ~~43~~ ~~44~~ ~~45~~ ~~51~~ ~~52~~ ~~54~~ ~~56~~ 58 tools (plan 040 T1 added `tcms_write_sorting`, §3.16; plan 044 T1 `tcms_read_pack` and `tcms_write_pack`, §3.20; plan 048 T1 `tcms_read_refinement` and `tcms_write_refinement`, §3.21; plan 047 T1 `tcms_read_case_suggestions` and `tcms_write_case_suggestions`, §3.22)
+## 3. The MCP surface — ~~21~~ ~~26~~ ~~28~~ ~~30~~ ~~34~~ ~~37~~ ~~39~~ ~~43~~ ~~44~~ ~~45~~ ~~51~~ ~~52~~ ~~54~~ ~~56~~ ~~58~~ ~~59~~ 61 tools (plan 040 T1 added `tcms_write_sorting`, §3.16; plan 044 T1 `tcms_read_pack` and `tcms_write_pack`, §3.20; plan 048 T1 `tcms_read_refinement` and `tcms_write_refinement`, §3.21; plan 045 T1 `tcms_read_runbook`, `tcms_write_runbook` and `tcms_write_runbook_run`, §3.22; plan 047 T1 `tcms_read_case_suggestions` and `tcms_write_case_suggestions`, §3.23)
 
 Namespaced `tcms_*`. `projectId` and `companyId` **do not appear in any schema** (§4.1).
 
@@ -220,8 +220,11 @@ Namespaced `tcms_*`. `projectId` and `companyId` **do not appear in any schema**
 | 54 | `tcms_write_pack` | `project:contribute` | `PUT /releases/{id}/issues/{key}/sheet` | 044 T1 — see §3.20 |
 | 55 | `tcms_read_refinement` | `project:read` | `GET /issues/{key}/refinement`, `…/material` | 048 T1 — see §3.21 |
 | 56 | `tcms_write_refinement` | `issue:write` | `POST /issues/{key}/refinement` | 048 T1 — see §3.21 |
-| 57 | `tcms_read_case_suggestions` | `project:contribute` | `GET /issues/{key}/test-cases`, `…/case-suggestions`, `…/case-suggestions/material`, `GET …/ai-proposals?issueKey`, `GET /releases/{id}/issues/{key}/cases` | 047 T1 — see §3.22 |
-| 58 | `tcms_write_case_suggestions` | `issue:write` + `case:create` | `POST /issues/{key}/case-suggestions`, `POST …/ai-proposals` | 047 T1 — see §3.22 |
+| 57 | `tcms_read_runbook` | `project:contribute` | `GET /projects/{id}/runbook`, `GET /releases/{id}/runbook-runs`, `…/{runId}` | 045 T1 — see §3.22 |
+| 58 | `tcms_write_runbook` | `project:contribute` | `PUT /projects/{id}/runbook/notes`, `POST /projects/{id}/runbook/tests`, `PUT /runbook-tests/{testId}` | 045 T1 — see §3.22 |
+| 59 | `tcms_write_runbook_run` | `project:contribute` + `issue:write` | `POST /releases/{id}/runbook-runs`, `PUT …/results/{testId}`, `POST …/finish`, `POST /projects/{id}/upload-links` | 045 T1 — see §3.22 |
+| 60 | `tcms_read_case_suggestions` | `project:contribute` | `GET /issues/{key}/test-cases`, `…/case-suggestions`, `…/case-suggestions/material`, `GET …/ai-proposals?issueKey`, `GET /releases/{id}/issues/{key}/cases` | 047 T1 — see §3.23 |
+| 61 | `tcms_write_case_suggestions` | `issue:write` + `case:create` | `POST /issues/{key}/case-suggestions`, `POST …/ai-proposals` | 047 T1 — see §3.23 |
 
 Eighteen are buildable against today's contract; two need §4.2's contract addition first; one has a
 blocked arm (§5).
@@ -1962,7 +1965,106 @@ The body is the four members as given: the server resolves types and stacks by n
 
 ---
 
-### 3.22 Test cases mapped to issues (047 T1)
+### 3.22 Runbooks and runbook runs (045 T1)
+
+Derived from `docs/specs/2026-12-20-runbooks-and-runs-design.md` (`## API surface`, "Consumers") and the
+operations in `docs/specs/openapi.yaml`; written beside the server, not after it (plan 045 D13). Stack
+TypeScript, `@modelcontextprotocol/sdk` 1.32.1. It **extends** §3.20 and inherits its envelope and error
+vocabulary. An area's runbook is one answer and is not paged.
+
+| Capability | Intent | Kind | Source | Auth | Idempotent | Flow |
+|---|---|---|---|---|---|---|
+| `tcms release runbook STACK [VERSION] --area A` | Print an area's notes and tests, as that stack's release runs them | read | `packages/cli/src/reads.ts` → `GET /projects/{id}/runbook` | `project:contribute` | yes | O, P |
+| `tcms release runbook-save STACK VERSION --area A --notes-file F` | Save the area's whole notes | write | `packages/cli/src/writes.ts` → `PUT …/runbook/notes` | `project:contribute` | no; a stale `--replaces` is refused | P |
+| `tcms release runbook-save … --test-file F [--test TEST_ID]` | Add a test, or replace one whole | write | as above → `POST …/runbook/tests`, `PUT /runbook-tests/{testId}` | `project:contribute` | update: stale `replaces` refused; add: no, a repeat adds twice | P |
+| `tcms release run-start STACK VERSION --area A …` | Take the part and start a run | write | as above → `POST /releases/{id}/runbook-runs` | `project:contribute` | no; a repeat abandons the first run | O |
+| `tcms release run-result STACK VERSION RUN_ID TEST_ID …` | Report one test, with its files | write | as above → `POST /projects/{id}/uploads`, `PUT …/results/{testId}` | `project:contribute` + `issue:write`, the run's starter | the text replaces; files are added again | O |
+| `tcms release run-finish STACK VERSION RUN_ID --file F` | Finish: passes recorded, failures wait | write | as above → `POST …/finish` | `project:contribute`, the run's starter | no; a second finish is refused | O |
+| `tcms release runs STACK VERSION --area A [--part n]` | List a part's runs | read | `packages/cli/src/reads.ts` → `GET /releases/{id}/runbook-runs` | `project:contribute` | yes | O |
+| `tcms_read_runbook {view: runbook}` | Read an area's notes and tests | read | `packages/mcp/src/runbook.ts` → `GET /projects/{id}/runbook` | `project:contribute` | yes | Q |
+| `tcms_read_runbook {view: runs \| run}` | Read a part's runs, or one run | read | as above → `GET …/runbook-runs`, `…/{runId}` | `project:contribute` | yes | Q |
+| `tcms_write_runbook {save-notes \| save-test}` | Keep the runbook | write | as above → as `runbook-save` | `project:contribute` | as `runbook-save` | Q |
+| `tcms_write_runbook_run {start \| result \| finish}` | Run a part and report it | write | as above → as `run-start`, `run-result`, `run-finish` | `project:contribute` | as the commands | Q |
+| `tcms_write_runbook_run {upload-link}` | Get a one-time link for a file the server cannot read | write | as above → `POST /projects/{id}/upload-links` | `issue:write` | no; a repeat is a second link | Q |
+
+#### Inputs
+
+| Name | Type | Required | Constraints | Example | Notes |
+|---|---|---|---|---|---|
+| `STACK`, `[VERSION]` | string | stack yes | `run-*` and `runbook-save` need the version; runs need a cut release | `Backend 2.4` | `runbook` without a version reads for the open release |
+| `release` | uuid string | runs | the release's id | `c4000000-0000-4000-8000-000000000001` | from the part's prompt, or `tcms_read_release {stack, version}` → `id` |
+| `--area` / `area` | string | yes, except `view: run`, `result`, `finish`, an update of a test | an area's name or path, its id, or `none` | `Payments` | `none` is No area |
+| `--part` / `part` | integer | no | ≥ 1, default 1 | `2` | |
+| `--notes-file` / `body` | file path / string | yes for notes | Markdown, ≤ 50 000; `-` is stdin | `notes.md` | |
+| `--replaces` / `replaces` | uuid | when notes exist; on a test update | the revision as read | `d45…31` | from `release runbook` / `view: runbook` |
+| `--test-file` | JSON path | yes for a test | `RunbookTestInput`: `title` ≤ 200, `body` ≤ 10 000, `carries` ≤ 50, `caseKeys`, `stackId`, `everyRun`, `retired`, `replaces` | `test.json` | a member it does not have is refused; MCP takes the members as arguments |
+| `--test` / `testId` | uuid | on an update | the test's `id`, not `T1` | `d45…11` | from `release runbook` |
+| `carries[]` | `{issueKey, checkId?, checkText?}` | — | no `checkId` carries the whole issue | `{"issueKey":"ACME-124"}` | `checkId` from `release pack` / `tcms_read_pack {view: sheet}` |
+| `--build` / `build` | string | yes | 1–100 | `2.4.0+318` | |
+| `--environment` / `environment` | string | yes | 1–60, a name | `staging` | never an address or a credential |
+| `--assistant` / `assistant` | string | no | ≤ 100 | `Claude Code` | |
+| `RUN_ID` / `runId` | uuid | yes | | `d45…01` | from `run-start` / `start` |
+| `--outcome` / `outcome` | enum | yes | `PASSED`, `FAILED`, `NOT_RUN`; the CLI takes any case | `FAILED` | |
+| `--checked` / `checked` | enum | with `PASSED`, `FAILED` | `SCREEN`, `API_ONLY`; refused with `NOT_RUN` | `SCREEN` | |
+| `--observed` / `observed` | string | yes | 1–4 000; with `NOT_RUN`, why | `The export is empty.` | |
+| `--file` / `paths` | path, repeatable | no | 100 MB each; 10 a result with `draftIds` | `csv.png` | CLI and stdio MCP only |
+| `draftIds` | uuid array | no | drafts from an upload link | `["d45…21"]` | |
+| `filename`, `contentType` | string | no | the name alone; a media type | `csv.png`, `image/png` | `upload-link` only |
+| `--file` (finish) / `issues`, `assumptions`, `deviations`, `leftBehind` | `RunFinish` JSON / members | no | `{}` is valid | `{"issues":[{"key":"ACME-130","result":"PASS","note":"…"}]}` | a member it does not have is refused |
+
+`release pack-save` and `tcms_write_pack` gain `--no-screen` / `noScreen`, sent only when given: left
+out, the entry keeps its mark.
+
+#### Outputs
+
+- `release runbook` prints the notes and every test with its **id and revision** (the next commands
+  take them), its marks (retired, every run, this stack's or another's, changed since your last run),
+  last result, what it carries and its body, indented and without control characters.
+- `release runs` is a table; `run-finish` prints each issue as recorded, waiting (with the reason in
+  words) or neither. `--json` is the response as served on all of them.
+- The three tools answer `Runbook`, `RunSummary[]`, `RunbookRun`, `RunbookNotes`, `RunbookTest` or
+  `RunResult` as served. `upload-link` answers `{url, expiresAt, curl, next}`.
+  `tcms_read_runbook`'s result ceiling is raised (§4.6).
+- `release pack` also prints the no-screen mark and each check with its `checkId` and tests; `issue
+  context` and `tcms_read_issue {context: true}` show a failed verdict's `runEvidence` when set.
+
+#### Errors, and what to do next
+
+| When | Code (CLI exit) | Do next |
+|---|---|---|
+| `403 assistant-not-allowed` | `forbidden` (4) | use the tester's own API token; no role changes this |
+| `403` on `result` / `finish` | `forbidden` (4) | only the run's starter reports to it: start a run of your own |
+| `409 runbook-changed` | `conflict` (6) | read the runbook, merge, save with the new revision |
+| `409 run-finished` | `conflict` (6) | the run never changes: read it, or start a new one |
+| `422 area-owned`, `release-not-cut`, `release-frozen` | `invalid_input` (2) | as the server's sentence says |
+| a member the file or action does not have, `replaces` without a test (or a test without it), a key where an id goes, `checked` with `NOT_RUN`, an unreadable or empty file, more than ten files | `invalid_input` (2) | as the message says; **nothing was sent** |
+| `paths` on the `--http` server | `invalid_input` | `upload-link`, run the `curl` line, then `result` with `draftIds` |
+
+#### Flows
+
+- **O — run a part (CLI).** `release runbook STACK --area A` → test ids → `release run-start STACK VERSION
+  --area A --build B --environment E` → `RUN_ID` → `release run-result … RUN_ID TEST_ID …` for each test
+  → `release run-finish … RUN_ID --file finish.json` → `release runs … --area A`.
+- **P — keep the runbook (CLI).** `release pack … --area A` → `checkId` → `release runbook … --area A` →
+  id and revision → `release runbook-save … --test-file test.json [--test TEST_ID]`.
+- **Q — an assistant.** The part's prompt gives `release`, `area` and `part` → `tcms_read_runbook {view:
+  runbook}` → `tcms_write_runbook_run {start}` → `result` for each test (`paths`, or `upload-link` +
+  `draftIds`) → `finish` → `tcms_write_runbook` to save what it learned.
+
+#### Not exposed
+
+- **No command or tool confirms an assumption**, waits-list actions or an owner: a signed-in person does
+  those in the web app.
+- **No delete.** `retired: true` stops a test running and keeps it.
+- **A run file's bytes are not read by `tcms_issue_file_read`**: it is the run's, not the issue's. The
+  evidence carries its address.
+- **No CLI command reads one run**; `tcms_read_runbook {view: run}` does.
+- **No AI job is handed these tools**, and they are not arms of `tcms_open_run`, `tcms_write_run` or
+  `tcms_record_result`, which are the test repository's runs.
+
+---
+
+### 3.23 Test cases mapped to issues (047 T1)
 
 Derived from `docs/specs/2026-12-20-test-cases-by-area-design.md` (`## API surface`, "Consumers") and the
 operations in `docs/specs/openapi.yaml`; no server implemented the case operations when this was written
@@ -2102,7 +2204,9 @@ because implying a next page the endpoint does not have would be worse than sayi
 the default on ~~exactly two tools — `tcms_open_doc_page` and `tcms_open_case` — because both return
 one authored document~~ → a few tools — `tcms_open_doc_page`, `tcms_open_case`, `tcms_shape`,
 `tcms_process`, `tcms_write_sorting`, `tcms_read_pack` (plan 044: a part's material, which the
-contract does not page), `tcms_read_refinement` (plan 048: an issue’s material, the same) and `tcms_read_case_suggestions` (plan 047: up to 200 candidate cases) — because each returns grounding
+contract does not page), `tcms_read_refinement` (plan 048: an issue's material, the same),
+`tcms_read_runbook` (plan 045: a whole runbook, where a cut answer loses tests) and
+`tcms_read_case_suggestions` (plan 047: up to 200 candidate cases) — because each returns grounding
 whose truncation would be silently misleading ~~grounding~~. Every other tool
 paginates instead of raising its ceiling.
 
@@ -2143,7 +2247,7 @@ needing a separate decision. A bulk generation therefore decomposes per item.
 ## 6. The CLI surface
 
 `tcms <noun> <verb>`, one command per operation the `Agent` role can reach — approximately ~~45~~ ~~53~~ 61,
-against the MCP surface's ~~21~~ ~~28~~ ~~30~~ ~~34~~ ~~37~~ 45. **The registry holds ~~43~~ ~~53~~ ~~55~~ ~~58~~ ~~64~~ ~~68~~ ~~94~~ ~~100~~ ~~103~~ ~~105~~ ~~112~~ 113** (counted 2026-12-23; plan 048 T1 added `issue refinement`, §3.21; plan 044 T1 added `release pack` and `release pack-save`, §3.20; plan 037 T1 added `issue block` and `issue unblock`) (`COMMANDS`, plan 036 T1 added seven — `stack list` and five stack writes and `issue edit` — and removed four: `release create`, `publish`, `delete` and `issue release`; six of them 035's (§3.13), the rest measured
+against the MCP surface's ~~21~~ ~~28~~ ~~30~~ ~~34~~ ~~37~~ 45. **The registry holds ~~43~~ ~~53~~ ~~55~~ ~~58~~ ~~64~~ ~~68~~ ~~94~~ ~~100~~ ~~103~~ ~~105~~ ~~112~~ ~~113~~ 119** (counted 2026-12-23; plan 045 T1 added `release runbook`, `runbook-save`, `run-start`, `run-result`, `run-finish` and `runs`, §3.22; plan 048 T1 added `issue refinement`, §3.21; plan 044 T1 added `release pack` and `release pack-save`, §3.20; plan 037 T1 added `issue block` and `issue unblock`) (`COMMANDS`, plan 036 T1 added seven — `stack list` and five stack writes and `issue edit` — and removed four: `release create`, `publish`, `delete` and `issue release`; six of them 035's (§3.13), the rest measured
 022 T3b, eight of them 012's board verbs, ten 013's release verbs, two 014's import reads, three
 015's issue verbs, six 016's time verbs, four 017's staffing verbs and three this slice's — `doc
 adopt`, `process` and `spec import`),

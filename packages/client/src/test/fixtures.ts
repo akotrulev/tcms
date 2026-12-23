@@ -1326,6 +1326,8 @@ export function releaseArea(
     testState: 'TO_DO',
     sheetWritten: 0,
     sheetTotal: 0,
+    runCount: 0,
+    running: false,
     ...overrides,
   };
 }
@@ -1363,6 +1365,7 @@ export function releaseIssue(
     verdict: null,
     mergeWaiting: null,
     cases: caseCounts(),
+    run: null,
     ...rest,
     tasks: tasks.map((task) => ({ needs: [], mustTest: false, ...task })),
   };
@@ -1392,6 +1395,7 @@ export function releaseContents(
     smokeTest: null,
     testing: releaseTesting(),
     carried: [],
+    waitingCount: 0,
     ...overrides,
   };
 }
@@ -1515,16 +1519,24 @@ export function testVerdict(
     recordedBy: userRef(),
     recordedAt: NOW,
     attachments: [],
+    runId: null,
+    runNumber: null,
+    byRun: false,
+    runEvidence: null,
     ...overrides,
   };
 }
 
-/** {@link testVerdict} as a release's contents carry it: a count in place of the files. */
+/**
+ * {@link testVerdict} as a release's contents carry it: a count in place of the files.
+ * A summary made by spreading a whole verdict drops `runEvidence`, which only a whole verdict carries.
+ */
 export function testVerdictSummary(
-  overrides: Partial<Schemas['TestVerdictSummary']> = {},
+  overrides: Partial<Schemas['TestVerdictSummary']> & { runEvidence?: unknown } = {},
 ): Schemas['TestVerdictSummary'] {
-  const { attachments, ...verdict } = testVerdict();
-  return { ...verdict, fileCount: attachments.length, ...overrides };
+  const { attachments, runEvidence: _, ...verdict } = testVerdict();
+  const { runEvidence: __, ...rest } = overrides;
+  return { ...verdict, fileCount: attachments.length, ...rest };
 }
 
 export function testVerdictInput(
@@ -2536,6 +2548,8 @@ export function packIssue(overrides: Partial<Schemas['PackIssue']> = {}): Schema
     needs: [],
     failed: null,
     entry: null,
+    checks: [],
+    run: null,
     ...overrides,
   };
 }
@@ -2554,6 +2568,7 @@ export function packEntry(overrides: Partial<Schemas['PackEntry']> = {}): Schema
     beforeFix: false,
     redraftRequested: false,
     lockVersion: 0,
+    noScreen: false,
     ...overrides,
   };
 }
@@ -2581,6 +2596,7 @@ export function packEntryInput(overrides: Partial<Schemas['PackEntryInput']> = {
 export function packMaterial(overrides: Partial<Schemas['PackMaterial']> = {}): Schemas['PackMaterial'] {
   return {
     issues: [],
+    runbook: null,
     ...overrides,
   };
 }
@@ -2604,6 +2620,7 @@ export function packIssueMaterial(overrides: Partial<Schemas['PackIssueMaterial'
     stackName: 'Backend',
     materialVersion: 'mv1',
     write: true,
+    noScreen: false,
     ...overrides,
   };
 }
@@ -2635,6 +2652,324 @@ export function packWriteInput(overrides: Partial<Schemas['PackWriteInput']> = {
 export function packWriteResult(overrides: Partial<Schemas['PackWriteResult']> = {}): Schemas['PackWriteResult'] {
   return {
     parts: [],
+    ...overrides,
+  };
+}
+
+/* -------------------------------------------------- runbooks and runbook runs (045) ---- */
+
+/** The check line of {@link packEntry}. */
+export function carriedCheck(overrides: Partial<Schemas['CarriedCheck']> = {}): Schemas['CarriedCheck'] {
+  return {
+    issueKey: 'ACME-124',
+    checkId: 'df393ac7efff68c1',
+    checkText: 'Stays signed in (criterion 1).',
+    ...overrides,
+  };
+}
+
+/** An issue carried as a whole. */
+export function carriedCheckInput(overrides: Partial<Schemas['CarriedCheckInput']> = {}): Schemas['CarriedCheckInput'] {
+  return {
+    issueKey: 'ACME-124',
+    ...overrides,
+  };
+}
+
+/** "No area", with a runbook and nothing in it. */
+export function runbookSummary(overrides: Partial<Schemas['RunbookSummary']> = {}): Schemas['RunbookSummary'] {
+  return {
+    areaId: null,
+    areaName: null,
+    testCount: 0,
+    lastRunAt: null,
+    ...overrides,
+  };
+}
+
+/** An area with no runbook yet: no notes and no tests. */
+export function runbook(overrides: Partial<Schemas['Runbook']> = {}): Schemas['Runbook'] {
+  return {
+    areaId: null,
+    areaName: null,
+    notes: null,
+    tests: [],
+    ...overrides,
+  };
+}
+
+/** Notes a person wrote. */
+export function runbookNotes(overrides: Partial<Schemas['RunbookNotes']> = {}): Schemas['RunbookNotes'] {
+  return {
+    revisionId: 'rv-2',
+    body: 'Sign in with the seeded account.',
+    writtenBy: userRef(),
+    writtenAt: NOW,
+    byAssistant: false,
+    ...overrides,
+  };
+}
+
+/** A test an assistant wrote, carrying one check and never run. */
+export function runbookTest(overrides: Partial<Schemas['RunbookTest']> = {}): Schemas['RunbookTest'] {
+  return {
+    id: 'rt-1',
+    key: 'T1',
+    revisionId: 'rv-1',
+    title: 'Stays signed in after a restart',
+    body: 'Sign in, close the browser, open it again. Expect to be signed in.',
+    carries: [carriedCheck()],
+    caseKeys: [],
+    stackId: null,
+    everyRun: false,
+    retired: false,
+    writtenBy: userRef(),
+    writtenAt: NOW,
+    byAssistant: true,
+    changedSinceYourRun: false,
+    lastResult: null,
+    ...overrides,
+  };
+}
+
+/** A first save of the notes: no `replaces`. */
+export function runbookNotesInput(overrides: Partial<Schemas['RunbookNotesInput']> = {}): Schemas['RunbookNotesInput'] {
+  return {
+    body: 'Sign in with the seeded account.',
+    ...overrides,
+  };
+}
+
+/** A new test carrying nothing. */
+export function runbookTestInput(overrides: Partial<Schemas['RunbookTestInput']> = {}): Schemas['RunbookTestInput'] {
+  return {
+    title: 'Stays signed in after a restart',
+    body: 'Sign in, close the browser, open it again. Expect to be signed in.',
+    ...overrides,
+  };
+}
+
+/** One earlier text of a test. */
+export function runbookRevision(overrides: Partial<Schemas['RunbookRevision']> = {}): Schemas['RunbookRevision'] {
+  return {
+    id: 'rv-1',
+    title: 'Stays signed in after a restart',
+    body: 'Sign in, close the browser, open it again. Expect to be signed in.',
+    carries: [carriedCheck()],
+    writtenBy: userRef(),
+    writtenAt: NOW,
+    byAssistant: true,
+    ...overrides,
+  };
+}
+
+/** A start of "No area", part 1. */
+export function runStart(overrides: Partial<Schemas['RunStart']> = {}): Schemas['RunStart'] {
+  return {
+    part: 1,
+    build: '2.4.0+118',
+    environment: 'staging',
+    ...overrides,
+  };
+}
+
+/** Run 1 of "No area", still running. */
+export function runSummary(overrides: Partial<Schemas['RunSummary']> = {}): Schemas['RunSummary'] {
+  return {
+    id: 'rr-1',
+    number: 1,
+    areaId: null,
+    part: 1,
+    status: 'RUNNING',
+    startedBy: userRef(),
+    assistant: null,
+    build: '2.4.0+118',
+    environment: 'staging',
+    startedAt: NOW,
+    finishedAt: null,
+    ...overrides,
+  };
+}
+
+/** {@link runSummary} with nothing reported. */
+export function runbookRun(overrides: Partial<Schemas['RunbookRun']> = {}): Schemas['RunbookRun'] {
+  return {
+    ...runSummary(),
+    releaseId: IDS.release,
+    results: [],
+    issues: [],
+    assumptions: [],
+    deviations: [],
+    leftBehind: null,
+    ...overrides,
+  };
+}
+
+/** A pass seen on screen. */
+export function runResultInput(overrides: Partial<Schemas['RunResultInput']> = {}): Schemas['RunResultInput'] {
+  return {
+    outcome: 'PASSED',
+    checked: 'SCREEN',
+    observed: 'Still signed in after reopening the browser.',
+    ...overrides,
+  };
+}
+
+/** A pass seen on screen, with no file. */
+export function runResult(overrides: Partial<Schemas['RunResult']> = {}): Schemas['RunResult'] {
+  return {
+    testId: 'rt-1',
+    key: 'T1',
+    title: 'Stays signed in after a restart',
+    revisionId: 'rv-1',
+    outcome: 'PASSED',
+    checked: 'SCREEN',
+    observed: 'Still signed in after reopening the browser.',
+    attachments: [],
+    recordedAt: NOW,
+    carries: [carriedCheck()],
+    ...overrides,
+  };
+}
+
+/** A finish on the results alone. */
+export function runFinish(overrides: Partial<Schemas['RunFinish']> = {}): Schemas['RunFinish'] {
+  return { ...overrides };
+}
+
+/** An issue named and nothing said about it. */
+export function runFinishIssue(overrides: Partial<Schemas['RunFinishIssue']> = {}): Schemas['RunFinishIssue'] {
+  return {
+    key: 'ACME-124',
+    ...overrides,
+  };
+}
+
+/** An assumption the tester did not answer. */
+export function runFinishAssumption(overrides: Partial<Schemas['RunFinishAssumption']> = {}): Schemas['RunFinishAssumption'] {
+  return {
+    question: 'How long is a session kept?',
+    assumed: 'Thirty days.',
+    ...overrides,
+  };
+}
+
+/** One step done differently. */
+export function runDeviation(overrides: Partial<Schemas['RunDeviation']> = {}): Schemas['RunDeviation'] {
+  return {
+    what: 'Signed in as an administrator.',
+    why: 'The tester account was locked.',
+    ...overrides,
+  };
+}
+
+/** A pass the run recorded. */
+export function runIssue(overrides: Partial<Schemas['RunIssue']> = {}): Schemas['RunIssue'] {
+  return {
+    key: 'ACME-124',
+    title: 'Keep me signed in',
+    result: 'PASS',
+    checked: 'SCREEN',
+    note: null,
+    notRun: [],
+    waiting: null,
+    recorded: true,
+    resolved: false,
+    ...overrides,
+  };
+}
+
+/** Run 1 passed the issue and nothing waits. */
+export function runMark(overrides: Partial<Schemas['RunMark']> = {}): Schemas['RunMark'] {
+  return {
+    runId: 'rr-1',
+    number: 1,
+    result: 'PASS',
+    checked: 'SCREEN',
+    waiting: null,
+    failedRun: null,
+    ...overrides,
+  };
+}
+
+/** Run 1. */
+export function runRef(overrides: Partial<Schemas['RunRef']> = {}): Schemas['RunRef'] {
+  return {
+    runId: 'rr-1',
+    number: 1,
+    ...overrides,
+  };
+}
+
+/** An unconfirmed assumption of no one issue. */
+export function runAssumption(overrides: Partial<Schemas['RunAssumption']> = {}): Schemas['RunAssumption'] {
+  return {
+    id: 'as-1',
+    issueKey: null,
+    question: 'How long is a session kept?',
+    assumed: 'Thirty days.',
+    answer: null,
+    confirmedBy: null,
+    confirmedAt: null,
+    correction: null,
+    ...overrides,
+  };
+}
+
+/** A confirmation as the assumption stands. */
+export function runAssumptionInput(overrides: Partial<Schemas['RunAssumptionInput']> = {}): Schemas['RunAssumptionInput'] {
+  return { ...overrides };
+}
+
+/** The check line of the entry, carried by no test. */
+export function packCheck(overrides: Partial<Schemas['PackCheck']> = {}): Schemas['PackCheck'] {
+  return {
+    checkId: 'df393ac7efff68c1',
+    text: 'Stays signed in (criterion 1).',
+    tests: [],
+    ...overrides,
+  };
+}
+
+/** A test that carries a check and has not run in this release. */
+export function packCheckTest(overrides: Partial<Schemas['PackCheckTest']> = {}): Schemas['PackCheckTest'] {
+  return {
+    testId: 'rt-1',
+    key: 'T1',
+    title: 'Stays signed in after a restart',
+    outcome: null,
+    runId: null,
+    runNumber: null,
+    ...overrides,
+  };
+}
+
+/** A runbook with no notes and no tests. */
+export function runbookExcerpt(overrides: Partial<Schemas['RunbookExcerpt']> = {}): Schemas['RunbookExcerpt'] {
+  return {
+    notes: null,
+    tests: [],
+    ...overrides,
+  };
+}
+
+/** A test as the writing of entries reads it. */
+export function runbookExcerptTest(overrides: Partial<Schemas['RunbookExcerptTest']> = {}): Schemas['RunbookExcerptTest'] {
+  return {
+    key: 'T1',
+    title: 'Stays signed in after a restart',
+    body: 'Sign in, close the browser, open it again. Expect to be signed in.',
+    carries: [carriedCheck()],
+    ...overrides,
+  };
+}
+
+/** What run 1 saw of the issue: one pass. */
+export function runEvidence(overrides: Partial<Schemas['RunEvidence']> = {}): Schemas['RunEvidence'] {
+  return {
+    runId: 'rr-1',
+    number: 1,
+    results: [runResult()],
     ...overrides,
   };
 }

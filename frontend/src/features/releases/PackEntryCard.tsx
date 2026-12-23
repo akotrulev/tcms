@@ -1,6 +1,9 @@
-/** Plan 044, S2 — one issue of a part: what it is, what to check, and what a tester does with it. */
+/**
+ * Plan 044, S2 — one issue of a part: what it is, what to check, and what a tester does with it. Plan
+ * 045 adds each check's runbook tests and **No screen shows it**.
+ */
 import { Link as RouterLink } from 'react-router-dom';
-import type { PackEntry, PackIssue } from '../../api/types';
+import type { PackCheck, PackEntry, PackIssue } from '../../api/types';
 import { MarkdownText } from '../../components/MarkdownText';
 import { Badge } from '../../components/kit';
 import { Button } from '../../components/ui';
@@ -10,7 +13,9 @@ import { packMarkLabels, testStateLabels, verdictResultLabels } from '../../lib/
 import { PackEntryEditor } from './PackEntryEditor';
 import { entryMarks, type EntryDraft } from './packView';
 import { NeedMarks } from './ReleaseContentsRow';
+import { OutcomeMark } from './RunMarks';
 import { useFocusOnClose } from './useFocusOnClose';
+import type { EntryFlag } from './useEntryWrites';
 
 const TEST_ID = 'Pack';
 
@@ -25,23 +30,34 @@ export interface EntryActions {
   /** Absent with AI off. */
   onRedraft?: (opener: HTMLElement) => void;
   redrafting: boolean;
-  onToggleEvidence: () => void;
+  onToggle: (flag: EntryFlag) => void;
+}
+
+/** Where a check's test key and its run lead. */
+export interface CheckLinks {
+  testPath: (testId: string) => string;
+  runPath: (runId: string) => string;
 }
 
 export function PackEntryCard({
   issue,
   draft,
   saving,
+  toggling = null,
   refusal,
   actions,
+  links,
 }: {
   issue: PackIssue;
   draft?: EntryDraft;
   saving: boolean;
+  /** The mark whose switch is on its way, shown as set at once. */
+  toggling?: EntryFlag | null;
   /** A save that was made without the editor and was refused. */
   refusal?: string;
   /** Absent on a closed release, which is read-only. */
   actions?: EntryActions;
+  links: CheckLinks;
 }) {
   const { entry, key } = issue;
   const editButton = useFocusOnClose(draft !== undefined);
@@ -84,6 +100,11 @@ export function PackEntryCard({
         )}
       </div>
 
+      {issue.checks.length > 0 && <Checks issueKey={key} checks={issue.checks} links={links} />}
+      {!actions && entry?.noScreen && (
+        <p className="m-0 mt-1 text-[12px] text-ink-3">No screen shows it</p>
+      )}
+
       {actions && !draft && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Button
@@ -118,18 +139,24 @@ export function PackEntryCard({
             </Button>
           )}
           {entry && (
-            <label className="ml-auto flex min-h-6 cursor-pointer items-center gap-2 text-[11.5px] text-ink-3">
-              <Switch
-                aria-label={`Close by evidence: ${key}`}
-                checked={saving ? !entry.evidenceOnly : entry.evidenceOnly}
-                aria-disabled={saving}
-                onCheckedChange={() => {
-                  if (!saving) actions.onToggleEvidence();
-                }}
-                data-testid={`${TEST_ID}.EvidenceSwitch`}
+            <span className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1">
+              <FlagSwitch
+                label="No screen shows it"
+                issueKey={key}
+                on={toggling === 'noScreen' ? !entry.noScreen : entry.noScreen}
+                saving={saving}
+                onToggle={() => actions.onToggle('noScreen')}
+                testId={`${TEST_ID}.NoScreenSwitch`}
               />
-              Close by evidence
-            </label>
+              <FlagSwitch
+                label="Close by evidence"
+                issueKey={key}
+                on={toggling === 'evidenceOnly' ? !entry.evidenceOnly : entry.evidenceOnly}
+                saving={saving}
+                onToggle={() => actions.onToggle('evidenceOnly')}
+                testId={`${TEST_ID}.EvidenceSwitch`}
+              />
+            </span>
           )}
           {saving && (
             <span role="status" className="text-[11.5px] text-ink-3">
@@ -144,6 +171,95 @@ export function PackEntryCard({
         </p>
       )}
     </li>
+  );
+}
+
+/** A mark set at once, without the editor. It stays focusable while it saves. */
+function FlagSwitch({
+  label,
+  issueKey,
+  on,
+  saving,
+  onToggle,
+  testId,
+}: {
+  label: string;
+  issueKey: string;
+  on: boolean;
+  saving: boolean;
+  onToggle: () => void;
+  testId: string;
+}) {
+  return (
+    <label className="flex min-h-6 cursor-pointer items-center gap-2 text-[11.5px] text-ink-3">
+      <Switch
+        aria-label={`${label}: ${issueKey}`}
+        checked={on}
+        aria-disabled={saving}
+        onCheckedChange={() => {
+          if (!saving) onToggle();
+        }}
+        data-testid={testId}
+      />
+      {label}
+    </label>
+  );
+}
+
+/** Each line under **Check** with the runbook tests that carry it and their latest result here. */
+function Checks({
+  issueKey,
+  checks,
+  links,
+}: {
+  issueKey: string;
+  checks: readonly PackCheck[];
+  links: CheckLinks;
+}) {
+  return (
+    <ul
+      aria-label={`Checks of ${issueKey}`}
+      className="m-0 mt-2 flex list-none flex-col gap-1.5 border-t border-line p-0 pt-2 text-[12.5px]"
+      data-testid={`${TEST_ID}.CheckList`}
+    >
+      {checks.map((check) => (
+        <li key={check.checkId}>
+          <span className="text-ink">{check.text}</span>
+          {check.tests.length === 0 ? (
+            <span className="block pl-3 text-ink-3">No test</span>
+          ) : (
+            <ul className="m-0 list-none pl-3">
+              {check.tests.map((test) => (
+                <li key={test.testId} className="flex flex-wrap items-center gap-x-2 text-ink-2">
+                  <RouterLink
+                    to={links.testPath(test.testId)}
+                    className="font-mono text-[12px] text-steel no-underline hover:underline"
+                    data-testid={`${TEST_ID}.TestLink`}
+                  >
+                    {test.key}
+                  </RouterLink>
+                  <span>{test.title}</span>
+                  {test.outcome === null ? (
+                    <span className="text-ink-3">No result in this release</span>
+                  ) : (
+                    <OutcomeMark outcome={test.outcome} />
+                  )}
+                  {test.runId !== null && test.runNumber !== null && (
+                    <RouterLink
+                      to={links.runPath(test.runId)}
+                      className="text-steel underline"
+                      data-testid={`${TEST_ID}.CheckRunLink`}
+                    >
+                      {`Run ${test.runNumber}`}
+                    </RouterLink>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }
 

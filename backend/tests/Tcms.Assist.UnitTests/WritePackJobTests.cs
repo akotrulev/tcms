@@ -58,6 +58,18 @@ public sealed class WritePackJobTests
     }
 
     [Test]
+    public void Should_SayWhenToSetNoScreen_When_ARunIsTold()
+    {
+        var told = Told(new PackWritePart(Payments, 2)).ReplaceLineEndings("\n");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(told, Does.Contain("`body`, `questions`, `evidenceOnly`, `noScreen`, and the issue's `materialVersion`"));
+            Assert.That(told, Does.Contain("Set `noScreen` to `true` when no screen shows the change"));
+        });
+    }
+
+    [Test]
     public void Should_NameTheAreaNone_When_ThePartHasNoArea() =>
         Assert.That(Told(new PackWritePart(null, 1)), Does.Contain("- `area`: `none`"));
 

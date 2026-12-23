@@ -52,6 +52,7 @@ flowchart LR
 
 - Each row shows its version, state, target date, description, “1 in · 0 targeting” and its test-run result. An open release also shows its readiness; a cut or closed one shows what testers passed, failed and left.
 - A cut release marked as deployed reads **In production**.
+- **Runbooks** opens the [tests kept for each area](runbooks.md).
 - There is no **New release** and no **Mark released**.
 - If the project has no active stack, the list says “No stack, so no release”, with a link to **Settings → Stacks** for a Manager.
 
@@ -281,8 +282,8 @@ These are questions for the product owner that the code cannot answer. Write the
 ## About this document
 
 **Created:** 2026-12-20
-**Last updated:** 2026-12-22
-**Describes:** the product as it was on 2026-12-22
+**Last updated:** 2026-12-23
+**Describes:** the product as it was on 2026-12-23
 **Screenshots:** pending — the lab runs the main line, which does not yet hold these screens
 
-<!-- guide · id: AREA-009 · owner: product:doc-business-model · source: documenter @ 1dc1f4e7 · spec: 2026-12-20-stacks-and-open-releases-design, 2026-12-20-test-and-close-a-release-design · audience: shareable -->
+<!-- guide · id: AREA-009 · owner: product:doc-business-model · source: documenter @ 4f341750 · spec: 2026-12-20-stacks-and-open-releases-design, 2026-12-20-test-and-close-a-release-design · audience: shareable -->

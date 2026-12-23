@@ -665,6 +665,19 @@ export const keys = {
   releaseContents: (id: string) => ['releases', id, 'contents'] as const,
   /** One issue's cases as a release reads them (plan 047), under {@link release}'s prefix. */
   releaseIssueCases: (id: string, key: string) => ['releases', id, 'cases', key] as const,
+  /** One runbook run (plan 045), under {@link release}'s prefix, so a verdict reads it again. */
+  runbookRun: (id: string, runId: string) => ['releases', id, 'runbook-runs', runId] as const,
+  /** One part's runbook runs (plan 045), under {@link release}'s prefix. */
+  runbookRuns: (id: string, areaId: string | null, part: number) =>
+    ['releases', id, 'runbook-runs', 'part', areaId ?? 'none', part] as const,
+  /** The areas of a project that have a runbook (plan 045). */
+  runbooks: (p: string) => ['projects', p, 'runbooks'] as const,
+  /** One area's runbook (plan 045); its revisions sit under it. */
+  runbook: (p: string, areaId: string | null) =>
+    ['projects', p, 'runbook', areaId ?? 'none'] as const,
+  /** The earlier texts of one test, or of the notes when `testId` is null. */
+  runbookRevisions: (p: string, areaId: string | null, testId: string | null) =>
+    ['projects', p, 'runbook', areaId ?? 'none', 'revisions', testId ?? 'notes'] as const,
   /** A release's smoke tests (plan 043), under {@link release}'s prefix. */
   smokeTests: (id: string) => ['releases', id, 'smoke-tests'] as const,
   /** One part's pack (plan 044), under {@link release}'s prefix, so a verdict reads it again. */

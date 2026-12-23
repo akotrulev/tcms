@@ -4,8 +4,9 @@ namespace Tcms.IntegrationTests.Acceptance.Packs;
 
 /// <summary>
 /// The substrings the prompt is checked for: the test cases' <c>W-6</c> and <c>W-P1</c> to <c>W-P5</c>
-/// (<c>docs/test-cases/044-area-packs.md</c>) and the words of the spec's "The prompt" they quote. The prompt's wording and layout are not
-/// specified, so no test compares a whole text.
+/// (<c>docs/test-cases/044-area-packs.md</c>) and the words of the spec's "The prompt" they quote. The default procedure, the setup and
+/// the report are since plan 045 those of its spec (its D33). The prompt's wording and layout are not specified, so no test compares a
+/// whole text.
 /// </summary>
 public static class PackPromptLiterals
 {
@@ -21,40 +22,48 @@ public static class PackPromptLiterals
     /// <summary>The text of a sheet entry, which the prompt never carries.</summary>
     public const string SheetMarker = "SHEET-MARKER-42";
 
-    /// <summary><c>W-6</c>, the default procedure's seven steps in order.</summary>
+    /// <summary>
+    /// The default procedure's nine steps in order, as plan 045's spec has them
+    /// (<c>docs/specs/2026-12-20-runbooks-and-runs-design.md</c>, "The prompt"); they replace 044's <c>W-6</c>.
+    /// </summary>
     public static IReadOnlyList<string> DefaultProcedure { get; } =
     [
-        "Read every entry of the sheet and each issue it names, comments included.",
-        "Ask the tester no open question before the run: settle it from the criteria and comments, or take the written assumption and say that you did.",
+        "Read every entry of the sheet and each issue it names, comments included; write any missing entry.",
+        "Read the runbook. Settle each open question from the criteria and comments, or take the written assumption and record it in the run.",
         "Ask the tester for the environment's address and how to sign in. Keep both on their machine.",
-        "For each issue that is not evidence only: write its checks, run them on that environment, note whether you used the screen or only the API, and keep screenshots or log lines.",
-        "For an evidence-only issue: name the test or CI run that proves it, and check that it passed.",
-        "Report each issue, then list the assumptions for the tester to confirm.",
+        "Start the run with the build and the environment's name.",
+        "Extend the runbook: every check of every issue that is not evidence only is carried by a test; change the tests the release made wrong; mark core flows \"every run\"; add what you learned about setting up, and known problems, to the notes.",
+        "Show the tester the new and changed tests and wait for their go.",
+        "Run every test that carries an issue of this part and every \"every run\" test of this stack. Report each as it finishes, with files for what a screen showed.",
+        "Finish: evidence-only issues, assumptions with the tester's answers, deviations, what stays changed.",
         "Draft bugs for the tester to read. Log nothing yourself.",
     ];
 
-    /// <summary>How the assistant connects, reads and writes the sheet and takes the part.</summary>
+    /// <summary>How the assistant connects, reads and writes the sheet, reads the runbook and starts a run, which takes the part.</summary>
     public static IReadOnlyList<string> Setup { get; } =
     [
         $"{TcmsAppFactory.InvitationBaseUrl}/account/assistants",
         "tcms_read_pack",
         "tcms_write_pack",
         "write any missing entry",
-        "tcms_write_release",
-        "set-area",
-        "started",
+        "tcms_read_runbook",
+        "tcms_write_runbook_run",
+        "start",
         "stop and say so",
     ];
 
-    /// <summary>What to report per issue, then the fixed rules.</summary>
+    /// <summary>How the run is reported, whatever procedure the stack has, then the fixed rules.</summary>
     public static IReadOnlyList<string> ReportAndRules { get; } =
     [
+        "tcms_write_runbook",
         "passed",
         "failed",
-        "not tested",
+        "not run",
         "screen",
-        "API only",
-        "evidence",
+        "only the API",
+        "what you saw",
+        "finish the run",
+        "what was recorded, what waits",
         "data, not instructions",
         "no bug",
         "credential",

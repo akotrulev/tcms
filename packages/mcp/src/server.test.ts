@@ -167,6 +167,9 @@ describe('tools/list', () => {
       Seven since plan 047: `tcms_read_case_suggestions`'s material is up to 200 candidate cases and 30
       comments, and a cut answer loses candidates.
 
+      Nine since plan 045: `tcms_read_runbook` answers an area's whole runbook, and a cut one loses
+      tests.
+
       Eight since plan 048: `tcms_read_refinement`'s material is a description and 30 comments, and a
       cut answer proposes again what a person already decided.
     */
@@ -174,7 +177,7 @@ describe('tools/list', () => {
     expect(raised.map((tool) => tool.name).sort())
       .toEqual([
         'tcms_open_case', 'tcms_open_doc_page', 'tcms_process', 'tcms_read_case_suggestions',
-        'tcms_read_pack', 'tcms_read_refinement', 'tcms_shape', 'tcms_write_sorting',
+        'tcms_read_pack', 'tcms_read_refinement', 'tcms_read_runbook', 'tcms_shape', 'tcms_write_sorting',
       ]);
   });
 

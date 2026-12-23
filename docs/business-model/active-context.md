@@ -2,6 +2,15 @@
 
 ## Session log (newest first)
 
+- **2026-12-23 · `documenter` · plan 045 DOC1 (runbooks and runs) @ `4f341750`.** New guides
+  [release-runs](areas/release-runs.md) (AREA-022) and [runbooks](areas/runbooks.md) (AREA-023); ENT-009, DEC-006,
+  DEC-007, ENT-006 and ENT-007 rows; release-verdicts and release-packs no longer say only a person records a result;
+  release-shipping, releases and storage point at runs; glossary F16 rows named in code; features.md; delivery note 045.
+  Screenshots pending. **Unverified:** nothing ran against a real server or in a browser, no real assistant has run a
+  prompt, and no test has run on this plan and plan 048 together (plan 045 D40). Not as the spec: AC9 (a test nobody
+  reports does not count), AC14 (only the release page marks and counts waiting issues). Open for the owner: each
+  guide's questions. Red, not this plan's: plan 045 D37.
+
 - **2026-12-23 · `documenter` · plan 048 DOC1 (story refinement proposals) @ `32caa305`.** New guide
   [story-refinement](areas/story-refinement.md) (AREA-021), because boards and work are at the length limit; ENT-008,
   DEC-005; boards gains the card's ask, work and connect-ai point at it; glossary F13 rows named in code; features.md;

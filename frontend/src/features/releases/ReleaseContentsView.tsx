@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight, Clock } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../api/client';
@@ -19,12 +19,14 @@ import { DataRegion, EmptyState } from '../../components/DataRegion';
 import { Button, Checkbox, Input } from '../../components/ui';
 import { NativeSelect } from '../../components/ui/native-select';
 import { plural } from '../../lib/format';
-import { areaTestStateLabels, testStateLabels } from '../../lib/labels';
+import { areaTestStateLabels, runWaitingFilterLabels, testStateLabels } from '../../lib/labels';
 import { refusalText } from '../../lib/refusalText';
+import { runbookPath } from '../../lib/runbookPaths';
 import { toast } from '../../notifications/toast';
 import { SuggestKeyNotices } from '../tracker/SuggestCasesNotices';
 import { useSuggestCases } from '../tracker/useSuggestCases';
 import { CarriedList } from './CarriedList';
+import { packPath } from './packView';
 import { ReleaseAreaGroup, type AreaEditing } from './ReleaseAreaGroup';
 import { AreaCaseActions } from './ReleaseCases';
 import {
@@ -32,8 +34,10 @@ import {
   MINE,
   NOBODY,
   NONE,
+  WAITING,
   filterIssues,
   isFiltering,
+  isWaiting,
   peopleOf,
   readFilters,
   type ReleaseFilters,
@@ -243,6 +247,12 @@ export function ReleaseContentsView({
                       />
                     )
                   }
+                  runCount={record?.runCount}
+                  running={record?.running}
+                  links={{
+                    runbook: runbookPath(projectId, area.areaId),
+                    runs: packPath(projectId, releaseId, { areaId: area.areaId, part }),
+                  }}
                   sheet={
                     sheets && (
                       <AreaSheet
@@ -320,6 +330,11 @@ export function ReleaseContentsView({
           return (
             <div className="flex flex-col gap-3">
               {summary}
+              <WaitingCount
+                count={loaded.issues.filter(isWaiting).length}
+                chosen={filters.result === WAITING}
+                onToggle={() => setFilter('result', filters.result === WAITING ? '' : WAITING)}
+              />
               {ai && sheets && loaded.status === 'CUT' && (
                 <WriteAll writing={writing} fallback={page} />
               )}
@@ -350,6 +365,34 @@ export function ReleaseContentsView({
         />
       )}
     </div>
+  );
+}
+
+/**
+ * Plan 045: how many issues wait for somebody's check, and the filter that shows them. Counted over
+ * the rows, so it moves with a saved verdict before the page is read again.
+ */
+function WaitingCount({
+  count,
+  chosen,
+  onToggle,
+}: {
+  count: number;
+  chosen: boolean;
+  onToggle: () => void;
+}) {
+  if (count === 0) return null;
+  return (
+    <Button
+      size="sm"
+      className="self-start"
+      aria-pressed={chosen}
+      onClick={onToggle}
+      data-testid={`${TEST_ID}.WaitingCount`}
+    >
+      <Clock aria-hidden className="size-3 text-[color:var(--color-retest)]" />
+      {`${count} waiting for your check`}
+    </Button>
   );
 }
 
@@ -485,7 +528,7 @@ function TestingFilters({
         onChange={(value) => onChange('result', value)}
       >
         <option value="">Any result</option>
-        {Object.entries(testStateLabels).map(([value, label]) => (
+        {Object.entries({ ...testStateLabels, ...runWaitingFilterLabels }).map(([value, label]) => (
           <option key={value} value={value}>
             {label}
           </option>

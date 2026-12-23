@@ -5,7 +5,7 @@ using Tcms.Tenancy;
 namespace Tcms.Tracker.Persistence;
 
 /// <summary>
-/// One-time permission to send one file to one issue, for a caller that holds no session: a hosted assistant. The secret itself is stored nowhere; upload_link_lookup holds its digest.
+/// One-time permission to send one file to one issue, or to one project when issue_id is NULL, for a caller that holds no session: a hosted assistant. The secret itself is stored nowhere; upload_link_lookup holds its digest.
 /// </summary>
 public sealed partial class UploadLink : ICompanyOwned
 {
@@ -19,7 +19,7 @@ public sealed partial class UploadLink : ICompanyOwned
 
     public Guid ProjectId { get; private set; }
 
-    public Guid IssueId { get; private set; }
+    public Guid? IssueId { get; private set; }
 
     /// <summary>
     /// Who issued the link, and so whose draft the uploaded file becomes.

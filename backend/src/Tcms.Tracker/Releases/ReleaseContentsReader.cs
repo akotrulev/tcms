@@ -6,6 +6,7 @@ using Tcms.Tenancy.Persistence;
 using Tcms.Tracker.Attachments;
 using Tcms.Tracker.Issues;
 using Tcms.Tracker.Releases.Cases;
+using Tcms.Tracker.Releases.Runs;
 using Tcms.Tracker.Sorting;
 using IssueRow = Tcms.Tracker.Persistence.Issue;
 using AttachmentRow = Tcms.Storage.Persistence.Attachment;
@@ -14,13 +15,14 @@ using ReleasePackEntryRow = Tcms.Tracker.Persistence.ReleasePackEntry;
 using ReleaseAreaRow = Tcms.Tracker.Persistence.ReleaseArea;
 using ReleaseAreaView = Tcms.Http.Contract.ReleaseArea;
 using ReleaseRow = Tcms.Tracker.Persistence.Release;
+using RunbookRunRow = Tcms.Tracker.Persistence.RunbookRun;
 using StackRow = Tcms.Tracker.Persistence.Stack;
 
 namespace Tcms.Tracker.Releases;
 
 /// <summary>
-/// One release as testers read it (plan 041): the counted issues in it with their values read live, the tasks under each, and the
-/// release areas some issue reads as. Ungated: the caller has passed the project gate.
+/// One release as testers read it (plan 041): the counted issues in it with their values read live, the tasks under each, the
+/// release areas some issue reads as, and what runbook runs reported (plan 045). Ungated: the caller has passed the project gate.
 /// </summary>
 internal sealed class ReleaseContentsReader(
     TcmsDbContext db,
@@ -85,6 +87,18 @@ internal sealed class ReleaseContentsReader(
             .Where(stack => stack.Id == release.StackId)
             .Select(stack => stack.Name)
             .SingleAsync(cancellationToken);
+        var runs = await db.Set<RunbookRunRow>().AsNoTracking()
+            .Where(run => run.ReleaseId == release.Id)
+            .Select(run => new { run.Id, run.AreaId, run.Part, run.Number, run.Status })
+            .ToListAsync(cancellationToken);
+        var runNumbers = runs.ToDictionary(run => run.Id, run => run.Number);
+        var runsByArea = runs.ToLookup(run => (Area: run.AreaId, Part: (int)run.Part), run => run.Status);
+        var listedIds = listed.Select(issue => issue.Id).ToList();
+        var reports = await db.RunReportsAsync(release.Id, listedIds, cancellationToken);
+        var answeredAt = await db.AnsweredAtAsync(release.Id, listedIds, cancellationToken);
+        var marks = listedIds.ToDictionary(
+            id => id,
+            id => RunMarkRules.Of([.. reports[id]], answeredAt.TryGetValue(id, out var at) ? at : null));
         var tested = held.ForTesting(verdicts, catalogue);
         var states = tested.ToDictionary(issue => issue.Id, issue => issue.State);
         var cases = await caseReader.CountsAsync(release, stackName, held, catalogue, cancellationToken);
@@ -100,7 +114,7 @@ internal sealed class ReleaseContentsReader(
             areaLimit: await limits.OfAsync(release.ProjectId, cancellationToken),
             areas: lists.Areas.Where(value => issues.Any(issue => issue.Area == value.Id)).ToList(),
             audiences: lists.Audiences.Where(value => issues.Any(issue => issue.Audience == value.Id)).ToList(),
-            carried: await CarriedAsync(release, stackName, verdicts, attached, everyone, cancellationToken),
+            carried: await CarriedAsync(release, stackName, verdicts, attached, runNumbers, everyone, cancellationToken),
             closedAt: Instant.Of(release.ClosedAt),
             closedBy: PersonOf(everyone, release.ClosedBy),
             cutAt: Instant.Of(release.CutAt),
@@ -111,8 +125,10 @@ internal sealed class ReleaseContentsReader(
                     var check = verdicts.GetValueOrDefault(issue.Row.Id);
                     return ViewOf(
                         issue.Row, issue.Area, issue.Audience, issue.Part, tasks[issue.Row.Id], states[issue.Row.Id],
-                        check is null ? null : SummaryOf(check, release, stackName, attached[check.Id].Count(), everyone),
-                        cases[issue.Row.Id], catalogue, vocabulary, everyone, needs);
+                        check is null
+                            ? null
+                            : SummaryOf(check, release, stackName, attached[check.Id].Count(), RunNumberOf(check, runNumbers), everyone),
+                        cases[issue.Row.Id], marks[issue.Row.Id], catalogue, vocabulary, everyone, needs);
                 })
                 .ToList(),
             productionAt: Instant.Of(release.ProductionAt),
@@ -124,7 +140,7 @@ internal sealed class ReleaseContentsReader(
                     .ThenBy(area => area.Key.Part)
                     .Select(area => AreaOf(
                         area.Key.Area, area.Key.Part, rowsByArea.GetValueOrDefault(area.Key), [.. area.Select(id => states[id])],
-                        area.Count(written.Contains), everyone))
+                        area.Count(written.Contains), [.. runsByArea[area.Key]], everyone))
                     .ToList(),
             releaseId: release.Id,
             smokeTest: await checkViews.CurrentSmokeTestAsync(release, cancellationToken),
@@ -132,7 +148,8 @@ internal sealed class ReleaseContentsReader(
             stackName: stackName,
             status: Enum.Parse<ReleaseStatus>(release.Status),
             testing: TestStateRules.TestingOf(release.Status == nameof(ReleaseStatus.OPEN) ? [] : tested),
-            version: release.Version);
+            version: release.Version,
+            waitingCount: marks.Values.Count(mark => mark?.Waiting is not null));
         return (contents, needs);
     }
 
@@ -145,6 +162,7 @@ internal sealed class ReleaseContentsReader(
         IssueTestState testState,
         TestVerdictSummary? verdict,
         CaseCounts cases,
+        RunMark? run,
         IssueCatalogue catalogue,
         SortingVocabulary vocabulary,
         IReadOnlyDictionary<Guid, UserRef> everyone,
@@ -161,6 +179,7 @@ internal sealed class ReleaseContentsReader(
             part: part,
             priority: Enum.Parse<Priority>(issue.Priority),
             proposedArea: issue.ProposedArea,
+            run: run,
             sortingPending: SortRequest.IsWaiting(issue),
             status: IssueCatalogue.Ref(catalogue.Statuses[issue.StatusId]),
             suggested: SortingMarks.Suggested(SortingState.Of(issue), vocabulary),
@@ -175,15 +194,19 @@ internal sealed class ReleaseContentsReader(
             verdict: verdict);
 
     /// <summary>One area or part that has issues; one nobody has written a row for has no owner, name or start.</summary>
-    private static ReleaseAreaView AreaOf(
+    /// <param name="runStatuses">The status of each run started on the part, the abandoned ones included.</param>
+    internal static ReleaseAreaView AreaOf(
         Guid? area,
         int part,
         ReleaseAreaRow? row,
         IReadOnlyCollection<IssueTestState> states,
         int sheetsWritten,
+        IReadOnlyCollection<string> runStatuses,
         IReadOnlyDictionary<Guid, UserRef> everyone) =>
         new(
-            area, row?.Name, PersonOf(everyone, row?.OwnerId), part, sheetTotal: states.Count, sheetWritten: sheetsWritten,
+            area, row?.Name, PersonOf(everyone, row?.OwnerId), part, runCount: runStatuses.Count,
+            running: runStatuses.Contains(nameof(RunbookRunStatus.RUNNING)),
+            sheetTotal: states.Count, sheetWritten: sheetsWritten,
             Instant.Of(row?.TestingStartedAt),
             TestStateRules.AreaStateOf(states, row?.TestingStartedAt is not null));
 
@@ -193,6 +216,7 @@ internal sealed class ReleaseContentsReader(
         string stackName,
         IReadOnlyDictionary<Guid, ReleaseCheckRow> verdicts,
         ILookup<Guid, AttachmentRow> attached,
+        IReadOnlyDictionary<Guid, int> runNumbers,
         IReadOnlyDictionary<Guid, UserRef> everyone,
         CancellationToken cancellationToken)
     {
@@ -213,7 +237,8 @@ internal sealed class ReleaseContentsReader(
                 var now = issue.ReleaseId.GetValueOrDefault();
                 return new CarriedIssue(
                     issue.IssueKey, now, issue.Title,
-                    SummaryOf(check, release, stackName, attached[check.Id].Count(), everyone), versions[now]);
+                    SummaryOf(check, release, stackName, attached[check.Id].Count(), RunNumberOf(check, runNumbers), everyone),
+                    versions[now]);
             })
             .ToList();
     }
@@ -224,8 +249,10 @@ internal sealed class ReleaseContentsReader(
         ReleaseRow release,
         string stackName,
         int fileCount,
+        int? runNumber,
         IReadOnlyDictionary<Guid, UserRef> everyone) =>
         new(
+            byRun: check.ByRun,
             @checked: check.Surface,
             fileCount: fileCount,
             id: check.Id,
@@ -234,8 +261,13 @@ internal sealed class ReleaseContentsReader(
             recordedBy: everyone[check.CreatedBy],
             releaseId: release.Id,
             result: check.Outcome,
+            runId: check.RunId,
+            runNumber: runNumber,
             stackName: stackName,
             version: release.Version);
+
+    private static int? RunNumberOf(ReleaseCheckRow check, IReadOnlyDictionary<Guid, int> runNumbers) =>
+        check.RunId is { } run ? runNumbers[run] : null;
 
     private static UserRef? PersonOf(IReadOnlyDictionary<Guid, UserRef> everyone, Guid? userId) =>
         userId is { } id ? everyone.GetValueOrDefault(id) : null;

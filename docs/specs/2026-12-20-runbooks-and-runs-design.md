@@ -422,6 +422,7 @@ Unique (`company_id`, `run_id`, `test_id`).
 | `note` | text | yes | at most 4 000 |
 | `waiting` | text | yes | `MUST_TEST_SCREEN`, `FAILED`, `SCREEN_RETEST`, `PERSON_VERDICT`, `EARLIER_FAILURE` |
 | `check_id` | uuid | yes | FK `release_check`; the verdict the run recorded |
+| `not_run` | jsonb | no | added by plan 045 D29: the check lines and test keys not run, as at finish |
 
 Unique (`company_id`, `run_id`, `issue_id`); index (`company_id`, `issue_id`, `id` DESC): the newest run
 reporting on an issue.

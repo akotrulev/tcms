@@ -63,7 +63,8 @@ export const readPack: ToolDefinition = {
   description:
     'One part of a CUT or CLOSED release, for testing it. `view: sheet` gives each issue with its '
     + 'sheet entry (what was, what is now, what to check, open questions with the assumption to '
-    + 'test against), or `entry: null` where none is written, and the tester note. `view: material` '
+    + 'test against), or `entry: null` where none is written, each check line with its `checkId` and '
+    + 'the runbook tests that carry it, and the tester note. `view: material` '
     + 'gives what an entry is written from — description, acceptance criteria, comments, linked '
     + 'specs, verdicts — with each issue\'s `materialVersion` and `write`: true when the entry is '
     + 'missing or a redraft was asked for. `view: prompt` gives the text that sets an assistant to '
@@ -154,6 +155,10 @@ export const writePack: ToolDefinition = {
         type: 'boolean',
         description: 'Nothing to run: close the issue by evidence (tooling and test work).',
       },
+      noScreen: {
+        type: 'boolean',
+        description: 'No screen shows it (only the API or a job does). Left out, the entry keeps its mark.',
+      },
       materialVersion: {
         type: 'string',
         description:
@@ -172,6 +177,7 @@ export const writePack: ToolDefinition = {
     const evidenceOnly = bool(input, 'evidenceOnly');
     if (evidenceOnly === undefined) throw new InputError("'evidenceOnly' is required: true or false.");
     const materialVersion = str(input, 'materialVersion');
+    const noScreen = bool(input, 'noScreen');
 
     return session.client.PUT('/releases/{releaseId}/issues/{key}/sheet', {
       params: { path: { releaseId, key } },
@@ -179,6 +185,7 @@ export const writePack: ToolDefinition = {
         body,
         questions,
         evidenceOnly,
+        ...(noScreen === undefined ? {} : { noScreen }),
         ...(materialVersion === undefined ? {} : { materialVersion }),
       },
       tcms: session.request,

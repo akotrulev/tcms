@@ -115,7 +115,7 @@ For a release in production whose testing is finished.
 
 - The release reads **Closed**, by whom and when, and nothing on it can be changed.
 - Failed and ready-to-re-test issues move with their tasks to the stack's open release: in it when done, only targeting it when not.
-- To test and not tested issues stay, and the record says they were never verified.
+- To test and not tested issues stay, recorded as never verified; a [run's](release-runs.md) unrecorded failure carries nothing.
 - A carried issue has no result in its new release and is tested after that release is cut.
 - Once a stack has no cut release left, it can be archived.
 
@@ -256,4 +256,4 @@ These are questions for the product owner that the code cannot answer. Write the
 **Describes:** the product as it was on 2026-12-23
 **Screenshots:** pending — no running installation holds these screens yet
 
-<!-- guide · id: AREA-019 · owner: product:doc-business-model · source: documenter @ 643e40f7 · models: ENT-006 · spec: 2026-12-20-test-and-close-a-release-design · audience: shareable -->
+<!-- guide · id: AREA-019 · owner: product:doc-business-model · source: documenter @ 4f341750 · models: ENT-006 · spec: 2026-12-20-test-and-close-a-release-design, 2026-12-20-runbooks-and-runs-design · audience: shareable -->

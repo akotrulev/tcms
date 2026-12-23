@@ -48,6 +48,7 @@ import {
 } from './input.js';
 import { readRefinement } from './refinement.js';
 import { readPack } from './releasePack.js';
+import { readRunbook } from './runbook.js';
 import { Picture } from './result.js';
 import type { Session } from './session.js';
 import type { ToolDefinition } from './tool.js';
@@ -704,6 +705,29 @@ function verdictDetail(verdict: components['schemas']['TestVerdict']): Record<st
     recordedBy: verdict.recordedBy.displayName,
     recordedAt: verdict.recordedAt,
     attachments: verdict.attachments.map(fileRow),
+    ...(verdict.runEvidence ? { runEvidence: runEvidenceRow(verdict.runEvidence) } : {}),
+  };
+}
+
+/**
+ * Plan 045: what the runbook run a verdict names saw, for the issue. A file of it is the run's and not
+ * the issue's, so it carries its address and no id `tcms_issue_file_read` would take.
+ */
+function runEvidenceRow(evidence: components['schemas']['RunEvidence']): Record<string, unknown> {
+  return {
+    runId: evidence.runId,
+    number: evidence.number,
+    results: evidence.results.map((result) => ({
+      key: result.key,
+      title: result.title,
+      outcome: result.outcome,
+      checked: result.checked,
+      observed: result.observed,
+      recordedAt: result.recordedAt,
+      files: result.attachments.map((file) => ({
+        filename: file.filename, contentType: file.contentType, sizeBytes: file.sizeBytes, url: file.url,
+      })),
+    })),
   };
 }
 
@@ -2567,6 +2591,7 @@ export const READ_TOOLS: readonly ToolDefinition[] = [
   readBoard,
   readRelease,
   readPack,
+  readRunbook,
   readRefinement,
   listProposals,
   triage,

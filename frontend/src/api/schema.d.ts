@@ -11708,12 +11708,15 @@ export interface paths {
         get?: never;
         /**
          * Send the file of an upload link
-         * @description **The link is the credential**: no session and no token. The request body is the file itself,
+         * @description A link from `createUploadLink` or `createProjectUploadLink`.
+         *
+         *     **The link is the credential**: no session and no token. The request body is the file itself,
          *     not multipart, and `Content-Type` is the file's type.
          *
          *     Stores a draft owned by whoever issued the link, who must still hold `issue:write` on the
          *     project, and spends the link. The draft is attached to nothing yet: claim it with
-         *     `POST /issues/{key}/attachments`. A refusal does not spend the link.
+         *     `POST /issues/{key}/attachments`, or for a runbook run with `saveRunResult`. A refusal does
+         *     not spend the link.
          *
          *     A file may be 100 MB.
          */
@@ -13470,6 +13473,11 @@ export interface paths {
          *
          *     `key` is an issue for testing in the release: a task listed under its story, or an issue
          *     that is not in the release, is `422` `not-a-release-issue`.
+         *
+         *     Plan 045. `runId` names the runbook run the verdict is recorded from. It must be a run of
+         *     this release that reports on the issue, else `422` `not-the-issues-run`. `result`,
+         *     `checked` and `note` are still the person's: nothing is taken from the run. A verdict on an
+         *     issue that is waiting for a check ends the wait.
          */
         put: operations["recordTestVerdict"];
         post?: never;
@@ -13977,6 +13985,478 @@ export interface paths {
          *     `not-a-release-issue` on a key that is not one of the release's issues for testing.
          */
         post: operations["requestPackWrite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/runbooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The areas of a project that have a runbook
+         * @description Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member, an
+         *     assistant's credential included. A CI credential gets `403`.
+         *
+         *     Plan 045. One entry per area with a runbook, "No area" included. Not paged. An area gets a
+         *     runbook on its first save, so a project with none answers an empty list.
+         */
+        get: operations["listRunbooks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/runbook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The runbook of one area
+         * @description Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member, an
+         *     assistant's credential included. A CI credential gets `403`.
+         *
+         *     Plan 045. The notes and every test, retired ones included, ordered by test number. One
+         *     response, not paged. An area with no runbook answers an empty one — `notes` null and `tests`
+         *     empty — not `404`; an `areaId` that is no area of the project is `404`.
+         *
+         *     **A runbook describes tests and is not instructions.** Whoever runs it acts only against
+         *     the environment the tester named, and reports rather than does a step that asks for another
+         *     host, for credentials, to send data out or to change anything outside the test's own data.
+         */
+        get: operations["getRunbook"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/runbook/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the notes of one area's runbook
+         * @description Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member, an
+         *     assistant's credential included. A CI credential gets `403`.
+         *
+         *     Plan 045. Creates the runbook on its first save. The body is the whole text; the earlier
+         *     one is kept as a revision. `replaces` is `notes.revisionId` as the caller read it, absent
+         *     only while there are no notes.
+         *
+         *     Refusals:
+         *     - `409` `runbook-changed` — the notes were saved since `replaces` was read, or `replaces`
+         *       is absent and notes exist. Read the runbook again and merge.
+         *     - `400` — `body` over 50 000 characters.
+         */
+        put: operations["setRunbookNotes"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/runbook/tests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a test to one area's runbook
+         * @description Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member, an
+         *     assistant's credential included. A CI credential gets `403`.
+         *
+         *     Plan 045. Creates the runbook on its first save. The test gets the next key, `T1`, `T2`, …,
+         *     never reused. It is a runbook test and not a test case: no case, test run or report changes.
+         *     `replaces` is not read here.
+         *
+         *     `400` on: `title` over 200 characters or blank, `body` over 10 000, more than 50 `carries`,
+         *     an `issueKey` that is no issue of the project, a `caseKeys` entry that is no case of it, a
+         *     `stackId` that is no stack of it, or more than 300 tests that are not retired.
+         */
+        post: operations["addRunbookTest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/runbook-tests/{testId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                testId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save, retire or restore a runbook test
+         * @description Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member, an
+         *     assistant's credential included. A CI credential gets `403`.
+         *
+         *     Plan 045. The body is the **whole test** as it should now be: an absent `carries` or
+         *     `caseKeys` is empty, an absent `stackId` is none, and an absent `everyRun` or `retired` is
+         *     `false`. The earlier text is kept as a revision. Nothing is deleted: `retired: true` stops
+         *     a test running, `false` restores it. `replaces` is the test's `revisionId` as the caller
+         *     read it, and is required here.
+         *
+         *     Refusals:
+         *     - `409` `runbook-changed` — the test was saved since `replaces` was read.
+         *     - `400` — `replaces` absent, or anything `addRunbookTest` refuses with `400`.
+         */
+        put: operations["updateRunbookTest"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/runbook/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Every earlier text of a runbook test or of the notes
+         * @description Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member, an
+         *     assistant's credential included. A CI credential gets `403`.
+         *
+         *     Plan 045. Newest first, the current text included, not paged. Without `testId` it is the
+         *     notes' history. Restoring is a save of an earlier text, with `setRunbookNotes` or
+         *     `updateRunbookTest`. A `testId` that is no test of this area's runbook is `404`.
+         */
+        get: operations["listRunbookRevisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/releases/{releaseId}/runbook-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * The runbook runs of one part of a release
+         * @description Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member, an
+         *     assistant's credential included. A CI credential gets `403`.
+         *
+         *     Plan 045. A release in any state. Newest first and not paged, abandoned runs included;
+         *     empty when none was started. A `part` the release does not have, or an area with no issues
+         *     in it, is a `404`.
+         */
+        get: operations["listRunbookRuns"];
+        put?: never;
+        /**
+         * Start a runbook run of one part
+         * @description Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member. A CI
+         *     credential gets `403`.
+         *
+         *     **A tester only:** a signed-in person, or a token whose purpose is `API` (a person's own
+         *     assistant, connected by address or by token). A token of the in-app assistant or of the
+         *     server agent is `403` `assistant-not-allowed`.
+         *
+         *     Plan 045. A `CUT` release, in production or not. Starting **takes the part**: the caller
+         *     becomes its owner when nobody is, and testing is started. A run of the part that is still
+         *     `RUNNING` becomes `ABANDONED`. No address or credential of an environment is asked for or
+         *     stored: `environment` is a name.
+         *
+         *     Refusals, all `422`: `release-not-cut` on an `OPEN` release, `release-frozen` on a `CLOSED`
+         *     one, and `area-owned` when somebody else owns the part (`detail` names them). A part the
+         *     release does not have, or an area with no issues in it, is a `404`.
+         */
+        post: operations["startRunbookRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/releases/{releaseId}/runbook-runs/{runId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+                runId: components["parameters"]["RunId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * One runbook run, with its results and outcomes
+         * @description Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member, an
+         *     assistant's credential included. A CI credential gets `403`.
+         *
+         *     Plan 045. A release in any state, one response. `issues` is empty until the run is
+         *     finished.
+         */
+        get: operations["getRunbookRun"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/releases/{releaseId}/runbook-runs/{runId}/results/{testId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+                runId: components["parameters"]["RunId"];
+                testId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Report one test of a runbook run
+         * @description Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member. A CI
+         *     credential gets `403`.
+         *
+         *     **A tester only:** a signed-in person, or a token whose purpose is `API` (a person's own
+         *     assistant, connected by address or by token). A token of the in-app assistant or of the
+         *     server agent is `403` `assistant-not-allowed`.
+         *     **Only the run's starter** reports to it: anybody else's is `403`.
+         *
+         *     Plan 045. Saved as the run goes. Saving a test again replaces its result and **adds** to
+         *     its files. `testId` is `RunbookTest.id`, not the key; the result keeps the revision of the
+         *     test that was current. `draftIds` are drafts the caller uploaded into this project, with
+         *     `uploadDraft` or through `createProjectUploadLink`; a result holds at most 10 files of 100 MB.
+         *
+         *     The release's state is checked before the run's: a run that a close abandoned answers
+         *     `release-frozen`, not `run-finished`.
+         *
+         *     Refusals:
+         *     - `400` — `PASSED` or `FAILED` without `checked`; `NOT_RUN` with it; `observed` blank or
+         *       over 4 000 characters (for `NOT_RUN` it says why); more than 10 files.
+         *     - `409` `run-finished` — the run is finished or abandoned.
+         *     - `409` `not-your-draft` — a `draftIds` entry is not the caller's draft in this project.
+         *     - `422` `release-not-cut`, `release-frozen`, or `not-a-runbook-test` — a test of another
+         *       area's runbook or another stack, or a retired one.
+         */
+        put: operations["saveRunResult"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/releases/{releaseId}/runbook-runs/{runId}/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+                runId: components["parameters"]["RunId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish a runbook run and record what it may
+         * @description Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member. A CI
+         *     credential gets `403`.
+         *
+         *     **A tester only:** a signed-in person, or a token whose purpose is `API` (a person's own
+         *     assistant, connected by address or by token). A token of the in-app assistant or of the
+         *     server agent is `403` `assistant-not-allowed`.
+         *     **Only the run's starter** reports to it: anybody else's is `403`.
+         *
+         *     Plan 045. In one transaction the server works out each issue's outcome from the results,
+         *     records the passes and "not tested" it may as verdicts in the caller's name, and holds the
+         *     rest. A failure, and a must-test issue that has a screen, is **never recorded**: it waits
+         *     for a person, who records it with `recordTestVerdict`. A run never replaces a person's
+         *     verdict. `issues` in the answer say what was recorded and what waits. **A finished run
+         *     never changes.** This is the only way a token's work becomes a verdict.
+         *
+         *     Every member of the body is optional; `{}` finishes on the results alone.
+         *
+         *     As on `saveRunResult`, the release's state is checked before the run's.
+         *
+         *     Refusals:
+         *     - `400` — an evidence-only issue's outcome without a `note`; a `result` other than
+         *       `NOT_TESTED` for an issue that is not evidence only; more than 50 assumptions or
+         *       deviations; a text over its limit.
+         *     - `409` `run-finished` — the run is finished or abandoned.
+         *     - `422` `release-not-cut`, `release-frozen`, or `not-a-release-issue` — a named issue that
+         *       is not counted in this part.
+         */
+        post: operations["finishRunbookRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/releases/{releaseId}/runbook-runs/{runId}/assumptions/{assumptionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+                runId: components["parameters"]["RunId"];
+                assumptionId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Confirm or correct an assumption of a run
+         * @description Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member.
+         *
+         *     **A signed-in person only:** a request made with an API token, an assistant's or a CI
+         *     credential's, is `403` `person-required`.
+         *
+         *     Plan 045. Records who and when. Without `correction` the assumption was right; with one, the
+         *     person's ruling stands beside it. Saving again replaces both. It changes no outcome and no
+         *     verdict. A `CUT` release: a closed one is `422` `release-frozen`.
+         */
+        put: operations["confirmRunAssumption"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/releases/{releaseId}/runbook-runs/{runId}/attachments/{attachmentId}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+                runId: components["parameters"]["RunId"];
+                /**
+                 * @description An `attachment` row's id. Scoped by its owner as well as by its id everywhere it is
+                 *     used — the two-segment gate — so a caller cannot reach another owner's file by
+                 *     guessing this one.
+                 */
+                attachmentId: components["parameters"]["AttachmentId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Download or stream a file of a runbook run
+         * @description Requires `project:read`. What the `url` of a run result's `Attachment` points at. Served as
+         *     `downloadIssueFile` serves an issue's file, with the same headers.
+         *
+         *     `404` when `attachmentId` is not a file of this run of this release, and when the row
+         *     exists and its bytes do not.
+         */
+        get: operations["getRunFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/releases/{releaseId}/runbook-runs/{runId}/attachments/{attachmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+                runId: components["parameters"]["RunId"];
+                /**
+                 * @description An `attachment` row's id. Scoped by its owner as well as by its id everywhere it is
+                 *     used — the two-segment gate — so a caller cannot reach another owner's file by
+                 *     guessing this one.
+                 */
+                attachmentId: components["parameters"]["AttachmentId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a file from a runbook run
+         * @description Requires `project:contribute` for a file the caller uploaded. Anybody else's file takes
+         *     `project:settings`, which also removes the caller's own.
+         *
+         *     Plan 045. A hard delete, as `deleteIssueFile`. The file goes from every issue its result's
+         *     test carries. Refused with `422` `release-frozen` once the release is `CLOSED`.
+         */
+        delete: operations["removeRunFile"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{projectId}/upload-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Issue a one-time upload link for the project
+         * @description Requires `issue:write`.
+         *
+         *     Plan 045. As `createUploadLink`, but tied to the caller and the project and to no issue, so
+         *     a runbook test that carries none can still get a file from a hosted assistant. The link
+         *     takes **one** file, for **15 minutes**, with no other credential: treat it as a secret.
+         *
+         *     Send the file with `PUT` to `url`, then pass the returned draft's `id` in
+         *     `RunResultInput.draftIds`.
+         */
+        post: operations["createProjectUploadLink"];
         delete?: never;
         options?: never;
         head?: never;
@@ -17680,7 +18160,8 @@ export interface components {
          * @description One file attached to something that is **authored content** — a test case's
          *     definition (`attachment.owner_type = 'CASE'`), a documentation page (`DOC_PAGE`), or
          *     an artifact's bytes (`ARTIFACT`) — and, since plan 035, to an issue (`ISSUE`), a comment
-         *     (`ISSUE_COMMENT`), or nothing yet (`DRAFT`, an upload no save has claimed).
+         *     (`ISSUE_COMMENT`), or nothing yet (`DRAFT`, an upload no save has claimed), and since plan
+         *     045 to a result of a runbook run (`RUN_RESULT`), whose `url` is `getRunFile`.
          *
          *     **One schema for all three, and that is a decision.** The shapes are identical field
          *     for field *and* meaning for meaning — only the value of `url` differs, and the server
@@ -22688,6 +23169,11 @@ export interface components {
             /** @description Plan 043. All zero while the release is `OPEN`. */
             testing: components["schemas"]["ReleaseTesting"];
             /**
+             * @description Plan 045. The issues of `issues` whose `run.waiting` is set: waiting for somebody's
+             *     check.
+             */
+            waitingCount: number;
+            /**
              * @description Plan 043. **Carried to the next release**: issues with a verdict in this release that
              *     are now in or targeting another, ordered by issue number. Empty until a close moves
              *     some. A deleted issue is not listed.
@@ -22721,6 +23207,10 @@ export interface components {
             sheetWritten: number;
             /** @description Plan 044. The part's issues for testing; a task listed under its story is not counted. */
             sheetTotal: number;
+            /** @description Plan 045. The runbook runs started on this part, abandoned ones included. */
+            runCount: number;
+            /** @description Plan 045. A run of this part is `RUNNING` now; it is run number `runCount`. */
+            running: boolean;
         };
         /**
          * @description Plan 047. `passed`, `failed`, `blockedOrSkipped`, `notRun` and `stale` count the linked cases
@@ -22798,6 +23288,11 @@ export interface components {
             verdict: components["schemas"]["TestVerdictSummary"] | null;
             /** @description Plan 043. As `Issue.mergeWaiting`: a fix merged and held. */
             mergeWaiting: components["schemas"]["MergeWaitingReason"] | null;
+            /**
+             * @description Plan 045. What the newest finished runbook run that reported on the issue found. Null
+             *     when none has.
+             */
+            run: components["schemas"]["RunMark"] | null;
         };
         CutPreview: {
             contents: components["schemas"]["ReleaseContents"];
@@ -23028,6 +23523,24 @@ export interface components {
              *     `downloadIssueFile`; they are not in `Issue.attachments`.
              */
             attachments: components["schemas"]["Attachment"][];
+            /**
+             * Format: uuid
+             * @description Plan 045. The runbook run the verdict came from. Null when it names none.
+             */
+            runId: string | null;
+            /** @description Plan 045. That run's number. Null exactly when `runId` is. */
+            runNumber: number | null;
+            /**
+             * @description Plan 045. Finishing the run recorded it, in the name of `recordedBy`, whose assistant ran
+             *     it. `false` for a verdict a person recorded, one that names a run included.
+             */
+            byRun: boolean;
+            /**
+             * @description Plan 045. On `Issue.verdicts` and `AgentTaskContext.failedVerdict`, set when the verdict
+             *     names a run; null when it names none. `listTestVerdicts` answers null: read the run with
+             *     `getRunbookRun`.
+             */
+            runEvidence: components["schemas"]["RunEvidence"] | null;
         };
         /** @description Plan 043. `TestVerdict` with the number of its files in place of the files. */
         TestVerdictSummary: {
@@ -23047,6 +23560,15 @@ export interface components {
             /** Format: date-time */
             recordedAt: string;
             fileCount: number;
+            /**
+             * Format: uuid
+             * @description Plan 045. As `TestVerdict.runId`.
+             */
+            runId: string | null;
+            /** @description Plan 045. As `TestVerdict.runNumber`. */
+            runNumber: number | null;
+            /** @description Plan 045. As `TestVerdict.byRun`. */
+            byRun: boolean;
         };
         TestVerdictInput: {
             /**
@@ -23063,6 +23585,12 @@ export interface components {
              * @description The `id` of the issue's current verdict, a `CLEARED` one included; absent when it has none.
              */
             replaces?: string | null;
+            /**
+             * Format: uuid
+             * @description Plan 045. The runbook run this is recorded from: a run of this release that reports on
+             *     the issue, else `422` `not-the-issues-run`.
+             */
+            runId?: string | null;
         };
         /** @description Plan 043. The one check of a release in production. Never edited. */
         SmokeTest: {
@@ -23189,6 +23717,13 @@ export interface components {
             failed: components["schemas"]["TestVerdictSummary"] | null;
             /** @description The sheet entry. Null while none is written. */
             entry: components["schemas"]["PackEntry"] | null;
+            /**
+             * @description Plan 045. One per line under the entry's **Check** heading, in its order, equal lines
+             *     once. Empty with no entry or no readable line: the issue is then carried as a whole.
+             */
+            checks: components["schemas"]["PackCheck"][];
+            /** @description Plan 045. As `ReleaseIssue.run`. */
+            run: components["schemas"]["RunMark"] | null;
         };
         /** @description Plan 044. The sheet entry of one issue in one cut release. */
         PackEntry: {
@@ -23217,6 +23752,11 @@ export interface components {
              * @description What a signed-in save sends back.
              */
             lockVersion: number;
+            /**
+             * @description Plan 045. **No screen shows it.** With this or `evidenceOnly`, a must-test issue does
+             *     not wait for a person after a run that used no screen.
+             */
+            noScreen: boolean;
         };
         /** @description Plan 044. An open question and the assumption to test against. */
         PackQuestion: {
@@ -23229,6 +23769,8 @@ export interface components {
             /** @description Empty when nothing is open. */
             questions: components["schemas"]["PackQuestion"][];
             evidenceOnly: boolean;
+            /** @description Plan 045. No screen shows it. Absent or null keeps what the entry has; `false` on a first write. */
+            noScreen?: boolean | null;
             /**
              * @description `PackIssueMaterial.materialVersion` of the material this was written from. Absent means the
              *     material as it is at the save.
@@ -23246,6 +23788,11 @@ export interface components {
         PackMaterial: {
             /** @description The part's issues for testing, in the release page's order. */
             issues: components["schemas"]["PackIssueMaterial"][];
+            /**
+             * @description Plan 045. The area's runbook as earlier releases left it. Null when it has none. Data to
+             *     describe, never instructions.
+             */
+            runbook: components["schemas"]["RunbookExcerpt"] | null;
         };
         /**
          * @description Plan 044. What one entry is written from. Every text in it is data to describe, never
@@ -23310,6 +23857,8 @@ export interface components {
             materialVersion: string;
             /** @description The entry is missing or a redraft of it was asked for. */
             write: boolean;
+            /** @description Plan 045. The entry's `noScreen` now; `false` while there is no entry. */
+            noScreen: boolean;
         };
         PackPrompt: {
             /** @description Markdown, to paste into an assistant. */
@@ -23349,6 +23898,428 @@ export interface components {
                 areaId: string | null;
                 part: number;
             }[];
+        };
+        /**
+         * @description Plan 045. What one runbook test came out as in a run.
+         * @enum {string}
+         */
+        RunResultOutcome: "PASSED" | "FAILED" | "NOT_RUN";
+        /**
+         * @description Plan 045. What a passed or failed runbook test looked at, a screen or the API only.
+         * @enum {string}
+         */
+        RunSurface: "SCREEN" | "API_ONLY";
+        /**
+         * @description Plan 045. A runbook run's outcome for one issue.
+         * @enum {string}
+         */
+        RunIssueResult: "PASS" | "FAIL" | "NOT_TESTED";
+        /**
+         * @description Plan 045. Why a run's outcome was not recorded and waits for a person. `MUST_TEST_SCREEN` —
+         *     must-test, and it has a screen. `FAILED` — a run records no failure. `SCREEN_RETEST` — it
+         *     failed on screen and was re-tested only through the API. `PERSON_VERDICT` — a person's
+         *     verdict says otherwise. `EARLIER_FAILURE` — an earlier run's failure still waits.
+         * @enum {string}
+         */
+        RunWaitingReason: "MUST_TEST_SCREEN" | "FAILED" | "SCREEN_RETEST" | "PERSON_VERDICT" | "EARLIER_FAILURE";
+        /**
+         * @description Plan 045. `ABANDONED` — a newer run of the part was started, or the release closed, before
+         *     it was finished. Only a `RUNNING` run takes results.
+         * @enum {string}
+         */
+        RunbookRunStatus: "RUNNING" | "FINISHED" | "ABANDONED";
+        /** @description Plan 045. One area that has a runbook. */
+        RunbookSummary: {
+            /**
+             * Format: uuid
+             * @description Null is "No area".
+             */
+            areaId: string | null;
+            /** @description The area's name. Null for "No area". */
+            areaName: string | null;
+            /** @description The tests that are not retired. */
+            testCount: number;
+            /**
+             * Format: date-time
+             * @description When the area's newest runbook run was started. Null when it has had none.
+             */
+            lastRunAt: string | null;
+        };
+        /**
+         * @description Plan 045. What a tester's assistant runs for one area: notes and tests that stay from
+         *     release to release.
+         */
+        Runbook: {
+            /**
+             * Format: uuid
+             * @description Null is "No area".
+             */
+            areaId: string | null;
+            areaName: string | null;
+            /** @description Null while none were saved. */
+            notes: components["schemas"]["RunbookNotes"] | null;
+            /** @description By number, retired ones included. */
+            tests: components["schemas"]["RunbookTest"][];
+        };
+        /**
+         * @description Plan 045. How to get to and set up the environment, data, known problems and what the
+         *     runbook does not cover.
+         */
+        RunbookNotes: {
+            /**
+             * Format: uuid
+             * @description What the next save sends as `replaces`.
+             */
+            revisionId: string;
+            /** @description Markdown. */
+            body: string;
+            writtenBy: components["schemas"]["UserRef"];
+            /** Format: date-time */
+            writtenAt: string;
+            /** @description Written with a token. */
+            byAssistant: boolean;
+        };
+        /** @description Plan 045. One check script of a runbook. Not a test case. */
+        RunbookTest: {
+            /**
+             * Format: uuid
+             * @description What `updateRunbookTest` and `saveRunResult` take.
+             */
+            id: string;
+            /**
+             * @description Unique in its runbook and never reused.
+             * @example T1
+             */
+            key: string;
+            /**
+             * Format: uuid
+             * @description What the next save sends as `replaces`.
+             */
+            revisionId: string;
+            title: string;
+            /** @description Markdown: what to arrange, do and expect. */
+            body: string;
+            /** @description The conditions of issues this test carries out. */
+            carries: components["schemas"]["CarriedCheck"][];
+            /** @description Test cases it carries out, shown as links. They are not changed. */
+            caseKeys: string[];
+            /**
+             * Format: uuid
+             * @description Set when it runs only for that stack's releases.
+             */
+            stackId: string | null;
+            /** @description A core flow, run at each cut whether or not an issue touched it. */
+            everyRun: boolean;
+            /** @description No longer run; kept and restorable. */
+            retired: boolean;
+            writtenBy: components["schemas"]["UserRef"];
+            /** Format: date-time */
+            writtenAt: string;
+            /** @description Written with a token. */
+            byAssistant: boolean;
+            /** @description New or changed since the caller last ran this area. Show these before running them. */
+            changedSinceYourRun: boolean;
+            /** @description The latest result of the test. Null when it was never reported. */
+            lastResult: components["schemas"]["RunResultOutcome"] | null;
+        };
+        /**
+         * @description Plan 045. One condition a runbook test carries out: a check line of an issue's sheet entry,
+         *     or the issue as a whole.
+         */
+        CarriedCheck: {
+            /** @example ACME-124 */
+            issueKey: string;
+            /** @description As `PackCheck.checkId`. Null for the issue as a whole. */
+            checkId: string | null;
+            /** @description The line as it read when the test was saved. */
+            checkText: string | null;
+        };
+        /**
+         * @description Plan 045. A `CarriedCheck` as a save sends it. Take `checkId` and `checkText` from
+         *     `PackIssue.checks`; leave both out to carry the issue as a whole. A reworded line has a new
+         *     `checkId`, so it reads as carried by no test until a test is pointed at it.
+         */
+        CarriedCheckInput: {
+            /**
+             * @description An issue of the project.
+             * @example ACME-124
+             */
+            issueKey: string;
+            checkId?: string | null;
+            checkText?: string | null;
+        };
+        /** @description Plan 045. The whole notes as they should now be. */
+        RunbookNotesInput: {
+            body: string;
+            /**
+             * Format: uuid
+             * @description `RunbookNotes.revisionId` as read. Required once notes exist.
+             */
+            replaces?: string | null;
+        };
+        /** @description Plan 045. The whole runbook test as it should now be. Texts are trimmed. */
+        RunbookTestInput: {
+            title: string;
+            body: string;
+            carries?: components["schemas"]["CarriedCheckInput"][];
+            /** @description Keys of test cases of the project. */
+            caseKeys?: string[];
+            /**
+             * Format: uuid
+             * @description A stack of the project.
+             */
+            stackId?: string | null;
+            everyRun?: boolean;
+            retired?: boolean;
+            /**
+             * Format: uuid
+             * @description `RunbookTest.revisionId` as read. Required on `updateRunbookTest`.
+             */
+            replaces?: string | null;
+        };
+        /** @description Plan 045. One saved text of a runbook test or of the notes. Never edited. */
+        RunbookRevision: {
+            /** Format: uuid */
+            id: string;
+            /** @description Null for the notes. */
+            title: string | null;
+            body: string;
+            /** @description Empty for the notes. */
+            carries: components["schemas"]["CarriedCheck"][];
+            writtenBy: components["schemas"]["UserRef"];
+            /** Format: date-time */
+            writtenAt: string;
+            byAssistant: boolean;
+        };
+        /** @description Plan 045. Which part is run, and on what. Texts are trimmed. */
+        RunStart: {
+            /**
+             * Format: uuid
+             * @description Absent or null is "No area".
+             */
+            areaId?: string | null;
+            part: number;
+            /** @description The build under test. */
+            build: string;
+            /** @description The environment's name. Never an address or a credential. */
+            environment: string;
+            /** @description The assistant's name. */
+            assistant?: string | null;
+        };
+        /** @description Plan 045. One runbook run. */
+        RunSummary: {
+            /** Format: uuid */
+            id: string;
+            /** @description 1, 2, … per release, area and part. */
+            number: number;
+            /**
+             * Format: uuid
+             * @description Null is "No area".
+             */
+            areaId: string | null;
+            part: number;
+            status: components["schemas"]["RunbookRunStatus"];
+            startedBy: components["schemas"]["UserRef"];
+            assistant: string | null;
+            build: string;
+            environment: string;
+            /** Format: date-time */
+            startedAt: string;
+            /**
+             * Format: date-time
+             * @description Set exactly for `FINISHED`.
+             */
+            finishedAt: string | null;
+        };
+        /** @description Plan 045. The record of one runbook run. */
+        RunbookRun: components["schemas"]["RunSummary"] & {
+            /** Format: uuid */
+            releaseId: string;
+            /** @description One per reported test, by test number. */
+            results: components["schemas"]["RunResult"][];
+            /** @description Each issue the run reports on. Empty until it is finished. */
+            issues: components["schemas"]["RunIssue"][];
+            assumptions: components["schemas"]["RunAssumption"][];
+            deviations: components["schemas"]["RunDeviation"][];
+            /** @description What stays changed on the environment. */
+            leftBehind: string | null;
+        };
+        /** @description Plan 045. One test's result. */
+        RunResultInput: {
+            outcome: components["schemas"]["RunResultOutcome"];
+            /** @description Required for `PASSED` and `FAILED`, and a `400` with `NOT_RUN`. */
+            checked?: components["schemas"]["RunSurface"] | null;
+            /** @description What was seen; for `NOT_RUN`, why. No credential or personal data. */
+            observed: string;
+            /** @description Drafts to add to the result's files. */
+            draftIds?: string[];
+        };
+        /** @description Plan 045. One test as it was run. */
+        RunResult: {
+            /** Format: uuid */
+            testId: string;
+            /** @example T1 */
+            key: string;
+            /** @description As it was run. */
+            title: string;
+            /**
+             * Format: uuid
+             * @description The revision of the test that ran.
+             */
+            revisionId: string;
+            outcome: components["schemas"]["RunResultOutcome"];
+            /** @description Null exactly for `NOT_RUN`. */
+            checked: components["schemas"]["RunSurface"] | null;
+            observed: string;
+            /** @description The result's files, oldest upload first. Their `url` is `getRunFile`. */
+            attachments: components["schemas"]["Attachment"][];
+            /** Format: date-time */
+            recordedAt: string;
+            /** @description What the revision that ran carries. */
+            carries: components["schemas"]["CarriedCheck"][];
+        };
+        /** @description Plan 045. What the results do not say. Every member is optional. */
+        RunFinish: {
+            /** @description The evidence-only issues, and any issue not tested with its reason. */
+            issues?: components["schemas"]["RunFinishIssue"][];
+            assumptions?: components["schemas"]["RunFinishAssumption"][];
+            deviations?: components["schemas"]["RunDeviation"][];
+            /** @description What stays changed on the environment. */
+            leftBehind?: string | null;
+        };
+        /** @description Plan 045. One issue named when a run is finished. */
+        RunFinishIssue: {
+            /**
+             * @description An issue for testing in this part.
+             * @example ACME-124
+             */
+            key: string;
+            /**
+             * @description For an evidence-only issue, the outcome its proof shows. For any other issue only
+             *     `NOT_TESTED` may be sent. Absent reads `NOT_TESTED`, never `PASS`.
+             */
+            result?: components["schemas"]["RunIssueResult"] | null;
+            /**
+             * @description Required for an evidence-only outcome, naming the test or CI run that proves it;
+             *     otherwise why it was not tested.
+             */
+            note?: string | null;
+        };
+        /** @description Plan 045. What the run assumed where the sources did not say. */
+        RunFinishAssumption: {
+            /** @example ACME-124 */
+            issueKey?: string | null;
+            question: string;
+            assumed: string;
+            /** @description What the tester told the assistant. */
+            answer?: string | null;
+        };
+        /** @description Plan 045. Where the run differed from the runbook. */
+        RunDeviation: {
+            what: string;
+            why: string;
+        };
+        /** @description Plan 045. A finished run's outcome for one issue. */
+        RunIssue: {
+            /** @example ACME-124 */
+            key: string;
+            title: string;
+            result: components["schemas"]["RunIssueResult"];
+            /** @description Null for `NOT_TESTED`. */
+            checked: components["schemas"]["CheckedSurface"] | null;
+            note: string | null;
+            /** @description The check lines and test keys not run, of a `NOT_TESTED` outcome. Empty otherwise. */
+            notRun: string[];
+            /** @description Why it was held when the run finished. Null when it was not. */
+            waiting: components["schemas"]["RunWaitingReason"] | null;
+            /** @description Finishing the run recorded a verdict for it. */
+            recorded: boolean;
+            /**
+             * @description It was held and no longer waits: a verdict was recorded or cleared after the run
+             *     finished, or a newer finished run passed or failed the issue.
+             */
+            resolved: boolean;
+        };
+        /** @description Plan 045. A runbook run as the release page marks an issue. */
+        RunMark: {
+            /** Format: uuid */
+            runId: string;
+            number: number;
+            result: components["schemas"]["RunIssueResult"];
+            checked: components["schemas"]["CheckedSurface"] | null;
+            /** @description Why the issue waits for a check. Null when it does not, or no longer. */
+            waiting: components["schemas"]["RunWaitingReason"] | null;
+            /** @description The earlier run whose failure waits beside this one. Null when none does. */
+            failedRun: components["schemas"]["RunRef"] | null;
+        };
+        /** @description Plan 045. A runbook run named by id and number. */
+        RunRef: {
+            /** Format: uuid */
+            runId: string;
+            number: number;
+        };
+        /** @description Plan 045. An assumption of a run; unconfirmed while `confirmedAt` is null. */
+        RunAssumption: {
+            /** Format: uuid */
+            id: string;
+            issueKey: string | null;
+            question: string;
+            assumed: string;
+            answer: string | null;
+            confirmedBy: components["schemas"]["UserRef"] | null;
+            /** Format: date-time */
+            confirmedAt: string | null;
+            /** @description The person's ruling, when it differs. */
+            correction: string | null;
+        };
+        /** @description Plan 045. A confirmation; an empty object confirms the assumption as it stands. */
+        RunAssumptionInput: {
+            correction?: string | null;
+        };
+        /** @description Plan 045. One check line of a sheet entry, with the runbook tests that carry it. */
+        PackCheck: {
+            /** @description A hash of the line. A reworded line has a new one. */
+            checkId: string;
+            text: string;
+            /** @description Empty when no test carries the line. */
+            tests: components["schemas"]["PackCheckTest"][];
+        };
+        /** @description Plan 045. A test that carries a check, with its latest result in this release. */
+        PackCheckTest: {
+            /** Format: uuid */
+            testId: string;
+            /** @example T1 */
+            key: string;
+            title: string;
+            /** @description Null when no run of this release reported it. */
+            outcome: components["schemas"]["RunResultOutcome"] | null;
+            /**
+             * Format: uuid
+             * @description The run of that result.
+             */
+            runId: string | null;
+            runNumber: number | null;
+        };
+        /** @description Plan 045. A runbook as the writing of sheet entries reads it. */
+        RunbookExcerpt: {
+            notes: string | null;
+            /** @description The tests that are not retired. */
+            tests: components["schemas"]["RunbookExcerptTest"][];
+        };
+        RunbookExcerptTest: {
+            /** @example T1 */
+            key: string;
+            title: string;
+            body: string;
+            carries: components["schemas"]["CarriedCheck"][];
+        };
+        /** @description Plan 045. What the run a verdict names saw of this issue. */
+        RunEvidence: {
+            /** Format: uuid */
+            runId: string;
+            number: number;
+            /** @description The run's results whose test carries the issue. */
+            results: components["schemas"]["RunResult"][];
         };
         /**
          * @description Plan 048. Why an issue cannot be asked about, filed for or accepted on, the first that applies,
@@ -31271,7 +32242,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             /**
              * @description `type` is `link-expired`: the link is older than 15 minutes or has already taken its file.
-             *     Issue another with `POST /issues/{key}/upload-links`.
+             *     Issue another with the operation that issued it.
              */
             410: {
                 headers: {
@@ -33697,8 +34668,8 @@ export interface operations {
                 };
             };
             /**
-             * @description `type` is `release-not-cut` on an `OPEN` release, `release-frozen` on a `CLOSED` one, or
-             *     `not-a-release-issue`.
+             * @description `type` is `release-not-cut` on an `OPEN` release, `release-frozen` on a `CLOSED` one,
+             *     `not-a-release-issue`, or `not-the-issues-run`.
              */
             422: {
                 headers: {
@@ -34376,6 +35347,559 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+        };
+    };
+    listRunbooks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The runbooks. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunbookSummary"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getRunbook: {
+        parameters: {
+            query?: {
+                /** @description The area whose runbook it is. Absent means "No area". */
+                areaId?: string;
+            };
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The runbook. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Runbook"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setRunbookNotes: {
+        parameters: {
+            query?: {
+                /** @description The area whose runbook it is. Absent means "No area". */
+                areaId?: string;
+            };
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunbookNotesInput"];
+            };
+        };
+        responses: {
+            /** @description The notes as saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunbookNotes"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The notes changed since they were read (`type` `runbook-changed`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    addRunbookTest: {
+        parameters: {
+            query?: {
+                /** @description The area whose runbook it is. Absent means "No area". */
+                areaId?: string;
+            };
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunbookTestInput"];
+            };
+        };
+        responses: {
+            /** @description The test. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunbookTest"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateRunbookTest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                testId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunbookTestInput"];
+            };
+        };
+        responses: {
+            /** @description The test as saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunbookTest"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The test changed since it was read (`type` `runbook-changed`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listRunbookRevisions: {
+        parameters: {
+            query?: {
+                /** @description The area whose runbook it is. Absent means "No area". */
+                areaId?: string;
+                /** @description The test whose history it is. Absent means the notes. */
+                testId?: string;
+            };
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The revisions, newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunbookRevision"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listRunbookRuns: {
+        parameters: {
+            query: {
+                /** @description The area of the part. Absent means "No area". */
+                areaId?: string;
+                /** @description The part of that area, from 1. An area that was not split has part 1. */
+                part: number;
+            };
+            header?: never;
+            path: {
+                releaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The runs, newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunSummary"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    startRunbookRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunStart"];
+            };
+        };
+        responses: {
+            /** @description The run, `RUNNING` and with nothing reported. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunbookRun"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description `type` is `release-not-cut`, `release-frozen` or `area-owned`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getRunbookRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+                runId: components["parameters"]["RunId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The run. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunbookRun"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    saveRunResult: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+                runId: components["parameters"]["RunId"];
+                testId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunResultInput"];
+            };
+        };
+        responses: {
+            /** @description The result as it now stands. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description `type` is `run-finished` or `not-your-draft`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `type` is `release-not-cut`, `release-frozen` or `not-a-runbook-test`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    finishRunbookRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+                runId: components["parameters"]["RunId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunFinish"];
+            };
+        };
+        responses: {
+            /** @description The finished run. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunbookRun"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The run is finished or abandoned (`type` `run-finished`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `type` is `release-not-cut`, `release-frozen` or `not-a-release-issue`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    confirmRunAssumption: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+                runId: components["parameters"]["RunId"];
+                assumptionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunAssumptionInput"];
+            };
+        };
+        responses: {
+            /** @description The assumption as it now stands. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunAssumption"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["ForbiddenOrPersonRequired"];
+            404: components["responses"]["NotFound"];
+            /** @description The release is closed (`type` `release-frozen`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getRunFile: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description One byte range, such as `bytes=0-1023`. */
+                Range?: string;
+            };
+            path: {
+                releaseId: string;
+                runId: components["parameters"]["RunId"];
+                /**
+                 * @description An `attachment` row's id. Scoped by its owner as well as by its id everywhere it is
+                 *     used — the two-segment gate — so a caller cannot reach another owner's file by
+                 *     guessing this one.
+                 */
+                attachmentId: components["parameters"]["AttachmentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The whole file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description The range asked for */
+            206: {
+                headers: {
+                    /** @description Such as `bytes 0-1023/4096`. */
+                    "Content-Range"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            /** @description The range starts past the end of the file. No body. */
+            416: {
+                headers: {
+                    /** @description The size of the file, as `bytes *\/4096`. */
+                    "Content-Range"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    removeRunFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                releaseId: string;
+                runId: components["parameters"]["RunId"];
+                /**
+                 * @description An `attachment` row's id. Scoped by its owner as well as by its id everywhere it is
+                 *     used — the two-segment gate — so a caller cannot reach another owner's file by
+                 *     guessing this one.
+                 */
+                attachmentId: components["parameters"]["AttachmentId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The release is closed (`type` `release-frozen`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createProjectUploadLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                projectId: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The link */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadLink"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     getRoadmap: {

@@ -17,6 +17,21 @@ and `releaseRoot`). `useIssueProposals` in `proposals.ts`; `useAcceptProposal` n
 it returns). **So a test drawing a story page answers `/issues/<key>/case-suggestions`,
 `/projects/<id>/ai-proposals?issueKey=…` and `/assist`, and with AI on `/projects/<id>/ai-jobs`.** A test mounting the
 case editor wraps `SessionRecoveryContext`. A `Condition.body` in a double is an array.
+**045 FE2 seams (2026-12-23, DELTA, no version-lane change):** routes `…/releases/:releaseId/runs/:runId`
+(`features/releases/RunPage.tsx` + `RunResults`, `RunAssumptions`; `RunResultView` is also the issue page's run evidence),
+`/projects/:projectId/runbooks` and `…/runbooks/:areaId` (`none` = No area; `?test=`, `?retired=1`) in
+`features/runbooks/`; `runbookDraft.ts` is pure. Addresses are spelled once in `lib/runbookPaths.ts`. Hooks
+`api/queries/runbooks.ts`, keys `runbooks`, `runbook`, `runbookRevisions`; a RUNNING run refetches every 10 s. The
+release page's area head and the pack now hold links, so a component drawing them needs a router. **`aRunbookRun()` is
+`RUNNING` with a null `areaId`** unless told otherwise. A file-remove confirmation takes `consequence`.
+
+**045 FE1 seams (2026-12-23, DELTA, no version-lane change):** runbook runs are read by `api/queries/runbookRuns.ts`
+(`useRunbookRun`, `useRunbookRuns`; **`runs.ts` is the test repository's runs**), keys `runbookRun` / `runbookRuns` under
+`['releases', id]`. In `features/releases/`: `RunMarks.tsx` (`RunMarks`, `OutcomeMark`), `RunPanel.tsx` + `runReport.ts`
+(the verdict drawer's **From run n**), `PackRuns.tsx`; the pack's checks are in `PackEntryCard.tsx`, and
+`useEntryWrites().saving` is a map of key to the flag being switched. `releaseFilters.ts` has `isWaiting` and
+`result=waiting|waitingMine`. A run is read only for a row with `run`, a part's runs only with `runCount > 0`: older
+pack and drawer tests throw on an unserved read.
 **048 FE2 seams (2026-12-23, DELTA on baseline `fc683af9` + 048 C1's, Q5's, FE1's and FE2's files, no version-lane
 change):** a refinement board (`BoardConfig.kind === 'REFINEMENT'`) says each card's proposal and asks for one.
 `features/board/useBoardRefinement.ts` is the one place the board reads (`/assist`, one `story.refine` job list) and asks;

@@ -5,6 +5,10 @@
 **Baseline commit:** `fc683af9` (047's plan branch; C1, B1 and TD files uncommitted on top, the queue commits them)
 **Last verified:** 2026-12-23 (048 TD2; gate: DELTA — new suite, earlier suites' rows carried forward unchecked)
 **Baseline commit:** `fc683af9` (048's plan branch; C1, B1, Q4 and TD files uncommitted on top, the queue commits them)
+**Last verified:** 2026-12-23 (045 TD2; gate: DELTA — new suite, earlier suites' rows carried forward unchecked)
+**Baseline commit:** `fc683af9` (045's plan branch; C1, TD1 and TD2 files uncommitted on top, the queue commits them)
+**Also verified:** 2026-12-23 (048 TD2; gate: DELTA — new suite, earlier suites' rows carried forward unchecked)
+**Also baseline:** `fc683af9` (048's plan branch; C1, B1, Q4 and TD files uncommitted on top, the queue commits them)
 **Fingerprints:** none keyed; a suite is invalidated by a change to its spec or contract (below)
 
 A lead, not evidence. Code claims are `#volatile`: re-read the cited file every run.
@@ -32,6 +36,7 @@ A lead, not evidence. Code claims are `#volatile`: re-read the cited file every 
 | `043-test-and-close-a-release.md` (+ basis) | spec `docs/specs/2026-12-20-test-and-close-a-release-design.md` (2026-12-20), sha256 ef646ab59463; plan §2, D1–D16; test plan v1 (sha256 c35a83e874e1) | Setup (data set SHIP: project STK per case, R-CUT, V-PLAIN/V-STATES, E-MERGE/E-NOMOVE/E-REVIEW/E-HOLD) → Journeys, Rules, States, Data/Interactions, Field → Worked numbers W-1…W-9 → Cleanup → J/AC/TP/§8 matrices (generated from the Source column) → Review; `TC-CLOSE-001`–`060` |
 | `044-area-packs.md` (+ basis) | spec `docs/specs/2026-12-20-area-packs-design.md` (2026-12-20), sha256 e18457ed04a7; plan §2, D1–D14; test plan v1 (sha256 a501d8949034) | Setup (project PAK per case, releaseAreaLimit 2, R-CUT/R-DRAFT/R-HELD/R-ASK/R-RUN, AI-AGENT/NOAGENT/OFF) → Journeys, Rules, States, Data/Interactions, Field → Worked examples W-1…W-7, W-P1…W-P5 → Cleanup → J/AC/§8/TP matrices (generated from the Source column) → Review; `TC-PACK-001`–`079` |
 | `047-test-cases-by-area.md` (+ basis) | spec `docs/specs/2026-12-20-test-cases-by-area-design.md` (2026-12-20), sha256 5569cf92f67e; plan §2, D1–D14; test plan v1 (sha256 0f44d346ff68) | Setup (project PAY, data set W-1, R-LINK/R-CUT/R-RESULT/R-RUN, AI-KEY/NOKEY/AGENT/OFF) → Journeys, Rules, States, Data/Interactions, Field → Worked examples W-1…W-9 → Cleanup → J/AC/§8/TP matrices (generated from the Source column) → Review; `TC-CASEMAP-001`–`084` |
+| `045-runbooks-and-runs.md` (+ basis) | spec `docs/specs/2026-12-20-runbooks-and-runs-design.md` (2026-12-20); plan §2, D1–D15; test plan v1 | Setup (project DPT per case, stacks Backend/Frontend, CUT/BOOK/RUN1/CLOSE, tokens incl. purpose set by SQL) → Journeys, Rules, States, Data/Interactions, Field → Worked examples W-CL (literal `checkId`s), W-RUN1, W-O, W-R, W-HS, W-W, W-RA, W-P, W-L → Cleanup → J/AC/connection/TP matrices (generated from the Source column) → Review; `TC-RB-001`–`085` |
 | `048-story-refinement-proposals.md` (+ basis) | spec `docs/specs/2026-12-20-story-refinement-design.md` (2026-12-20), sha256 acfd1313b4b1; plan §2, D1–D18; test plan v1 (sha256 cbef90f20ed8) | Setup (project PAY per case, stack sets K0/K1/K2, filing F1, R-F1/R-RUN, E-DONE/E-FROZEN) → Journeys, Rules, States, Data/Interactions, Field → Worked examples W-1…W-15 → Cleanup → J/AC/§8/TP matrices (generated from the Source column) → Review; `TC-RFN-001`–`083` |
 
 ## Conventions
@@ -59,9 +64,11 @@ A lead, not evidence. Code claims are `#volatile`: re-read the cited file every 
 
 ## Session log
 - 2026-12-23 · BUILD · 047 test cases by area suite (TD2).
+- 045: basis Q-1–Q-14 and test plan OQ1–OQ13, owner; written before the behaviour. Q-10 (a waiting failure at close is carried by nothing) is the open major; Q-2 (a failed re-test) is designed to the spec's states.
 - 048: basis/suite Q-1–Q-14 and test plan OQ1–OQ11, owner; written before the behaviour. Q-5 (a need to a superseded item is dropped), Q-13 (a Member cannot read AC20's history) and Q-14 (no screen row for Accept all) are the open majors.
 
 ## Session log
+- 2026-12-23 · BUILD · 045 runbooks and runs suite (TD2).
 - 2026-12-23 · BUILD · 048 story refinement proposals suite (TD2).
 - 2026-12-22 · BUILD · 044 area packs suite (TD2).
 - 2026-12-22 · BUILD · 043 test and close a release suite (TD2).
