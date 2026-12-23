@@ -5,7 +5,7 @@ back, and the release shows per issue what was run, the result, the evidence and
 failures and must-test screens waiting for the tester. Spec:
 `docs/specs/2026-12-20-runbooks-and-runs-design.md` (system plan 024, F16).
 
-**Status:** Built: the contract and schema (C1, B1), test design and the six test tasks (TD1, TD2, Q1–Q6), runbooks (B2), starting a run, its results and files (B3; Q2's 19 tests green), finishing a run, what it records and holds, and confirming its assumptions (B4; Q3's 24 tests green), what every read shows of a run (marks, waiting, run counts, a sheet's checks and tests, run evidence) and the prompt that reports through the product (B5; Q4's 9 tests green), the CLI and MCP tools (T1) and the screens (FE1, FE2). Next: E1, then G1, DOC1. Red on purpose until G1: the plan 044 prompt tests of D33. The web app still shows the old default procedure (D34). Built and unverified: the spans `tracker.runbook.save`, `tracker.release.run.start` and `tracker.release.run.finish`, which no test asserts; that a finish counts `tcms.tracker.releases.run_outcomes` once per issue; the second try of a start that meets a unique index (the release lock leaves no way to provoke it); the web app and the CLI and MCP against the real server (D12); that Q1 to Q3 still pass after B5 changed readers they go through (G1 runs them). Re-planned 2026-12-22 to plan format v7 (D10).
+**Status:** Built: the contract and schema (C1, B1), test design and the six test tasks (TD1, TD2, Q1–Q6), runbooks (B2), starting a run, its results and files (B3; Q2's 19 tests green), finishing a run, what it records and holds, and confirming its assumptions (B4; Q3's 24 tests green), what every read shows of a run (marks, waiting, run counts, a sheet's checks and tests, run evidence) and the prompt that reports through the product (B5; Q4's 9 tests green), the CLI and MCP tools (T1), the screens (FE1, FE2) and the evaluation of the no-screen mark (E1). Next: G1, then DOC1. Red on purpose until G1: the plan 044 prompt tests of D33. The web app still shows the old default procedure (D34). Built and unverified: the spans `tracker.runbook.save`, `tracker.release.run.start` and `tracker.release.run.finish`, which no test asserts; that a finish counts `tcms.tracker.releases.run_outcomes` once per issue; the second try of a start that meets a unique index (the release lock leaves no way to provoke it); the web app and the CLI and MCP against the real server (D12); that Q1 to Q3 still pass after B5 changed readers they go through (G1 runs them); that the model sets `noScreen` as the evaluation expects (no vendor run). Re-planned 2026-12-22 to plan format v7 (D10).
 **Runs after plan 044** (D7): Plan Queue starts it when that plan merges, beside plans 047 and 048 (and 050, if it is still going). Next after that: C1 and B1, with TD1 and TD2 beside them, then Q1. Every acceptance test is unwritten. The only metered work is the evaluation and one real run, both the owner's (`## Go-live checks`).
 
 **Runs after:** 044
@@ -661,6 +661,7 @@ screen cases, at least three of each.
 ends failed on the assertions, which proves they can fail.
 
 - **Not in E1:** running it against a vendor.
+- **As built (2026-12-23):** a `noScreen` metric (`assertions.cjs`), run for every case that states `screen` (`tests.cjs`) and expecting its opposite; `ARGUMENTS` lists `noScreen`, and an answer without a boolean one is unusable in every case, tooling included, as `WritePack.md` step 3 asks. One case added, SHOP-213 (a nightly job), making 17: 3 expect `true`, 12 `false`, the 2 evidence-only ones neither. `WritePack.md` unchanged. Gate: `validate` valid; `eval --providers echo` exit 100, 51 failed, 0 errors. Echo fails every answer as unusable, so the mark itself was also checked with stub answers: the right value passed, the wrong one failed, a missing, null or text one was refused. Built and unverified: no run against a vendor. To watch in that run: SHOP-264's change is an emailed warning while the case expects a screen (as it did before), so a `noScreen` of `true` there may be the case's fault.
 
 ### FE1 — the release page, the drawer and the pack show runs
 
@@ -841,41 +842,9 @@ to the contract, not to the server (D12), so they run beside B4 and B5; FE2 foll
 FE1 and FE2. Q5 never runs beside FE1 or FE2, Q6 never beside T1, and no two `fe` tasks or two `ts` tasks run
 together (D11). E1 follows B5 and runs beside the client tasks. G1 waits for B5, T1, E1 and FE2, then DOC1.
 
-Landed: C1 (2026-12-23), TD1 (2026-12-23), TD2 (2026-12-23), Q6 (2026-12-23), Q5 (2026-12-23), B1 (2026-12-23), FE1 (2026-12-23), T1 (2026-12-23), Q1 (2026-12-23), Q2 (2026-12-23), Q3 (2026-12-23), Q4 (2026-12-23), B2 (2026-12-23), FE2 (2026-12-23), B3 (2026-12-23), B4 (2026-12-23), B5 (2026-12-23). Every other task is live.
+Landed: C1 (2026-12-23), TD1 (2026-12-23), TD2 (2026-12-23), Q6 (2026-12-23), Q5 (2026-12-23), B1 (2026-12-23), FE1 (2026-12-23), T1 (2026-12-23), Q1 (2026-12-23), Q2 (2026-12-23), Q3 (2026-12-23), Q4 (2026-12-23), B2 (2026-12-23), FE2 (2026-12-23), B3 (2026-12-23), B4 (2026-12-23), B5 (2026-12-23), E1 (2026-12-23). Every other task is live.
 
 ---
-
-### E1 — the evaluation gains "No screen shows it" (qa-llm-dotnet, qa)
-
-````
-Depends on: B5
-Agent: qa-llm-dotnet · Stack: qa
-
-You are `qa-llm-dotnet`. Task E1 of docs/plans/045-runbooks-and-runs.md: the evaluation.
-
-Deliverable: `backend/evals/pack-write/` asserts `noScreen` true on its API-only cases and false on its screen cases, at least three of each.
-
-Read, in this order:
-1. `CLAUDE.md`.
-2. The plan: task E1.
-3. `backend/src/Tcms.Assist/Jobs/WritePack.md`; `backend/evals/pack-write/`; the `PackEntryInput` schema.
-4. The plan's "Close-out — every task".
-
-Build:
-- Add cases where the suite has too few of either kind.
-- Not in E1: running it against a vendor.
-- From T1: `tcms_write_pack` takes `noScreen`; `assertions.cjs:4` (`ARGUMENTS`) does not list it yet.
-- From B5: `WritePack.md` step 3 now names `noScreen` among the arguments, and its `## No screen` section says `true` when no screen shows the change, as "Where to see it" then says, and `false` otherwise.
-
-Traps:
-- Never call a vendor: the gate uses the echo provider.
-- Cases are invented: no real client, person or ticket.
-
-Gate: own tests — `cd backend/evals/pack-write && npx promptfoo validate && npx promptfoo eval --providers echo` (ends failed on the assertions, which proves they can fail).
-
-Commit: `test(evals): the no-screen mark (045 E1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### G1 — the whole set, once (be-dotnet, be)
 
