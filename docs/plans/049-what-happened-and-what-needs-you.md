@@ -4,7 +4,7 @@
 people finished, a short AI-written digest per project, and the share of issue changes AI made.
 Spec: `docs/specs/2026-12-20-what-happened-design.md` (system plan 024, F14).
 
-**Status:** Built: C1, B1–B4, TD1, TD2, Q1–Q7, FE1, FE2 and T1; needs-you and activity answer, the share and digest writing still answer `501` until B5. Next: B5, then B6, E1, G1 and DOC1. Built but unverified: what each task's `As built` names; nothing has run the whole set, measured coverage or driven the web app or the CLI against the server, and no test asserts the `work.home.*` spans. Re-planned 2026-12-22 to plan format v7 (D12).
+**Status:** Built: C1, B1–B5, TD1, TD2, Q1–Q7, FE1, FE2 and T1; needs-you, activity, the AI share and digest writing answer, asking for a digest still answers `501` until B6. Next: B6, then E1, G1 and DOC1. Built but unverified: what each task's `As built` names; nothing has run the whole set, measured coverage or driven the web app or the CLI against the server, no test asserts the `work.home.*` spans or the `tcms.work.digests_written` counter, and no test reaches `writeDigest`'s permission `403`. Re-planned 2026-12-22 to plan format v7 (D12).
 **Runs after plans 046, 047, 048 and 050** (D8): Plan Queue starts it when the last of them merges, beside nothing: every other plan of 040–050 lands before it. The only metered work is the evaluation and one real run, both the owner's
 (`## Go-live checks`).
 
@@ -57,61 +57,9 @@ E1 starts once B6 has landed (it evaluates `WriteDigest.md`), beside T1, FE1 and
 FE1 or FE2, Q7 never beside T1, and no two `fe` tasks or two `ts` tasks run together (D13). G1 waits for B6,
 T1, E1 and FE2, then DOC1.
 
-C1, B1, B2, B3, B4, TD1, TD2, Q1, Q2, Q3, Q4, Q5, Q6, Q7, FE1, FE2 and T1 have landed; every other task is live.
+C1, B1, B2, B3, B4, B5, TD1, TD2, Q1, Q2, Q3, Q4, Q5, Q6, Q7, FE1, FE2 and T1 have landed; every other task is live.
 
 ---
-
-### B5 — the AI share and the digest store (be-dotnet, be)
-
-````
-Depends on: Q4, B4
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B5 of docs/plans/049-what-happened-and-what-needs-you.md: the AI share and the digest store.
-
-Deliverable: `getAiShare` and `writeDigest` work per the spec; `ShareRules` passes its tables; the span `work.home.ai_share` and the counter `tcms.work.digests_written` are emitted. Q4's acceptance tests pass.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. CLAUDE.md.
-2. `docs/specs/2026-12-20-what-happened-design.md`: `## How a change is counted`, `## The digest, and who pays for it`, `## API surface` (`getAiShare`, `writeDigest`).
-3. The plan: §2, D12, task B5.
-4. `Tcms.Work/Home/ActorRules.cs`; `ITokenContext` and how plan 039 marks a token's purpose.
-5. `backend/tests/Tcms.Acceptance.049Q4/` (the tests you turn green; read-only).
-6. The plan's "Close-out — every task".
-
-Build:
-- `Home/ShareRules.cs` first, pure: percent (half up, null for zero), 30 days, 12 ISO weeks, baseline day and window, with unit tables in `tests/Tcms.Work.UnitTests/Home/` (`ShareRulesTests.cs`), designed branch by branch (test plan TP-096, TP-097).
-- `Home/ShareFacts.cs`: group by §2's change key in SQL, then classify.
-- `Home/DigestService.cs`: upsert on (`company_id`, `project_id`); `payer` from the credential's actor; a session or another token → `403 ai-credential-required`.
-
-Not in B5: queuing or requesting a digest (B6).
-
-Traps:
-- `target_ids` is an array: unnest it, or a bulk change counts once.
-- The SQL leaves out three actions, §2's two and `issue.move_refused` (D18).
-- No figure per person leaves the server.
-- Q5 is written beside you in its own project, outside `Tcms.slnx`: leave `tests/Tcms.Acceptance.049Q5` alone.
-- Measure no coverage here: G1 measures the floor.
-- "The stub table" is what B1 left in `tests/Tcms.ContractTests` (the `501`s themselves are automatic, D19): delete the `// B5` lines (`getAiShare`, `writeDigest`) and the `StubbedUntil049B5` rows.
-- `project_digest` is `Tcms.Work.Persistence.ProjectDigest` (scaffolded, no behaviour partial): set `WrittenAt` from `TimeProvider`, or EF leaves it to the database's `now()`, which the 7-day rule would compare with the injected clock.
-- `project.ai_share_from` is the database's `CURRENT_DATE` (`Tcms.Project.Persistence.Project.AiShareFrom`), not the injected clock; the integration harness's clock starts 2026-12-16.
-- Q4 (D25): `writeDigest` checks the credential before `project:contribute`, or CI gets the wrong `403`; a refused body files its error under `body`; an AI credential writing another project's digest is `404`, as is `getAiShare` for a `projectId` the reader cannot open. One test reads a history row naming three issues.
-- B4 left: classify with `ActorRules.KindOf(new ChangeActor(userId, tokenId, userKind, tokenPurpose, tokenRoleId))` and `IsAi`; the three excluded actions are the private `ActorRules.NotChanges`, so hand that list to the SQL (make it internal) rather than write it again. `HomeEndpoints` maps needs-you and activity. `ActivityService` already maps a `ProjectDigest` to the contract's `Digest` and hides one after `HomeRules.DigestShownFor`, by `written_at`. An `errors` literal needs two words in a row or `ErrorBodyPolicyTests` fails it.
-- B2 left `ProjectScope.CurrentAsync` and `ProblemResults.NoSuchProject()` for `getAiShare`'s scope and `404` (D26). Under 5% free disk, run the Q tests with `Storage__MinFreePercent=0 Storage__WarnFreePercent=0`.
-
-Gate: own tests
-  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test tests/Tcms.Work.UnitTests --filter "FullyQualifiedName~ShareRules"
-  dotnet test tests/Tcms.Acceptance.049Q4
-  dotnet test tests/Tcms.ArchitectureTests
-  dotnet test tests/Tcms.ContractTests
-Do not run the unfiltered suites.
-
-Commit: `feat(work): AI share and project digest (049 B5)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B6 — the digest job, the daily queue, the request and the switch (be-dotnet, be)
 
@@ -506,6 +454,8 @@ the landed one wins and the task records it. Cost: B2–B5 read the migrations `
 
 **D32 — What B4 decided where the spec is silent (2026-12-23, B4).** (a) A release no person cut or closed (`cut_by`, `closed_by` null: an imported one) is not in Done. One reading: every release with a `cut_at` or `closed_at`. The other, taken: nobody did that work here, and §2's table would call it a pull request. (b) A finished issue with no change on record is `PERSON` with no user. One reading: no actor and no token, so `PULL_REQUEST`. The other, taken: that rule reads a history row, and here there is none. (c) A release's `toTest` is to test plus ready to re-test, `failed` is what reads Failed, and "not tested" is in neither. (d) A finding is logged when a person logged it (`verified_at`, D17), so one reopened since is not listed. (e) A done release, runbook run, test run or finding takes the actor of its history row, so an assistant shows as one, else the user its own row names. (f) In progress takes every issue in Working or In review, epics too (the spec leaves epics out of Done only), the newest status first. (g) A digest written exactly 7 days ago is hidden. Cost: each is one predicate or one line.
 
+**D33 — What B5 decided where the spec is silent (2026-12-23, B5).** (a) A change made exactly 30 × 24 h ago is in the last 30 days. (b) A baseline whose first day is still to come reads day 1: `ai_share_from` is the database's date, which may pass midnight before the application's clock does. (c) `writeDigest` asks the credential, then the project's visibility, then the permission, then the body, so a session writing to a project it cannot see is `403 ai-credential-required`, not `404`; the answer is the same for every project. (d) An archived project's digest may be written. One reading: the reads leave archived projects out, so the write refuses them. The other, taken: the spec names no refusal, other writes have none, and Home never shows it. (e) A body holding a NUL character is `400`, since the column cannot store it; 2 000 characters are counted as the other text limits are, in UTF-16 units, so never looser than the database's check. (f) §3 lists four files for B5. One reading: validation sits in `DigestService`. The other, taken: it is the pure `Home/DigestRules.cs` with `DigestRulesTests.cs`, because the service needs a database to construct; `DigestBody.cs`, `DigestOutcome.cs` and the `ai-credential-required` factory in `Tcms.Http/ProblemResults.cs` follow the house shapes. Cost: (a) to (e) are each one predicate.
+
 ## Answered questions
 
 None: the interview asked no direction question; the spec's `## Defaults taken` and `## Engineering calls`
@@ -709,6 +659,7 @@ project and read the digest. **Spec question 2:** after 30 days, name the AI-sha
 - The share groups in SQL by §2's change key, then classifies; it does not load history rows into memory one by one.
 - `DigestService`: upsert on (`company_id`, `project_id`); `payer` from the token's actor; a session or another token → `403 ai-credential-required`.
 - **Not in B5:** queuing or requesting a digest (B6).
+- **As built (2026-12-23):** `GET /home/ai-share` and `PUT /projects/{projectId}/digest` are mapped in `Tcms.Work/Home/HomeEndpoints.cs:21-22`. `ShareRules` (pure: percent, 30 days, 12 ISO weeks, baseline day and window) → `ShareFacts` (one SQL statement: distinct §2 change keys, then counts per project, actor and week, so no history row is loaded one by one) → `AiShareService` (span `work.home.ai_share`, `AiShareService.cs:20`). `DigestService` (one upsert; counter `tcms.work.digests_written`, tag `payer`, `DigestService.cs:59`) with `DigestRules`, `DigestBody` and `DigestOutcome` beside it, and `ProblemResults.AiCredentialRequired()` (D33). `ActorRules.NotChanges` is now internal. The `// B5` stub lines and `StubbedUntil049B5` rows are gone from `Tcms.ContractTests`. Q4's 44 tests passed on their first run: no wiring repair. Gate: build (0 warnings) and format clean; `ShareRules` + `DigestRules` + `WorkRegistration` 42 passed; `Tcms.Acceptance.049Q4` 44; `Tcms.ArchitectureTests` 159; `Tcms.ContractTests` 47; Q4 run with `Storage__MinFreePercent=0 Storage__WarnFreePercent=0` (3% free disk). Six deliberate breaks of the two rule classes each turned a unit test red. Built but unverified: no test asserts the span or the counter; no test reaches `writeDigest`'s `403` for an AI credential without `project:contribute`; coverage not measured (G1).
 
 ### Q5 — API acceptance tests: the daily digest, the request and the switch
 

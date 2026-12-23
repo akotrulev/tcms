@@ -33,9 +33,6 @@ public sealed class ContractParameterBindingTests
     /// <summary>Plan 049's operations still on the 501 stub. The task that serves one deletes its row.</summary>
     private static readonly string[] StubbedUntilPlan049 =
     [
-        // B5
-        "GET /home/ai-share",
-        "PUT /projects/{projectId}/digest",
         // B6
         "POST /projects/{projectId}/digest/request",
     ];

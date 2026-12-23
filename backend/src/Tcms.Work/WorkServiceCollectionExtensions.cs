@@ -21,6 +21,9 @@ public static class WorkServiceCollectionExtensions
         services.AddScoped<NeedsYouService>();
         services.AddScoped<ActivityFacts>();
         services.AddScoped<ActivityService>();
+        services.AddScoped<ShareFacts>();
+        services.AddScoped<AiShareService>();
+        services.AddScoped<DigestService>();
         return services;
     }
 }

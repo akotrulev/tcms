@@ -24,6 +24,12 @@ internal static class WorkTelemetry
     /// <summary>What is in progress and was done, read for one caller; tagged with how much was done and its outcome.</summary>
     public const string HomeActivitySpan = "work.home.activity";
 
+    /// <summary>The share of changes AI made, read for one caller; tagged with its outcome.</summary>
+    public const string HomeAiShareSpan = "work.home.ai_share";
+
+    /// <summary>Who paid for a digest: <c>SERVER_AGENT</c> or <c>PERSON</c>.</summary>
+    public const string PayerTag = "payer";
+
     /// <summary>How many pieces of work were done in the period, those past the list's limit included.</summary>
     public const string DoneTag = "tcms.work.home.done";
 
@@ -38,4 +44,8 @@ internal static class WorkTelemetry
     /// <summary>How many cards one answered board held.</summary>
     public static readonly Histogram<long> BoardCards = Module.Meter.CreateHistogram<long>(
         "tcms.work.board.cards", "{card}", "Cards on one board read.");
+
+    /// <summary>Digests written, tagged with who paid.</summary>
+    public static readonly Counter<long> DigestsWritten = Module.Meter.CreateCounter<long>(
+        "tcms.work.digests_written", "{digest}", "Project digests written.");
 }

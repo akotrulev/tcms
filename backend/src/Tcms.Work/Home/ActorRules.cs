@@ -24,7 +24,7 @@ internal static class ActorRules
     private static readonly Guid AutomationServiceRoleId = new("10000000-0000-4000-8000-000000000005");
 
     /// <summary>History rows of an issue that changed nothing: a refused close, a refused move and a merge left waiting.</summary>
-    private static readonly string[] NotChanges = ["issue.close_refused", "issue.move_refused", "issue.merge_waiting"];
+    internal static readonly string[] NotChanges = ["issue.close_refused", "issue.move_refused", "issue.merge_waiting"];
 
     /// <summary>The first that applies, in the spec's order.</summary>
     /// <param name="actor">

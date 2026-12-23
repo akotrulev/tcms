@@ -1,6 +1,7 @@
 <!-- orientation-cache v1 -->
 # be-dotnet — orientation cache
 
+**Last verified:** 2026-12-23 (049 B5; uncommitted at the time, the queue commits). Delta over 049 B4: the "Home: AI share and digest" section at the end.
 **Last verified:** 2026-12-23 (049 B4; uncommitted at the time, the queue commits). Delta over 049 B3: the "Home: activity" section at the end.
 **Last verified:** 2026-12-23 (049 B3; uncommitted at the time, the queue commits). Delta over 049 B2: the "Home: proposals, reviews and AI work" section at the end.
 **Last verified:** 2026-12-23 (049 B2; uncommitted at the time, the queue commits). Delta over 049 B1: the "Home: needs you" section at the end.
@@ -1564,3 +1565,12 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - A test run with nothing recorded cannot be `COMPLETED` (`409`): record one execution first.
 - 2026-12-23 · BUILD (049 B4) · Cache verdict DELTA (049 B3; fingerprints unchanged). Build + format clean, 27 `ActorRules`,
   26 `Tcms.Acceptance.049Q3`, 159 architecture, 47 contract, 119 `Tcms.Work.UnitTests`.
+
+## Home: AI share and digest (049 B5, 2026-12-23)
+- `Home/ShareRules` (pure) → `ShareFacts` (SQL: distinct change keys, counted per project, actor and UTC week) → `AiShareService`
+  (span `work.home.ai_share`). `ActorRules.NotChanges` is the one list of history rows that changed nothing.
+- `Home/DigestService` (upsert; counter `tcms.work.digests_written{payer}`): credential, visibility, permission, body, in that
+  order. `DigestRules` (pure) validates; `ProblemResults.AiCredentialRequired()` is `403 ai-credential-required`.
+- `Tcms.Acceptance.049Q4` needs Docker only: 44 tests, about 1.5 minutes.
+- 2026-12-23 · BUILD (049 B5) · Cache verdict DELTA (049 B4; fingerprints unchanged). Build + format clean, 42 `ShareRules`/
+  `DigestRules`/`WorkRegistration`, 44 `Tcms.Acceptance.049Q4`, 159 architecture, 47 contract.

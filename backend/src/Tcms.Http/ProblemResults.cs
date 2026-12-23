@@ -244,6 +244,13 @@ public static class ProblemResults
             "This is recorded by a signed-in person, never with an API token. Sign in and do it in the web app.",
             type: "person-required");
 
+    /// <summary>Plan 049: a project's digest was written with a session, a person's token or an outside assistant's.</summary>
+    public static ProblemResult AiCredentialRequired() =>
+        Create(403, "Only the product's AI writes this",
+            "A project's digest is written by the digest job or the in-app assistant, never by a person or an outside assistant. "
+            + "Use Summarise on Home to have one written.",
+            type: "ai-credential-required");
+
     /// <summary>Plan 047: a case suggestion was accepted where it had been rejected, or the other way round.</summary>
     public static ProblemResult SuggestionAlreadyDecided() =>
         Create(409, "That suggestion was already decided",
