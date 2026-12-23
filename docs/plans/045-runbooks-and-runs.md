@@ -854,68 +854,9 @@ to the contract, not to the server (D12), so they run beside B4 and B5; FE2 foll
 FE1 and FE2. Q5 never runs beside FE1 or FE2, Q6 never beside T1, and no two `fe` tasks or two `ts` tasks run
 together (D11). E1 follows B5 and runs beside the client tasks. G1 waits for B5, T1, E1 and FE2, then DOC1.
 
-Landed: C1 (2026-12-23), TD1 (2026-12-23), TD2 (2026-12-23), Q6 (2026-12-23), Q5 (2026-12-23), B1 (2026-12-23), FE1 (2026-12-23), T1 (2026-12-23), Q1 (2026-12-23), Q2 (2026-12-23), Q3 (2026-12-23), Q4 (2026-12-23), B2 (2026-12-23), FE2 (2026-12-23), B3 (2026-12-23), B4 (2026-12-23), B5 (2026-12-23), E1 (2026-12-23). Every other task is live.
+Landed: C1 (2026-12-23), TD1 (2026-12-23), TD2 (2026-12-23), Q6 (2026-12-23), Q5 (2026-12-23), B1 (2026-12-23), FE1 (2026-12-23), T1 (2026-12-23), Q1 (2026-12-23), Q2 (2026-12-23), Q3 (2026-12-23), Q4 (2026-12-23), B2 (2026-12-23), FE2 (2026-12-23), B3 (2026-12-23), B4 (2026-12-23), B5 (2026-12-23), E1 (2026-12-23), G1 (2026-12-23). Every other task is live.
 
 ---
-
-### G1 — the whole set, once (be-dotnet, be)
-
-````
-Depends on: B5, T1, E1, FE2
-Agent: be-dotnet · Stack: be
-
-Picking up from: the whole set ran and is recorded in G1's `As built` (2026-12-23). Left: commit G1's work, merge `master` with plan 048 (D39) by `scripts/plan-integrate.sh 045 start`, resolve, run what the merge touched and then the whole set once, commit the merge, delete this block. A queue session needs the owner's go-ahead to commit.
-
-You are `be-dotnet`. Task G1 of docs/plans/045-runbooks-and-runs.md: the whole set, once.
-
-Deliverable: after `scripts/plan-integrate.sh 045 start` and the fold of Tcms.Acceptance.045Q1 to …Q4 into backend/tests/Tcms.IntegrationTests/Acceptance/Runbooks/, locally green: the .NET build with warnings as errors and every test project (the folded acceptance tests included), the frontend build, lint, smoke suite and full Vitest run, the packages build, lint, tests and release pack, the evaluation's validate; branch coverage ≥ 80% over the plan's changed files in each stack; TD1's Definition of Done checked line by line. Status records what is built but unverified: J1–J4 proven only by fetch-double RTL tests, never driven against the server, and each telemetry signal (the spans tracker.runbook.save, tracker.release.run.start, tracker.release.run.finish and the counter tcms.tracker.releases.run_outcomes) that no test asserts.
-
-First (D8): `scripts/plan-integrate.sh 045 start`. It records this plan's own diff as refs/plan-queue/045/base..head, merges `master` into this branch and renumbers this plan's migration past `master`'s highest, listing the references to fix. Exit 3 means conflicts wait: resolve them as it prints — the contract by hand keeping both sides, then regenerate the three copies (never hand-merge a generated file); code keeps both sides' behaviour — and run it again. A conflict you cannot resolve keeping both: run `scripts/plan-integrate.sh 045 done`, then stop with `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
-Every coverage filter diffs refs/plan-queue/045/base against refs/plan-queue/045/head, never against HEAD: after the merge HEAD holds other plans' files.
-Then the fold, before any test runs: each Q project's tests and helpers move to backend/tests/Tcms.IntegrationTests/Acceptance/Runbooks/ — a move, no assertion changes — and the QSuiteSetup shims and the four projects are deleted. A helper-name clash is a rename, never a merge of two bodies. `grep -rn "Acceptance.045Q" backend` finds nothing afterwards.
-Last, after your commit: `scripts/plan-integrate.sh 045 done`.
-
-Read, in this order:
-1. `CLAUDE.md`.
-2. `docs/specs/parallel-work-rules.md`: "Plans in parallel", "Tests one task ahead of the code".
-3. The plan: §2, §3, §4, Decisions (every dated one), task G1 (its gate commands).
-4. `docs/test-plans/045-runbooks-and-runs.md`: Definition of Done.
-5. The plan's "Close-out — every task".
-
-Traps:
-- The frontend gate is `npm run build`, never `tsc --noEmit`; lint is 0 warnings.
-- A render that trips an error boundary fails a Vitest test unless it says why; never build a QueryClient.
-- The packages build order is client → cli → mcp (`npm run build`).
-- Plan 044's prompt tests named in D33 are red on purpose (`PackPromptBuilderTests`, `Acceptance/Packs/PromptTests.cs`, `ProcedureAndNoteTests.cs:57`): resolve them as the spec says and record it.
-- From B5 (D34): `frontend/src/features/settings/defaultTestProcedure.ts` still holds 044's seven steps; make it say what `backend/src/Tcms.Tracker/Releases/Packs/DefaultTestProcedure.md` says. `frontend/src/features/releases/PackJourneys.test.tsx:112` holds the old first step: record what you change there.
-- From B5: the pack prompt reads are in `Releases/Packs/PackReader.cs` (`SoFarAsync`); `ReportedRunsAsync`, `ReleaseContentsReader.SummaryOf` and `RunbookReader.ExcerptAsync` changed after Q1 to Q3 last ran.
-- One `dotnet test` project per call (MSB1008). Never run the whole set to check one fix.
-- From B3: `ApiTokenPrincipal` now takes a required `Purpose`, so a `new ApiTokenPrincipal(...)` that `master` brings no longer compiles until it says one. On a Mac over 95 % full, run the backend tests with `Storage__MinFreePercent=1`, or uploads are `507`.
-- From T1 (D20): both `guideCopies.test.ts` are red until `frontend/src/features/help/sections.tsx` lists the commands `tcms release runbook`, `runbook-save`, `run-start`, `run-result`, `run-finish`, `runs` and the tools `tcms_read_runbook` (the reading list), `tcms_write_runbook` and `tcms_write_runbook_run` (the writing list), and says 57 tools, not 54 (two places).
-- In a Q test you repair wiring only, named in As built; a test you believe wrong stays red as a dated D<n> with both readings.
-- Check nothing by hand: no app, browser or stack is started; what no test proves goes in Status as built but unverified.
-
-Gate (this is the last runnable task, so it runs the whole set once more across the plan, in run order):
-  export BASE=refs/plan-queue/045/base PLAN_HEAD=refs/plan-queue/045/head
-  (cd backend && mkdir -p tests/Tcms.IntegrationTests/Acceptance/Runbooks && for n in 1 2 3 4; do
-    for f in $(find tests/Tcms.Acceptance.045Q$n -name '*.cs' ! -name QSuiteSetup.cs ! -path '*/obj/*' ! -path '*/bin/*'); do
-      git mv "$f" tests/Tcms.IntegrationTests/Acceptance/Runbooks/; done
-    git rm -rf -q tests/Tcms.Acceptance.045Q$n && rm -rf tests/Tcms.Acceptance.045Q$n; done)
-  (cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes)
-  (cd backend && for p in tests/*/; do dotnet test "$p" --collect:"XPlat Code Coverage" --results-directory TestResults || break; done)
-  (cd backend && dotnet tool run reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:TestResults/coverage -reporttypes:"TextSummary;Html" \
-    -filefilters:"$(git diff --relative --name-only "$BASE" "$PLAN_HEAD" -- src | grep '\.cs$' | grep -v 'Contract' | sed 's#.*/#+*#' | paste -sd';' -)")
-  (cd packages && npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out /tmp/rel045)
-  (cd frontend && npm ci && npm run build && npm run lint && npm run test:smoke && npm run test:run)
-  (cd backend/evals/pack-write && npx promptfoo validate)
-  for d in frontend packages/cli packages/mcp; do
-    (cd "$d" && npx vitest run --coverage --coverage.reporter=text $(git diff --relative --name-only "$BASE" "$PLAN_HEAD" -- src | grep -E '\.tsx?$' | grep -vE 'test|fixtures|schema\.d' | sed 's#^#--coverage.include=#'))
-  done
-Then read "Branch coverage" in `backend/TestResults/coverage/Summary.txt` (the floor is over this plan's files, §3). Fix what you find by the fix loop: reproduce each failure with the narrowest filter, fix it there, rerun only what failed, then the whole set once to close; a failure that moves between runs is fixed in the code, never retried until green. A failure may belong to any earlier task.
-
-Commit: `test: the whole set for runbooks and runs (045 G1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### DOC1 — the documentation and the delivery note (documenter, docs)
 
