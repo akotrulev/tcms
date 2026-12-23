@@ -2,6 +2,14 @@
 
 ## Session log (newest first)
 
+- **2026-12-23 · `documenter` · plan 049 DOC1 (Home) @ `93956ae9`.** New guide [home](areas/home.md) (AREA-026),
+  DEC-010, DEC-011; connect-ai gains the **Daily digest** switch, boards no longer says My work counts blocked cards;
+  glossary F14 rows named in code; features.md; delivery note 049. Screenshots pending. **Unverified:** nothing was
+  opened in a browser or driven against a server, and no model has read the digest instructions. Not as the spec:
+  documentation page reviews are not listed (AC10), AI work lines in Done name no time or actor (AC15), the command
+  line shows no AI share (AC25), a waiting digest stops the daily one (AC20). Open for the owner: the guide's Q1–Q7 and
+  the test plan's OQ1–OQ12. Red, the user's: plan 049 D28 and D38.
+
 - **2026-12-23 · `documenter` · plan 046 DOC1 (findings) @ `e28afccf`.** New guide
   [release-findings](areas/release-findings.md) (AREA-025); ENT-011, DEC-009; release-runs no longer says a run only
   drafts bugs; release-shipping says a closed release's findings stay workable; release-verdicts and release-packs point
@@ -179,6 +187,12 @@
   an open question here.
 
 ## Open questions for the business (consolidated)
+
+### What happened and what needs you (2026-12-23)
+
+The guide [home](areas/home.md) holds Q1–Q7; the delivery note 049 lists the test plan's twelve with how each works
+today. The three that change what a person sees: is an assistant on a non-Agent token AI (Q1), should documentation
+page reviews be listed (Q2), and should a person's waiting digest stop the daily one (Q4)?
 
 ### Test cases for each issue (2026-12-23)
 Q1–Q8 of `areas/release-cases.md` (old results counting after a verdict's move, a deprecated suggestion, the 20 passed

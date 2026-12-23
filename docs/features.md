@@ -57,6 +57,27 @@ CI credentials and assistants was re-checked on 2026-12-20.*
 - Controls you lack permission for are mostly **greyed out with who to ask**; on the People screen
   they are absent for a Member
 
+## Home
+
+Built 2026-12-23 (plan 049). The product opens on **Home**; the projects list moved to `/projects`.
+
+- **Needs you**: what waits on the reader (**Yours**) and what waits on no one person (**Open to anyone**), oldest
+  first, across the projects they can open: failed and re-testable issues, run results and assumptions, findings,
+  parts with no tester, releases that cannot close, blocked and merge-waiting issues, proposed areas, refinement,
+  test cases, reviews, and AI work waiting or failed. Each row opens the screen that resolves it; nothing is dismissed.
+- **In progress** and **Done**: issues being worked and in review, releases being tested with their counts, runbook
+  runs and AI work; then what was finished today, in 7 or in 30 days, and by whom (a person, their assistant, the
+  server agent, a pull request or CI), marked **with AI** where AI ever changed the issue.
+- **Digest**: a short AI-written account of one project, shown for 7 days. A server agent writes one a day where the
+  project changed (**Daily digest**, a Manager's switch, on by default; 04:00 UTC, `Tcms__Assist__DigestHourUtc`);
+  **Summarise** writes one on the reader's own key. Only the product's own AI can write it.
+- **AI share**: changes to issues made by the server agent, the in-app assistant and Agent-role tokens, over all
+  changes, for 30 days and 12 weeks, with each project's baseline (its first 30 days). No figure per person.
+- **Assistants and the command line**: `tcms_read_home` (`needs_you`, `activity`, `ai_share`), `tcms_write_digest`,
+  and `tcms home [--project KEY] [--since 1d|7d|30d]` (what waits and what was done; no AI share).
+
+See [the guide](business-model/areas/home.md). Not yet driven against a running instance or opened in a browser.
+
 ## Operations modules
 
 A company switches **Time**, **Staffing**, **Clients** and **Billing** on or off under *Administration → Modules*
@@ -497,9 +518,11 @@ the product does.
 - **Badges only where a read already exists**, and every one is an *awaiting-you* count rather than a
   total: what is at each board's door, pending proposals, unmatched CI tests. Timesheet approvals
   deliberately carry none
-- **`My work` is the post-sign-in landing** for anyone holding a project grant, and carries an
+- ~~**`My work` is the post-sign-in landing** for anyone holding a project grant, and carries an
   **Awaiting you** strip: reviews assigned to you, the boards with work at their door you can move,
-  your blocked cards, proposals waiting, and a plain link to timesheet approvals
+  your blocked cards, proposals waiting, and a plain link to timesheet approvals~~ → superseded 2026-12-23 (plan 049):
+  **Home** is where a sign-in lands and lists what waits; the projects list is at `/projects`; My work has no
+  Awaiting you strip, and its timesheet approvals link sits in *This period*
 - ~~**A composite board at `/projects/{id}/board`** joining executions, reviews and flagged cases to
   issues.~~ → **retired (021 R9).** Its issue half duplicated the Dev board and its QA half is now
   the card face's linked-cases line. The **team** board (`/teams/{id}/board`) is unaffected and
@@ -1282,6 +1305,7 @@ re-deriving it, and the in-app guide is compared to the registry by a test in bo
 **`release finding-save`** · **`release finding-note`** (2026-12-23, plan 046; ~~119~~ → 123 commands in all) ·
 **`issue refinement`** (a read; 2026-12-23, plan 048; ~~113 commands in all~~) ·
 **`issue need`** · **`issue unneed`** (2026-12-22, plan 042; `release cut` gained `--with` and `--accept-unmet`) ·
+**`home`** (a read; 2026-12-23, plan 049; ~~123~~ → 124 commands in all) ·
 **`board move`** · **`rank`** · **`label add`** · **`label set`** · `review comment`
 
 **Testing a release (2026-12-22, plan 043).** `release show` on a cut or closed release prints the testing counts,
@@ -1308,7 +1332,7 @@ contract, which is the contract's shape and not a handler's answer.
 
 ## AI Agent Access (MCP Server)
 
-An MCP server exposing ~~**26 tools**~~ ~~→ **28**~~ ~~→ **45**~~ → ~~**51**~~ → ~~**56**~~ → ~~**59**~~ → ~~**61**~~ → **63** (2026-12-23, plan 046; 28 reading, 31 writing and 4 of orientation; ~~25 reading and 27 writing~~ ~~26 reading, 29 writing~~ ~~27 reading, 30 writing~~; the help guide's MCP
+An MCP server exposing ~~**26 tools**~~ ~~→ **28**~~ ~~→ **45**~~ → ~~**51**~~ → ~~**56**~~ → ~~**59**~~ → ~~**61**~~ → ~~**63**~~ → **65** (2026-12-23, plan 049; ~~28 reading, 31 writing~~ 29 reading, 32 writing and 4 of orientation; ~~25 reading and 27 writing~~ ~~26 reading, 29 writing~~ ~~27 reading, 30 writing~~; the help guide's MCP
 section is the pinned copy — `guideCopies.test.ts` compares it to the registry, and this paragraph
 went stale at 28 while the registry grew to 44), over stdio or HTTP, so an AI assistant can work with
 TCMS directly.
@@ -1319,22 +1343,27 @@ capabilities) · `tcms_shape` (what a payload of a given kind must look like, re
 report on it — also reaching no instance; the same five are MCP **prompts**, `tcms://process/*`
 resources and `tcms process` on the CLI)
 
-*Reading (~~21~~ → ~~23~~ → ~~26~~ → ~~27~~ → 28)* — `tcms_search_cases` · `tcms_open_case` · `tcms_list_suites` · `tcms_list_library` ·
+*Reading (~~21~~ → ~~23~~ → ~~26~~ → ~~27~~ → ~~28~~ → 29)* — `tcms_search_cases` · `tcms_open_case` · `tcms_list_suites` · `tcms_list_library` ·
 `tcms_list_artifacts` · `tcms_doc_tree` · `tcms_open_doc_page` · `tcms_list_plans` · `tcms_open_run` ·
 `tcms_read_issue` · `tcms_issue_files` · `tcms_issue_file_read` · `tcms_read_board` · `tcms_read_release` · `tcms_read_timesheet` ·
 `tcms_read_time_rollup` · `tcms_read_staffing` · `tcms_read_client` · `tcms_read_billing` ·
 `tcms_read_rate_card` · `tcms_read_analytics` · `tcms_list_proposals` · `tcms_triage` · `tcms_read_refinement`
 (plan 048) · `tcms_read_pack` (plan 044) · `tcms_read_runbook` (plan 045) · `tcms_read_case_suggestions` (plan 047) ·
-`tcms_read_findings` (plan 046)
+`tcms_read_findings` (plan 046) · `tcms_read_home` (plan 049)
 
-*Writing (~~20~~ → ~~24~~ → ~~29~~ → ~~30~~ → 31)* — `tcms_write_case` · `tcms_write_suite` · `tcms_write_doc_page` · `tcms_write_plan` ·
+*Writing (~~20~~ → ~~24~~ → ~~29~~ → ~~30~~ → ~~31~~ → 32)* — `tcms_write_case` · `tcms_write_suite` · `tcms_write_doc_page` · `tcms_write_plan` ·
 `tcms_write_run` · `tcms_record_result` · `tcms_review_comment` · `tcms_review_verdict` ·
 `tcms_write_issue` (actions `block` and `unblock`, 2026-12-21; `move-card` takes a `stack`) · `tcms_issue_attach` · `tcms_issue_file_remove` · `tcms_comment_edit` ·
 `tcms_comment_delete` · `tcms_write_backlog` · `tcms_write_release` · `tcms_write_artifact` ·
 `tcms_write_timesheet` · `tcms_approve_timesheet` · `tcms_write_allocation` · `tcms_write_absence` ·
 `tcms_write_client` · `tcms_write_billing` · `tcms_write_rate_card` · `tcms_report` · `tcms_write_refinement` ·
 `tcms_write_sorting` (plan 040) · `tcms_write_pack` (plan 044) · `tcms_write_runbook` · `tcms_write_runbook_run` (plan 045)
-(plan 048) · `tcms_write_case_suggestions` (plan 047) · `tcms_write_finding` (plan 046)
+(plan 048) · `tcms_write_case_suggestions` (plan 047) · `tcms_write_finding` (plan 046) · `tcms_write_digest` (plan 049)
+
+**Home over MCP** (2026-12-23, plan 049). `tcms_read_home` reads the session's project where it has one, else every
+visible project; `project` narrows, and `needs_you` and `activity` are paged. `tcms_write_digest` replaces the
+session project's digest and takes only the in-app assistant's or the server agent's credential. No tool asks for a
+digest or changes the daily switch.
 
 **Story refinement over MCP** (2026-12-23, plan 048). `tcms_read_refinement` takes `view: proposal` (what waits and
 what was decided) or `material` (what a proposal is written from); `tcms_write_refinement` files a proposal and answers
@@ -1460,7 +1489,9 @@ Built 2026-12-22 (plan 039), off until an operator switches it on.
 - **Outside apps by address** — connect to one project for 90 days, read only or with changes, and revoke.
 - **Server agent** — a Manager's per-project key, model and monthly token budget; a *Check*.
 - **AI work** — what was asked of AI, who triggered and paid, why it waits; run on your own key, cancel, retry.
-  The server agent's check is the one kind of work so far.
+  ~~The server agent's check is the one kind of work so far.~~ → the kinds now include sorting, writing what to check,
+  proposals, suggested cases and the project digest (plan 049; the server agent's **Daily digest** switch is in its
+  settings).
 
 See [the guide](business-model/areas/connect-ai.md).
 

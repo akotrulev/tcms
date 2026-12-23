@@ -4,7 +4,7 @@
 people finished, a short AI-written digest per project, and the share of issue changes AI made.
 Spec: `docs/specs/2026-12-20-what-happened-design.md` (system plan 024, F14).
 
-**Status:** Built and gated: C1 to G1 (2026-12-23). Home's reads answer, digests are written, queued daily and asked for, no operation of the plan answers `501`, and the migration is `V44` (D37). The whole set ran once on the integrated tree: all 160 Home acceptance tests and Q6's five journeys pass; branch coverage .NET 91.3%, web 90.8%, packages 97.9% of the plan's lines (D39). Next: DOC1. **Red, for the user (D38):** plan 050's web journey "AC9 TP-009", red because of this plan and waiting for your yes to open the picker at `/projects` (D28); the rest were red before this plan. **Built but unverified:** J1–J3 are proven only by fetch-double RTL tests, and the web app and the CLI have never been driven against the server; nothing was opened in a browser (layout, 390 px, keyboard order, screen reader); no model has read `WriteDigest.md` (the evaluation's run against the model is the owner's); no test asserts the spans `work.home.needs_you`, `work.home.activity`, `work.home.ai_share` or the counters `tcms.work.digests_written` and `tcms.assist.digest_jobs_queued`; no test reaches the permission `403` of `writeDigest` or `requestDigest` over HTTP, the queue's SQL reading of a changed release, or the 200-item done cap; `packages/gateway` was not built or tested with the two new tools (its registry needs `NODE_AUTH_TOKEN`). **Open, minor:** OQ1–OQ12 of the test plan are built as D26–D35 and its §12 assume and no owner has confirmed them (OQ7: a person's waiting digest job stops the project's daily one); `compose.yaml` and `deploy/compose.prod.yaml` do not pass the digest hour through (D35 f). Re-planned 2026-12-22 to plan format v7 (D12).
+**Status:** Built, gated and documented: C1 to DOC1 (2026-12-23). Home is the landing screen with what waits, in progress, done, the digest and the AI share; the projects list is at `/projects`; `tcms_read_home`, `tcms_write_digest` and `tcms home` are added; the migration is `V44` (D37). The guide is `docs/business-model/areas/home.md`, the delivery note `docs/deliveries/049-what-happened-and-what-needs-you.md`. The whole set ran once on the integrated tree: all 160 Home acceptance tests and Q6's five journeys pass; branch coverage .NET 91.3%, web 90.8%, packages 97.9% of the plan's lines (D39). **Not as the spec:** documentation page reviews are not listed (AC10), AI work lines in Done name no time or actor (AC15), `tcms home` shows no AI share (AC25), a waiting digest job stops the daily one (AC20), a comment sent with a token answers no question (AC9). **Red, for the user (D38):** plan 050's web journey "AC9 TP-009", red because of this plan and waiting for your yes to open the picker at `/projects` (D28); the rest were red before this plan. **Built but unverified:** J1–J3 are proven only by fetch-double RTL tests, and the web app and the CLI have never been driven against the server; nothing was opened in a browser (layout, 390 px, keyboard order, screen reader); the guide's screenshots are pending; no model has read `WriteDigest.md` (the evaluation's run against the model is the owner's); no test asserts the spans `work.home.needs_you`, `work.home.activity`, `work.home.ai_share` or the counters `tcms.work.digests_written` and `tcms.assist.digest_jobs_queued`; no test reaches the permission `403` of `writeDigest` or `requestDigest` over HTTP, the queue's SQL reading of a changed release, or the 200-item done cap; `packages/gateway` was not built or tested with the two new tools (its registry needs `NODE_AUTH_TOKEN`). **Open, minor:** OQ1–OQ12 of the test plan are built as D26–D35 and its §12 assume and no owner has confirmed them (OQ7: a person's waiting digest job stops the project's daily one); `compose.yaml` and `deploy/compose.prod.yaml` do not pass the digest hour through (D35 f). Re-planned 2026-12-22 to plan format v7 (D12).
 **Runs after plans 046, 047, 048 and 050** (D8): Plan Queue starts it when the last of them merges, beside nothing: every other plan of 040–050 lands before it. The only metered work is the evaluation and one real run, both the owner's
 (`## Go-live checks`).
 
@@ -57,45 +57,9 @@ E1 starts once B6 has landed (it evaluates `WriteDigest.md`), beside T1, FE1 and
 FE1 or FE2, Q7 never beside T1, and no two `fe` tasks or two `ts` tasks run together (D13). G1 waits for B6,
 T1, E1 and FE2, then DOC1.
 
-C1, B1, B2, B3, B4, B5, B6, TD1, TD2, Q1, Q2, Q3, Q4, Q5, Q6, Q7, FE1, FE2, T1, E1 and G1 have landed; every other task is live.
+C1, B1, B2, B3, B4, B5, B6, TD1, TD2, Q1, Q2, Q3, Q4, Q5, Q6, Q7, FE1, FE2, T1, E1, G1 and DOC1 have landed; no task is left.
 
 ---
-
-### DOC1 — the documentation and the delivery note (documenter, docs)
-
-````
-Depends on: G1
-Agent: documenter · Stack: docs
-
-You are `documenter`. Task DOC1 of docs/plans/049-what-happened-and-what-needs-you.md: the documentation and the delivery note.
-
-Deliverable: `docs/features.md` and the guides in `docs/business-model/` describe Home, what waits on whom, the digest, the AI share and the MCP and CLI additions, as the code at HEAD does; `docs/deliveries/049-what-happened-and-what-needs-you.md` states what people can do now, what works differently and which acceptance criteria were not delivered.
-
-First (D9): `git merge --no-edit master`. Resolve a conflict in `docs/` keeping both sides; a conflict outside `docs/` → `PLAN_QUEUE: BLOCKED integration conflict in <files>`. Document only this plan's feature, as HEAD holds it after the merge.
-
-Read, in this order:
-1. CLAUDE.md.
-2. `docs/specs/2026-12-20-what-happened-design.md` for purpose, never as evidence of what was built.
-3. The plan: §1, D1–D7, every task's As built, task DOC1.
-4. The code the tasks landed: `Tcms.Work/Home/`, `features/dashboard/`.
-5. The plan's "Close-out — every task".
-
-Build:
-- Glossary rows *Home*, *Needs you*, *Change*, *AI share*, *Baseline* and *Digest* gain their "Called in code".
-- Say what moved: the projects list is at `/projects`, My work has no Awaiting you strip.
-
-Not in DOC1: code.
-
-Traps:
-- What the plan intended and did not build goes in the delivery note's *Not delivered* table.
-- The migration is `V44__home.sql` (D37), whatever earlier notes call it.
-- The delivery note carries, from `Status:` and D38: what is built but unverified, the open questions OQ1–OQ12 of the test plan's §12, the red web journey D28, and that the digest hour (`Tcms__Assist__DigestHourUtc`) is not passed through by either compose file (D35 f).
-
-Gate: own tests — the documenter's doc lint over the documents it touched and over `docs/deliveries/`.
-
-Commit: `docs: Home and the AI share (049 DOC1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ## 1. What already exists, and what is missing
 
@@ -717,6 +681,7 @@ wrong stays red as a dated `D<n>` with both readings, and the user resolves it.
 - Glossary rows *Home*, *Needs you*, *Change*, *AI share*, *Baseline* and *Digest* gain their "Called in code".
 - **Not in DOC1:** code.
 - **First (D9):** `git merge --no-edit master`; a conflict in `docs/` keeps both sides, one outside it stops `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
+- **As built (2026-12-23):** `git merge --no-edit master` answered *Already up to date*. New guide `docs/business-model/areas/home.md` (AREA-026) with `decisions/waiting-item-owner-rules.md` (DEC-010) and `decisions/change-actor-rules.md` (DEC-011); `areas/connect-ai.md` gains the **Daily digest** setting and `areas/boards.md` drops My work's blocked-cards tile; the six glossary rows are named in code (and *Automatic*); `INDEX.md`, `system-overview.md`, `active-context.md` and `docs/features.md` updated; delivery note `docs/deliveries/049-what-happened-and-what-needs-you.md` (all 26 criteria, six under *Not delivered*). `doc-lint.py --dir docs/business-model` and `--dir docs/deliveries` exit 0 with 0 errors; `system-overview.md` linted by name holds 25 errors, the same count as before this task. Found while documenting and in no earlier note: `tcms home` reads no AI share (`packages/cli/src/reads.ts`, against AC25); Done's AI work lines carry no time or actor (`ActivityFacts.FinishedAiWorkAsync`, against AC15). **Built and unverified:** the screenshots are pending (no environment was given), and nothing was run: every statement is from the code at `93956ae9`.
 
 ## Close-out — every task
 

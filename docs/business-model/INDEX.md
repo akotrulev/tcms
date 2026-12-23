@@ -6,7 +6,7 @@ first-pass documentation run covering 6 confirmed functional areas. `work` (kanb
 `/reports` are deliberately parked, not documented. ~~All of `work` parked~~ → its descriptions,
 comments and files are documented since 2026-12-20 (AREA-007, AREA-008); boards, statuses and Blocked since 2026-12-21 (AREA-011); the backlog
 and time are still not. Stacks and releases are documented since 2026-12-20 (AREA-009, AREA-010); pull requests since 2026-12-21 (AREA-012). Connecting AI is documented since 2026-12-22 (AREA-013). The switches for Time, Staffing, Clients and Billing are
-documented since 2026-12-22 (AREA-014); refinement proposals since 2026-12-23 (AREA-021); issue sorting since 2026-12-22 (AREA-015); cutting a release since 2026-12-22 (AREA-016); issues that need each other since 2026-12-22 (AREA-017); testing and closing a cut release since 2026-12-22 (AREA-018, AREA-019); what to check in each area of a cut release since 2026-12-23 (AREA-020); runbooks and runs since 2026-12-23 (AREA-022, AREA-023); test cases for each issue of a release are documented since 2026-12-23 (AREA-024); findings from test runs since 2026-12-23 (AREA-025); what those four modules do is in no guide (see `docs/features.md`).
+documented since 2026-12-22 (AREA-014); refinement proposals since 2026-12-23 (AREA-021); issue sorting since 2026-12-22 (AREA-015); cutting a release since 2026-12-22 (AREA-016); issues that need each other since 2026-12-22 (AREA-017); testing and closing a cut release since 2026-12-22 (AREA-018, AREA-019); what to check in each area of a cut release since 2026-12-23 (AREA-020); runbooks and runs since 2026-12-23 (AREA-022, AREA-023); test cases for each issue of a release are documented since 2026-12-23 (AREA-024); findings from test runs since 2026-12-23 (AREA-025); Home, what waits on whom, the digest and the AI share since 2026-12-23 (AREA-026); what those four modules do is in no guide (see `docs/features.md`).
 
 ## Areas
 - [Identity & Access](areas/identity-access.md) — AREA-001 · Invited people, Everyone signed in, Members, Managers, Company Admins, Operators · Sign in, join a company, staff projects, connect assistants and pipelines · @ `b4ecdae7`
@@ -34,6 +34,7 @@ documented since 2026-12-22 (AREA-014); refinement proposals since 2026-12-23 (A
 - [Runbooks: the tests kept for each area](areas/runbooks.md) — AREA-023 · Members · Read and correct the notes and tests an assistant runs · @ `4f341750`
 - [Releases: test cases for each issue](areas/release-cases.md) — AREA-024 · Members, Build pipelines · Accept suggested or proposed cases, read their results, run them · @ `e12dc2f2`
 - [Releases: findings from testing](areas/release-findings.md) — AREA-025 · Members · Record what a run found, verify and log it, rule questions · @ `e28afccf`
+- [Home: what waits on you and what was done](areas/home.md) — AREA-026 · Everyone on a project, Managers, Operators · Clear what waits, follow the work, read the digest and AI share · @ `93956ae9`
 
 ## Entities
 - [Case/suite authoring lifecycle](entities/case-and-suite-lifecycle.md) — ENT-001; DRAFT→IN_REVIEW→APPROVED→DEPRECATED; owners: Test Repository, Review
@@ -64,11 +65,13 @@ documented since 2026-12-22 (AREA-014); refinement proposals since 2026-12-23 (A
 - [What a finished run records, and what waits](decisions/run-recording-rules.md) — DEC-007; hit policy first-applicable; contributed by Runs of a part
 - [How a linked case reads for a release](decisions/linked-case-result-rules.md) — DEC-008; hit policy first-applicable; contributed by Test cases for each issue
 - [What a finding may be logged as](decisions/finding-logging-rules.md) — DEC-009; hit policy first-applicable; contributed by Findings from testing
+- [Whose a waiting item is](decisions/waiting-item-owner-rules.md) — DEC-010; hit policy unique by kind; contributed by Home
+- [Who made a change to an issue](decisions/change-actor-rules.md) — DEC-011; hit policy first-applicable; contributed by Home
 
 ## Cross-cutting
 - [Glossary](glossary.md) — canonical terms; "project" ≠ "feature," "company" not "tenant"
-- [System overview](system-overview.md) — 25 areas documented; parked: the backlog and time of `work`, and `/reports`
-- [Active context](active-context.md) — last touched 2026-12-23 (plan 046); open questions in one list, plus each guide's own
+- [System overview](system-overview.md) — 26 areas documented; parked: the backlog and time of `work`, and `/reports`
+- [Active context](active-context.md) — last touched 2026-12-23 (plan 049); open questions in one list, plus each guide's own
 
 No `interaction-map.md` yet — no cross-area conflict sweep has been run against this model
 (that is `business-analyst`'s job, not this documentation pass's).

@@ -134,7 +134,7 @@ Use it when work cannot go on and the reason should be seen by everyone.
 - The card stays in its column and shows **Blocked** with the reason; the issue page shows a banner with the reason, who blocked it and when.
 - Blocking an issue that is already blocked replaces the reason.
 - The issue's history records every block and unblock.
-- **My work** counts your blocked cards on its “Your blocked cards” tile.
+- [Home](home.md) lists a blocked issue under **Needs you** for its assignee.
 
 **If it doesn't go through**
 
@@ -297,4 +297,4 @@ These are questions for the product owner that the code cannot answer. Write the
 **Describes:** the product as it was on 2026-12-23
 **Screenshots:** pending — the lab runs the main line, which does not yet hold these screens
 
-<!-- guide · id: AREA-011 · owner: product:doc-business-model · source: documenter @ 32caa305 · spec: 2026-12-20-three-column-board-design · audience: shareable -->
+<!-- guide · id: AREA-011 · owner: product:doc-business-model · source: documenter @ 81092f46 · spec: 2026-12-20-three-column-board-design · audience: shareable -->
