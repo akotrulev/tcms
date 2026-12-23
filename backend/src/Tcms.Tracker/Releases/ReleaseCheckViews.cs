@@ -8,6 +8,7 @@ using AttachmentRow = Tcms.Storage.Persistence.Attachment;
 using AttachmentView = Tcms.Http.Contract.Attachment;
 using ReleaseCheckRow = Tcms.Tracker.Persistence.ReleaseCheck;
 using ReleaseRow = Tcms.Tracker.Persistence.Release;
+using RunbookRunRow = Tcms.Tracker.Persistence.RunbookRun;
 using StackRow = Tcms.Tracker.Persistence.Stack;
 
 namespace Tcms.Tracker.Releases;
@@ -41,12 +42,16 @@ internal sealed class ReleaseCheckViews(
                 db.Set<StackRow>(), release => release.StackId, stack => stack.Id,
                 (release, stack) => new { release.Id, release.Version, StackName = stack.Name })
             .ToDictionaryAsync(release => release.Id, cancellationToken);
+        var runIds = checks.Select(check => check.RunId).OfType<Guid>().Distinct().ToList();
+        var runNumbers = await db.Set<RunbookRunRow>().AsNoTracking()
+            .Where(run => runIds.Contains(run.Id))
+            .ToDictionaryAsync(run => run.Id, run => run.Number, cancellationToken);
         var everyone = await RecordersAsync(checks, cancellationToken);
         var attached = await AttachedAsync(checks, file => IssueFiles.Url(issueKey, file.Id), cancellationToken);
         return checks
             .Select(check => new TestVerdict(
                 attachments: attached(check.Id),
-                byRun: false,
+                byRun: check.ByRun,
                 @checked: check.Surface,
                 id: check.Id,
                 note: check.Note,
@@ -55,8 +60,8 @@ internal sealed class ReleaseCheckViews(
                 releaseId: check.ReleaseId,
                 result: check.Outcome,
                 runEvidence: null,
-                runId: null,
-                runNumber: null,
+                runId: check.RunId,
+                runNumber: check.RunId is { } run ? runNumbers[run] : null,
                 stackName: releases[check.ReleaseId].StackName,
                 version: releases[check.ReleaseId].Version))
             .ToList();

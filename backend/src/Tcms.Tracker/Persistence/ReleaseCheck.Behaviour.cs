@@ -6,7 +6,7 @@ namespace Tcms.Tracker.Persistence;
 /// <summary>The writer of a release check. A row is added and never changed.</summary>
 public sealed partial class ReleaseCheck
 {
-    /// <summary>A person's verdict on one issue of a release.</summary>
+    /// <summary>A verdict on one issue of a release, in the name of <paramref name="userId"/>.</summary>
     /// <param name="movedAt">The status time a failure gave the issue when it moved it, or null when it moved nothing.</param>
     internal static ReleaseCheck Verdict(
         Guid id,
@@ -30,6 +30,14 @@ public sealed partial class ReleaseCheck
             CreatedAt = now.UtcDateTime,
             CreatedBy = userId,
         };
+
+    /// <summary>Names the runbook run a verdict comes from; set before the row is added.</summary>
+    /// <param name="byRun">Finishing the run recorded it, rather than a person who named the run.</param>
+    internal void NameRun(Guid runId, bool byRun)
+    {
+        RunId = runId;
+        ByRun = byRun;
+    }
 
     /// <summary>A person's smoke test of a release in production: a check that names no issue.</summary>
     internal static ReleaseCheck SmokeTest(

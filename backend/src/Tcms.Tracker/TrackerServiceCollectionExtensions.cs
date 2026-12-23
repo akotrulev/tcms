@@ -90,6 +90,7 @@ public static class TrackerServiceCollectionExtensions
         services.AddScoped<RunbookService>();
         services.AddScoped<RunReader>();
         services.AddScoped<RunService>();
+        services.AddScoped<RunFinishService>();
         services.AddScoped<PackMaterialReader>();
         services.AddScoped<PackReader>();
         services.AddScoped<PackWriteRequests>();

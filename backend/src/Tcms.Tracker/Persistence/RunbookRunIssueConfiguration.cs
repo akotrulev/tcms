@@ -45,6 +45,11 @@ internal sealed class RunbookRunIssueConfiguration : IEntityTypeConfiguration<Ru
         builder.Property(e => e.CheckId)
             .HasColumnName("check_id");
 
+        builder.Property(e => e.NotRun)
+            .HasColumnName("not_run")
+            .HasDefaultValueSql("'[]'::jsonb")
+            .HasColumnType("jsonb");
+
         builder.HasOne<ReleaseCheck>().WithMany()
             .HasForeignKey(d => d.CheckId)
             .HasConstraintName("runbook_run_issue_check_id_fkey");

@@ -35,4 +35,13 @@ public sealed partial class RunbookRun
             StartedAt = now.UtcDateTime,
             Deviations = "[]",
         };
+
+    /// <summary>A <c>RUNNING</c> run finishes once, and nothing of it changes after.</summary>
+    internal void Finish(string deviations, string? leftBehind, DateTimeOffset now)
+    {
+        Status = nameof(RunbookRunStatus.FINISHED);
+        Deviations = deviations;
+        LeftBehind = leftBehind;
+        FinishedAt = now.UtcDateTime;
+    }
 }

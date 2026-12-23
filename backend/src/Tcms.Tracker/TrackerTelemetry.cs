@@ -90,6 +90,9 @@ internal static class TrackerTelemetry
     /// <summary>One start of a runbook run, tagged with its outcome.</summary>
     public const string ReleaseRunStartSpan = "tracker.release.run.start";
 
+    /// <summary>One finish of a runbook run, from the locks to the commit; tagged with its outcome.</summary>
+    public const string ReleaseRunFinishSpan = "tracker.release.run.finish";
+
     /// <summary>One save of a runbook's notes or of one of its tests, tagged with its operation and outcome.</summary>
     public const string RunbookSaveSpan = "tracker.runbook.save";
 
@@ -111,6 +114,14 @@ internal static class TrackerTelemetry
 
     public const string ResultTag = "result";
 
+    public const string DispositionTag = "disposition";
+
+    public const string RecordedDisposition = "recorded";
+
+    public const string WaitingDisposition = "waiting";
+
+    public const string UnchangedDisposition = "unchanged";
+
     public const string VerdictKind = "verdict";
 
     public const string SmokeKind = "smoke";
@@ -120,6 +131,13 @@ internal static class TrackerTelemetry
     /// </summary>
     public static readonly Counter<long> ReleaseChecks = Module.Meter.CreateCounter<long>(
         "tcms.tracker.releases.checks", "{check}", "Verdicts and smoke tests recorded on cut releases.");
+
+    /// <summary>
+    /// What finished runs made of each issue, by <c>disposition</c> (<c>recorded</c>, <c>waiting</c>, <c>unchanged</c>) and
+    /// <c>result</c>, counted when the finish commits.
+    /// </summary>
+    public static readonly Counter<long> RunOutcomes = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.releases.run_outcomes", "{issue}", "Issue outcomes of finished runbook runs.");
 
     /// <summary>Releases a person closed, counted when the close commits.</summary>
     public static readonly Counter<long> ReleasesClosed = Module.Meter.CreateCounter<long>(

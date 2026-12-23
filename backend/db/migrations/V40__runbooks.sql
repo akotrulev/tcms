@@ -189,9 +189,11 @@ CREATE TABLE runbook_run_issue (
     note       TEXT,
     waiting    TEXT,
     check_id   UUID REFERENCES release_check(id),
+    not_run    JSONB NOT NULL DEFAULT '[]',
     CONSTRAINT ck_runbook_run_issue_result CHECK (result IN ('PASS', 'FAIL', 'NOT_TESTED')),
     CONSTRAINT ck_runbook_run_issue_checked CHECK (checked IN ('SCREEN', 'API_ONLY', 'EVIDENCE')),
     CONSTRAINT ck_runbook_run_issue_note_length CHECK (char_length(note) <= 4000),
+    CONSTRAINT ck_runbook_run_issue_not_run CHECK (jsonb_typeof(not_run) = 'array'),
     CONSTRAINT ck_runbook_run_issue_waiting CHECK (
         waiting IN ('MUST_TEST_SCREEN', 'FAILED', 'SCREEN_RETEST', 'PERSON_VERDICT', 'EARLIER_FAILURE'))
 );
@@ -201,6 +203,8 @@ COMMENT ON COLUMN runbook_run_issue.waiting IS
     'Why it was held for a person when the run finished, or NULL when it was not.';
 COMMENT ON COLUMN runbook_run_issue.check_id IS
     'The release_check the run recorded for the issue, or NULL when it recorded none.';
+COMMENT ON COLUMN runbook_run_issue.not_run IS
+    'The check lines and test keys not run of a NOT_TESTED outcome, as they were when the run finished.';
 
 CREATE UNIQUE INDEX uq_runbook_run_issue ON runbook_run_issue (company_id, run_id, issue_id);
 

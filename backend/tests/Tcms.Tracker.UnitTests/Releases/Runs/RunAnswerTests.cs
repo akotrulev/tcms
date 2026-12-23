@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http;
 using Tcms.Http;
+using Tcms.Tracker.Releases;
 using Tcms.Tracker.Releases.Runs;
 
 namespace Tcms.Tracker.UnitTests.Releases.Runs;
@@ -19,6 +20,8 @@ public sealed class RunAnswerTests
         yield return Case(new RunbookRunOutcome.Read(null!), 200);
         yield return Case(new RunbookRunOutcome.Started(null!), 201);
         yield return Case(new RunbookRunOutcome.Reported(null!), 200);
+        yield return Case(new RunbookRunOutcome.Finished(null!), 200);
+        yield return Case(new RunbookRunOutcome.Confirmed(null!), 200);
         yield return Case(new RunbookRunOutcome.NotFound(), 404);
     }
 
@@ -40,6 +43,8 @@ public sealed class RunAnswerTests
         yield return Problem(new RunbookRunOutcome.RunFinished(), 409, "run-finished");
         yield return Problem(new RunbookRunOutcome.NotARunbookTest(), 422, "not-a-runbook-test");
         yield return Problem(new RunbookRunOutcome.NotYourDraft(), 409, "not-your-draft");
+        yield return Problem(new RunbookRunOutcome.NotAReleaseIssue(), 422, "not-a-release-issue");
+        yield return Problem(new RunbookRunOutcome.PersonRequired(), 403, "person-required");
     }
 
     private static TestCaseData Problem(object outcome, int status, string? type) =>
@@ -51,6 +56,19 @@ public sealed class RunAnswerTests
         var answer = (ProblemResult)Allowed(outcome);
 
         Assert.That((answer.Problem.Status, answer.Problem.Type), Is.EqualTo((status, type ?? answer.Problem.Type)));
+    }
+
+    [Test]
+    public void Should_AnswerConflict_When_AnIssueMovedWhileTheRunWasFinished() =>
+        Assert.That(((ProblemResult)Allowed(new RunbookRunOutcome.Stale())).Problem.Status, Is.EqualTo(409));
+
+    [Test]
+    public void Should_AnswerNotTheIssuesRun_When_AVerdictNamesARunThatDoesNotReportOnIt()
+    {
+        var answer = (ProblemResult)TestVerdictEndpoints.Answer(
+            new TrackerGate<TestVerdictOutcome>.Allowed(new TestVerdictOutcome.NotTheIssuesRun()));
+
+        Assert.That((answer.Problem.Status, answer.Problem.Type), Is.EqualTo((422, "not-the-issues-run")));
     }
 
     [Test]

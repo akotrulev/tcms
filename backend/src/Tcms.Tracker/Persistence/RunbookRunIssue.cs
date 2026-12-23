@@ -38,4 +38,9 @@ public sealed partial class RunbookRunIssue : ICompanyOwned
     /// The release_check the run recorded for the issue, or NULL when it recorded none.
     /// </summary>
     public Guid? CheckId { get; private set; }
+
+    /// <summary>
+    /// The check lines and test keys not run of a NOT_TESTED outcome, as they were when the run finished.
+    /// </summary>
+    public string NotRun { get; private set; }
 }

@@ -5,7 +5,11 @@ using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 using Tcms.Tracker.Attachments;
 using Tcms.Tracker.Releases.Runbooks;
+using IssueRow = Tcms.Tracker.Persistence.Issue;
+using RunAssumptionView = Tcms.Http.Contract.RunAssumption;
 using RunbookRevisionRow = Tcms.Tracker.Persistence.RunbookRevision;
+using RunbookRunAssumptionRow = Tcms.Tracker.Persistence.RunbookRunAssumption;
+using RunbookRunIssueRow = Tcms.Tracker.Persistence.RunbookRunIssue;
 using RunbookRunResultRow = Tcms.Tracker.Persistence.RunbookRunResult;
 using RunbookRunRow = Tcms.Tracker.Persistence.RunbookRun;
 using RunbookRunView = Tcms.Http.Contract.RunbookRun;
@@ -33,7 +37,7 @@ internal sealed class RunReader(
         return runs.Select(run => SummaryOf(run, everyone)).ToList();
     }
 
-    /// <summary>The run and its results. Its issues, assumptions and deviations are written when it is finished.</summary>
+    /// <summary>The run and its results; a finished one with what it decided for each issue and what it assumed.</summary>
     public async Task<RunbookRunView> ReadAsync(RunbookRunRow run, CancellationToken cancellationToken)
     {
         var results = await db.Set<RunbookRunResultRow>().AsNoTracking()
@@ -41,16 +45,20 @@ internal sealed class RunReader(
             .ToListAsync(cancellationToken);
         var everyone = await StartersAsync([run], cancellationToken);
         var summary = SummaryOf(run, everyone);
+        var assumed = await db.Set<RunbookRunAssumptionRow>().AsNoTracking()
+            .Where(assumption => assumption.RunId == run.Id)
+            .OrderBy(assumption => assumption.Id)
+            .ToListAsync(cancellationToken);
         return new RunbookRunView(
             areaId: summary.AreaId,
             assistant: summary.Assistant,
-            assumptions: [],
+            assumptions: await AssumptionsAsync(assumed, cancellationToken),
             build: summary.Build,
-            deviations: [],
+            deviations: RunColumns.Deviations(run.Deviations),
             environment: summary.Environment,
             finishedAt: summary.FinishedAt,
             id: summary.Id,
-            issues: [],
+            issues: await IssuesAsync(run, cancellationToken),
             leftBehind: run.LeftBehind,
             number: summary.Number,
             part: summary.Part,
@@ -88,6 +96,67 @@ internal sealed class RunReader(
             .OrderBy(result => tests[result.TestId].Number)
             .Select(result => ResultOf(
                 result, tests[result.TestId], texts[result.RevisionId], keys, byResult[result.Id].ToList()))
+            .ToList();
+    }
+
+    /// <summary>In the order given.</summary>
+    public async Task<IReadOnlyList<RunAssumptionView>> AssumptionsAsync(
+        IReadOnlyList<RunbookRunAssumptionRow> assumptions, CancellationToken cancellationToken)
+    {
+        var issueIds = assumptions.Select(assumption => assumption.IssueId).OfType<Guid>().Distinct().ToList();
+        var keys = await db.Set<IssueRow>().AsNoTracking()
+            .Where(issue => issueIds.Contains(issue.Id))
+            .ToDictionaryAsync(issue => issue.Id, issue => issue.IssueKey, cancellationToken);
+        var everyone = await people.ResolveAsync(
+            CompanyId,
+            assumptions.Select(assumption => assumption.ConfirmedBy).OfType<Guid>().ToHashSet(),
+            cancellationToken);
+        return assumptions
+            .Select(assumption => new RunAssumptionView(
+                answer: assumption.Answer,
+                assumed: assumption.Assumed,
+                confirmedAt: Instant.Of(assumption.ConfirmedAt),
+                confirmedBy: assumption.ConfirmedBy is { } by ? everyone[by] : null,
+                correction: assumption.Correction,
+                id: assumption.Id,
+                issueKey: assumption.IssueId is { } issue ? keys.GetValueOrDefault(issue) : null,
+                question: assumption.Question))
+            .ToList();
+    }
+
+    /// <summary>What the run decided, by issue number; whether a held one still waits is worked out now.</summary>
+    private async Task<IReadOnlyList<RunIssue>> IssuesAsync(RunbookRunRow run, CancellationToken cancellationToken)
+    {
+        var rows = await db.Set<RunbookRunIssueRow>().AsNoTracking()
+            .Where(row => row.RunId == run.Id)
+            .Join(
+                db.Set<IssueRow>(), row => row.IssueId, issue => issue.Id,
+                (row, issue) => new { Row = row, issue.IssueKey, issue.KeySeq, issue.Title })
+            .OrderBy(found => found.KeySeq)
+            .ToListAsync(cancellationToken);
+        var issueIds = rows.Select(found => found.Row.IssueId).ToList();
+        var reported = await db.ReportedRunsAsync(run.ReleaseId, issueIds, cancellationToken);
+        var answeredAt = await db.AnsweredAtAsync(run.ReleaseId, issueIds, cancellationToken);
+        return rows
+            .Select(found =>
+            {
+                var row = found.Row;
+                var result = Enum.Parse<RunIssueResult>(row.Result);
+                RunWaitingReason? waiting = row.Waiting is null ? null : Enum.Parse<RunWaitingReason>(row.Waiting);
+                return new RunIssue(
+                    @checked: row.Checked is null ? null : Enum.Parse<CheckedSurface>(row.Checked),
+                    key: found.IssueKey,
+                    note: row.Note,
+                    notRun: RunColumns.NotRun(row.NotRun),
+                    recorded: row.CheckId is not null,
+                    resolved: RunRecordingRules.IsResolved(
+                        new ReportedRun(run.FinishedAt.GetValueOrDefault(), result, waiting),
+                        reported[row.IssueId],
+                        answeredAt.TryGetValue(row.IssueId, out var at) ? at : null),
+                    result: result,
+                    title: found.Title,
+                    waiting: waiting);
+            })
             .ToList();
     }
 

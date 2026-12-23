@@ -374,6 +374,12 @@ public static class ProblemResults
             + "not by the in-app or the server assistant.",
             type: "assistant-not-allowed");
 
+    /// <summary>Plan 045: a verdict names only a run of its release that reports on its issue.</summary>
+    public static ProblemResult NotTheIssuesRun() =>
+        Create(422, "Not a run of this issue",
+            "That is not a finished run of this release that reports on the issue. Record without a run, or from one that does.",
+            type: "not-the-issues-run");
+
     /// <summary>Plan 045: a finished or abandoned run takes no more results.</summary>
     public static ProblemResult RunFinished() =>
         Create(409, "That run is over", "The run is finished or abandoned. Start a new one.", type: "run-finished");

@@ -1,7 +1,11 @@
 using Tcms.Http.Contract;
+using Tcms.Tracker.Releases;
 using Tcms.Tracker.Releases.Runbooks;
 using Tcms.Tracker.Releases.Runs;
+using ReleaseCheckRow = Tcms.Tracker.Persistence.ReleaseCheck;
 using RunbookRevisionRow = Tcms.Tracker.Persistence.RunbookRevision;
+using RunbookRunAssumptionRow = Tcms.Tracker.Persistence.RunbookRunAssumption;
+using RunbookRunIssueRow = Tcms.Tracker.Persistence.RunbookRunIssue;
 using RunbookRunResultRow = Tcms.Tracker.Persistence.RunbookRunResult;
 using RunbookRunRow = Tcms.Tracker.Persistence.RunbookRun;
 using RunbookTestRow = Tcms.Tracker.Persistence.RunbookTest;
@@ -68,4 +72,65 @@ public sealed class RunRowTests
             Assert.That(shown.Carries, Is.EqualTo(new[] { new CarriedCheck("fd8f3dcd8c2aaf51", "A line.", "PAY-1") }));
         });
     }
+
+    [Test]
+    public void Should_KeepWhatTheFinishSaid_When_ARunIsFinished()
+    {
+        var run = Run();
+
+        run.Finish(RunColumns.ToJson([new RunDeviation("T4 not run", "no card")]), "two refunds", Started);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((run.Status, run.FinishedAt), Is.EqualTo(("FINISHED", (DateTime?)Started.UtcDateTime)));
+            Assert.That(run.LeftBehind, Is.EqualTo("two refunds"));
+            Assert.That(
+                RunColumns.Deviations(run.Deviations), Is.EqualTo(new[] { new RunDeviation("T4 not run", "no card") }));
+        });
+    }
+
+    [Test]
+    public void Should_KeepTheOutcomeAsItWasAtTheFinish_When_AnIssuesRowIsWritten()
+    {
+        var outcome = new IssueOutcome(RunIssueResult.NOT_TESTED, null, "no sandbox", ["A late refund is refused.", "T2"]);
+
+        var row = RunbookRunIssueRow.Of(Guid.Empty, Guid.Empty, Guid.Empty, Refund, outcome, RunWaitingReason.MUST_TEST_SCREEN, null);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((row.Result, row.Checked, row.Note), Is.EqualTo(("NOT_TESTED", (string?)null, "no sandbox")));
+            Assert.That((row.Waiting, row.CheckId), Is.EqualTo(("MUST_TEST_SCREEN", (Guid?)null)));
+            Assert.That(RunColumns.NotRun(row.NotRun), Is.EqualTo(new[] { "A late refund is refused.", "T2" }));
+        });
+    }
+
+    [Test]
+    public void Should_ReplaceWhoAndTheCorrection_When_AnAssumptionIsConfirmedAgain()
+    {
+        var assumption = RunbookRunAssumptionRow.Of(
+            Guid.Empty, Guid.Empty, Guid.Empty, null, new AssumptionContent(null, "Which browser?", "Chrome", null));
+        assumption.Confirm(Refund, "Firefox.", Started);
+
+        assumption.Confirm(Nora.Id, null, Started.AddMinutes(1));
+
+        Assert.That(
+            (assumption.ConfirmedBy, assumption.ConfirmedAt, assumption.Correction),
+            Is.EqualTo(((Guid?)Nora.Id, (DateTime?)Started.AddMinutes(1).UtcDateTime, (string?)null)));
+    }
+
+    [Test]
+    public void Should_NameTheRunAndWhoWroteTheVerdict_When_ACheckComesFromARun()
+    {
+        var check = ReleaseCheckRow.Verdict(
+            Guid.Empty, Guid.Empty, Release, Refund,
+            new RecordedVerdict(TestVerdictResult.PASS, CheckedSurface.SCREEN, null), null, Nora.Id, Started);
+
+        check.NameRun(Revision, byRun: true);
+
+        Assert.That((check.RunId, check.ByRun), Is.EqualTo(((Guid?)Revision, true)));
+    }
+
+    [Test]
+    public void Should_FailLoudly_When_AColumnDoesNotHoldTheModulesShape() =>
+        Assert.That(() => RunColumns.NotRun("{"), Throws.InvalidOperationException);
 }

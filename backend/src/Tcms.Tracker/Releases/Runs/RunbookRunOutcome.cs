@@ -1,10 +1,11 @@
 using Tcms.Http.Contract;
 using RunbookRunView = Tcms.Http.Contract.RunbookRun;
+using RunAssumptionView = Tcms.Http.Contract.RunAssumption;
 using RunResultView = Tcms.Http.Contract.RunResult;
 
 namespace Tcms.Tracker.Releases.Runs;
 
-/// <summary>What reading, starting or reporting to a runbook run came to (plan 045).</summary>
+/// <summary>What reading, starting, reporting to or finishing a runbook run, or confirming its assumption, came to (plan 045).</summary>
 internal abstract record RunbookRunOutcome
 {
     private RunbookRunOutcome()
@@ -21,6 +22,10 @@ internal abstract record RunbookRunOutcome
     public sealed record Started(RunbookRunView Run) : RunbookRunOutcome;
 
     public sealed record Reported(RunResultView Result) : RunbookRunOutcome;
+
+    public sealed record Finished(RunbookRunView Run) : RunbookRunOutcome;
+
+    public sealed record Confirmed(RunAssumptionView Assumption) : RunbookRunOutcome;
 
     public sealed record Invalid(IReadOnlyDictionary<string, IReadOnlyList<string>> Errors) : RunbookRunOutcome;
 
@@ -44,6 +49,15 @@ internal abstract record RunbookRunOutcome
 
     public sealed record NotYourDraft : RunbookRunOutcome;
 
-    /// <summary>No such part, or no such run of this release.</summary>
+    /// <summary>An issue named at finish is not counted in the run's part.</summary>
+    public sealed record NotAReleaseIssue : RunbookRunOutcome;
+
+    /// <summary>An API token asked to confirm an assumption.</summary>
+    public sealed record PersonRequired : RunbookRunOutcome;
+
+    /// <summary>Another write landed on an issue while the run was being finished.</summary>
+    public sealed record Stale : RunbookRunOutcome;
+
+    /// <summary>No such part, or no such run or assumption of this release.</summary>
     public sealed record NotFound : RunbookRunOutcome;
 }

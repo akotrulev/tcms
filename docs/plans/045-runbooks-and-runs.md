@@ -5,7 +5,7 @@ back, and the release shows per issue what was run, the result, the evidence and
 failures and must-test screens waiting for the tester. Spec:
 `docs/specs/2026-12-20-runbooks-and-runs-design.md` (system plan 024, F16).
 
-**Status:** Built: the contract and schema (C1, B1), test design and the six test tasks (TD1, TD2, Q1–Q6), runbooks (B2), starting a run, its results and files (B3; Q2's 19 tests green), the CLI and MCP tools (T1) and the screens (FE1, FE2). Next: B4 (finishing), then B5, E1, G1, DOC1. Built and unverified: the spans `tracker.runbook.save` and `tracker.release.run.start`, which no test asserts; the second try of a start that meets a unique index (the release lock leaves no way to provoke it); the web app and the CLI and MCP against the real server (D12); Q3's and Q4's tests are not run yet. Re-planned 2026-12-22 to plan format v7 (D10).
+**Status:** Built: the contract and schema (C1, B1), test design and the six test tasks (TD1, TD2, Q1–Q6), runbooks (B2), starting a run, its results and files (B3; Q2's 19 tests green), finishing a run, what it records and holds, and confirming its assumptions (B4; Q3's 24 tests green), the CLI and MCP tools (T1) and the screens (FE1, FE2). Next: B5 (the reads and the prompt), then E1, G1, DOC1. Built and unverified: the spans `tracker.runbook.save`, `tracker.release.run.start` and `tracker.release.run.finish`, which no test asserts; that a finish counts `tcms.tracker.releases.run_outcomes` once per issue; the second try of a start that meets a unique index (the release lock leaves no way to provoke it); the web app and the CLI and MCP against the real server (D12); Q4's tests are not run yet. Re-planned 2026-12-22 to plan format v7 (D10).
 **Runs after plan 044** (D7): Plan Queue starts it when that plan merges, beside plans 047 and 048 (and 050, if it is still going). Next after that: C1 and B1, with TD1 and TD2 beside them, then Q1. Every acceptance test is unwritten. The only metered work is the evaluation and one real run, both the owner's (`## Go-live checks`).
 
 **Runs after:** 044
@@ -226,6 +226,14 @@ session.
 **D27 — What B3 settled where the spec and the contract say nothing (2026-12-23, B3).** (a) A report is judged starter first, then release state, then run state; the other reading checks the release first, which tells a non-starter of a closed release `release-frozen` rather than `403`. (b) `changedSinceYourRun` is "the test's current text was saved after the caller last started a run of this area", any release and whatever became of the run; the other reading compares the revisions that run ran, which says nothing of a test it did not report. (c) `lastResult` is the test's newest result by anybody. (d) A `draftIds` entry already on the result is `409 not-your-draft`, as any id that is no draft; a client that retries a report sends it without them. (e) Removing a file of a closed release is `422 release-frozen` to anybody who can see the project, before the permission is judged, as a verdict's file is. Cost: each is a small change if the spec owner reads it the other way.
 
 **D28 — A part that has runs stays listed (2026-12-23, B3).** The contract makes "an area with no issues in it" a `404` on `listRunbookRuns`; a close carries what did not pass out of the release, so an area could lose all its issues and its runs would become unlistable, against "a release in any state". Built: runs found answer the list; with none, the release needs a release area for the part (or part 1 of an unsplit area with issues), else `404`. `startRunbookRun` keeps the contract's reading. Cost: the list answers where the letter of the contract says `404`.
+
+**D29 — What a run did not run is stored (2026-12-23, B4).** `V40` and the spec's data model gave `runbook_run_issue` no column for `notRun`, so a read would work it out from today's sheet; a finished run never changes (AC18), and a rewritten sheet would change it. Built: `runbook_run_issue.not_run` (`jsonb` array, default `[]`), added to `V40` in place as the migration is this plan's and unmerged; the entity scaffolded, the ERD and the spec's table say so. Cost: a database that applied `V40` from this branch before this task is recreated.
+
+**D30 — An issue named at finish with no `result` reads not tested (2026-12-23, B4).** §2's outcome table applies coverage to every issue "the results carry or `finish` names", so one named without a result could pass; the contract says of `result` "Absent reads `NOT_TESTED`, never `PASS`". Built: the contract. Only an issue the finish does not name can pass by coverage; a failed test still reads `FAIL`, and an entry-less issue still reads `no sheet`. Cost: an assistant that names a passed issue only to add a note lowers it to not tested.
+
+**D31 — A later pass does not end a held failure (2026-12-23, B4).** The contract's `RunIssue.resolved` says "a newer finished run passed or failed the issue"; the spec says "A failure that waits is not answered by a later run: the later pass waits beside it". Built: the spec for a held failure (ended by a person's verdict or clear, or by a newer failure), the contract for every other wait. B5 reads waiting by the same rule. Cost: if the contract's wording should win, one condition in `RunRecordingRules.IsResolved`.
+
+**D32 — An assumption's `issueKey` is a named issue (2026-12-23, B4).** The contract refuses "a named issue that is not counted in this part" with `422 not-a-release-issue`. Built: an assumption naming such a key is refused too. The other reading checks `issues` only and keeps the assumption against any issue. Cost: an assumption about another part's issue is sent without its key.
 
 ## Answered questions (2026-12-20)
 
@@ -498,6 +506,7 @@ churn ×1.2.
 - The spans `tracker.release.run.finish` and the counter `tcms.tracker.releases.run_outcomes` are named in
   `As built`, asserted by a test where one exists, else listed in `Status:` as built but unverified.
 - **Not in B4:** read models (B5).
+- **As built (2026-12-23):** `finishRunbookRun` and `confirmRunAssumption` are served (`Releases/Runs/RunEndpoints.cs:25-26`, `RunFinishService.cs:56`, `:66`); the rules are `RunOutcomeRules.cs:21` and `RunRecordingRules.cs:9`, `:57` (a held failure still waits), `:66` (`resolved`); a run records through `TestVerdictService.RecordByRunAsync`; `recordTestVerdict` takes `runId` (`422 not-the-issues-run`); `listTestVerdicts` and the issue read answer `byRun`, `runId` and `runNumber` (`runEvidence` still null, B5); `RunReader` fills `issues`, `assumptions` and `deviations`. Beyond §3: `RunQueries.cs` (reported runs and newest answer per issue, one query each), `RunColumns.cs`, the finish bodies, two `.Behaviour.cs` partials and the `not_run` column (D29). **OQ4:** "not tested" named for an issue whose tests passed reads `NOT_TESTED`; a failed test still reads `FAIL` (D30). A run-recorded `NOT_TESTED` verdict with no note of its own reads `Not run: …`, else `The run did not show that it passes.`, as `ck_release_check_note` refuses a blank one. Run-recorded verdicts count on `tcms.tracker.releases.run_outcomes` and not on `tcms.tracker.releases.checks`, which counts what a person recorded. Telemetry: span `tracker.release.run.finish`, **no test asserts it**; counter `tcms.tracker.releases.run_outcomes`, its tags asserted by `RunFinishTelemetryTests` (that a commit counts once per issue is not). Audit `release.run_finished`, `release.run_assumption_confirmed`. Gate: build 0 warnings, `dotnet format --verify-no-changes` clean, `Releases.Runs` 160 passed, `Tcms.Acceptance.045Q3` 24 passed on their first run with no wiring repair, `Tcms.ArchitectureTests` 157 passed. **Not run:** `Tcms.ContractTests` and Q4 (not in this gate); branch coverage (G1).
 
 ### Q4 — API acceptance tests: what every read shows, and the prompt
 
@@ -825,53 +834,9 @@ to the contract, not to the server (D12), so they run beside B4 and B5; FE2 foll
 FE1 and FE2. Q5 never runs beside FE1 or FE2, Q6 never beside T1, and no two `fe` tasks or two `ts` tasks run
 together (D11). E1 follows B5 and runs beside the client tasks. G1 waits for B5, T1, E1 and FE2, then DOC1.
 
-Landed: C1 (2026-12-23), TD1 (2026-12-23), TD2 (2026-12-23), Q6 (2026-12-23), Q5 (2026-12-23), B1 (2026-12-23), FE1 (2026-12-23), T1 (2026-12-23), Q1 (2026-12-23), Q2 (2026-12-23), Q3 (2026-12-23), Q4 (2026-12-23), B2 (2026-12-23), FE2 (2026-12-23), B3 (2026-12-23). Every other task is live.
+Landed: C1 (2026-12-23), TD1 (2026-12-23), TD2 (2026-12-23), Q6 (2026-12-23), Q5 (2026-12-23), B1 (2026-12-23), FE1 (2026-12-23), T1 (2026-12-23), Q1 (2026-12-23), Q2 (2026-12-23), Q3 (2026-12-23), Q4 (2026-12-23), B2 (2026-12-23), FE2 (2026-12-23), B3 (2026-12-23), B4 (2026-12-23). Every other task is live.
 
 ---
-
-### B4 — finishing: outcomes, what is recorded, what waits (be-dotnet, be)
-
-````
-Depends on: Q3, B3
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B4 of docs/plans/045-runbooks-and-runs.md: finishing a run.
-
-Deliverable: `finishRunbookRun` and `confirmRunAssumption` work and `recordTestVerdict` takes `runId`; `RunOutcomeRules` and `RunRecordingRules` pass every row of the plan's §2 tables in `tests/Tcms.Tracker.UnitTests/Releases/Runs/`; the counter counts; Q3's tests pass.
-
-Read, in this order:
-1. `docs/specs/2026-12-20-runbooks-and-runs-design.md`: from "The run" to "A run never replaces a person's verdict".
-2. The plan: §2 (outcome, recording, has a screen, waiting), D4, D10, task B4.
-3. `backend/src/Tcms.Tracker/Releases/TestVerdictService.cs`, `TestStateRules.cs`, `Runs/`.
-4. Q3's `RunFinishTests` in `backend/tests/Tcms.Acceptance.045Q3/`.
-5. The plan's "Close-out — every task".
-
-Build:
-- Both rule classes are pure over records; the service fills them.
-- Finish is one transaction. A recorded verdict goes through `TestVerdictService` (card move, history, audit) with `by_run` true, `run_id` set, `created_by` the starter; never a second insert path.
-- `recordTestVerdict` with `runId`: a run of this release with a row for the issue, else `422 not-the-issues-run`.
-- From C1: `RunFinishIssue.result` absent reads `NOT_TESTED`, never `PASS`; `confirmRunAssumption` takes `RunAssumptionInput` and is `422 release-frozen` on a closed release.
-- Design the unit tests branch by branch; the floor is measured once, in G1. The span `tracker.release.run.finish` and the counter `tcms.tracker.releases.run_outcomes` are named in `As built`, asserted by a test where one exists, else listed in `Status:` as built but unverified.
-- D15: a newer run that reads an issue not tested does not end an earlier `PERSON_VERDICT` or `SCREEN_RETEST` wait; cover it in the waiting unit tests (test plan TP-086). Name in `As built` what finish does with "not tested" named for an issue whose tests passed (OQ4).
-- Not in B4: read models (B5).
-- From B2: `CheckLines.Read(entry.Body)` gives `CheckLine(CheckId, Text)` (equal lines once); a test's carries are `RevisionColumns.Carries(revision.Carries)` → `StoredCarry(IssueId, CheckId, CheckText)`, a null `CheckId` being the whole issue; "has a screen" reads `ReleasePackEntry.NoScreen` and `EvidenceOnly`.
-- From B1: `release_check.run_id`/`by_run` are mapped and `ReleaseCheck.Verdict` sets neither; `TestVerdictInput.runId` is ignored so far. The existing `ck_release_check_note` refuses a `NOT_TESTED` verdict with a blank note, a recorded run verdict included. `release_check.run_id` and `runbook_run_issue.check_id` are FKs, so save the run's rows before what names them. `Tcms.ContractTests`' three reds should be gone once your two operations are served.
-- From B3: `Releases/Runs/` holds `RunService`, `RunReader`, `RunEndpoints`, the outcome record `RunbookRunOutcome` (add finish's cases; `RunEndpoints.Answer` is the one mapping) and `RunRules`, whose `IsTester` and `ReportRefusal(isStarter, releaseStatus, version, runStatus)` finish needs too. `ProblemResults.AssistantNotAllowed()` and `RunFinished()` exist. `RunReader.ReadAsync` answers `issues`, `assumptions` and `deviations` as `[]` (`RunReader.cs:47-53`): filling them is yours, although §3 does not list that file; `resolved` and `notRun` have no column. `RunbookRun.Behaviour.cs` has `Start` only.
-- From B3, lock order: a close holds the release row and then updates its runs' rows. Finish must lock the release before the run's row, or the two deadlock; a report locks only the run's row, so finish takes that too, and second.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Traps:
-- `recordTestVerdict` stays person-only: the run records through the service, not by lifting the refusal.
-- The first fitting row of the recording table wins; `EARLIER_FAILURE` comes first.
-- D17 (TD2): "already reads this result" is the issue's test state, so a Ready to re-test issue does not read Failed and a failed re-test waits `FAILED` (TC-RB-035).
-- From Q3 (24 tests, never run): `RunIssue.notRun` is the check lines as written (a closing period is ignored) plus the keys of tests reported `NOT_RUN`, never an unreported test; an entry-less issue's `note` is `no sheet`; `finishedAt` and `confirmedAt` are asserted against the harness clock, so take them from `TimeProvider`; refusals are asserted by `type` (`not-a-release-issue`, `not-the-issues-run`, `run-finished`, `release-frozen`, `assistant-not-allowed`, `person-required`). The tests also run B2's and B3's operations to arrange (`noScreen` on the sheet, runbook tests, start, results).
-
-Gate: own tests — `cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes`, `dotnet test tests/Tcms.Tracker.UnitTests --filter "FullyQualifiedName~Releases.Runs"`, `dotnet test tests/Tcms.Acceptance.045Q3`, `dotnet test tests/Tcms.ArchitectureTests`. Nothing else: no coverage, no other plan's tests, no unfiltered suite.
-
-Commit: `feat(releases): finish a run, record passes, hold failures for the tester (045 B4)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B5 — what every read shows, and the prompt that reports (be-dotnet, be)
 
@@ -900,7 +865,8 @@ Build:
 - Not in B5: tools (T1), the evaluation (E1), screens.
 - From T1: `tcms_write_pack` takes `noScreen` (optional boolean; absent keeps the mark), so `WritePack.md` can name it.
 - From B2: `checks` come from `Releases/Runbooks/CheckLines.Read(body)`; `RunbookReader.CarriesOf` maps a revision's carries to issue keys. `PackMaterial.runbook` and `noScreen` are filled, so in the pack read `PackReader.cs:76` (`checks`) and `:84` (`run`) are what is left.
-- From B1: replace the placeholders, two of them in files the task list does not name: `ReleaseContentsReader.cs:133`, `:160`, `:183`, `:227` and `:236` (the summary's `byRun`, `runId`, `runNumber`), `ReleaseAreaService.cs:180` (read `RunCount`/`Running` from the contents read), `ReleaseCheckViews.cs:49`, `:58`, `Packs/PackReader.cs:76`, `:84`.
+- From B1: replace the placeholders, two of them in files the task list does not name: `ReleaseContentsReader.cs:133`, `:160`, `:183`, `:227` and `:236` (the summary's `byRun`, `runId`, `runNumber`), `ReleaseAreaService.cs:180` (read `RunCount`/`Running` from the contents read), `ReleaseCheckViews.VerdictsAsync` (`runEvidence: null` only: B4 filled `byRun`, `runId`, `runNumber`), `Packs/PackReader.cs:76`, `:84`.
+- From B4: `Releases/Runs/RunQueries` reads each issue's finished-run reports (`ReportedRunsAsync`) and newest verdict or clear (`AnsweredAtAsync`), one query each for a whole release; `RunRecordingRules.IsResolved` and `EarlierFailureWaits` are the only reading of "waits" (D31: a later pass never ends a held failure). `runbook_run_issue.not_run` holds a row's `notRun` (`RunColumns.NotRun`), and `check_id` set means recorded.
 - From B3: `Releases/Runs/RunReader.ResultsAsync(run, results)` makes `RunResult` views with their files; `Attachments/RunFiles.OfResultsAsync` and `RunFiles.Url` read and address a result's files. On a Mac over 95 % full, run Q4 with `Storage__MinFreePercent=1`, or every upload is `507`.
 
 The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.

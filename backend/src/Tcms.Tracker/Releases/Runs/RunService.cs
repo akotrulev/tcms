@@ -107,8 +107,10 @@ internal sealed partial class RunService(
                 : Task.FromResult<RunbookRunOutcome>(new RunbookRunOutcome.Invalid(refused)),
             cancellationToken);
 
-    /// <summary>The release, then the caller's reach, then whether they may test at all, then the permission.</summary>
-    private async Task<TrackerGate<RunbookRunOutcome>> OnReleaseAsync(
+    /// <summary>
+    /// The one gate of a run: the release, then the caller's reach, then whether they may test at all, then the permission.
+    /// </summary>
+    internal async Task<TrackerGate<RunbookRunOutcome>> OnReleaseAsync(
         Guid userId,
         Guid releaseId,
         bool testersOnly,

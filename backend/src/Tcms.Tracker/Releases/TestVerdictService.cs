@@ -12,6 +12,8 @@ using Tcms.Tenancy.Persistence;
 using Tcms.Tracker.Attachments;
 using Tcms.Tracker.Issues;
 using Tcms.Tracker.Workflow;
+using RunbookRunIssueRow = Tcms.Tracker.Persistence.RunbookRunIssue;
+using RunbookRunRow = Tcms.Tracker.Persistence.RunbookRun;
 using IssueRow = Tcms.Tracker.Persistence.Issue;
 using ProjectEntity = Tcms.Project.Persistence.Project;
 using ReleaseCheckRow = Tcms.Tracker.Persistence.ReleaseCheck;
@@ -20,8 +22,9 @@ using ReleaseRow = Tcms.Tracker.Persistence.Release;
 namespace Tcms.Tracker.Releases;
 
 /// <summary>
-/// The verdicts a tester records on the issues of a cut release (plan 043). Writing one costs <c>project:contribute</c> and a
-/// signed-in person; reading the history costs <c>project:contribute</c> alone.
+/// The verdicts on the issues of a cut release (plan 043): the ones a tester records, and the ones finishing a runbook run
+/// records in its starter's name (plan 045). Writing one by hand costs <c>project:contribute</c> and a signed-in person;
+/// reading the history costs <c>project:contribute</c> alone.
 /// </summary>
 /// <remarks>
 /// Each write locks the release row before it reads the current verdict, so two testers take turns and the second is told the
@@ -52,7 +55,7 @@ internal sealed partial class TestVerdictService(
         OnReleaseAsync(
             userId, releaseId, personOnly: true,
             (project, found) => TestVerdictRules.TryRead(body, out var verdict, out var refused)
-                ? WriteAsync(userId, project, found.Id, key, verdict, body?.Replaces, cancellationToken)
+                ? WriteAsync(userId, project, found.Id, key, verdict, body?.Replaces, body?.RunId, cancellationToken)
                 : Task.FromResult<TestVerdictOutcome>(new TestVerdictOutcome.Invalid(refused)),
             cancellationToken);
 
@@ -62,8 +65,41 @@ internal sealed partial class TestVerdictService(
             userId, releaseId, personOnly: true,
             (project, found) => WriteAsync(
                 userId, project, found.Id, key, new RecordedVerdict(TestVerdictResult.CLEARED, null, null), replaces,
-                cancellationToken),
+                runId: null, cancellationToken),
             cancellationToken);
+
+    /// <summary>
+    /// The verdict finishing a run records, with the card move, history and audit of any other. The caller has passed the run's
+    /// own gate, holds the release's lock in its transaction and saves; nothing here refuses a token.
+    /// </summary>
+    /// <returns>The id of the added check, or null when another write got to the issue first.</returns>
+    internal async Task<Guid?> RecordByRunAsync(
+        Guid userId,
+        ProjectEntity project,
+        ReleaseRow release,
+        string key,
+        RecordedVerdict verdict,
+        Guid runId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        if (await db.LiveByKeyAsync(key, cancellationToken) is not { } issue
+            || !await db.HoldMembershipOfAsync(issue, null, cancellationToken)
+            || await AddAsync(userId, project, release, issue, verdict, (runId, true), now, cancellationToken) is not { } check)
+        {
+            return null;
+        }
+
+        await afterCommit.RunAsync(
+            db,
+            _ =>
+            {
+                LogRecorded(verdict.Result, issue.Id, release.Id, project.Id);
+                return Task.CompletedTask;
+            },
+            cancellationToken);
+        return check.Id;
+    }
 
     /// <summary>A release in any state; newest first, clears included.</summary>
     public Task<TrackerGate<TestVerdictOutcome>> ListAsync(
@@ -107,6 +143,7 @@ internal sealed partial class TestVerdictService(
         string key,
         RecordedVerdict verdict,
         Guid? replaces,
+        Guid? runId,
         CancellationToken cancellationToken)
     {
         using var activity = TrackerTelemetry.Source.StartActivity(TrackerTelemetry.ReleaseCheckSpan);
@@ -116,7 +153,7 @@ internal sealed partial class TestVerdictService(
         activity?.SetTag(TrackerTelemetry.ReleaseTag, releaseId);
         try
         {
-            var outcome = await LockedAsync(userId, project, releaseId, key, verdict, replaces, cancellationToken);
+            var outcome = await LockedAsync(userId, project, releaseId, key, verdict, replaces, runId, cancellationToken);
             activity?.SetTag(TelemetryAttributes.Outcome, outcome.Name);
             return outcome;
         }
@@ -135,6 +172,7 @@ internal sealed partial class TestVerdictService(
         string key,
         RecordedVerdict verdict,
         Guid? replaces,
+        Guid? runId,
         CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -160,6 +198,11 @@ internal sealed partial class TestVerdictService(
             return new TestVerdictOutcome.NotAReleaseIssue();
         }
 
+        if (runId is { } named && !await ReportsOnAsync(named, release.Id, issue.Id, cancellationToken))
+        {
+            return new TestVerdictOutcome.NotTheIssuesRun();
+        }
+
         var current = await db.VerdictsOf(release.Id, issue.Id).FirstOrDefaultAsync(cancellationToken);
         if (!Replaces(verdict.Result, current, replaces))
         {
@@ -171,18 +214,13 @@ internal sealed partial class TestVerdictService(
             return new TestVerdictOutcome.NotFound();
         }
 
-        var (stale, movedAt) = await MoveStatusAsync(userId, project, release, issue, verdict.Result, cancellationToken);
-        if (stale)
+        (Guid, bool)? source = runId is { } from ? (from, false) : null;
+        if (await AddAsync(userId, project, release, issue, verdict, source, time.GetUtcNow(), cancellationToken)
+            is not { } check)
         {
             return new TestVerdictOutcome.Stale();
         }
 
-        var now = time.GetUtcNow();
-        var check = ReleaseCheckRow.Verdict(ids.NewId(), CompanyId, release.Id, issue.Id, verdict, movedAt, userId, now);
-        db.Add(check);
-        audit.Record(project.Id, userId, "issue.tested", "issue", issue.Id, Changes(issue, release, verdict.Result), now);
-        audit.Record(
-            project.Id, userId, "release.verdict_recorded", "release", release.Id, Changes(issue, release, verdict.Result), now);
         await db.SaveChangesAsync(cancellationToken);
         await files.ClaimNamedAsync(userId, project.Id, check.Note, AttachmentOwner.ReleaseCheck, check.Id, cancellationToken);
         var view = (await reader.ReadAsync(release, cancellationToken)).Issues.Single(row => row.Key == issue.IssueKey);
@@ -201,6 +239,47 @@ internal sealed partial class TestVerdictService(
         await transaction.CommitAsync(cancellationToken);
         return new TestVerdictOutcome.Recorded(view);
     }
+
+    /// <summary>The status move the verdict calls for, then the check and its history; the caller saves.</summary>
+    /// <param name="source">The run the verdict names and whether finishing it recorded it, or null.</param>
+    /// <returns>Null when another write got to the issue first, and then nothing was added.</returns>
+    private async Task<ReleaseCheckRow?> AddAsync(
+        Guid userId,
+        ProjectEntity project,
+        ReleaseRow release,
+        IssueRow issue,
+        RecordedVerdict verdict,
+        (Guid RunId, bool ByRun)? source,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        var (stale, movedAt) = await MoveStatusAsync(userId, project, release, issue, verdict.Result, cancellationToken);
+        if (stale)
+        {
+            return null;
+        }
+
+        var check = ReleaseCheckRow.Verdict(ids.NewId(), CompanyId, release.Id, issue.Id, verdict, movedAt, userId, now);
+        var changes = Changes(issue, release, verdict.Result);
+        if (source is { } run)
+        {
+            check.NameRun(run.RunId, run.ByRun);
+            changes["runId"] = run.RunId;
+        }
+
+        db.Add(check);
+        audit.Record(project.Id, userId, "issue.tested", "issue", issue.Id, changes, now);
+        audit.Record(project.Id, userId, "release.verdict_recorded", "release", release.Id, (JsonObject)changes.DeepClone(), now);
+        return check;
+    }
+
+    /// <summary>A run a verdict may name: one of this release that reports on the issue, which only a finished one does.</summary>
+    private Task<bool> ReportsOnAsync(Guid runId, Guid releaseId, Guid issueId, CancellationToken cancellationToken) =>
+        db.Set<RunbookRunIssueRow>().AnyAsync(
+            row => row.RunId == runId
+                && row.IssueId == issueId
+                && db.Set<RunbookRunRow>().Any(run => run.Id == runId && run.ReleaseId == releaseId),
+            cancellationToken);
 
     private static TestVerdictOutcome? StateRefusal(ReleaseRow release) => Enum.Parse<ReleaseStatus>(release.Status) switch
     {

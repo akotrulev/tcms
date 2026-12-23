@@ -22,6 +22,8 @@ public static class RunEndpoints
         api.MapPost(Runs, StartAsync);
         api.MapGet(OneRun, ReadAsync);
         api.MapPut(OneRun + "/results/{testId}", ReportAsync);
+        api.MapPost(OneRun + "/finish", FinishAsync);
+        api.MapPut(OneRun + "/assumptions/{assumptionId}", ConfirmAsync);
         api.MapGet(File + "/content", ContentAsync);
         api.MapDelete(File, RemoveAsync);
         return api;
@@ -48,6 +50,21 @@ public static class RunEndpoints
         RunService runs,
         CancellationToken cancellationToken) =>
         Answer(await runs.ReportAsync(http.User.UserId(), releaseId, runId, testId, body, cancellationToken));
+
+    internal static async Task<IResult> FinishAsync(
+        Guid releaseId, Guid runId, RunFinishBody? body, HttpContext http, RunFinishService runs,
+        CancellationToken cancellationToken) =>
+        Answer(await runs.FinishAsync(http.User.UserId(), releaseId, runId, body, cancellationToken));
+
+    internal static async Task<IResult> ConfirmAsync(
+        Guid releaseId,
+        Guid runId,
+        Guid assumptionId,
+        RunAssumptionBody? body,
+        HttpContext http,
+        RunFinishService runs,
+        CancellationToken cancellationToken) =>
+        Answer(await runs.ConfirmAsync(http.User.UserId(), releaseId, runId, assumptionId, body, cancellationToken));
 
     internal static async Task<IResult> ContentAsync(
         Guid releaseId,
@@ -79,7 +96,12 @@ public static class RunEndpoints
             RunbookRunOutcome.Read read => Results.Ok(read.Run),
             RunbookRunOutcome.Started started => Results.Created((string?)null, started.Run),
             RunbookRunOutcome.Reported reported => Results.Ok(reported.Result),
+            RunbookRunOutcome.Finished finished => Results.Ok(finished.Run),
+            RunbookRunOutcome.Confirmed confirmed => Results.Ok(confirmed.Assumption),
             RunbookRunOutcome.Invalid invalid => ProblemResults.BadRequest(invalid.Errors),
+            RunbookRunOutcome.NotAReleaseIssue => ProblemResults.NotAReleaseIssue(),
+            RunbookRunOutcome.PersonRequired => ProblemResults.PersonRequired(),
+            RunbookRunOutcome.Stale => ProblemResults.Stale("issue"),
             RunbookRunOutcome.NotCut => ProblemResults.ReleaseNotCut(),
             RunbookRunOutcome.Frozen frozen => ProblemResults.ReleaseFrozen(frozen.Detail),
             RunbookRunOutcome.AreaOwned owned => ProblemResults.AreaOwned(owned.Detail),
