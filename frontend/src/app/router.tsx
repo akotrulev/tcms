@@ -280,6 +280,12 @@ const PackViewPage = lazy(() =>
 const RunPage = lazy(() =>
   import('../features/releases/RunPage').then((m) => ({ default: m.RunPage })),
 );
+const FindingsPage = lazy(() =>
+  import('../features/releases/FindingsPage').then((m) => ({ default: m.FindingsPage })),
+);
+const FindingPage = lazy(() =>
+  import('../features/releases/FindingPage').then((m) => ({ default: m.FindingPage })),
+);
 const RunbooksPage = lazy(() =>
   import('../features/runbooks/RunbooksPage').then((m) => ({ default: m.RunbooksPage })),
 );
@@ -967,6 +973,23 @@ function AppRoutes() {
             element={
               <Suspense fallback={<RouteFallback />}>
                 <RunPage />
+              </Suspense>
+            }
+          />
+          {/* Plan 046 S2 and S3; `findings/new?runId=&testId=` writes one from a run. */}
+          <Route
+            path="/projects/:projectId/releases/:releaseId/findings"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <FindingsPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/projects/:projectId/releases/:releaseId/findings/:findingId"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <FindingPage />
               </Suspense>
             }
           />

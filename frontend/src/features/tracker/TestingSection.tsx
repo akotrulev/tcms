@@ -1,6 +1,7 @@
 /**
  * Plan 043, S4 — what testing found on this issue, release by release, newest first: the latest verdict
- * with its note and evidence, the earlier ones behind **History**. And the must-test mark.
+ * with its note and evidence, the earlier ones behind **History**. The findings found in it (plan 046).
+ * And the must-test mark.
  */
 import { useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
@@ -12,14 +13,16 @@ import { Panel } from '../../components/PageHeader';
 import { Button } from '../../components/ui';
 import { formatDateTime } from '../../lib/format';
 import { checkedSurfaceLabels, verdictResultLabels } from '../../lib/labels';
+import { findingPath } from '../../lib/findingPaths';
 import { runPath } from '../../lib/runbookPaths';
+import { IssueFindings } from '../releases/IssueFindings';
 import { RunResultView } from '../releases/RunResultView';
 import { verdictAuthor } from '../releases/testingSummary';
 
 const TEST_ID = 'IssueDetail';
 
 export function TestingSection({ issue }: { issue: Issue }) {
-  if (issue.verdicts.length === 0) return null;
+  if (issue.verdicts.length === 0 && issue.findings.length === 0) return null;
   return (
     <Panel title="Testing" testId={`${TEST_ID}.TestingSection`}>
       <div className="flex flex-col gap-4">
@@ -30,6 +33,17 @@ export function TestingSection({ issue }: { issue: Issue }) {
             verdicts={verdicts}
           />
         ))}
+        {issue.findings.length > 0 && (
+          <section aria-label="Findings found in this issue" className="flex flex-col gap-1">
+            <h3 className="m-0 text-[12.5px] font-semibold text-ink">Found in this issue</h3>
+            <IssueFindings
+              projectId={issue.projectId}
+              findings={issue.findings}
+              testId={`${TEST_ID}.Findings`}
+              detail={(finding) => `${finding.stackName} ${finding.version}`}
+            />
+          </section>
+        )}
       </div>
     </Panel>
   );
@@ -102,6 +116,15 @@ function Verdict({ projectId, verdict }: { projectId: string; verdict: TestVerdi
         <span>{formatDateTime(verdict.recordedAt)}</span>
       </p>
       {verdict.note && <MarkdownText text={verdict.note} attachments={verdict.attachments} />}
+      {verdict.findingId && (
+        <RouterLink
+          to={findingPath(projectId, verdict.releaseId, verdict.findingId)}
+          className="self-start text-[12.5px] text-steel underline"
+          data-testid={`${TEST_ID}.VerdictFindingLink`}
+        >
+          {`Finding ${verdict.findingNumber}`}
+        </RouterLink>
+      )}
       {verdict.runEvidence && (
         <Evidence
           projectId={projectId}

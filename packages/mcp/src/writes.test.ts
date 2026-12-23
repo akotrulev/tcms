@@ -1515,7 +1515,8 @@ describe('the surface as a whole — surface spec §2 and §4.1', () => {
     // the last one apart because reporting a run also takes `issue:write` for its files.
     // 57 -> 59 with plan 048: `tcms_read_refinement` and `tcms_write_refinement`, apart from the
     // issue tools because the refinement job is handed these two and must not create an issue.
-    expect(TOOLS).toHaveLength(59);
+    // 59 -> 61 with plan 046: `tcms_read_findings` and `tcms_write_finding`.
+    expect(TOOLS).toHaveLength(61);
   });
 
   it('names every tool in the tcms_ namespace', () => {

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useCreateIssueComment, useDeleteIssueComment, useIssueComments } from '../../api/queries';
-import type { IssueComment } from '../../api/types';
+import type { Attachment, IssueComment } from '../../api/types';
 import { DataRegion } from '../../components/DataRegion';
 import { MarkdownEditor } from '../../components/MarkdownEditor';
 import { Panel } from '../../components/PageHeader';
@@ -33,10 +33,13 @@ export function CommentFeed({
   issueKey,
   projectId,
   testId = 'Issue.Comments',
+  findingFiles,
 }: {
   issueKey: string;
   projectId: string;
   testId?: string;
+  /** Files a comment's text may name beside its own (plan 046). */
+  findingFiles?: Attachment[];
 }) {
   const comments = useIssueComments(issueKey);
   const post = useCreateIssueComment(issueKey);
@@ -91,6 +94,7 @@ export function CommentFeed({
                   projectId={projectId}
                   comment={comment}
                   testId={`${testId}.Item`}
+                  findingFiles={findingFiles}
                   onDelete={setDeleting}
                 />
               ))}

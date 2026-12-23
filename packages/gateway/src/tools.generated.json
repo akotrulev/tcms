@@ -110,6 +110,11 @@
     "deletes": false
   },
   {
+    "name": "tcms_read_findings",
+    "write": false,
+    "deletes": false
+  },
+  {
     "name": "tcms_read_issue",
     "write": false,
     "deletes": false
@@ -233,6 +238,11 @@
     "name": "tcms_write_doc_page",
     "write": true,
     "deletes": true
+  },
+  {
+    "name": "tcms_write_finding",
+    "write": true,
+    "deletes": false
   },
   {
     "name": "tcms_write_issue",

@@ -76,8 +76,25 @@ internal sealed class CommentService(
             return new CommentWrite.Invalid(FieldErrors.One("body", Empty));
         }
 
-        var now = time.GetUtcNow();
-        var written = IssueCommentRow.Write(ids.NewId(), CompanyId, issue.Id, body.Trim(), userId, now);
+        var written = await StageAsync(userId, project.Id, issue, body.Trim(), time.GetUtcNow(), cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+        var claimed = await files.ClaimNamedAsync(
+            userId, project.Id, written.Body, AttachmentOwner.IssueComment, written.Id, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        var held = claimed == 0 ? [] : await files.OfIssueAsync(issue.Id, issue.IssueKey, cancellationToken);
+        return new CommentWrite.Created(View(
+            written, await AuthorsAsync([written], cancellationToken), held.Where(file => file.CommentId == written.Id)));
+    }
+
+    /// <summary>
+    /// Adds one comment to the caller's unit of work, with its author as a watcher and its audit line. Nothing is saved, no
+    /// draft is claimed and no gate is asked: the caller has passed its own.
+    /// </summary>
+    internal async Task<IssueCommentRow> StageAsync(
+        Guid userId, Guid projectId, IssueRow issue, string body, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var written = IssueCommentRow.Write(ids.NewId(), CompanyId, issue.Id, body, userId, now);
         db.Add(written);
         // Only when not already following: the watcher list is ordered by when each began.
         if (!await db.Set<IssueWatcherRow>().AnyAsync(
@@ -87,16 +104,9 @@ internal sealed class CommentService(
         }
 
         audit.Record(
-            project.Id, userId, "issue.commented", "issue", issue.Id,
+            projectId, userId, "issue.commented", "issue", issue.Id,
             new JsonObject { ["key"] = issue.IssueKey, ["commentId"] = written.Id.ToString() }, now);
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await db.SaveChangesAsync(cancellationToken);
-        var claimed = await files.ClaimNamedAsync(
-            userId, project.Id, written.Body, AttachmentOwner.IssueComment, written.Id, cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        var held = claimed == 0 ? [] : await files.OfIssueAsync(issue.Id, issue.IssueKey, cancellationToken);
-        return new CommentWrite.Created(View(
-            written, await AuthorsAsync([written], cancellationToken), held.Where(file => file.CommentId == written.Id)));
+        return written;
     }
 
     /// <summary>A text change and nothing else: no watcher is added and no notice is sent.</summary>

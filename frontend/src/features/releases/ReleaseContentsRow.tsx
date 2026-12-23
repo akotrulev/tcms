@@ -16,6 +16,7 @@ import { SuggestedMark } from '../tracker/SuggestedMark';
 import { TypeIcon } from '../tracker/TypeIcon';
 import { RowResult, RowTestingButtons, type RowActions } from './ReleaseRowTesting';
 import { RunMarks } from './RunMarks';
+import { IssueFindings } from './IssueFindings';
 import { isMustTest } from './testingSummary';
 
 const TEST_ID = 'ReleaseContents';
@@ -36,11 +37,13 @@ export interface MoveControl {
  * keys, so they come last, behind a button.
  */
 export function ReleaseContentsRow({
+  projectId,
   issue,
   showResult,
   actions,
   move,
 }: {
+  projectId: string;
   issue: ReleaseIssue;
   /** False on a release with no testing to show: one closed by import. */
   showResult: boolean;
@@ -82,6 +85,7 @@ export function ReleaseContentsRow({
       {showResult && <RowResult issue={issue} saving={actions?.saving ?? false} />}
       {issue.run && <RunMarks mark={issue.run} saving={actions?.saving ?? false} />}
       <NeedMarks needs={issue.needs} />
+      <IssueFindings projectId={projectId} findings={issue.findings} />
       {issue.tasks.length > 0 && (
         <div className="mt-0.5">
           <button

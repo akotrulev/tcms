@@ -1,8 +1,8 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-23 (048 Q1: build, list and `dotnet format` only)
-**Baseline commit:** `19fdb2af` (043 merged; 044's tasks sit uncommitted on top).
+**Last verified:** 2026-12-23 (046 Q3: build, list and `dotnet format` only)
+**Baseline commit:** `41f73439` (045 merged; 046's tasks sit uncommitted on top).
 **Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c ·
 `backend/Directory.Build.props` dcd495929003 · `backend/Directory.Packages.props` 771abf07523b (041 B1: `YamlDotNet` 18.1.2; test packages unchanged) ·
 `backend/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 5e4716291258 (030 Q1 links `src/**/*.cs` under `repo/`)
@@ -293,6 +293,22 @@ superseded 2026-12-19: the Java is deleted.
   `GridRows` + `StateGridTables` (W-S1–W-S8, literal cells), `CompleteGridFlow` (W-C, W-C2), `ParseProjectStage`, `ScenarioFlow` (waiting cards, clearing paths, races),
   `PullRequestProbe` (`LinksAsync`, `ConnectionAsync`, `QueuedAsync`, `AuditAsync`, `LookupAsync`, `ReleaseVersionAsync`). `Harness/Seed.PullRequests.cs`:
   `StackArchivedRowAsync`, `ProjectArchivedRowAsync`.
+
+- 046 Q1 findings, recording: `tests/Tcms.Acceptance.046Q1/` (temporary, G1 folds it into `Acceptance/Findings/`): on
+  `Acceptance/Runbooks/RunStartTest` and `RunStartAiTest` (both public), `RecFindingClient` (eight operations), `RecBodies`,
+  `RecSweep`. 22 tests, never run. A run's area part is owned by its first tester, so a second person's start of the same
+  part is `409 area-owned`. The frozen clock stamps findings, notes and files alike: move `created_at` back by SQL where
+  order is asserted. `page` is 0-based. `StackActor` is `(Id, Token)`.
+- 046 Q2 findings, deciding: `tests/Tcms.Acceptance.046Q2/` (temporary, G1 folds it too): `LogFindingTest` on
+  `RunStartTest` seeds a cut with an epic/story/sub-task/bug and run 1 with a failed result; `LogFindingClient` (read, update,
+  note, similar, log, close, reopen, files), `LogFindingBodies`, `LogFindingTexts`. 24 tests, never run. Server ids are
+  monotonic (`UuidV7IdGenerator`), so a `(created_at, id)` or id order is creation order under the frozen clock. A Bug
+  cannot be filed under a Story through the API: stage `issue.parent_id` by SQL before the cut. A product-AI token is an
+  assistant connection whose `api_token.purpose` is set by SQL (`IN_APP_ASSISTANT`, `SERVER_AGENT`).
+- 046 Q3 findings on the reads and the prompt: `tests/Tcms.Acceptance.046Q3/` (temporary, G1 folds it too): `ReadFindingTest` on
+  `RunStartTest` seeds a cut (story and its sub-task, bug, receipt); `ReadFindingClient` (record, get, log, close, file),
+  `ReadFindingBodies`. 9 tests, never run. `RunRdPrompt.Under(prompt, "## Report")` cuts one part out of a prompt. The agent
+  context is `Api.Issues(token).AgentContextAsync(key)`; a release closes with `RunStartCloseAsync(notPassedKeys)`.
 
 ## Facts the next run needs
 - 037 Q1: on the pre-B2 branch 171 tests run in ~10 s: 5 green guards (401s on block/unblock, 404 unknown board, Epic/Story start in the first status), 156 red

@@ -56,4 +56,9 @@ public sealed partial class ReleaseCheck : ICompanyOwned
     /// Finishing that run recorded the verdict, rather than a person who named the run.
     /// </summary>
     public bool ByRun { get; private set; }
+
+    /// <summary>
+    /// The release_finding the verdict was recorded from, or NULL.
+    /// </summary>
+    public Guid? FindingId { get; private set; }
 }

@@ -51,6 +51,7 @@ public sealed class TcmsModelTests
             "github_connection", "github_hook_lookup", "issue_pull_request",
             "server_agent", "ai_job", "ai_job_lease",
             "runbook", "runbook_test", "runbook_revision", "runbook_run", "runbook_run_result", "runbook_run_issue", "runbook_run_assumption",
+            "release_finding", "release_finding_note",
         }));
     }
 
@@ -90,6 +91,7 @@ public sealed class TcmsModelTests
             "github_connection", "issue_pull_request",
             "server_agent", "ai_job",
             "runbook", "runbook_test", "runbook_revision", "runbook_run", "runbook_run_result", "runbook_run_issue", "runbook_run_assumption",
+            "release_finding", "release_finding_note",
         }));
     }
 }

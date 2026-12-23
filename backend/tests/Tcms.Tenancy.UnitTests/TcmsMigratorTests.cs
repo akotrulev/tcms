@@ -31,7 +31,8 @@ public sealed class TcmsMigratorTests
         // 042 pre-assigned V27 and its integration (scripts/plan-integrate.sh) moved it past V36, to V37. 043 took V38, 044 V39 (their D14).
         // 048 pre-assigned V33 (its D2); its gate task renumbered it past the head of master, to V40 (its D9).
         // 045 wrote V40 (its D13) and renumbered it to V41 when 048 took V40 (045's D39).
-        Assert.That(names, Is.EqualTo(Enumerable.Range(1, 25).Append(35).Append(36).Append(37).Append(38).Append(39).Append(40).Append(41)));
+        // 046 wrote V42 (its D13): its pre-assigned V31 would sort before the tables it alters.
+        Assert.That(names, Is.EqualTo(Enumerable.Range(1, 25).Append(35).Append(36).Append(37).Append(38).Append(39).Append(40).Append(41).Append(42)));
     }
 
     [Test]

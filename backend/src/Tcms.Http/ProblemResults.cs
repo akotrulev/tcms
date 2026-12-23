@@ -416,6 +416,42 @@ public static class ProblemResults
             "That is not a test of this area's runbook for this release's stack, or it has been retired.",
             type: "not-a-runbook-test");
 
+    /// <summary>Plan 046: a finding is found in an issue of its release, a task listed under its story included.</summary>
+    public static ProblemResult NotAnIssueOfTheRelease() =>
+        Create(422, "That issue is not in this release",
+            "A finding is found in an issue of the release whose test found it. Choose one of them, or leave it out.",
+            type: "not-a-release-issue");
+
+    /// <summary>Plan 046: findings are written by a person or their own assistant.</summary>
+    public static ProblemResult FindingAssistantNotAllowed() =>
+        Create(403, "Not allowed for this assistant",
+            "Findings are written by a signed-in person or by their own assistant, not by the in-app or the server "
+            + "assistant or a CI credential.",
+            type: "assistant-not-allowed");
+
+    /// <summary>Plan 046: the finding was changed since the caller read it.</summary>
+    public static ProblemResult FindingChanged() =>
+        Create(409, "The finding changed",
+            "Somebody else changed it since you read it, so nothing was saved. Read it again, then save.",
+            type: "finding-changed");
+
+    /// <summary>Plan 046: a logged or closed finding's report is not edited.</summary>
+    public static ProblemResult FindingNotOpen() =>
+        Create(422, "That finding is not open",
+            "It has been logged or closed, so its report no longer changes. Add a note, or reopen it first where that is "
+            + "offered.",
+            type: "finding-not-open");
+
+    /// <summary>Plan 046: what a logged finding shows stays.</summary>
+    public static ProblemResult FindingLogged() =>
+        Create(422, "That finding is logged", "A logged finding keeps its files: the issue shows them.", type: "finding-logged");
+
+    /// <summary>Plan 046: a finding cites a test by the result the run holds for it.</summary>
+    public static ProblemResult NotARunResult() =>
+        Create(422, "That test has no result in this run",
+            "A finding cites a test this run has a result for. Save the result first, or leave the test out.",
+            type: "not-a-run-result");
+
     /// <summary>The 410 of an upload link past its 15 minutes or already used (plan 035 D19).</summary>
     public static ProblemResult LinkExpired() =>
         Create(410, "Upload link expired",

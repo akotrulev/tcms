@@ -116,6 +116,17 @@ internal static class TrackerTelemetry
     /// <summary>One finish of a runbook run, from the locks to the commit; tagged with its outcome.</summary>
     public const string ReleaseRunFinishSpan = "tracker.release.run.finish";
 
+    /// <summary>One recording of a finding, from the lock to the commit; tagged with its outcome.</summary>
+    public const string FindingCreateSpan = "tracker.release.finding.create";
+
+    public const string EventTag = "event";
+
+    public const string RecordedEvent = "recorded";
+
+    /// <summary>What happened to findings, by <c>event</c> (<c>recorded</c>), counted when the write commits.</summary>
+    private static readonly Counter<long> Findings = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.releases.findings", "{finding}", "Findings of cut releases.");
+
     /// <summary>One save of a runbook's notes or of one of its tests, tagged with its operation and outcome.</summary>
     public const string RunbookSaveSpan = "tracker.runbook.save";
 
@@ -347,6 +358,8 @@ internal static class TrackerTelemetry
             RefinementItems.Add(count, new KeyValuePair<string, object?>(TelemetryAttributes.Outcome, outcome));
         }
     }
+
+    public static void FindingsAre(string happened) => Findings.Add(1, new KeyValuePair<string, object?>(EventTag, happened));
 
     public static void FilesRemovedBy(string reason, int count) =>
         FilesRemoved.Add(count, new KeyValuePair<string, object?>(ReasonTag, reason));

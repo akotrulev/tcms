@@ -159,7 +159,7 @@ The count below is the **outcome** of this rule, not a target.
 
 ---
 
-## 3. The MCP surface — ~~21~~ ~~26~~ ~~28~~ ~~30~~ ~~34~~ ~~37~~ ~~39~~ ~~43~~ ~~44~~ ~~45~~ ~~51~~ ~~52~~ ~~54~~ ~~56~~ 59 tools (plan 040 T1 added `tcms_write_sorting`, §3.16; plan 044 T1 `tcms_read_pack` and `tcms_write_pack`, §3.20; plan 048 T1 `tcms_read_refinement` and `tcms_write_refinement`, §3.21; plan 045 T1 `tcms_read_runbook`, `tcms_write_runbook` and `tcms_write_runbook_run`, §3.22)
+## 3. The MCP surface — ~~21~~ ~~26~~ ~~28~~ ~~30~~ ~~34~~ ~~37~~ ~~39~~ ~~43~~ ~~44~~ ~~45~~ ~~51~~ ~~52~~ ~~54~~ ~~56~~ ~~59~~ 61 tools (plan 046 T1 added `tcms_read_findings` and `tcms_write_finding`, §3.23; plan 040 T1 added `tcms_write_sorting`, §3.16; plan 044 T1 `tcms_read_pack` and `tcms_write_pack`, §3.20; plan 048 T1 `tcms_read_refinement` and `tcms_write_refinement`, §3.21; plan 045 T1 `tcms_read_runbook`, `tcms_write_runbook` and `tcms_write_runbook_run`, §3.22)
 
 Namespaced `tcms_*`. `projectId` and `companyId` **do not appear in any schema** (§4.1).
 
@@ -223,6 +223,8 @@ Namespaced `tcms_*`. `projectId` and `companyId` **do not appear in any schema**
 | 57 | `tcms_read_runbook` | `project:contribute` | `GET /projects/{id}/runbook`, `GET /releases/{id}/runbook-runs`, `…/{runId}` | 045 T1 — see §3.22 |
 | 58 | `tcms_write_runbook` | `project:contribute` | `PUT /projects/{id}/runbook/notes`, `POST /projects/{id}/runbook/tests`, `PUT /runbook-tests/{testId}` | 045 T1 — see §3.22 |
 | 59 | `tcms_write_runbook_run` | `project:contribute` + `issue:write` | `POST /releases/{id}/runbook-runs`, `PUT …/results/{testId}`, `POST …/finish`, `POST /projects/{id}/upload-links` | 045 T1 — see §3.22 |
+| 60 | `tcms_read_findings` | `project:contribute` | `GET /projects/{id}/findings`, `GET /releases/{id}/findings/{findingId}`, `…/similar` | 046 T1 — see §3.23 |
+| 61 | `tcms_write_finding` | `project:contribute` + `issue:write` | `POST /releases/{id}/findings`, `PUT …/{findingId}`, `POST …/notes`, `POST /projects/{id}/upload-links` | 046 T1 — see §3.23 |
 
 Eighteen are buildable against today's contract; two need §4.2's contract addition first; one has a
 blocked arm (§5).
@@ -2062,6 +2064,87 @@ out, the entry keeps its mark.
 
 ---
 
+### 3.23 Findings (046 T1)
+
+Derived from `docs/specs/2026-12-20-findings-design.md` (`## API surface`, "Consumers") and the operations
+in `docs/specs/openapi.yaml`; written beside the server, not after it (plan 046 D12). Stack TypeScript,
+`@modelcontextprotocol/sdk` 1.32.1. It **extends** §3.22 and inherits its envelope and error vocabulary.
+The list is paged (`page` from 0, `size` 25 by default, 200 at most); the MCP tool and `--json` answer
+`{items, page, size, total}` as served.
+
+| Capability | Intent | Kind | Source | Auth | Idempotent | Flow |
+|---|---|---|---|---|---|---|
+| `tcms release findings STACK VERSION [--status S]` | List a release's findings by number | read | `packages/cli/src/reads.ts` → `GET /projects/{id}/findings` | `project:contribute` | yes | R |
+| `tcms release finding STACK VERSION N` | Read one finding and what looks like it | read | as above → `GET /releases/{id}/findings/{findingId}`, `…/similar` | `project:contribute` | yes | R |
+| `tcms release finding-save STACK VERSION --run RUN_ID --report-file F` | Record a finding of a run | write | `packages/cli/src/writes.ts` → `POST /projects/{id}/uploads`, `POST /releases/{id}/findings` | `project:contribute` (+ `issue:write` for files), a tester on their own run | yes, by `Idempotency-Key` | R |
+| `tcms release finding-save STACK VERSION N --report-file F` | Replace an open finding's report | write | as above → `PUT …/findings/{findingId}` | as above | stale `rowVersion` refused; files are added again | R |
+| `tcms release finding-note STACK VERSION N --body TEXT [--run RUN_ID]` | Add a note | write | as above → `POST …/notes` | `project:contribute`, a tester | no; a repeat is a second note | R |
+| `tcms_read_findings {view: list \| finding \| similar}` | Read a release's or an area's findings, one, or what looks like one | read | `packages/mcp/src/finding.ts` → as the reads | `project:contribute` | yes | S |
+| `tcms_write_finding {create \| update \| note}` | Record, complete and annotate | write | as above → as the writes | as the commands | as the commands | S |
+| `tcms_write_finding {upload-link}` | Get a one-time link for a file the server cannot read | write | as above → `POST /projects/{id}/upload-links` | `issue:write` | no; a repeat is a second link | S |
+
+#### Inputs
+
+| Name | Type | Required | Constraints | Example | Notes |
+|---|---|---|---|---|---|
+| `STACK`, `VERSION` | string | yes | a cut or closed release | `Backend 2.4` | |
+| `release` | uuid string | all but an area's list | the release's id | `c4000000-0000-4000-8000-000000000001` | from the part's prompt, or `tcms_read_release {stack, version}` → `id` |
+| `N` / `findingId` | integer / uuid | to name a finding | the number in the release / the id | `3` / `f46…01` | from `release findings` / `view: list` or `create` |
+| `--status` / `status` | enum | no | `OPEN`, `LOGGED`, `CLOSED`; the CLI takes any case | `CLOSED` | `OPEN` is to verify |
+| `areaId` | uuid | list, without `release` | an area's id | `a40…02` | from a finding's `areaId`; MCP only |
+| `--page`, `--size` / `page`, `size` | integer | no | from 0; 1–200, default 25 | `1` | |
+| `--run` / `runId` | uuid | to record; optional on a note | a runbook run of the release | `d46…01` | from `run-start` / `tcms_write_runbook_run {start}` |
+| `--report-file` / members | JSON path / arguments | yes | `FindingReport`: `title` ≤ 200, `kind` `BUG` \| `QUESTION`, `severity` `CRITICAL` \| `HIGH` \| `MEDIUM` \| `LOW`, `steps`, `actual` ≤ 10 000, `expected` ≤ 4 000, `decidedBy` ≤ 2 000, `environment` ≤ 60, `build` ≤ 100, `account`, `noFileReason` ≤ 500, `foundInKey`, `testId`, `stillFails`, `stackId`, `sameAsKey`, `draftIds` | `{"title":"Total is wrong","kind":"BUG"}` | `title` and `kind` required; a member it does not have is refused |
+| `rowVersion` (in the file on the CLI) | integer | on a replacement | ≥ 1, as read | `37` | from `release finding` / `view: finding` |
+| `--file` / `paths` | path, repeatable | no | 100 MB each; 20 a finding with `draftIds` | `api.log` | CLI and stdio MCP only |
+| `--body` / `body` | string | for a note | 1–10 000 | `Seen again.` | |
+| `--idempotency-key` | string | no | ≤ 200; with `--run` only | `ci-482` | MCP derives it from the call |
+| `filename`, `contentType` | string | no | the name alone; a media type | `screen.png`, `image/png` | `upload-link` only |
+
+#### Outputs
+
+- `release findings` is a table: number, kind, state, severity, found in, what is missing, title.
+  `release finding` prints the report, its files, notes, decisions, the **row version** and the similar
+  issues and findings; each long text is indented and loses its control characters.
+- A save prints the finding's **number**, what is still missing, its files and row version.
+- `--json` is the response as served; `release finding` answers `{finding, similar}`.
+- The tools answer `FindingSummaryPage`, `Finding`, `SimilarToFinding` or `FindingNote` as served.
+  `upload-link` answers `{url, expiresAt, curl, next}`.
+
+#### Errors, and what to do next
+
+| When | Code (CLI exit) | Do next |
+|---|---|---|
+| `403 assistant-not-allowed` | `forbidden` (4) | use the tester's own API token; no role changes this |
+| `403` on a record or a replacement | `forbidden` (4) | a token works only on a run its own person started; add a note instead |
+| `403 person-required` | `forbidden` (4) | changing `kind` is a signed-in person's: do it in the web app |
+| `409 finding-changed` | `conflict` (6) | read the finding, merge, save with the new `rowVersion` |
+| `409 not-your-draft` | `conflict` (6) | a draft is claimed once: read the finding before sending the file again |
+| `422 release-not-cut`, `release-frozen`, `finding-not-open`, `not-a-release-issue`, `not-a-run-result` | `invalid_input` (2) | as the server's sentence says; a note still goes on a finding that is not open |
+| a member a report does not have, no `title`, `kind` or `rowVersion`, an id that is not one, an unreadable or empty file, more than twenty files, no such number | `invalid_input` (2) | as the message says; **nothing was sent** |
+| `paths` on the `--http` server | `invalid_input` | `upload-link`, run the `curl` line, then `create` or `update` with `draftIds` |
+
+#### Flows
+
+- **R — record from a terminal.** `release findings STACK VERSION` (is it listed already?) → yes:
+  `release finding-note … N --body …`; no: `release finding-save STACK VERSION --run RUN_ID --report-file
+  report.json --file shot.png` → `N` → `release finding … N` → `rowVersion` → `release finding-save … N
+  --report-file report.json` to complete it.
+- **S — an assistant.** `tcms_read_findings {view: list, release}` (and `{view: list, areaId, status:
+  CLOSED}` for what was ruled not a bug) → `tcms_write_finding {create, runId}` as soon as it is seen →
+  `id` → `tcms_read_findings {view: finding}` → `missing`, `rowVersion` → `{update}` → `{note}` for a
+  repeat.
+
+#### Not exposed
+
+- **No log, close, reopen or assign** command or arm: verifying and deciding are a signed-in person's.
+- **No file is removed or downloaded** (`removeFindingFile`, `getFindingFile`): a finding's files are
+  read on screen.
+- **No command lists an area's findings across releases**; `tcms_read_findings {view: list, areaId}` does.
+- **No AI job is handed these tools.**
+
+---
+
 ## 4. Cross-cutting rules — all of them in the command core
 
 ### 4.1 No `projectId`, no `companyId`, in any schema
@@ -2175,7 +2258,7 @@ needing a separate decision. A bulk generation therefore decomposes per item.
 ## 6. The CLI surface
 
 `tcms <noun> <verb>`, one command per operation the `Agent` role can reach — approximately ~~45~~ ~~53~~ 61,
-against the MCP surface's ~~21~~ ~~28~~ ~~30~~ ~~34~~ ~~37~~ 45. **The registry holds ~~43~~ ~~53~~ ~~55~~ ~~58~~ ~~64~~ ~~68~~ ~~94~~ ~~100~~ ~~103~~ ~~105~~ ~~112~~ ~~113~~ 119** (counted 2026-12-23; plan 045 T1 added `release runbook`, `runbook-save`, `run-start`, `run-result`, `run-finish` and `runs`, §3.22; plan 048 T1 added `issue refinement`, §3.21; plan 044 T1 added `release pack` and `release pack-save`, §3.20; plan 037 T1 added `issue block` and `issue unblock`) (`COMMANDS`, plan 036 T1 added seven — `stack list` and five stack writes and `issue edit` — and removed four: `release create`, `publish`, `delete` and `issue release`; six of them 035's (§3.13), the rest measured
+against the MCP surface's ~~21~~ ~~28~~ ~~30~~ ~~34~~ ~~37~~ 45. **The registry holds ~~43~~ ~~53~~ ~~55~~ ~~58~~ ~~64~~ ~~68~~ ~~94~~ ~~100~~ ~~103~~ ~~105~~ ~~112~~ ~~113~~ ~~119~~ 123** (counted 2026-12-23; plan 046 T1 added `release findings`, `finding`, `finding-save` and `finding-note`, §3.23; plan 045 T1 added `release runbook`, `runbook-save`, `run-start`, `run-result`, `run-finish` and `runs`, §3.22; plan 048 T1 added `issue refinement`, §3.21; plan 044 T1 added `release pack` and `release pack-save`, §3.20; plan 037 T1 added `issue block` and `issue unblock`) (`COMMANDS`, plan 036 T1 added seven — `stack list` and five stack writes and `issue edit` — and removed four: `release create`, `publish`, `delete` and `issue release`; six of them 035's (§3.13), the rest measured
 022 T3b, eight of them 012's board verbs, ten 013's release verbs, two 014's import reads, three
 015's issue verbs, six 016's time verbs, four 017's staffing verbs and three this slice's — `doc
 adopt`, `process` and `spec import`),

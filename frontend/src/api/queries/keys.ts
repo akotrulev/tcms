@@ -16,6 +16,7 @@ import type {
   BoardFilters,
   CaseFilters,
   DirectoryFilters,
+  FindingFilters,
   IssueFilters,
 } from '../types';
 
@@ -676,6 +677,15 @@ export const keys = {
   /** The earlier texts of one test, or of the notes when `testId` is null. */
   runbookRevisions: (p: string, areaId: string | null, testId: string | null) =>
     ['projects', p, 'runbook', areaId ?? 'none', 'revisions', testId ?? 'notes'] as const,
+  /** One finding (plan 046), under {@link release}'s prefix, so a verdict reads it again. */
+  finding: (releaseId: string, findingId: string) =>
+    ['releases', releaseId, 'findings', findingId] as const,
+  /** What may be the same defect as a finding, under {@link finding}'s prefix. */
+  similarToFinding: (releaseId: string, findingId: string) =>
+    ['releases', releaseId, 'findings', findingId, 'similar'] as const,
+  /** Every list of a project's findings (plan 046), which each write to one sweeps. */
+  findingsRoot: (p: string) => ['projects', p, 'findings'] as const,
+  findings: (p: string, filters: FindingFilters) => ['projects', p, 'findings', filters] as const,
   /** A release's smoke tests (plan 043), under {@link release}'s prefix. */
   smokeTests: (id: string) => ['releases', id, 'smoke-tests'] as const,
   /** One part's pack (plan 044), under {@link release}'s prefix, so a verdict reads it again. */

@@ -1,6 +1,7 @@
 /**
  * Plan 043, S3 — what marking in production or closing would do, before it is done: what stops it, what
  * has not passed, the needs it would leave behind, and the other releases that could take the step too.
+ * Closing also counts the findings still to verify (plan 046), which never stop it.
  * What is sent is what is shown.
  */
 import { useState, type ReactNode, type RefObject } from 'react';
@@ -19,6 +20,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../../components/ui';
+import { findingsPath } from '../../lib/findingPaths';
+import { plural } from '../../lib/format';
 import { needWhere, stepBlockerLabels, testStateLabels } from '../../lib/labels';
 import { refusalText } from '../../lib/refusalText';
 import { pairId } from './cutNeeds';
@@ -155,6 +158,7 @@ export function ReleaseStepDialog({
               ))}
             </section>
             {unmet.length > 0 && <Needs unmet={unmet} />}
+            {step === 'close' && <OpenFindings projectId={projectId} releases={loaded} />}
             {offered.length > 0 && (
               <OfferedReleases
                 step={step}
@@ -352,6 +356,36 @@ function Needs({ unmet }: { unmet: readonly StepNeed[] }) {
         ))}
       </ul>
     </section>
+  );
+}
+
+/** A finding stays open and workable after the close, so it is counted and linked, never blocked on. */
+function OpenFindings({
+  projectId,
+  releases,
+}: {
+  projectId: string;
+  releases: readonly ReleaseContents[];
+}) {
+  const open = releases.filter((contents) => contents.openFindingCount > 0);
+  if (open.length === 0) return null;
+
+  return (
+    <div className="flex flex-col gap-1" data-testid={`${TEST_ID}.OpenFindings`}>
+      {open.map((contents) => (
+        <p key={contents.releaseId} className="m-0 flex flex-wrap gap-x-2 text-[12.5px] text-ink">
+          {releases.length > 1 && <span className="text-ink-3">{nameOf(contents)}:</span>}
+          <span>{`${plural(contents.openFindingCount, 'finding')} still to verify`}</span>
+          <RouterLink
+            to={findingsPath(projectId, contents.releaseId)}
+            data-testid={`${TEST_ID}.FindingsLink`}
+            className="text-steel no-underline hover:underline"
+          >
+            Show findings
+          </RouterLink>
+        </p>
+      ))}
+    </div>
   );
 }
 

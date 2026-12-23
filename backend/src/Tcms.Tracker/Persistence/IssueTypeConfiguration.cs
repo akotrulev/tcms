@@ -45,5 +45,8 @@ internal sealed class IssueTypeConfiguration : IEntityTypeConfiguration<IssueTyp
 
         builder.Property(e => e.NeedsRefinement)
             .HasColumnName("needs_refinement");
+
+        builder.Property(e => e.IsDefect)
+            .HasColumnName("is_defect");
     }
 }

@@ -55,6 +55,14 @@ internal sealed class ReleaseCheckConfiguration : IEntityTypeConfiguration<Relea
         builder.Property(e => e.ByRun)
             .HasColumnName("by_run");
 
+        builder.Property(e => e.FindingId)
+            .HasColumnName("finding_id");
+
+        builder.HasOne<ReleaseFinding>().WithMany()
+            .HasForeignKey(d => d.FindingId)
+            .OnDelete(DeleteBehavior.SetNull)
+            .HasConstraintName("release_check_finding_id_fkey");
+
         builder.HasOne<Issue>().WithMany()
             .HasForeignKey(d => d.IssueId)
             .OnDelete(DeleteBehavior.Cascade)

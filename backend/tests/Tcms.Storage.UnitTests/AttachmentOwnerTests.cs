@@ -16,6 +16,7 @@ public sealed partial class AttachmentOwnerTests
     [TestCase(AttachmentOwner.Draft, "DRAFT")]
     [TestCase(AttachmentOwner.ReleaseCheck, "RELEASE_CHECK")]
     [TestCase(AttachmentOwner.RunResult, "RUN_RESULT")]
+    [TestCase(AttachmentOwner.Finding, "FINDING")]
     public void Should_SpellTheColumnValue_When_AnOwnerIsStored(AttachmentOwner owner, string column)
     {
         Assert.That(owner.ColumnValue(), Is.EqualTo(column));

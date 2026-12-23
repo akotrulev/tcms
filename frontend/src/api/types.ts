@@ -1430,3 +1430,27 @@ export type RefinementAllowedType = S['RefinementAllowedType'];
 export type RefinementMaterialPage = S['RefinementMaterialPage'];
 export type RefinementRequestInput = S['RefinementRequestInput'];
 export type RefinementRequest = S['RefinementRequest'];
+
+// --- findings (plan 046) ---
+export type FindingKind = S['FindingKind'];
+export type FindingStatus = S['FindingStatus'];
+export type FindingOutcome = S['FindingOutcome'];
+export type FindingCloseReason = S['FindingCloseReason'];
+export type FindingMissing = S['FindingMissing'];
+export type FindingMark = S['FindingMark'];
+export type FindingSummary = S['FindingSummary'];
+export type Finding = S['Finding'];
+export type FindingReport = S['FindingReport'];
+export type FindingInput = S['FindingInput'];
+export type FindingUpdate = S['FindingUpdate'];
+export type FindingNote = S['FindingNote'];
+export type FindingNoteInput = S['FindingNoteInput'];
+export type FindingAssign = S['FindingAssign'];
+export type FindingLog = S['FindingLog'];
+export type FindingClosure = S['FindingClosure'];
+export type SimilarReason = S['SimilarReason'];
+export type SimilarIssue = S['SimilarIssue'];
+export type SimilarToFinding = S['SimilarToFinding'];
+export type FindingSummaryPage = S['FindingSummaryPage'];
+/** The query of `listFindings`, from the contract's own operation. */
+export type FindingFilters = NonNullable<operations['listFindings']['parameters']['query']>;

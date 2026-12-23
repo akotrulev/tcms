@@ -32,7 +32,7 @@ public sealed class PackPromptBuilderTests
             new IssueStatusRef(Guid.Empty, IssueStatusKind.DONE, "Done", 0, null), "Receipt download button", version);
 
     private static TestVerdictSummary Failure(CheckedSurface? surface, string? note) =>
-        new(false, surface, 0, Guid.Empty, note, default, PackViews.Nora, Guid.Empty, TestVerdictResult.FAIL, null, null, "Backend", "2.4.0");
+        new(false, surface, 0, null, null, Guid.Empty, note, default, PackViews.Nora, Guid.Empty, TestVerdictResult.FAIL, null, null, "Backend", "2.4.0");
 
     private static string Build(ReleasePack pack, string? procedure = null, string address = "https://tcms.example.test") =>
         PackPromptBuilder.Build(new PackPromptData(

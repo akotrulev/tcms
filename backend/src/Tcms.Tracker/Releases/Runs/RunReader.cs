@@ -56,6 +56,7 @@ internal sealed class RunReader(
             build: summary.Build,
             deviations: RunColumns.Deviations(run.Deviations),
             environment: summary.Environment,
+            findings: [],
             finishedAt: summary.FinishedAt,
             id: summary.Id,
             issues: await IssuesAsync(run, cancellationToken),

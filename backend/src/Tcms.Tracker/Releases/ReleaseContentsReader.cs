@@ -128,6 +128,7 @@ internal sealed class ReleaseContentsReader(
                         marks[issue.Row.Id], catalogue, vocabulary, everyone, needs);
                 })
                 .ToList(),
+            openFindingCount: 0,
             productionAt: Instant.Of(release.ProductionAt),
             productionBy: PersonOf(everyone, release.ProductionBy),
             releaseAreas: release.Status == nameof(ReleaseStatus.OPEN)
@@ -167,6 +168,7 @@ internal sealed class ReleaseContentsReader(
             areaId: area,
             assignee: PersonOf(everyone, issue.AssigneeId),
             audienceId: audience,
+            findings: [],
             key: issue.IssueKey,
             mergeWaiting: IssueViews.MergeWaitingOf(issue),
             mustTest: issue.MustTest,
@@ -250,6 +252,8 @@ internal sealed class ReleaseContentsReader(
             byRun: check.ByRun,
             @checked: check.Surface,
             fileCount: fileCount,
+            findingId: null,
+            findingNumber: null,
             id: check.Id,
             note: check.Note,
             recordedAt: Instant.Of(check.CreatedAt),

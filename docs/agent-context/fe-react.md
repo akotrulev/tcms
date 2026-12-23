@@ -1,5 +1,18 @@
 # fe-react — orientation cache
 
+**046 FE2 seams (2026-12-23; EXTEND, built and unverified against a server).**
+- **Verify and log** is `features/releases/VerifyFindingDialog.tsx` (`useNewBug.ts` holds the bug's defaults, read from the found-in issue where no fix side); `useLogFinding` (`api/queries/findings.ts`) invalidates the release, the issue pages, the lists and the board.
+- `IssueFindings` is generic over the mark and takes `detail` per row; the run page, `tracker/FoundByTesting.tsx` and `TestingSection` draw it. `CommentFeed` takes `findingFiles`: files a comment's text may name beside its own.
+- `RunResults` now asks `useCan`, so a test mounting the run page serves `/me/permissions`. A file of a logged finding is listed in `Issue.attachments` with nothing marking it (046, FE2's decision).
+
+**046 FE1 seams (2026-12-23; EXTEND, built and unverified against a server).**
+- Routes (lazy, `app/router.tsx`, each with a `ROUTE_META` row): `…/releases/:releaseId/findings` (`features/releases/FindingsPage.tsx`) and `…/findings/:findingId` (`FindingPage.tsx`; `new?runId=&testId=` renders `NewFinding.tsx`). Paths: `lib/findingPaths.ts`.
+- Data: `api/queries/findings.ts` (list, one, create with `Idempotency-Key`, update, owner, close, reopen, note, remove file; all `meta.handled`); `keys.finding`, `keys.findings`, `keys.findingsRoot`; every write invalidates the release and the findings root.
+- Shared parts in `features/releases/`: `IssueFindings.tsx` (row list and the kind, status, Not complete marks), `findingReport.ts` (report values, `finding-changed`), `TheirChanges.tsx`, `findingPageState.ts` / `findingPageParts.tsx`, `useFocusFirstError.ts`. `ReleaseContentsRow` and `ReleaseAreaGroup` take `projectId`.
+- `finding-changed`: the edit form holds only what was typed, so untouched parts follow the latest read.
+- Test ids: `Findings.*` (list), `Finding.*` (one and new), `ReleaseContents.{FindingsLink,OpenFindingCount,IssueFindings}`. A test mounting `FindingPage` needs `SessionRecoveryContext`, `AnnouncerProvider`, `TooltipProvider`.
+- Red before this task, not FE1's: `ModulesJourneys` "AC7 TP-007" (the palette's `Search all test cases for “…”` row contains the typed word) and `RunbookJourneys` "J2 TP-002 AC6" (`unmocked read: /issues/DPT-5/refinement`).
+
 **045 FE2 seams (2026-12-23, DELTA, no version-lane change):** routes `…/releases/:releaseId/runs/:runId`
 (`features/releases/RunPage.tsx` + `RunResults`, `RunAssumptions`; `RunResultView` is also the issue page's run evidence),
 `/projects/:projectId/runbooks` and `…/runbooks/:areaId` (`none` = No area; `?test=`, `?retired=1`) in

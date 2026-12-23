@@ -276,6 +276,20 @@ import type {
   RunbookExcerpt,
   RunbookExcerptTest,
   RunEvidence,
+  FindingMark,
+  FindingSummary,
+  Finding,
+  FindingReport,
+  FindingInput,
+  FindingUpdate,
+  FindingNote,
+  FindingNoteInput,
+  FindingAssign,
+  FindingLog,
+  FindingClosure,
+  SimilarIssue,
+  SimilarToFinding,
+  FindingSummaryPage,
 } from '../api/types'
 
 /** A fixed instant, so a body carrying a timestamp does not carry a different one each run. */
@@ -1057,6 +1071,7 @@ export function aReleaseIssue(
     verdict: null,
     mergeWaiting: null,
     run: null,
+    findings: [],
     ...rest,
     tasks: tasks.map((task) => ({ needs: [], mustTest: false, ...task })),
   }
@@ -1085,6 +1100,7 @@ export function aReleaseContents(overrides: Partial<ReleaseContents> = {}): Rele
     testing: aReleaseTesting(),
     carried: [],
     waitingCount: 0,
+    openFindingCount: 0,
     ...overrides,
   }
 }
@@ -1194,19 +1210,23 @@ export function aTestVerdict(overrides: Partial<TestVerdict> = {}): TestVerdict 
     runNumber: null,
     byRun: false,
     runEvidence: null,
+    findingId: null,
+    findingNumber: null,
+    finding: null,
     ...overrides,
   }
 }
 
 /**
  * {@link aTestVerdict} as a release's contents carry it: a count in place of the files.
- * A summary made by spreading a whole verdict drops `runEvidence`, which only a whole verdict carries.
+ * A summary made by spreading a whole verdict drops `runEvidence` and `finding`, which only a whole
+ * verdict carries.
  */
 export function aTestVerdictSummary(
-  overrides: Partial<TestVerdictSummary> & { runEvidence?: unknown } = {},
+  overrides: Partial<TestVerdictSummary> & { runEvidence?: unknown; finding?: unknown } = {},
 ): TestVerdictSummary {
-  const { attachments, runEvidence: _, ...verdict } = aTestVerdict()
-  const { runEvidence: __, ...rest } = overrides
+  const { attachments, runEvidence: _, finding: __, ...verdict } = aTestVerdict()
+  const { runEvidence: ___, finding: ____, ...rest } = overrides
   return { ...verdict, fileCount: attachments.length, ...rest }
 }
 
@@ -1451,6 +1471,9 @@ export function anIssue(overrides: Partial<Issue> = {}): Issue {
     // Plan 043: not must-test, and no tester has recorded anything on it.
     mustTest: false,
     verdicts: [],
+    // Plan 046: no finding was found in it and none was logged to it.
+    findings: [],
+    loggedFrom: [],
     ...overrides,
   }
 }
@@ -3313,6 +3336,7 @@ export function aRunbookRun(overrides: Partial<RunbookRun> = {}): RunbookRun {
     assumptions: [],
     deviations: [],
     leftBehind: null,
+    findings: [],
     ...overrides,
   }
 }
@@ -3716,6 +3740,186 @@ export function aRefinementRequestInput(overrides: Partial<RefinementRequestInpu
 export function aRefinementRequest(overrides: Partial<RefinementRequest> = {}): RefinementRequest {
   return {
     jobId: 'aj1',
+    ...overrides,
+  }
+}
+
+/* ----------------------------------------------------------- findings (046) ---- */
+
+/** A finding as a row names it: a bug still to verify. */
+export function aFindingMark(overrides: Partial<FindingMark> = {}): FindingMark {
+  return {
+    id: 'fn1',
+    number: 1,
+    releaseId: 'rel1',
+    title: 'Session survives sign-out',
+    kind: 'BUG',
+    status: 'OPEN',
+    issueKey: null,
+    ...overrides,
+  }
+}
+
+/** {@link aFindingMark} as a list shows it: only a title, so not complete. Environment and build come
+ * from the run. */
+export function aFindingSummary(overrides: Partial<FindingSummary> = {}): FindingSummary {
+  return {
+    ...aFindingMark(),
+    severity: 'MEDIUM',
+    missing: ['STEPS', 'ACTUAL', 'ACCOUNT', 'EVIDENCE', 'EXPECTED', 'DECIDED_BY'],
+    outcome: null,
+    closeReason: null,
+    foundInKey: null,
+    stackId: null,
+    areaId: null,
+    areaName: null,
+    owner: aUserRef(),
+    runId: 'rr1',
+    runNumber: 1,
+    stackName: 'Backend',
+    version: '2.4',
+    createdAt: AT,
+    byAssistant: false,
+    ...overrides,
+  }
+}
+
+/** {@link aFindingSummary} opened: no other part of the report, no file and no note. */
+export function aFinding(overrides: Partial<Finding> = {}): Finding {
+  return {
+    ...aFindingSummary(),
+    steps: null,
+    expected: null,
+    decidedBy: null,
+    actual: null,
+    environment: 'staging',
+    build: '2.4.0+118',
+    account: null,
+    noFileReason: null,
+    testId: null,
+    testKey: null,
+    stillFails: false,
+    sameAsKey: null,
+    attachments: [],
+    notes: [],
+    createdBy: aUserRef(),
+    verifiedBy: null,
+    verifiedAt: null,
+    ruledBy: null,
+    ruledAt: null,
+    closedBy: null,
+    closedAt: null,
+    closeNote: null,
+    duplicateOf: null,
+    returnable: false,
+    rowVersion: 1,
+    ...overrides,
+  }
+}
+
+/** The least a report holds: its title and kind. */
+export function aFindingReport(overrides: Partial<FindingReport> = {}): FindingReport {
+  return {
+    title: 'Session survives sign-out',
+    kind: 'BUG',
+    ...overrides,
+  }
+}
+
+/** {@link aFindingReport} to record against a run. */
+export function aFindingInput(overrides: Partial<FindingInput> = {}): FindingInput {
+  return {
+    ...aFindingReport(),
+    runId: 'rr1',
+    ...overrides,
+  }
+}
+
+/** {@link aFindingReport} replacing the report as first read. */
+export function aFindingUpdate(overrides: Partial<FindingUpdate> = {}): FindingUpdate {
+  return {
+    ...aFindingReport(),
+    rowVersion: 1,
+    ...overrides,
+  }
+}
+
+/** A note a person added, naming no later run. */
+export function aFindingNote(overrides: Partial<FindingNote> = {}): FindingNote {
+  return {
+    id: 'fnn1',
+    body: 'Seen again.',
+    runId: null,
+    runNumber: null,
+    createdBy: aUserRef(),
+    createdAt: AT,
+    byAssistant: false,
+    ...overrides,
+  }
+}
+
+/** A note to add. */
+export function aFindingNoteInput(overrides: Partial<FindingNoteInput> = {}): FindingNoteInput {
+  return {
+    body: 'Seen again.',
+    ...overrides,
+  }
+}
+
+/** Leaves the finding with no owner. */
+export function aFindingAssign(overrides: Partial<FindingAssign> = {}): FindingAssign {
+  return {
+    rowVersion: 1,
+    ...overrides,
+  }
+}
+
+/** Logged as a new bug, taking the finding's title and severity. */
+export function aFindingLog(overrides: Partial<FindingLog> = {}): FindingLog {
+  return {
+    rowVersion: 1,
+    outcome: 'NEW_BUG',
+    ...overrides,
+  }
+}
+
+/** Closed as not a bug, with the reason. */
+export function aFindingClosure(overrides: Partial<FindingClosure> = {}): FindingClosure {
+  return {
+    rowVersion: 1,
+    reason: 'NOT_A_BUG',
+    note: 'Works as written.',
+    ...overrides,
+  }
+}
+
+/** An open issue with a word of the finding's title. */
+export function aSimilarIssue(overrides: Partial<SimilarIssue> = {}): SimilarIssue {
+  return {
+    key: 'ACME-124',
+    title: 'Sign-out clears the session',
+    statusName: 'To do',
+    reason: 'TITLE',
+    ...overrides,
+  }
+}
+
+/** Nothing looks like the finding. */
+export function aSimilarToFinding(overrides: Partial<SimilarToFinding> = {}): SimilarToFinding {
+  return {
+    issues: [],
+    findings: [],
+    ...overrides,
+  }
+}
+
+/** An empty page of findings. */
+export function aFindingSummaryPage(overrides: Partial<FindingSummaryPage> = {}): FindingSummaryPage {
+  return {
+    items: [],
+    page: 0,
+    size: 50,
+    total: 0,
     ...overrides,
   }
 }

@@ -41,4 +41,9 @@ public sealed partial class IssueType : ICompanyOwned
     /// True for a type whose issues are refined before they are built (Epic, Story in the seed): a new issue of it starts in the first status by position and is listed on the REFINEMENT board.
     /// </summary>
     public bool NeedsRefinement { get; private set; }
+
+    /// <summary>
+    /// True for the type that records a defect (Bug in the seed): what logging a finding creates, and what can be returned by one.
+    /// </summary>
+    public bool IsDefect { get; private set; }
 }

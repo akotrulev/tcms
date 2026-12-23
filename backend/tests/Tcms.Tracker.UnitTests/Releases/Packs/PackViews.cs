@@ -12,12 +12,12 @@ internal static class PackViews
     public static readonly UserRef Nora = new(null, "Nora", "nora@acme.test", new Guid("01900000-0000-7000-8000-0000000000b1"));
 
     public static TestVerdictSummary Verdict() =>
-        new(false, CheckedSurface.SCREEN, 0, Guid.Empty, "Total is wrong", At, Nora, Guid.Empty, TestVerdictResult.FAIL, null, null, "Backend", "2.4.0");
+        new(false, CheckedSurface.SCREEN, 0, null, null, Guid.Empty, "Total is wrong", At, Nora, Guid.Empty, TestVerdictResult.FAIL, null, null, "Backend", "2.4.0");
 
     public static ReleaseIssue Listed(
         string key = "PAY-1", Guid? areaId = null, int part = 1, bool mustTest = false, bool taskMustTest = false) =>
         new(
-            areaId, null, null, key, null, mustTest, [], part, default, null, null, false,
+            areaId, null, null, [], key, null, mustTest, [], part, default, null, null, false,
             new IssueStatusRef(Guid.Empty, IssueStatusKind.DONE, "Done", 1, null), [], null,
             [new Tasks("PAY-9", taskMustTest, [], "Refund endpoint", new IssueTypeRef(true, Guid.Empty, IssueLevel.TASK, "Sub-task"))],
             IssueTestState.TO_TEST, "Refund a card payment", new IssueTypeRef(true, Guid.Empty, IssueLevel.STORY, "Story"), null);
@@ -33,7 +33,7 @@ internal static class PackViews
 
     public static ReleaseContents Contents(IReadOnlyList<ReleaseIssue> issues, IReadOnlyList<ReleaseArea> areas) =>
         new(
-            9, [new IssueSortingValue(Payments, "Payments")], [], [], null, null, At, Nora, issues, null, null, areas, Guid.Empty,
+            9, [new IssueSortingValue(Payments, "Payments")], [], [], null, null, At, Nora, issues, 0, null, null, areas, Guid.Empty,
             null, Guid.Empty, "Backend", ReleaseStatus.CUT, new ReleaseTesting(0, [], 0, 0, 0, 0), "2.4.0", 0);
 
     public static ReleaseArea Area(Guid? areaId, int part) =>

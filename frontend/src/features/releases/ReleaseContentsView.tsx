@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronRight, Clock } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../api/client';
 import {
   useAssist,
@@ -18,6 +18,7 @@ import { useCan } from '../../auth/useCan';
 import { DataRegion, EmptyState } from '../../components/DataRegion';
 import { Button, Checkbox, Input } from '../../components/ui';
 import { NativeSelect } from '../../components/ui/native-select';
+import { findingsPath } from '../../lib/findingPaths';
 import { plural } from '../../lib/format';
 import { areaTestStateLabels, runWaitingFilterLabels, testStateLabels } from '../../lib/labels';
 import { refusalText } from '../../lib/refusalText';
@@ -206,6 +207,7 @@ export function ReleaseContentsView({
               return (
                 <ReleaseAreaGroup
                   key={at}
+                  projectId={projectId}
                   areaId={area.areaId}
                   areaName={area.name}
                   audienceName={audience.name}
@@ -307,6 +309,11 @@ export function ReleaseContentsView({
           return (
             <div className="flex flex-col gap-3">
               {summary}
+              <FindingsBar
+                projectId={projectId}
+                releaseId={releaseId}
+                open={loaded.openFindingCount}
+              />
               <WaitingCount
                 count={loaded.issues.filter(isWaiting).length}
                 chosen={filters.result === WAITING}
@@ -335,6 +342,32 @@ export function ReleaseContentsView({
           fallback={page}
         />
       )}
+    </div>
+  );
+}
+
+/** Plan 046: how many findings are still to verify, and every finding of the release. */
+function FindingsBar({
+  projectId,
+  releaseId,
+  open,
+}: {
+  projectId: string;
+  releaseId: string;
+  open: number;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 text-[12.5px] text-ink-2">
+      {open > 0 && (
+        <span data-testid={`${TEST_ID}.OpenFindingCount`}>{`${plural(open, 'finding')} to verify`}</span>
+      )}
+      <RouterLink
+        to={findingsPath(projectId, releaseId)}
+        className="min-h-6 text-steel no-underline hover:underline"
+        data-testid={`${TEST_ID}.FindingsLink`}
+      >
+        Findings
+      </RouterLink>
     </div>
   );
 }

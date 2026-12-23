@@ -1,7 +1,9 @@
 <!-- orientation-cache v1 -->
 # be-dotnet — orientation cache
 
-**Last verified:** 2026-12-23 (045 G1; uncommitted at the time, the queue commits). Delta over 045 B5: the "045 whole-set gate" section at the end.
+**Last verified:** 2026-12-23 (046 B2; uncommitted at the time, the queue commits). Delta over 046 B1: the "Findings service" section at the end.
+**Before that:** 2026-12-23 (046 B1; uncommitted at the time, the queue commits). Delta over 045 G1: the "Findings schema" section at the end.
+**Before that:** 2026-12-23 (045 G1; uncommitted at the time, the queue commits). Delta over 045 B5: the "045 whole-set gate" section at the end.
 **Before that:** 2026-12-23 (045 B5; uncommitted at the time, the queue commits). Delta over 045 B4: the "Runs on the reads" section at the end.
 **Before that:** 2026-12-23 (045 B3; uncommitted at the time, the queue commits). Delta over 045 B2: the "Runbook runs" section at the end.
 **Before that:** 2026-12-23 (045 B2; uncommitted at the time, the queue commits). Delta over 045 B1: the "Runbooks" section at the end.
@@ -1363,3 +1365,31 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   D28 and 048 D26's four). Web: `AC7 TP-007` (050 D17), deterministic. Full Vitest is about 3 min in three `--shard`s with
   `--reporter=blob`, merged by `--merge-reports --coverage`.
 - .NET coverage: the 23 other projects take 5 min; collect `Format=cobertura,opencover` in one run.
+
+## Findings schema (046 B1, 2026-12-23)
+- Migration head `V42__findings.sql` (33 scripts, 130 policies). `release_finding`, `release_finding_note` in
+  `Tcms.Tracker/Persistence/`, scaffolded, no behaviour partial yet; `release_check.finding_id`, `issue_type.is_defect`,
+  `AttachmentOwner.Finding`. `tcms_seed_project_defaults` latest body is V42's.
+- `release_finding.row_version` is **not** an EF concurrency token (the template keys on `lock_version`): a writer locks
+  the row and compares it.
+- `tools/scaffold.sh Tracker` takes the 36 tables of `TrackerRegistrationTests` (`issue_link`, not `verification_link`).
+- ~~The twelve finding operations are automatic `501` stubs~~ → superseded 2026-12-23 (046 B2): eight are served; similar,
+  log, close and reopen are stubs until B3.
+- C1's new members are served empty or null in `IssueViews` (`findings`, `loggedFrom`), `ReleaseContentsReader`
+  (`openFindingCount`, `findings`, `findingId`, `findingNumber`), `RunReader` (`findings`) and `ReleaseCheckViews`
+  (`finding`, `findingId`, `findingNumber`) until 046 B4.
+- Disk under 5% free (2026-12-23, this Mac): `Storage__MinFreePercent=1` for integration tests; `Tcms.Storage.UnitTests`
+  with `TMPDIR` on a sparse `hdiutil` image (177 green).
+
+## Findings service (046 B2, 2026-12-23)
+- `Tracker/Releases/Findings/`: `FindingService` (gate `OnReleaseAsync` with a `FindingCaller`: anyone, tester, person),
+  `FindingReader` (`ListAsync`, `ReadAsync`, `NoteAsync`; `SummaryOf` and its batch `ContextAsync` are private),
+  `FindingRules` (pure: `Missing`, `IsReturnable`, `OpenRefusal` = state then `rowVersion`, `WriterRefusal`,
+  `MayWriteOnRun`), `FindingAnswer`, `FindingEndpoints`. Files: `Attachments/FindingFiles` (`OfAsync` = own + cited result's).
+- Writers: a record locks the release `FOR NO KEY UPDATE`; every later write locks the `release_finding` row `FOR UPDATE`
+  and compares `RowVersion`. A note and a removed file leave the version as it is.
+- `CommentService.StageAsync` adds one comment (row, watcher, audit) to the caller's unit of work, unsaved and ungated.
+- `ProblemResults`: `FindingChanged`, `FindingNotOpen`, `FindingLogged`, `NotARunResult`, `NotAnIssueOfTheRelease`,
+  `FindingAssistantNotAllowed`.
+- `TrackerTelemetry.FindingsAre(event)` feeds `tcms.tracker.releases.findings`; only `recorded` exists, and no `as` tag yet.
+- Q1's run: `Storage__MinFreePercent=1 dotnet test tests/Tcms.Acceptance.046Q1`, 22 tests, about 1 min.

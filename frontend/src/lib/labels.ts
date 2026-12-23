@@ -11,8 +11,14 @@
 import type { BadgeTone } from '../components/kit/Badge';
 import type {
   CompanyModule,
+  FindingCloseReason,
+  FindingKind,
+  FindingMissing,
+  FindingOutcome,
+  FindingStatus,
   RunResultOutcome,
   RunWaitingReason,
+  SimilarIssue,
   RunbookRunStatus,
   AbsenceKind,
   BudgetBasis,
@@ -440,6 +446,47 @@ export const runbookRunStatusLabels = {
   FINISHED: 'Finished',
   ABANDONED: 'Abandoned',
 } as const satisfies Record<RunbookRunStatus, string>;
+
+/* Findings (plan 046). */
+export const findingKindLabels = {
+  BUG: 'Bug',
+  QUESTION: 'Question',
+} as const satisfies Record<FindingKind, string>;
+
+export const findingStatusLabels = {
+  OPEN: 'To verify',
+  LOGGED: 'Logged',
+  CLOSED: 'Closed',
+} as const satisfies Record<FindingStatus, string>;
+
+export const findingOutcomeLabels = {
+  NEW_BUG: 'Logged as a new bug',
+  RETURNED: 'Returned as still failing',
+  EXISTING: 'Added to an existing issue',
+} as const satisfies Record<FindingOutcome, string>;
+
+export const findingCloseReasonLabels = {
+  NOT_A_BUG: 'Not a bug',
+  CANNOT_REPRODUCE: 'Cannot reproduce',
+  DUPLICATE: 'Duplicate',
+} as const satisfies Record<FindingCloseReason, string>;
+
+export const findingMissingLabels = {
+  STEPS: 'Steps',
+  EXPECTED: 'Expected result',
+  DECIDED_BY: 'Decided by',
+  ACTUAL: 'What happened',
+  ENVIRONMENT: 'Environment',
+  BUILD: 'Build',
+  ACCOUNT: 'Account',
+  EVIDENCE: 'A file, or why there is none',
+} as const satisfies Record<FindingMissing, string>;
+
+export const similarReasonLabels = {
+  SAME_SOURCE: 'Logged from the same issue’s tests',
+  REPORTER: 'Named in the report',
+  TITLE: 'Similar title',
+} as const satisfies Record<SimilarIssue['reason'], string>;
 
 /** What a sheet entry says about itself (plan 044), by the flag that is set on it. */
 export const packMarkLabels = {

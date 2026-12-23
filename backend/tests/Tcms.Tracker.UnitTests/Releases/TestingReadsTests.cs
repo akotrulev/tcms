@@ -228,10 +228,10 @@ public sealed class TestingReadsTests
         world.Cards().CardOf(issue, Id(60), Everything).FailedIn;
 
     private static TestVerdict Wire(TestVerdictResult result) =>
-        new([], false, null, Id(70), null, Recorded, new UserRef(null, "Mara", "mara@acme.test", Id(31)), Id(40), result, null, null, null, "Backend", "2.4.0");
+        new([], false, null, null, null, null, Id(70), null, Recorded, new UserRef(null, "Mara", "mara@acme.test", Id(31)), Id(40), result, null, null, null, "Backend", "2.4.0");
 
     private static IssueView View(IssueStatusKind kind, IReadOnlyList<TestVerdict> verdicts) => new(
-        [], false, [], null, null, [], null, null, "acme-3", [], null, default, null, null, null, null, null, null, "ACME-3", null,
+        [], false, [], null, null, [], null, null, "acme-3", [], null, default, null, null, null, null, null, null, [], "ACME-3", [], null,
         false, [], [], false, null, null, Priority.MEDIUM, default, "ACME", null, null, [], null, null, null, 3, false, null, null,
         null, new IssueStatusRef(default, kind, "Status", 0, null), default, [], null, null, "A title",
         new IssueTypeRef(true, default, IssueLevel.TASK, "Task"), default, verdicts, []);
