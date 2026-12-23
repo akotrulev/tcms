@@ -446,6 +446,36 @@ public static class ProblemResults
     public static ProblemResult FindingLogged() =>
         Create(422, "That finding is logged", "A logged finding keeps its files: the issue shows them.", type: "finding-logged");
 
+    /// <summary>Plan 046: nothing written decides a question, so there is nothing to log yet.</summary>
+    public static ProblemResult FindingQuestion() =>
+        Create(422, "That finding is a question",
+            "Rule it a bug, with the expected result and what decides it, or close it as not a bug.",
+            type: "finding-question");
+
+    /// <summary>Plan 046: a finding is logged once its report is complete.</summary>
+    /// <param name="detail">What the report still lacks.</param>
+    public static ProblemResult FindingIncomplete(string detail) =>
+        Create(422, "The report is not complete", detail, type: "finding-incomplete");
+
+    /// <summary>Plan 046: "still fails" is offered on a found-in bug counted for testing in the release.</summary>
+    public static ProblemResult FindingNotReturnable() =>
+        Create(422, "That finding cannot return an issue",
+            "Only a finding found in a bug this release holds for testing can fail it. Log it as a new bug or as already "
+            + "known.",
+            type: "not-returnable");
+
+    /// <summary>Plan 046: a finding is added to an open issue that is no epic.</summary>
+    public static ProblemResult FindingIssueNotOpen() =>
+        Create(422, "That issue is not open",
+            "Choose an open issue, not an epic and not a finished one, or log the finding as a new bug.",
+            type: "issue-not-open");
+
+    /// <summary>Plan 046: a duplicate names another finding that is not itself a duplicate.</summary>
+    public static ProblemResult NotADuplicateTarget() =>
+        Create(422, "That finding cannot be duplicated",
+            "Name another finding of this project that is not itself closed as a duplicate.",
+            type: "not-a-duplicate-target");
+
     /// <summary>Plan 046: a finding cites a test by the result the run holds for it.</summary>
     public static ProblemResult NotARunResult() =>
         Create(422, "That test has no result in this run",

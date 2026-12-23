@@ -39,6 +39,9 @@ public sealed partial class ReleaseCheck
         ByRun = byRun;
     }
 
+    /// <summary>Names the finding a verdict was recorded from; set before the row is added.</summary>
+    internal void NameFinding(Guid findingId) => FindingId = findingId;
+
     /// <summary>A person's smoke test of a release in production: a check that names no issue.</summary>
     internal static ReleaseCheck SmokeTest(
         Guid id, Guid companyId, Guid releaseId, RecordedSmokeTest smoke, Guid userId, DateTimeOffset now) =>

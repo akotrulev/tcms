@@ -87,6 +87,7 @@ public static class IssueAttachmentEndpoints
         FileRemoval.Removed => Results.NoContent(),
         FileRemoval.Forbidden => ProblemResults.Forbidden("You do not have permission to remove this file."),
         FileRemoval.Frozen => ProblemResults.ReleaseFrozen("That file is evidence of a closed release, so it stays."),
+        FileRemoval.Logged => ProblemResults.FindingLogged(),
         _ => Results.NotFound(),
     };
 }

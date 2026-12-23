@@ -23,7 +23,7 @@ namespace Tcms.Tracker.Releases;
 
 /// <summary>
 /// The verdicts on the issues of a cut release (plan 043): the ones a tester records, and the ones finishing a runbook run
-/// records in its starter's name (plan 045). Writing one by hand costs <c>project:contribute</c> and a signed-in person;
+/// records in its starter's name (plan 045), and the failure a returned finding records (plan 046). Writing one by hand costs <c>project:contribute</c> and a signed-in person;
 /// reading the history costs <c>project:contribute</c> alone.
 /// </summary>
 /// <remarks>
@@ -55,7 +55,8 @@ internal sealed partial class TestVerdictService(
         OnReleaseAsync(
             userId, releaseId, personOnly: true,
             (project, found) => TestVerdictRules.TryRead(body, out var verdict, out var refused)
-                ? WriteAsync(userId, project, found.Id, key, verdict, body?.Replaces, body?.RunId, cancellationToken)
+                ? WriteAsync(
+                    userId, project, found.Id, key, verdict, body?.Replaces, body?.RunId, findingId: null, cancellationToken)
                 : Task.FromResult<TestVerdictOutcome>(new TestVerdictOutcome.Invalid(refused)),
             cancellationToken);
 
@@ -65,7 +66,7 @@ internal sealed partial class TestVerdictService(
             userId, releaseId, personOnly: true,
             (project, found) => WriteAsync(
                 userId, project, found.Id, key, new RecordedVerdict(TestVerdictResult.CLEARED, null, null), replaces,
-                runId: null, cancellationToken),
+                runId: null, findingId: null, cancellationToken),
             cancellationToken);
 
     /// <summary>
@@ -85,7 +86,9 @@ internal sealed partial class TestVerdictService(
     {
         if (await db.LiveByKeyAsync(key, cancellationToken) is not { } issue
             || !await db.HoldMembershipOfAsync(issue, null, cancellationToken)
-            || await AddAsync(userId, project, release, issue, verdict, (runId, true), now, cancellationToken) is not { } check)
+            || await AddAsync(
+                    userId, project, release, issue, verdict, (runId, true), findingId: null, now, cancellationToken)
+                is not { } check)
         {
             return null;
         }
@@ -100,6 +103,25 @@ internal sealed partial class TestVerdictService(
             cancellationToken);
         return check.Id;
     }
+
+    /// <summary>
+    /// The verdict a returned finding records, in the caller's transaction. It names the finding's run when that run reports on
+    /// the issue, which only a finished one does. The caller has passed the finding's own gate, which is a person's.
+    /// </summary>
+    internal async Task<TestVerdictOutcome> RecordByFindingAsync(
+        Guid userId,
+        ProjectEntity project,
+        ReleaseRow release,
+        IssueRow issue,
+        RecordedVerdict verdict,
+        Guid? replaces,
+        Guid findingId,
+        Guid runId,
+        CancellationToken cancellationToken) =>
+        await WriteAsync(
+            userId, project, release.Id, issue.IssueKey, verdict, replaces,
+            await ReportsOnAsync(runId, release.Id, issue.Id, cancellationToken) ? runId : null, findingId,
+            cancellationToken);
 
     /// <summary>A release in any state; newest first, clears included.</summary>
     public Task<TrackerGate<TestVerdictOutcome>> ListAsync(
@@ -144,6 +166,7 @@ internal sealed partial class TestVerdictService(
         RecordedVerdict verdict,
         Guid? replaces,
         Guid? runId,
+        Guid? findingId,
         CancellationToken cancellationToken)
     {
         using var activity = TrackerTelemetry.Source.StartActivity(TrackerTelemetry.ReleaseCheckSpan);
@@ -153,7 +176,8 @@ internal sealed partial class TestVerdictService(
         activity?.SetTag(TrackerTelemetry.ReleaseTag, releaseId);
         try
         {
-            var outcome = await LockedAsync(userId, project, releaseId, key, verdict, replaces, runId, cancellationToken);
+            var outcome = await LockedAsync(
+                userId, project, releaseId, key, verdict, replaces, runId, findingId, cancellationToken);
             activity?.SetTag(TelemetryAttributes.Outcome, outcome.Name);
             return outcome;
         }
@@ -164,7 +188,10 @@ internal sealed partial class TestVerdictService(
         }
     }
 
-    /// <summary>One transaction: the release, the issue and the current verdict are read under the release's lock.</summary>
+    /// <summary>
+    /// One transaction, the caller's when one is open: the release, the issue and the current verdict are read under the
+    /// release's lock.
+    /// </summary>
     private async Task<TestVerdictOutcome> LockedAsync(
         Guid userId,
         ProjectEntity project,
@@ -173,9 +200,10 @@ internal sealed partial class TestVerdictService(
         RecordedVerdict verdict,
         Guid? replaces,
         Guid? runId,
+        Guid? findingId,
         CancellationToken cancellationToken)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await using var transaction = await WriteTransaction.BeginAsync(db, cancellationToken);
         await db.Database.ExecuteSqlAsync($"SELECT id FROM release WHERE id = {releaseId} FOR NO KEY UPDATE", cancellationToken);
         if (await db.Set<ReleaseRow>().AsNoTracking()
                 .SingleOrDefaultAsync(row => row.Id == releaseId, cancellationToken) is not { } release)
@@ -215,7 +243,8 @@ internal sealed partial class TestVerdictService(
         }
 
         (Guid, bool)? source = runId is { } from ? (from, false) : null;
-        if (await AddAsync(userId, project, release, issue, verdict, source, time.GetUtcNow(), cancellationToken)
+        if (await AddAsync(
+                userId, project, release, issue, verdict, source, findingId, time.GetUtcNow(), cancellationToken)
             is not { } check)
         {
             return new TestVerdictOutcome.Stale();
@@ -250,6 +279,7 @@ internal sealed partial class TestVerdictService(
         IssueRow issue,
         RecordedVerdict verdict,
         (Guid RunId, bool ByRun)? source,
+        Guid? findingId,
         DateTimeOffset now,
         CancellationToken cancellationToken)
     {
@@ -265,6 +295,12 @@ internal sealed partial class TestVerdictService(
         {
             check.NameRun(run.RunId, run.ByRun);
             changes["runId"] = run.RunId;
+        }
+
+        if (findingId is { } from)
+        {
+            check.NameFinding(from);
+            changes["findingId"] = from;
         }
 
         db.Add(check);

@@ -78,6 +78,44 @@ public sealed partial class ReleaseFinding
 
     internal void Assign(Guid? ownerId) => OwnerId = ownerId;
 
+    /// <summary>A person checked it and said what it becomes: <paramref name="issueId"/> is what it became or joined.</summary>
+    internal void Log(FindingOutcome outcome, Guid issueId, Guid userId, DateTimeOffset now)
+    {
+        Status = nameof(FindingStatus.LOGGED);
+        Outcome = outcome.ToString();
+        IssueId = issueId;
+        VerifiedBy = userId;
+        VerifiedAt = now.UtcDateTime;
+        Changed(now);
+    }
+
+    internal void Close(FindingCloseReason reason, string? note, Guid? duplicateOfId, Guid userId, DateTimeOffset now)
+    {
+        Status = nameof(FindingStatus.CLOSED);
+        CloseReason = reason.ToString();
+        CloseNote = note;
+        DuplicateOfId = duplicateOfId;
+        ClosedBy = userId;
+        ClosedAt = now.UtcDateTime;
+        Changed(now);
+    }
+
+    /// <summary>Open again: what logging or closing set is cleared, and what either wrote elsewhere stays.</summary>
+    internal void Reopen(DateTimeOffset now)
+    {
+        Status = nameof(FindingStatus.OPEN);
+        Outcome = null;
+        IssueId = null;
+        VerifiedBy = null;
+        VerifiedAt = null;
+        CloseReason = null;
+        CloseNote = null;
+        DuplicateOfId = null;
+        ClosedBy = null;
+        ClosedAt = null;
+        Changed(now);
+    }
+
     internal void Changed(DateTimeOffset now)
     {
         RowVersion++;

@@ -1,7 +1,8 @@
 <!-- orientation-cache v1 -->
 # be-dotnet — orientation cache
 
-**Last verified:** 2026-12-23 (046 B2; uncommitted at the time, the queue commits). Delta over 046 B1: the "Findings service" section at the end.
+**Last verified:** 2026-12-23 (046 B3; uncommitted at the time, the queue commits). Delta over 046 B2: the "Findings log" section at the end.
+**Before that:** 2026-12-23 (046 B2; uncommitted at the time, the queue commits). Delta over 046 B1: the "Findings service" section at the end.
 **Before that:** 2026-12-23 (046 B1; uncommitted at the time, the queue commits). Delta over 045 G1: the "Findings schema" section at the end.
 **Before that:** 2026-12-23 (045 G1; uncommitted at the time, the queue commits). Delta over 045 B5: the "045 whole-set gate" section at the end.
 **Before that:** 2026-12-23 (045 B5; uncommitted at the time, the queue commits). Delta over 045 B4: the "Runs on the reads" section at the end.
@@ -1373,8 +1374,8 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - `release_finding.row_version` is **not** an EF concurrency token (the template keys on `lock_version`): a writer locks
   the row and compares it.
 - `tools/scaffold.sh Tracker` takes the 36 tables of `TrackerRegistrationTests` (`issue_link`, not `verification_link`).
-- ~~The twelve finding operations are automatic `501` stubs~~ → superseded 2026-12-23 (046 B2): eight are served; similar,
-  log, close and reopen are stubs until B3.
+- ~~The twelve finding operations are automatic `501` stubs~~ → superseded 2026-12-23 (046 B2): eight are served; ~~similar,
+  log, close and reopen are stubs until B3~~ → all twelve served (046 B3).
 - C1's new members are served empty or null in `IssueViews` (`findings`, `loggedFrom`), `ReleaseContentsReader`
   (`openFindingCount`, `findings`, `findingId`, `findingNumber`), `RunReader` (`findings`) and `ReleaseCheckViews`
   (`finding`, `findingId`, `findingNumber`) until 046 B4.
@@ -1383,7 +1384,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 
 ## Findings service (046 B2, 2026-12-23)
 - `Tracker/Releases/Findings/`: `FindingService` (gate `OnReleaseAsync` with a `FindingCaller`: anyone, tester, person),
-  `FindingReader` (`ListAsync`, `ReadAsync`, `NoteAsync`; `SummaryOf` and its batch `ContextAsync` are private),
+  `FindingReader` (`ListAsync`, `ReadAsync`, `NoteAsync`, `SummariesAsync`, `IsReturnableAsync`),
   `FindingRules` (pure: `Missing`, `IsReturnable`, `OpenRefusal` = state then `rowVersion`, `WriterRefusal`,
   `MayWriteOnRun`), `FindingAnswer`, `FindingEndpoints`. Files: `Attachments/FindingFiles` (`OfAsync` = own + cited result's).
 - Writers: a record locks the release `FOR NO KEY UPDATE`; every later write locks the `release_finding` row `FOR UPDATE`
@@ -1391,5 +1392,16 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - `CommentService.StageAsync` adds one comment (row, watcher, audit) to the caller's unit of work, unsaved and ungated.
 - `ProblemResults`: `FindingChanged`, `FindingNotOpen`, `FindingLogged`, `NotARunResult`, `NotAnIssueOfTheRelease`,
   `FindingAssistantNotAllowed`.
-- `TrackerTelemetry.FindingsAre(event)` feeds `tcms.tracker.releases.findings`; only `recorded` exists, and no `as` tag yet.
+- `TrackerTelemetry.FindingsAre(event)` feeds `tcms.tracker.releases.findings`; events `recorded`, `logged`, `closed`, `reopened`; `as` = the outcome or reason.
 - Q1's run: `Storage__MinFreePercent=1 dotnet test tests/Tcms.Acceptance.046Q1`, 22 tests, about 1 min.
+
+## Findings log (046 B3, 2026-12-23)
+- `Releases/Findings/`: `FindingLogService` (log, close, reopen; person only, gate and lock are `FindingService`'s
+  `OnReleaseAsync` / `LockedAsync`), `SimilarReader`, `BugReportText` (pure). Span `tracker.release.finding.log`.
+- A service joins a caller's transaction through `WriteTransaction.BeginAsync` (`TestVerdictService.RecordByFindingAsync`
+  does); a metric for work done inside it goes through `AfterCommit`.
+- A finding's verdict sets `release_check.finding_id`; `ReleaseCheckViews` serves `findingId`, `findingNumber`. Its
+  `run_id` is set only when the run has a `runbook_run_issue` row for the issue.
+- A logged issue's files: `FindingFiles.LoggedToAsync`, listed by `IssueViews` and served by `IssueAttachmentService`;
+  never in `IssueFiles.RowsOf`, whose rows the issue's delete removes.
+- Acceptance: `Storage__MinFreePercent=1 dotnet test tests/Tcms.Acceptance.046Q2`, 24 tests, about 1 min; one red (046 D28).

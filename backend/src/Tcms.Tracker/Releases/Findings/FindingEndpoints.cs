@@ -6,7 +6,7 @@ using Tcms.Tracker.Attachments;
 
 namespace Tcms.Tracker.Releases.Findings;
 
-/// <summary>A project's findings, and one finding with its owner, notes and files (plan 046).</summary>
+/// <summary>A project's findings, and one finding with its owner, notes, files, log and close (plan 046).</summary>
 public static class FindingEndpoints
 {
     private const string OfProject = "/projects/{projectId}/findings";
@@ -14,6 +14,7 @@ public static class FindingEndpoints
     private const string One = OfRelease + "/{findingId}";
     private const string File = One + "/attachments/{attachmentId}";
     private const string MayNotUse = "You do not have permission to work on this project's findings.";
+    private const string MayNotLog = "Logging a finding writes an issue, which you do not have permission to do.";
     private const string NotYourRun = "A token records and edits findings only on runs its own person started.";
     private const string NotYourFile = "Only whoever uploaded a file, or somebody who manages the project, removes it.";
 
@@ -28,6 +29,10 @@ public static class FindingEndpoints
         api.MapPost(One + "/notes", NoteAsync);
         api.MapGet(File + "/content", ContentAsync);
         api.MapDelete(File, RemoveFileAsync);
+        api.MapGet(One + "/similar", SimilarAsync);
+        api.MapPost(One + "/log", LogAsync);
+        api.MapPut(One + "/closure", CloseAsync);
+        api.MapDelete(One + "/closure", ReopenAsync);
         return api;
     }
 
@@ -115,6 +120,37 @@ public static class FindingEndpoints
         CancellationToken cancellationToken) =>
         Answer(await findings.RemoveFileAsync(http.User.UserId(), releaseId, findingId, attachmentId, cancellationToken));
 
+    internal static async Task<IResult> SimilarAsync(
+        Guid releaseId, Guid findingId, HttpContext http, FindingService findings, CancellationToken cancellationToken) =>
+        Answer(await findings.SimilarAsync(http.User.UserId(), releaseId, findingId, cancellationToken));
+
+    internal static async Task<IResult> LogAsync(
+        Guid releaseId,
+        Guid findingId,
+        FindingLogBody? body,
+        HttpContext http,
+        FindingLogService logging,
+        CancellationToken cancellationToken) =>
+        Answer(await logging.LogAsync(http.User.UserId(), releaseId, findingId, body, cancellationToken));
+
+    internal static async Task<IResult> CloseAsync(
+        Guid releaseId,
+        Guid findingId,
+        FindingClosureBody? body,
+        HttpContext http,
+        FindingLogService logging,
+        CancellationToken cancellationToken) =>
+        Answer(await logging.CloseAsync(http.User.UserId(), releaseId, findingId, body, cancellationToken));
+
+    internal static async Task<IResult> ReopenAsync(
+        Guid releaseId,
+        Guid findingId,
+        int? rowVersion,
+        HttpContext http,
+        FindingLogService logging,
+        CancellationToken cancellationToken) =>
+        Answer(await logging.ReopenAsync(http.User.UserId(), releaseId, findingId, rowVersion, cancellationToken));
+
     /// <summary>The one mapping of a finding's answers.</summary>
     internal static IResult Answer(TrackerGate<FindingAnswer> gate) => gate switch
     {
@@ -140,6 +176,15 @@ public static class FindingEndpoints
             FindingAnswer.Changed => ProblemResults.FindingChanged(),
             FindingAnswer.NotOpen => ProblemResults.FindingNotOpen(),
             FindingAnswer.Logged => ProblemResults.FindingLogged(),
+            FindingAnswer.Similar similar => Results.Ok(similar.Found),
+            FindingAnswer.Question => ProblemResults.FindingQuestion(),
+            FindingAnswer.Incomplete incomplete => ProblemResults.FindingIncomplete(incomplete.Detail),
+            FindingAnswer.NotReturnable => ProblemResults.FindingNotReturnable(),
+            FindingAnswer.IssueNotOpen => ProblemResults.FindingIssueNotOpen(),
+            FindingAnswer.NotADuplicateTarget => ProblemResults.NotADuplicateTarget(),
+            FindingAnswer.CheckChanged => ProblemResults.CheckChanged(),
+            FindingAnswer.IssueStale => ProblemResults.Stale("issue"),
+            FindingAnswer.MayNotWriteIssues => ProblemResults.Forbidden(MayNotLog),
             FindingAnswer.NotFound => Results.NotFound(),
             var answer => throw new InvalidOperationException($"{answer.GetType().Name} has no answer."),
         },

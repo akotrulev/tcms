@@ -10,7 +10,8 @@ namespace Tcms.Tracker.Attachments;
 
 /// <summary>
 /// The files of a finding (plan 046): its own, and those of the test result it cites, which stay the result's. Both are
-/// served on the finding's paths; only its own are removed there.
+/// served on the finding's paths, and on the paths of the issue a finding is logged to; only its own are removed, on the
+/// finding's path and while it is not logged.
 /// </summary>
 internal sealed class FindingFiles(
     TcmsDbContext db, ProjectScope scope, IAttachmentStore store, TrackerAudit audit, TimeProvider time)
@@ -45,6 +46,27 @@ internal sealed class FindingFiles(
                     : cited.TryGetValue(finding.Id, out var result) && file.OwnerId == result)
                 .Select(file => (finding.Id, File: file)))
             .ToLookup(pair => pair.Id, pair => pair.File);
+    }
+
+    /// <summary>
+    /// The files an issue shows for the findings logged to it, their cited results' included, each once and oldest upload
+    /// first. They are not the issue's own (<see cref="IssueFiles.RowsOf"/>): nothing that removes the issue's removes them.
+    /// </summary>
+    public async Task<IReadOnlyList<AttachmentRow>> LoggedToAsync(Guid issueId, CancellationToken cancellationToken)
+    {
+        var logged = await db.Set<ReleaseFindingRow>().AsNoTracking()
+            .Where(finding => finding.IssueId == issueId)
+            .ToListAsync(cancellationToken);
+        if (logged.Count == 0)
+        {
+            return [];
+        }
+
+        return (await OfAsync(logged, cancellationToken))
+            .SelectMany(files => files)
+            .DistinctBy(file => file.Id)
+            .OrderBy(file => file.CreatedAt).ThenBy(file => file.Id)
+            .ToList();
     }
 
     /// <summary>

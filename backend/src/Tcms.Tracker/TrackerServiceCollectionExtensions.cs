@@ -95,6 +95,8 @@ public static class TrackerServiceCollectionExtensions
         services.AddScoped<RunFinishService>();
         services.AddScoped<FindingReader>();
         services.AddScoped<FindingService>();
+        services.AddScoped<FindingLogService>();
+        services.AddScoped<SimilarReader>();
         services.AddScoped<PackMaterialReader>();
         services.AddScoped<PackReader>();
         services.AddScoped<PackWriteRequests>();

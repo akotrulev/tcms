@@ -22,8 +22,9 @@ using StackRow = Tcms.Tracker.Persistence.Stack;
 namespace Tcms.Tracker.Releases.Findings;
 
 /// <summary>
-/// Recording, completing, assigning, noting and filing findings (plan 046): <c>project:contribute</c>, the writes of a report
-/// for a tester, the owner and a change of kind for a person.
+/// Reading, recording, completing, assigning, noting and filing findings (plan 046): <c>project:contribute</c>, the writes of a
+/// report for a tester, the owner and a change of kind for a person. Its gate and row lock are <see cref="FindingLogService"/>'s
+/// too.
 /// </summary>
 /// <remarks>
 /// A recording locks the release row, which a close locks too, so two of them take turns over the next number. Every later
@@ -35,6 +36,7 @@ internal sealed partial class FindingService(
     ProjectScope scope,
     FindingReader reader,
     FindingFiles findingFiles,
+    SimilarReader similar,
     IssueFiles files,
     CommentService comments,
     IProjectAccess access,
@@ -64,6 +66,17 @@ internal sealed partial class FindingService(
                     .SingleOrDefaultAsync(row => row.Id == findingId && row.ReleaseId == releaseId, cancellationToken)
                 is { } finding
                     ? new FindingAnswer.Read(await reader.ReadAsync(finding, cancellationToken))
+                    : new FindingAnswer.NotFound(),
+            cancellationToken);
+
+    public Task<TrackerGate<FindingAnswer>> SimilarAsync(
+        Guid userId, Guid releaseId, Guid findingId, CancellationToken cancellationToken) =>
+        OnReleaseAsync(
+            userId, releaseId, FindingCaller.Anyone,
+            async _ => await db.Set<ReleaseFindingRow>().AsNoTracking()
+                    .SingleOrDefaultAsync(row => row.Id == findingId && row.ReleaseId == releaseId, cancellationToken)
+                is { } finding
+                    ? new FindingAnswer.Similar(await similar.ReadAsync(finding, cancellationToken))
                     : new FindingAnswer.NotFound(),
             cancellationToken);
 
@@ -122,7 +135,7 @@ internal sealed partial class FindingService(
             cancellationToken);
 
     /// <summary>The one gate of a finding: the release, then the caller's reach, then their credential, then the permission.</summary>
-    private async Task<TrackerGate<FindingAnswer>> OnReleaseAsync(
+    internal async Task<TrackerGate<FindingAnswer>> OnReleaseAsync(
         Guid userId,
         Guid releaseId,
         FindingCaller caller,
@@ -319,14 +332,17 @@ internal sealed partial class FindingService(
             return;
         }
 
-        var stackName = await db.Set<StackRow>()
-            .Where(stack => stack.Id == release.StackId)
-            .Select(stack => stack.Name)
-            .SingleAsync(cancellationToken);
+        var stackName = await StackNameAsync(release, cancellationToken);
         await comments.StageAsync(
             userId, release.ProjectId, foundIn,
             FindingRules.RulingComment(finding.Number, stackName, release.Version, report), now, cancellationToken);
     }
+
+    internal Task<string> StackNameAsync(ReleaseRow release, CancellationToken cancellationToken) =>
+        db.Set<StackRow>()
+            .Where(stack => stack.Id == release.StackId)
+            .Select(stack => stack.Name)
+            .SingleAsync(cancellationToken);
 
     private async Task<FindingAnswer> SetOwnerAsync(
         Guid userId, ReleaseRow release, Guid findingId, FindingAssignBody? body, CancellationToken cancellationToken)
@@ -503,7 +519,7 @@ internal sealed partial class FindingService(
             : null;
     }
 
-    private async Task<ReleaseFindingRow?> LockedAsync(Guid releaseId, Guid findingId, CancellationToken cancellationToken)
+    internal async Task<ReleaseFindingRow?> LockedAsync(Guid releaseId, Guid findingId, CancellationToken cancellationToken)
     {
         await db.Database.ExecuteSqlAsync(
             $"SELECT id FROM release_finding WHERE id = {findingId} AND release_id = {releaseId} FOR UPDATE",

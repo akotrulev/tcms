@@ -5,7 +5,10 @@ using Tcms.Tracker.Persistence;
 
 namespace Tcms.Tracker.Releases.Findings;
 
-/// <summary>When a finding is complete, who writes it and when, and the shape of what they send (plan 046). Pure.</summary>
+/// <summary>
+/// When a finding is complete, who writes it and when, what it may be logged or closed as, and the shape of what they send
+/// (plan 046). Pure.
+/// </summary>
 internal static class FindingRules
 {
     public const int MaxTitle = 200;
@@ -18,6 +21,7 @@ internal static class FindingRules
     public const int MaxAccount = 500;
     public const int MaxNoFileReason = 500;
     public const int MaxNote = 10_000;
+    public const int MaxCloseNote = 2000;
 
     /// <summary>The most files of its own one finding holds.</summary>
     public const int MaxFiles = 20;
@@ -88,6 +92,77 @@ internal static class FindingRules
 
         return rowVersion == read ? null : new FindingAnswer.Changed();
     }
+
+    /// <summary>
+    /// Why a finding is not verified, or null: its state and version, then that it is a question, then what it lacks.
+    /// </summary>
+    public static FindingAnswer? LogRefusal(
+        string status, int rowVersion, int read, string kind, IReadOnlyList<FindingMissing> missing)
+    {
+        if (OpenRefusal(status, rowVersion, read) is { } closed)
+        {
+            return closed;
+        }
+
+        if (kind == nameof(FindingKind.QUESTION))
+        {
+            return new FindingAnswer.Question();
+        }
+
+        return missing.Count == 0 ? null : new FindingAnswer.Incomplete(IncompleteDetail(missing));
+    }
+
+    /// <summary>Why "still fails" is refused, or null: a closed release takes no verdict, then <see cref="IsReturnable"/>.</summary>
+    public static FindingAnswer? ReturnRefusal(ReleaseStatus release, string version, bool returnable)
+    {
+        if (release == ReleaseStatus.CLOSED)
+        {
+            return new FindingAnswer.Frozen(
+                $"Release {version} is closed, so no verdict is recorded in it. Log the finding as a new bug or as already known.");
+        }
+
+        return returnable ? null : new FindingAnswer.NotReturnable();
+    }
+
+    /// <summary>Why a finding is not added to an issue, or null: the issue is open and no epic.</summary>
+    public static FindingAnswer? ExistingRefusal(IssueLevel level, IssueStatusKind status) =>
+        level == IssueLevel.EPIC || status == IssueStatusKind.DONE ? new FindingAnswer.IssueNotOpen() : null;
+
+    /// <summary>
+    /// Why a finding is not opened again, or null. A closed one is, and a logged one whose log made no issue of its own to
+    /// stand on: it was added to an issue, or its issue was deleted. Then the <c>rowVersion</c> the caller read.
+    /// </summary>
+    public static FindingAnswer? ReopenRefusal(string status, string? outcome, bool issueLive, int rowVersion, int read)
+    {
+        var reopens = status == nameof(FindingStatus.CLOSED)
+            || (status == nameof(FindingStatus.LOGGED) && (outcome == nameof(FindingOutcome.EXISTING) || !issueLive));
+        if (!reopens)
+        {
+            return new FindingAnswer.NotOpen();
+        }
+
+        return rowVersion == read ? null : new FindingAnswer.Changed();
+    }
+
+    /// <summary>A duplicate names another finding of the project that is not itself closed as one.</summary>
+    /// <param name="target">The finding named, as it stands, or null when the project has none of that id.</param>
+    public static bool IsDuplicateTarget(Guid findingId, ReleaseFinding? target) =>
+        target is not null && target.Id != findingId && target.CloseReason != nameof(FindingCloseReason.DUPLICATE);
+
+    /// <summary>Closing a question as not a bug is a ruling, which its found-in issue is told of.</summary>
+    public static bool IsNotABugRuling(string kind, FindingCloseReason reason) =>
+        kind == nameof(FindingKind.QUESTION) && reason == FindingCloseReason.NOT_A_BUG;
+
+    /// <summary>The comment a question ruled not a bug leaves on its found-in issue.</summary>
+    public static string NotABugComment(int number, string stackName, string version, string? note) =>
+        $"Finding {number} of {stackName} {version} ruled not a bug.\n\n{note}";
+
+    /// <summary>The comment on an issue a finding is added to: that it was seen again, then the report.</summary>
+    public static string SeenAgainComment(int number, string stackName, string version, string report) =>
+        $"Seen again by testing in {stackName} {version} (finding {number}).\n\n{report}";
+
+    /// <summary>The note of the failed verdict a returned finding records.</summary>
+    public static string ReturnNote(int number, string title, string? actual) => $"Finding {number}: {title}\n\n{actual}";
 
     /// <summary>A question turned into a bug is a ruling, which says what was expected and what now decides it.</summary>
     public static bool IsRuling(string kind, FindingKind sent) =>
@@ -198,6 +273,94 @@ internal static class FindingRules
     public static FindingContent FromRun(FindingContent report, string environment, string build) =>
         report with { Environment = report.Environment ?? environment, Build = report.Build ?? build };
 
+    /// <summary>
+    /// The log as asked; or the members at fault. <c>checked</c> belongs to <c>RETURNED</c> and <c>issueKey</c> to
+    /// <c>EXISTING</c>: each is required there and refused elsewhere.
+    /// </summary>
+    public static bool TryReadLog(
+        [NotNullWhen(true)] FindingLogBody? body,
+        [NotNullWhen(true)] out FindingLogging? logging,
+        [NotNullWhen(false)] out IReadOnlyDictionary<string, IReadOnlyList<string>>? refused)
+    {
+        var errors = new FieldErrors();
+        if (body?.RowVersion is not >= 1)
+        {
+            errors.Add("rowVersion", "Send the rowVersion you read.");
+        }
+
+        if (body?.Outcome is null)
+        {
+            errors.Add("outcome", "Send NEW_BUG, RETURNED or EXISTING.");
+        }
+
+        var title = Optional(errors, "title", body?.Title, MaxTitle);
+        var issueKey = Trimmed(body?.IssueKey);
+        if (body?.Outcome is { } outcome)
+        {
+            Belongs(errors, "checked", body.Checked is not null, outcome == FindingOutcome.RETURNED,
+                "Say what you checked: the screen or the API only.", "Only a finding that still fails names what was checked.");
+            Belongs(errors, "issueKey", issueKey is not null, outcome == FindingOutcome.EXISTING,
+                "Name the issue that already describes it.", "Only an already known finding names an issue.");
+        }
+
+        if (!errors.IsEmpty || body is not { RowVersion: { } rowVersion, Outcome: { } chosen })
+        {
+            logging = null;
+            refused = errors.ToDictionary();
+            return false;
+        }
+
+        var surface = body.Checked is { } sent ? Enum.Parse<CheckedSurface>(sent.ToString()) : (CheckedSurface?)null;
+        logging = new FindingLogging(
+            rowVersion, chosen, title, body.Priority, body.StackId, body.AreaId, surface, body.Replaces, issueKey);
+        refused = null;
+        return true;
+    }
+
+    /// <summary>
+    /// The close as asked; or the members at fault. Not a bug and cannot reproduce say why; <c>duplicateOfId</c> is sent
+    /// exactly for a duplicate.
+    /// </summary>
+    public static bool TryReadClosure(
+        [NotNullWhen(true)] FindingClosureBody? body,
+        [NotNullWhen(true)] out FindingClosing? closing,
+        [NotNullWhen(false)] out IReadOnlyDictionary<string, IReadOnlyList<string>>? refused)
+    {
+        var errors = new FieldErrors();
+        if (body?.RowVersion is not >= 1)
+        {
+            errors.Add("rowVersion", "Send the rowVersion you read.");
+        }
+
+        if (body?.Reason is null)
+        {
+            errors.Add("reason", "Send NOT_A_BUG, CANNOT_REPRODUCE or DUPLICATE.");
+        }
+
+        var note = Optional(errors, "note", body?.Note, MaxCloseNote);
+        if (body?.Reason is { } reason)
+        {
+            if (note is null && reason != FindingCloseReason.DUPLICATE)
+            {
+                errors.Add("note", "Say why.");
+            }
+
+            Belongs(errors, "duplicateOfId", body.DuplicateOfId is not null, reason == FindingCloseReason.DUPLICATE,
+                "Name the finding it duplicates.", "Only a duplicate names another finding.");
+        }
+
+        if (!errors.IsEmpty || body is not { RowVersion: { } rowVersion, Reason: { } chosen })
+        {
+            closing = null;
+            refused = errors.ToDictionary();
+            return false;
+        }
+
+        closing = new FindingClosing(rowVersion, chosen, note, body.DuplicateOfId);
+        refused = null;
+        return true;
+    }
+
     /// <summary>The note's text, trimmed; or the members at fault.</summary>
     public static bool TryReadNote(
         [NotNullWhen(true)] FindingNoteBody? body,
@@ -222,6 +385,32 @@ internal static class FindingRules
     }
 
     public static string TooManyFiles => $"A finding holds at most {MaxFiles} files.";
+
+    private static string IncompleteDetail(IReadOnlyList<FindingMissing> missing) =>
+        $"The report is not complete. Still missing: {string.Join(", ", missing.Select(Named))}.";
+
+    private static string Named(FindingMissing part) => part switch
+    {
+        FindingMissing.STEPS => "the steps",
+        FindingMissing.ACTUAL => "what happened",
+        FindingMissing.ENVIRONMENT => "the environment",
+        FindingMissing.BUILD => "the build",
+        FindingMissing.ACCOUNT => "the account",
+        FindingMissing.EVIDENCE => "a file, or why there is none",
+        FindingMissing.EXPECTED => "the expected result",
+        FindingMissing.DECIDED_BY => "what decided the expected result",
+        _ => throw new ArgumentOutOfRangeException(nameof(part), part, null),
+    };
+
+    /// <summary>A member that is required exactly when <paramref name="wanted"/> and refused otherwise.</summary>
+    private static void Belongs(
+        FieldErrors errors, string field, bool sent, bool wanted, string lacking, string stray)
+    {
+        if (sent != wanted)
+        {
+            errors.Add(field, wanted ? lacking : stray);
+        }
+    }
 
     private static void Lacks(List<FindingMissing> missing, FindingMissing part, string? text)
     {

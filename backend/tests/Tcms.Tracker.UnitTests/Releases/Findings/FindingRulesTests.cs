@@ -293,4 +293,208 @@ public sealed class FindingRulesTests
     }
 
     private static Guid Numbered(int number) => new($"01900000-0000-7000-8000-{number:D12}");
+
+    private static FindingLogBody Logged(
+        FindingOutcome? outcome = FindingOutcome.NEW_BUG,
+        int? rowVersion = 1,
+        string? title = null,
+        FindingLogChecked? surface = null,
+        string? issueKey = null) =>
+        new(rowVersion, outcome, title, null, null, null, surface, null, issueKey);
+
+    private static FindingClosureBody Closed(
+        FindingCloseReason? reason = FindingCloseReason.NOT_A_BUG,
+        int? rowVersion = 1,
+        string? note = "By design.",
+        Guid? duplicateOfId = null) =>
+        new(rowVersion, reason, note, duplicateOfId);
+
+    private static IEnumerable<string>? LogRefused(FindingLogBody? body)
+    {
+        FindingRules.TryReadLog(body, out _, out var refused);
+        return refused?.Keys;
+    }
+
+    private static IEnumerable<string>? CloseRefused(FindingClosureBody? body)
+    {
+        FindingRules.TryReadClosure(body, out _, out var refused);
+        return refused?.Keys;
+    }
+
+    private static string? NameOf(FindingAnswer? answer) => answer?.Name;
+
+    [TestCase("LOGGED", 1, "QUESTION", true, "notopen")]
+    [TestCase("CLOSED", 2, "BUG", false, "notopen")]
+    [TestCase("OPEN", 2, "QUESTION", true, "changed")]
+    [TestCase("OPEN", 1, "QUESTION", true, "question")]
+    [TestCase("OPEN", 1, "BUG", true, "incomplete")]
+    [TestCase("OPEN", 1, "BUG", false, null)]
+    public void Should_RefuseInThePlansOrder_When_AFindingIsLogged(
+        string status, int read, string kind, bool lacking, string? refusal) =>
+        Assert.That(
+            NameOf(FindingRules.LogRefusal(status, 1, read, kind, lacking ? [FindingMissing.ACCOUNT] : [])),
+            Is.EqualTo(refusal));
+
+    [Test]
+    public void Should_NameEveryMissingPart_When_TheReportIsIncomplete()
+    {
+        var refused = (FindingAnswer.Incomplete?)FindingRules.LogRefusal(
+            "OPEN", 1, 1, "BUG",
+            FindingRules.Missing(
+                Finding(Report(FindingKind.BUG, null, null, null, null, null, null, null, null)), hasFile: false));
+
+        Assert.That(
+            refused?.Detail,
+            Is.EqualTo(
+                "The report is not complete. Still missing: the steps, what happened, the environment, the build, the "
+                + "account, a file, or why there is none, the expected result, what decided the expected result."));
+    }
+
+    [TestCase(ReleaseStatus.CLOSED, false, "frozen")]
+    [TestCase(ReleaseStatus.CUT, false, "notreturnable")]
+    [TestCase(ReleaseStatus.CUT, true, null)]
+    public void Should_ReturnOnlyACountedBugOfACutRelease_When_ItStillFails(
+        ReleaseStatus release, bool returnable, string? refusal) =>
+        Assert.That(NameOf(FindingRules.ReturnRefusal(release, "2.4.0", returnable)), Is.EqualTo(refusal));
+
+    [TestCase(IssueLevel.EPIC, IssueStatusKind.NOT_STARTED, "issuenotopen")]
+    [TestCase(IssueLevel.STORY, IssueStatusKind.DONE, "issuenotopen")]
+    [TestCase(IssueLevel.STORY, IssueStatusKind.NOT_STARTED, null)]
+    [TestCase(IssueLevel.TASK, IssueStatusKind.IN_PROGRESS, null)]
+    public void Should_AddOnlyToAnOpenIssueThatIsNoEpic_When_ItIsAlreadyKnown(
+        IssueLevel level, IssueStatusKind status, string? refusal) =>
+        Assert.That(NameOf(FindingRules.ExistingRefusal(level, status)), Is.EqualTo(refusal));
+
+    [TestCase("CLOSED", null, false, 1, null)]
+    [TestCase("LOGGED", "EXISTING", true, 1, null)]
+    [TestCase("LOGGED", "NEW_BUG", false, 1, null)]
+    [TestCase("LOGGED", "RETURNED", false, 1, null)]
+    [TestCase("LOGGED", "NEW_BUG", true, 1, "notopen")]
+    [TestCase("LOGGED", "RETURNED", true, 1, "notopen")]
+    [TestCase("OPEN", null, false, 2, "notopen")]
+    [TestCase("CLOSED", null, false, 2, "changed")]
+    public void Should_ReopenOnlyWhatMayBeReopened_When_Asked(
+        string status, string? outcome, bool issueLive, int read, string? refusal) =>
+        Assert.That(
+            NameOf(FindingRules.ReopenRefusal(status, outcome, issueLive, 1, read)), Is.EqualTo(refusal));
+
+    [Test]
+    public void Should_BeATarget_When_ItIsAnotherFindingThatIsNoDuplicate() =>
+        Assert.That(FindingRules.IsDuplicateTarget(Another, Finding(Report())), Is.True);
+
+    [Test]
+    public void Should_BeNoTarget_When_ItIsTheFindingItself() =>
+        Assert.That(FindingRules.IsDuplicateTarget(Draft, Finding(Report())), Is.False);
+
+    [Test]
+    public void Should_BeNoTarget_When_ThereIsNone() =>
+        Assert.That(FindingRules.IsDuplicateTarget(Another, null), Is.False);
+
+    [Test]
+    public void Should_BeNoTarget_When_ItIsClosedAsADuplicate()
+    {
+        var target = Finding(Report());
+        target.Close(FindingCloseReason.DUPLICATE, null, Starter, Starter, Now);
+
+        Assert.That(FindingRules.IsDuplicateTarget(Another, target), Is.False);
+    }
+
+    [TestCase("QUESTION", FindingCloseReason.NOT_A_BUG, true)]
+    [TestCase("BUG", FindingCloseReason.NOT_A_BUG, false)]
+    [TestCase("QUESTION", FindingCloseReason.CANNOT_REPRODUCE, false)]
+    public void Should_TellTheIssue_When_AQuestionIsRuledNotABug(string kind, FindingCloseReason reason, bool told) =>
+        Assert.That(FindingRules.IsNotABugRuling(kind, reason), Is.EqualTo(told));
+
+    [Test]
+    public void Should_SayItWasRuledNotABugAndWhy_When_AQuestionIsClosed() =>
+        Assert.That(
+            FindingRules.NotABugComment(2, "Backend", "2.4.0", "Intended."),
+            Is.EqualTo("Finding 2 of Backend 2.4.0 ruled not a bug.\n\nIntended."));
+
+    [Test]
+    public void Should_SayItWasSeenAgainAboveTheReport_When_ItIsAlreadyKnown() =>
+        Assert.That(
+            FindingRules.SeenAgainComment(1, "Backend", "2.4.0", "The report."),
+            Is.EqualTo("Seen again by testing in Backend 2.4.0 (finding 1).\n\nThe report."));
+
+    [Test]
+    public void Should_NameTheFindingAndWhatHappened_When_ItReturnsAnIssue() =>
+        Assert.That(
+            FindingRules.ReturnNote(4, "Total is wrong", "It reads 45.00."),
+            Is.EqualTo("Finding 4: Total is wrong\n\nIt reads 45.00."));
+
+    [Test]
+    public void Should_RefuseTheVersionAndOutcome_When_ALogHasNoBody() =>
+        Assert.That(LogRefused(null), Is.EquivalentTo(new[] { "rowVersion", "outcome" }));
+
+    [Test]
+    public void Should_RefuseTheVersion_When_ALogSendsZero() =>
+        Assert.That(LogRefused(Logged(rowVersion: 0)), Is.EqualTo(new[] { "rowVersion" }));
+
+    [Test]
+    public void Should_RefuseTheTitle_When_ItIsTooLong() =>
+        Assert.That(LogRefused(Logged(title: new string('a', 201))), Is.EqualTo(new[] { "title" }));
+
+    [TestCase(FindingOutcome.RETURNED, null, null, "checked")]
+    [TestCase(FindingOutcome.NEW_BUG, FindingLogChecked.SCREEN, null, "checked")]
+    [TestCase(FindingOutcome.EXISTING, null, null, "issueKey")]
+    [TestCase(FindingOutcome.EXISTING, null, "  ", "issueKey")]
+    [TestCase(FindingOutcome.NEW_BUG, null, "FI-21", "issueKey")]
+    public void Should_RefuseAMemberTheOutcomeDoesNotTake_When_Logged(
+        FindingOutcome outcome, FindingLogChecked? surface, string? issueKey, string field) =>
+        Assert.That(
+            LogRefused(Logged(outcome, surface: surface, issueKey: issueKey)), Is.EqualTo(new[] { field }));
+
+    [Test]
+    public void Should_CarryTheSurfaceOfAVerdict_When_ItStillFails()
+    {
+        FindingRules.TryReadLog(
+            Logged(FindingOutcome.RETURNED, surface: FindingLogChecked.API_ONLY), out var logging, out _);
+
+        Assert.That(logging?.Checked, Is.EqualTo(CheckedSurface.API_ONLY));
+    }
+
+    [Test]
+    public void Should_TrimTheKeyAndDropABlankTitle_When_AlreadyKnown()
+    {
+        FindingRules.TryReadLog(
+            Logged(FindingOutcome.EXISTING, title: " ", issueKey: " FI-21 "), out var logging, out _);
+
+        Assert.That((logging?.Title, logging?.IssueKey, logging?.Checked), Is.EqualTo(((string?)null, "FI-21", (CheckedSurface?)null)));
+    }
+
+    [Test]
+    public void Should_RefuseTheVersionAndReason_When_ACloseHasNoBody() =>
+        Assert.That(CloseRefused(null), Is.EquivalentTo(new[] { "rowVersion", "reason" }));
+
+    [Test]
+    public void Should_RefuseTheVersion_When_ACloseSendsZero() =>
+        Assert.That(CloseRefused(Closed(rowVersion: 0)), Is.EqualTo(new[] { "rowVersion" }));
+
+    [TestCase(FindingCloseReason.NOT_A_BUG, null)]
+    [TestCase(FindingCloseReason.CANNOT_REPRODUCE, "   ")]
+    public void Should_AskWhy_When_AFindingIsClosedWithNoNote(FindingCloseReason reason, string? note) =>
+        Assert.That(CloseRefused(Closed(reason, note: note)), Is.EqualTo(new[] { "note" }));
+
+    [Test]
+    public void Should_RefuseTheNote_When_ItIsTooLong() =>
+        Assert.That(CloseRefused(Closed(note: new string('a', 2001))), Is.EqualTo(new[] { "note" }));
+
+    [Test]
+    public void Should_AskWhichFinding_When_ADuplicateNamesNone() =>
+        Assert.That(
+            CloseRefused(Closed(FindingCloseReason.DUPLICATE, note: null)), Is.EqualTo(new[] { "duplicateOfId" }));
+
+    [Test]
+    public void Should_RefuseAFinding_When_TheReasonIsNotDuplicate() =>
+        Assert.That(CloseRefused(Closed(duplicateOfId: Another)), Is.EqualTo(new[] { "duplicateOfId" }));
+
+    [Test]
+    public void Should_NeedNoNote_When_ADuplicateNamesItsFinding()
+    {
+        FindingRules.TryReadClosure(
+            Closed(FindingCloseReason.DUPLICATE, note: null, duplicateOfId: Another), out var closing, out _);
+
+        Assert.That(closing, Is.EqualTo(new FindingClosing(1, FindingCloseReason.DUPLICATE, null, Another)));
+    }
 }

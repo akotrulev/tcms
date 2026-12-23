@@ -11,6 +11,9 @@ internal enum FileRemoval
     /// <summary>Evidence of a release that has been closed: nobody removes it.</summary>
     Frozen,
 
+    /// <summary>A file of a finding logged to the issue: it stays.</summary>
+    Logged,
+
     /// <summary>No such issue the caller can see, or no such file on it.</summary>
     NotFound,
 }

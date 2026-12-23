@@ -5,10 +5,10 @@ turns it, with one confirmation, into a linked bug, a failed verdict or a link t
 describes it. Spec: `docs/specs/2026-12-20-findings-design.md` (system plan 024, F17).
 
 **Status:** Built: the contract and schema (C1, B1), the test design (TD1, TD2), the acceptance tests (Q1–Q5), recording,
-completing, listing, noting and filing findings (B2), the client, CLI and MCP (T1) and the screens (FE1, FE2). Next: B3
-(verify and log, close, reopen, similar), then B4, G1 and DOC1. Built but unverified: the screens against the server (only
-fetch doubles), B2's telemetry signals, and whatever a task's `As built` names. The log, similar, close and reopen
-operations still answer `501`. Re-planned 2026-12-22 to plan format v7 (D10).
+completing, listing, noting and filing findings (B2), verifying, closing, reopening and similar (B3), the client, CLI and MCP
+(T1) and the screens (FE1, FE2). Next: B4 (the other reads and the prompt), then G1 and DOC1. Built but unverified: the
+screens against the server (only fetch doubles), the telemetry signals of B2 and B3, and whatever a task's `As built` names.
+Red: one Q2 test, TP-036 on the returned verdict's run (D28). Re-planned 2026-12-22 to plan format v7 (D10).
 **Runs after plan 045** (D7): Plan Queue starts it when that plan merges, beside plans 047 and 048. No task calls a model
 vendor; the one real run is the owner's (`## Go-live checks`).
 
@@ -306,6 +306,22 @@ same-as issue reads as an absent key, so a replace then clears the link. (c) A f
 `QUESTION` loses `ruled_by` and `ruled_at`. (d) `foundInKey` may be a task listed under a story of the release (§2's "a
 task's story's epic"); the refusal's detail says issue, not bug or story. (e) The own-run rule for a token covers removing
 a file as well as recording and editing. (f) `assignFinding` has no state rule: any finding, in any release state.
+
+**D28 — `TP-036` is red: the run it expects never reported on the bug (2026-12-23, B3).**
+`Should_FailTheFoundInBugAndSendItBack_When_ItStillFails` (`Tcms.Acceptance.046Q2/FindingLogTests.cs:245`) expects
+the returned verdict to name run 1; it reads null, and every other assertion of the test passes. Its setup gives the
+run one test, carrying the story, and finishes it naming no issue, so the run holds a `runbook_run_issue` row for the
+story and none for the found-in bug. (a) §2, as built: `run_id` only when the finding's run has a row for that issue.
+(b) The test: a finding's verdict names the finding's run. TD2's `TC-FND-029` asks for "run 1 finished, FI-14
+reported in it", which agrees with (a): the test's data lacks that precondition. Left as it is, red, for G1 to settle
+with the user: the test's finish names the bug, or §2 changes and a verdict can show a run that never reported on its
+issue.
+
+**D29 — What B3 did where the plan is silent or gave it to another task (2026-12-23, B3).** (a) A verdict's
+`findingId` and `findingNumber` are served now, not in B4: `TP-036` reads them. (b) The history of the found-in and
+the logged issue is a new action, `issue.finding_logged`. (c) A `NEW_BUG` whose stack cannot be used answers `400` on
+`stackId`; an `EXISTING` key that is no live issue of the project answers `404`. (d) A close as duplicate locks both
+rows, in id order. The target is judged when the close is made: it may itself be closed as a duplicate later.
 
 ## Answered questions (2026-12-20)
 
@@ -618,6 +634,18 @@ Do not run the unfiltered suites.
   clears the log and close columns.
 - Design the unit tables branch by branch against the floor G1 measures; measure nothing.
 - **Not in B3:** the other reads and the prompt (B4).
+- **As built (2026-12-23):** the four operations are served: `Releases/Findings/FindingLogService.cs` (log, close,
+  reopen), `SimilarReader.cs`, `BugReportText.cs`, routes in `FindingEndpoints.cs`; new records `FindingLogBody`,
+  `FindingClosureBody`, `FindingLogging`, `FindingClosing`; span `tracker.release.finding.log`, counter events
+  `logged`, `closed`, `reopened` with tag `as`; problems `finding-question`, `finding-incomplete`, `not-returnable`,
+  `issue-not-open`, `not-a-duplicate-target`. Also written, beyond §3: `FindingService.cs`, `FindingReader.cs`
+  (`SummariesAsync` public), `FindingAnswer.cs`, `Attachments/FindingFiles.cs` (`LoggedToAsync`), `FileRemoval.cs`,
+  `IssueAttachmentEndpoints.cs`, `Issues/IssueViews.cs`, `ReleaseCheckViews.cs`, the two `.Behaviour.cs`,
+  `ProblemResults.cs`, `TrackerTelemetry.cs` and the DI registration; `IssueFiles.cs` is unchanged.
+  Gate: `dotnet build Tcms.slnx` 0 warnings, `dotnet format --verify-no-changes` clean, unit
+  `~Releases.Findings` 164/164 (the new ones each seen failing on broken code), `Tcms.ArchitectureTests` 158/158,
+  `Tcms.Acceptance.046Q2` **23/24**: TP-036 is red (D28). No wiring repair, no test edited. Built but unverified:
+  two writes of one finding at once (the row locks), and the span, log lines and counter, which no test asserts.
 
 ### Q3 — API acceptance tests: what every read shows, and the prompt
 
@@ -1004,77 +1032,10 @@ landed, and both bind to the contract, not to B3 or B4 (D12), so they run beside
 runs beside FE1 and FE2. Q4 never runs beside FE1 or FE2, Q5 never beside T1, and no two `fe` tasks or two
 `ts` tasks run together (D11). G1 waits for B4, T1 and FE2, then DOC1.
 
-TD1, TD2, C1, B1, Q1, B2, Q2, Q3, Q5, Q4, T1, FE1 and FE2 have landed (2026-12-23); the other four prompts are live.
+TD1, TD2, C1, B1, Q1, B2, Q2, B3, Q3, Q5, Q4, T1, FE1 and FE2 have landed (2026-12-23); the other three prompts are live.
 
 ---
 
-
-### B3 — verify and log, similar, close and reopen (be-dotnet, be)
-
-````
-Depends on: Q2, B2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B3 of docs/plans/046-findings.md: verifying, which is logging.
-
-Deliverable: `listSimilarToFinding`, `logFinding`, `closeFinding` and `reopenFinding` work; a logged issue
-serves the finding's files; `FindingRules` passes every row of §2's tables in unit tests, and
-`BugReportTextTests.cs` and `SimilarReaderTests.cs` cover their branches. Q2's 24 acceptance tests pass.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: §2, D5, D10, task B3, and B2's "As built".
-3. docs/specs/2026-12-20-findings-design.md `## Architecture` from "Verifying is logging" to "What a
-   finding's files are".
-4. backend/tests/Tcms.Acceptance.046Q2/ (the tests you turn green; read-only).
-5. backend/src/Tcms.Tracker/Issues/IssueWriteService.cs and the create path, Comments/CommentService.cs,
-   Releases/TestVerdictService.cs, Attachments/IssueFiles.cs, IssueAttachmentService.cs.
-6. The plan: "Close-out — every task".
-
-Build: `BugReportText.cs` (pure), `FindingLogService.cs`, `SimilarReader.cs`.
-
-Traps:
-- One transaction per log, holding the finding's row: the issue, comment or verdict services must join it,
-  not commit their own (D5).
-- Do not add finding files to `IssueFiles.RowsOf`: deleting the issue deletes what it returns.
-- Reduce title words to letters and digits before building the text query.
-- A value a person chose (area) is confirmed, not suggested.
-- `Issue.attachments` also lists the files of findings logged to the issue (null `commentId`, the issue's
-  path as `url`), still not through `RowsOf` (D17).
-- `FindingLog.checked` is generated as `FindingLogChecked`, not `CheckedSurface`: map it for the verdict.
-- A finding that cannot be reopened is `422 finding-not-open`.
-- Q2's tests key a closure's `400` on `note` or `duplicateOfId`, want `account` and `decid` in
-  `finding-incomplete`'s `detail`, and expect the cited result's file above the finding's own, later upload in
-  the bug's Evidence (oldest upload first, `created_at` then `id`; the harness clock stands still).
-- A reopen clears `close_reason`, `closed_by`, `closed_at` and `duplicate_of_id`, or `outcome`, `issue_id`,
-  `verified_by` and `verified_at`: `V42`'s CHECKs refuse an open finding that keeps one.
-- The bug's type is the project's `issue_type.is_defect`; `release_check.finding_id` is mapped, and
-  `ReleaseCheck`'s behaviour does not set it yet.
-- What B2 left you: `FindingRules.OpenRefusal(status, rowVersion, read)` (state, then version) and `Missing(finding,
-  hasFile)`; `hasFile` is `FindingFiles.OfAsync([finding])[finding.Id].Any()` (own and the cited result's).
-  `FindingReader.ReadAsync(finding)` builds the view. `FindingAnswer` and `FindingEndpoints.Answer` take your cases and
-  routes. `FindingService.OnReleaseAsync`, its gate, is private: share it rather than write a second one.
-  `ProblemResults` already has `FindingChanged`, `FindingNotOpen`, `FindingLogged`, `NotARunResult`, `PersonRequired`.
-- A comment inside your transaction goes through `CommentService.StageAsync`; `WriteAsync` opens its own.
-- Lock the finding's row first, the release after it, as the file removal does.
-- `ReleaseFinding.Behaviour.cs` has no log, close or reopen yet, and `Changed(now)` raises `RowVersion`.
-- `TrackerTelemetry.FindingsAre(event)` takes no `as` tag yet; the `…finding.log` span is yours.
-- An integration or acceptance run needs `Storage__MinFreePercent=1` while this disk is nearly full.
-- Design the unit tables branch by branch (the 80% floor is G1's to measure); measure no coverage here.
-- Q3's project may be mid-edit beside you: build only Tcms.slnx and run only your own Q project.
-
-Gate: own tests
-  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test tests/Tcms.Tracker.UnitTests --filter "FullyQualifiedName~Releases.Findings"
-  dotnet test tests/Tcms.Acceptance.046Q2
-  dotnet test tests/Tcms.ArchitectureTests
-Do not run the unfiltered suites.
-
-Commit: `feat(findings): verify and log, similar, close and reopen (046 B3)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B4 — what every read shows, and the prompt that records (be-dotnet, be)
 
@@ -1103,10 +1064,11 @@ Read, in this order:
 
 Traps:
 - One query for a release's findings, never one per row; a task's finding shows under its story.
-- `FindingReader.SummaryOf` and the batch read behind it (`ContextAsync`) are private: add your list reads there, so
-  `missing`, the area and the files are computed once.
-- B1 serves the new members empty or null in `IssueViews`, `ReleaseCheckViews`, `ReleaseContentsReader`
-  (`openFindingCount: 0` too) and `RunReader`: fill them there.
+- `FindingReader.SummariesAsync(projectId, rows)` is public (B3): build list reads on it, so `missing`, the area
+  and the files are computed once; `SummaryOf` and `ContextAsync` stay private.
+- B1 serves the new members empty or null in `IssueViews`, `ReleaseContentsReader` (`openFindingCount: 0` too) and
+  `RunReader`: fill them there. `ReleaseCheckViews` already serves `findingId` and `findingNumber` (B3), and
+  `IssueViews` already injects `FindingFiles` and lists logged findings' files in `attachments`.
 - The agent context's finding is `TestVerdict.finding`, set on `failedVerdict` only and null everywhere
   else (D16); `findingId` and `findingNumber` are on every verdict a finding recorded.
 - The finding instructions go in the fixed Report text, so a stack's own procedure keeps them.
@@ -1170,6 +1132,8 @@ Traps:
 - In a Q test you repair wiring only, named in As built; a test you believe wrong stays red as a dated
   D<n> with both readings.
 - A plan 045 prompt test that B4's change contradicts is found here: it stays red as a dated D<n>.
+- `Tcms.Acceptance.046Q2` `Should_FailTheFoundInBugAndSendItBack_When_ItStillFails` is red on `verdict.RunId`
+  (D28): move it unchanged, it stays red; settle it with the user.
 - `packages/cli` and `packages/mcp` `guideCopies.test.ts` are red since T1 (D20):
   `frontend/src/features/help/sections.tsx` needs `release findings`, `release finding`, `release
   finding-save`, `release finding-note`, `tcms_read_findings`, `tcms_write_finding` and `61 tools` (it says

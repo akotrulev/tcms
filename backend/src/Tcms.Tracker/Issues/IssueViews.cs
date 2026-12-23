@@ -27,6 +27,7 @@ namespace Tcms.Tracker.Issues;
 /// </summary>
 internal sealed class IssueViews(
     TcmsDbContext db, IssueFiles files,
+    FindingFiles findingFiles,
     IssueNeedReader needReader,
     ReleaseCheckViews checkViews,
     RunReader runs,
@@ -77,7 +78,7 @@ internal sealed class IssueViews(
             allowedTransitions: await AllowedTransitionsAsync(userId, issue, catalogue, cancellationToken),
             area: SortingValue(vocabulary.Areas, issue.AreaId),
             assignee: Person(everyone, issue.AssigneeId),
-            attachments: await files.OfIssueAsync(issue.Id, issue.IssueKey, cancellationToken),
+            attachments: await AttachmentsOfAsync(issue, cancellationToken),
             audience: SortingValue(vocabulary.Audiences, issue.AudienceId),
             blocked: Blocked(everyone, issue),
             branchName: BranchName.Of(issue.IssueKey, issue.Title),
@@ -129,6 +130,15 @@ internal sealed class IssueViews(
                 cancellationToken),
             watchers: await WatchersOfAsync(issue.Id, cancellationToken));
     }
+
+    /// <summary>The issue's own files and its comments', then those of the findings logged to it, at the issue's address.</summary>
+    private async Task<IReadOnlyList<Attachment>> AttachmentsOfAsync(IssueRow issue, CancellationToken cancellationToken) =>
+    [
+        .. await files.OfIssueAsync(issue.Id, issue.IssueKey, cancellationToken),
+        .. await files.ViewsAsync(
+            await findingFiles.LoggedToAsync(issue.Id, cancellationToken),
+            file => IssueFiles.Url(issue.IssueKey, file.Id), cancellationToken),
+    ];
 
     /// <summary>The pull requests that name one issue, the most recently updated first.</summary>
     public async Task<IReadOnlyList<IssuePullRequest>> PullRequestsOfAsync(Guid issueId, CancellationToken cancellationToken)

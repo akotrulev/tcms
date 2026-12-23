@@ -47,6 +47,12 @@ public sealed class FindingServiceTests
         yield return Refusal(new FindingAnswer.Changed(), 409, "finding-changed");
         yield return Refusal(new FindingAnswer.NotOpen(), 422, "finding-not-open");
         yield return Refusal(new FindingAnswer.Logged(), 422, "finding-logged");
+        yield return Refusal(new FindingAnswer.Question(), 422, "finding-question");
+        yield return Refusal(new FindingAnswer.Incomplete("account."), 422, "finding-incomplete");
+        yield return Refusal(new FindingAnswer.NotReturnable(), 422, "not-returnable");
+        yield return Refusal(new FindingAnswer.IssueNotOpen(), 422, "issue-not-open");
+        yield return Refusal(new FindingAnswer.NotADuplicateTarget(), 422, "not-a-duplicate-target");
+        yield return Refusal(new FindingAnswer.CheckChanged(), 409, "check-changed");
     }
 
     private static TestCaseData Refusal(object answer, int status, string type) =>
@@ -97,6 +103,68 @@ public sealed class FindingServiceTests
     [Test]
     public void Should_Answer404_When_TheProjectIsUnreachable() =>
         Assert.That(StatusOf(FindingEndpoints.Answer(new TrackerGate<FindingAnswer>.Unreachable())), Is.EqualTo(404));
+
+    [Test]
+    public void Should_Answer409_When_TheFoundInIssueMovedMeanwhile() =>
+        Assert.That(StatusOf(Answered(new FindingAnswer.IssueStale())), Is.EqualTo(409));
+
+    [Test]
+    public void Should_Answer403_When_TheCallerMayNotWriteIssues() =>
+        Assert.That(StatusOf(Answered(new FindingAnswer.MayNotWriteIssues())), Is.EqualTo(403));
+
+    [Test]
+    public void Should_Answer200_When_SimilarIsRead() =>
+        Assert.That(StatusOf(Answered(new FindingAnswer.Similar(new SimilarToFinding([], [])))), Is.EqualTo(200));
+
+    [Test]
+    public void Should_HoldWhatItBecameAndWhoVerifiedIt_When_ItIsLogged()
+    {
+        var finding = Recorded();
+
+        finding.Log(FindingOutcome.EXISTING, Found, Manager, Now);
+
+        Assert.That(
+            (finding.Status, finding.Outcome, finding.IssueId, finding.VerifiedBy, finding.VerifiedAt, finding.RowVersion),
+            Is.EqualTo(("LOGGED", "EXISTING", (Guid?)Found, (Guid?)Manager, (DateTime?)Now.UtcDateTime, 2)));
+    }
+
+    [Test]
+    public void Should_HoldWhyAndWhoClosedIt_When_ItIsClosed()
+    {
+        var finding = Recorded();
+
+        finding.Close(FindingCloseReason.DUPLICATE, "Same.", Found, Manager, Now);
+
+        Assert.That(
+            (finding.Status, finding.CloseReason, finding.CloseNote, finding.DuplicateOfId, finding.ClosedBy, finding.RowVersion),
+            Is.EqualTo(("CLOSED", "DUPLICATE", "Same.", (Guid?)Found, (Guid?)Manager, 2)));
+    }
+
+    [Test]
+    public void Should_HoldNothingOfTheLog_When_ALoggedOneIsReopened()
+    {
+        var finding = Recorded();
+        finding.Log(FindingOutcome.EXISTING, Found, Manager, Now);
+
+        finding.Reopen(Now);
+
+        Assert.That(
+            (finding.Status, finding.Outcome, finding.IssueId, finding.VerifiedBy, finding.VerifiedAt, finding.RowVersion),
+            Is.EqualTo(("OPEN", (string?)null, (Guid?)null, (Guid?)null, (DateTime?)null, 3)));
+    }
+
+    [Test]
+    public void Should_HoldNothingOfTheClose_When_AClosedOneIsReopened()
+    {
+        var finding = Recorded();
+        finding.Close(FindingCloseReason.DUPLICATE, "Same.", Found, Manager, Now);
+
+        finding.Reopen(Now);
+
+        Assert.That(
+            (finding.CloseReason, finding.CloseNote, finding.DuplicateOfId, finding.ClosedBy, finding.ClosedAt),
+            Is.EqualTo(((string?)null, (string?)null, (Guid?)null, (Guid?)null, (DateTime?)null)));
+    }
 
     [Test]
     public void Should_BeOpenAndTheRecorders_When_ItIsRecorded()

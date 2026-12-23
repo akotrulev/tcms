@@ -106,7 +106,9 @@ internal sealed class FindingReader(
             outcome: summary.Outcome,
             owner: summary.Owner,
             releaseId: finding.ReleaseId,
-            returnable: await IsReturnableAsync(finding, release, context, cancellationToken),
+            returnable: await IsReturnableAsync(
+                release, finding.FoundInIssueId is { } found ? context.Issues.GetValueOrDefault(found) : null,
+                cancellationToken),
             rowVersion: finding.RowVersion,
             ruledAt: Instant.Of(finding.RuledAt),
             ruledBy: Person(context, finding.RuledBy),
@@ -125,6 +127,30 @@ internal sealed class FindingReader(
             verifiedAt: Instant.Of(finding.VerifiedAt),
             verifiedBy: Person(context, finding.VerifiedBy),
             version: summary.Version);
+    }
+
+    /// <summary>Findings of one project as rows of a list, in the order given, read once for all of them.</summary>
+    public async Task<IReadOnlyList<FindingSummary>> SummariesAsync(
+        Guid projectId, IReadOnlyList<ReleaseFindingRow> findings, CancellationToken cancellationToken)
+    {
+        var context = await ContextAsync(findings, await AreasAsync(projectId, cancellationToken), [], cancellationToken);
+        return findings.Select(finding => SummaryOf(finding, context)).ToList();
+    }
+
+    /// <summary>Whether "still fails" is offered: <see cref="FindingRules.IsReturnable"/> over what stands now.</summary>
+    /// <param name="foundIn">The finding's found-in issue, or null.</param>
+    public async Task<bool> IsReturnableAsync(ReleaseRow release, IssueRow? foundIn, CancellationToken cancellationToken)
+    {
+        if (foundIn is null)
+        {
+            return false;
+        }
+
+        var listed = await ReleaseIssues.ReadAsync(db, release, cancellationToken);
+        var isDefect = await db.Set<IssueTypeRow>()
+            .AnyAsync(type => type.Id == foundIn.TypeId && type.IsDefect, cancellationToken);
+        return FindingRules.IsReturnable(
+            Enum.Parse<ReleaseStatus>(release.Status), listed.Listed.Any(issue => issue.Id == foundIn.Id), isDefect);
     }
 
     /// <summary>One note as the wire has it.</summary>
@@ -352,21 +378,6 @@ internal sealed class FindingReader(
         testId is { } id
             ? (await db.Set<RunbookTestRow>().AsNoTracking().SingleAsync(test => test.Id == id, cancellationToken)).Key
             : null;
-
-    private async Task<bool> IsReturnableAsync(
-        ReleaseFindingRow finding, ReleaseRow release, Context context, CancellationToken cancellationToken)
-    {
-        if (finding.FoundInIssueId is not { } id || context.Issues.GetValueOrDefault(id) is not { } foundIn)
-        {
-            return false;
-        }
-
-        var listed = await ReleaseIssues.ReadAsync(db, release, cancellationToken);
-        var isDefect = await db.Set<IssueTypeRow>()
-            .AnyAsync(type => type.Id == foundIn.TypeId && type.IsDefect, cancellationToken);
-        return FindingRules.IsReturnable(
-            Enum.Parse<ReleaseStatus>(release.Status), listed.Listed.Any(issue => issue.Id == id), isDefect);
-    }
 
     /// <summary>What a set of findings is shown with, read once for all of them.</summary>
     private sealed record Context(

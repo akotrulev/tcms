@@ -119,11 +119,26 @@ internal static class TrackerTelemetry
     /// <summary>One recording of a finding, from the lock to the commit; tagged with its outcome.</summary>
     public const string FindingCreateSpan = "tracker.release.finding.create";
 
+    /// <summary>One log of a finding, from the permission check to the commit; tagged with its outcome.</summary>
+    public const string FindingLogSpan = "tracker.release.finding.log";
+
+    /// <summary>The finding a span is about: a span attribute, never a metric tag.</summary>
+    public const string FindingTag = "tcms.finding.id";
+
     public const string EventTag = "event";
+
+    /// <summary>What a logged or closed finding became: its outcome or its close reason.</summary>
+    public const string AsTag = "as";
 
     public const string RecordedEvent = "recorded";
 
-    /// <summary>What happened to findings, by <c>event</c> (<c>recorded</c>), counted when the write commits.</summary>
+    public const string LoggedEvent = "logged";
+
+    public const string ClosedEvent = "closed";
+
+    public const string ReopenedEvent = "reopened";
+
+    /// <summary>What happened to findings, by <c>event</c> and, once resolved, <c>as</c>; counted when the write commits.</summary>
     private static readonly Counter<long> Findings = Module.Meter.CreateCounter<long>(
         "tcms.tracker.releases.findings", "{finding}", "Findings of cut releases.");
 
@@ -360,6 +375,12 @@ internal static class TrackerTelemetry
     }
 
     public static void FindingsAre(string happened) => Findings.Add(1, new KeyValuePair<string, object?>(EventTag, happened));
+
+    public static void FindingsAre(string happened, string resolvedAs) =>
+        Findings.Add(
+            1,
+            new KeyValuePair<string, object?>(EventTag, happened),
+            new KeyValuePair<string, object?>(AsTag, resolvedAs));
 
     public static void FilesRemovedBy(string reason, int count) =>
         FilesRemoved.Add(count, new KeyValuePair<string, object?>(ReasonTag, reason));
