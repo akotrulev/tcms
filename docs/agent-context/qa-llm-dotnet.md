@@ -1,6 +1,7 @@
 # qa-llm-dotnet orientation
 
 Baseline: 6ac2a89b plus plan 047 E1 (uncommitted), 2026-12-23.
+Baseline: b5ded24d plus plan 048 E1 (uncommitted), 2026-12-23.
 
 - Three eval suites, both promptfoo 0.128.0 (pinned in each folder's `package.json`; Node ^22.22.2; `npm ci` first). No .NET
   test invokes them; run by hand. Under test on `claude-sonnet-5-5` (no temperature). No LLM judge.
@@ -25,4 +26,11 @@ Baseline: 6ac2a89b plus plan 047 E1 (uncommitted), 2026-12-23.
 - Gate: every example passes, `repeat: 3` (45 calls). Metrics shape, picks, unrelated, proposals, notAgain, absent.
 - Injection cases: description, comment, sheet, a candidate's objective.
 - Calibrate without a key: besides the echo smoke, replay right answers through a throwaway custom provider (must exit 0).
+`backend/evals/story-refine/` (plan 048 E1)
+- Under test: `backend/src/Tcms.Assist/Jobs/RefineStory.md` (key phrases pinned by `RefineStoryJobTests`).
+- Dataset: `cases.json`, 17 synthetic examples (material, waiting items, note, page); `assertions.cjs`, six rules on
+  every case plus only what a case expects.
+- Gate: every case passes, `repeat: 3` (51 calls).
+- Injection cases: description, comment (with a password), linked page.
+- A test var that is `null` makes `promptfoo validate` fail ("Invalid input → at tests"): leave the key out.
 - Last known-good pass rate against the real model: none, never run.

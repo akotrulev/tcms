@@ -1,0 +1,7 @@
+{
+  "name": "tcms-story-refine-eval",
+  "private": true,
+  "description": "Evaluation of backend/src/Tcms.Assist/Jobs/RefineStory.md (plan 048 E1, AC4, AC13 and AC18)",
+  "engines": { "node": "^22.22.2 || ^24.15.0 || >=26" },
+  "devDependencies": { "promptfoo": "0.128.0" }
+}

@@ -30,6 +30,9 @@ public static class AssistServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IAiJobKind, SuggestCasesJob>());
         services.TryAddScoped<CaseSuggestionIssues>();
         services.TryAddScoped<CaseSuggestionRequestService>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IAiJobKind, RefineStoryJob>());
+        services.TryAddScoped<RefinableIssues>();
+        services.TryAddScoped<RefinementRequests>();
         services.TryAddScoped<AiJobKinds>();
         services.TryAddScoped<IAiJobs, AiJobQueue>();
         services.TryAddScoped<AiJobReader>();

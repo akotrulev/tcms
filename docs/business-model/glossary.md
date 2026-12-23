@@ -330,12 +330,14 @@ question (which results a run records itself). Not built yet; spec
 
 ## Settled 2026-12-20 — plan 024 F13 (story refinement proposals)
 
+Built by plan 048 and read in code on 2026-12-23; spec `docs/specs/2026-12-20-story-refinement-design.md`, guide `areas/story-refinement.md`. The screens head the panel **Refinement**.
+
 - **Refinement proposal** — acceptance criteria, a breakdown and open questions filed for one epic or
-  story, waiting for a person. Avoid: proposal on its own (that is a proposed test case), draft story.
+  story, waiting for a person. Avoid: proposal on its own (that is a proposed test case), draft story. Called in code `RefinementProposal` (`refinement_proposal` table; `getRefinement`, `proposeRefinement`; job `story.refine`, titled *Propose criteria and tasks*; tools `tcms_read_refinement`, `tcms_write_refinement`; `issue refinement KEY`). `backend/src/Tcms.Tracker/Refinement/RefinementService.cs`, `backend/src/Tcms.Assist/Jobs/RefineStoryJob.cs`. #observed
 - **Round** — one filing of a refinement proposal; a later round replaces what still waits. Avoid: version,
-  iteration (iterations were removed).
+  iteration (iterations were removed). Called in code `round` (`refinement_proposal.round`, `RefinementRound`; one number per issue); an item a later round replaces is `SUPERSEDED`. `backend/src/Tcms.Tracker/Refinement/RefinementService.cs`. #observed
 - **Proposed criterion / proposed issue** — one item of a refinement proposal; neither a criterion nor an
-  issue until accepted. Avoid: suggested (that is a sorted value nobody has confirmed).
+  issue until accepted. Avoid: suggested (that is a sorted value nobody has confirmed). Called in code `RefinementItem` (`refinement_item` table; `kind` `CRITERION` or `ISSUE`; status `PENDING`, `ACCEPTED`, `REJECTED`, `SUPERSEDED`; `acceptRefinementItems`, `rejectRefinementItems`). ENT-008. `backend/src/Tcms.Tracker/Refinement/RefinementAcceptService.cs`. #observed
 
 ## Settled 2026-12-20 — plan 024 F14 (what happened and what needs you)
 

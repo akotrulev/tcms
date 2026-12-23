@@ -132,7 +132,7 @@ public static class ProblemResults
         type: "job-not-claimable");
 
     /// <summary>Plan 047: AI work was asked for on an instance with AI switched off.</summary>
-    public static ProblemResult AssistDisabled() =>
+    public static ProblemResult CaseSuggestionAssistDisabled() =>
         Create(409, "AI is switched off", "This instance runs no AI work. Cases can still be linked by hand.",
             type: "assist-disabled");
 
@@ -157,6 +157,28 @@ public static class ProblemResults
     /// </summary>
     public static ProblemResult NeedRefused(string type, string detail) =>
         Create(422, "That need cannot be added", detail, type: type);
+
+    /// <summary>A proposal was asked, filed or accepted on an issue whose type is not refined (plan 048).</summary>
+    public static ProblemResult NotRefinable(string detail) =>
+        Create(422, "That issue is not refined", detail, type: "not-refinable");
+
+    /// <summary>Plan 048: a proposal was asked for on an instance with AI off. Nothing was stored.</summary>
+    public static ProblemResult AssistDisabled() =>
+        Create(409, "AI is switched off",
+            "AI is switched off on this instance, so no proposal can be asked for here. An assistant of your own can still file one.",
+            type: "assist-disabled");
+
+    /// <summary>A newer round replaced an item of the request (plan 048).</summary>
+    public static ProblemResult ProposalSuperseded() =>
+        Create(409, "A newer proposal replaced that",
+            "Something newer was proposed for this issue, so nothing was changed. Read the proposal again.",
+            type: "proposal-superseded");
+
+    /// <summary>An item of the request was decided the other way (plan 048).</summary>
+    public static ProblemResult AlreadyDecided() =>
+        Create(409, "That is decided already",
+            "An item was accepted or rejected the other way, so nothing was changed. Read the proposal again.",
+            type: "already-decided");
 
     /// <summary>Blocking is a mark on work in progress: an issue in a status of kind <c>DONE</c> takes none (plan 037).</summary>
     public static ProblemResult IssueDone(string detail) =>
@@ -223,7 +245,7 @@ public static class ProblemResults
             type: "person-required");
 
     /// <summary>Plan 047: a case suggestion was accepted where it had been rejected, or the other way round.</summary>
-    public static ProblemResult AlreadyDecided() =>
+    public static ProblemResult SuggestionAlreadyDecided() =>
         Create(409, "That suggestion was already decided",
             "It was decided the other way, so nothing changed. Reload the issue to see its linked cases.",
             type: "already-decided");

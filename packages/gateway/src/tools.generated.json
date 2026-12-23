@@ -130,6 +130,11 @@
     "deletes": false
   },
   {
+    "name": "tcms_read_refinement",
+    "write": false,
+    "deletes": false
+  },
+  {
     "name": "tcms_read_release",
     "write": false,
     "deletes": false
@@ -253,6 +258,11 @@
     "name": "tcms_write_rate_card",
     "write": true,
     "deletes": true
+  },
+  {
+    "name": "tcms_write_refinement",
+    "write": true,
+    "deletes": false
   },
   {
     "name": "tcms_write_release",

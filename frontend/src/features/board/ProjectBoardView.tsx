@@ -9,7 +9,7 @@ import {
 } from '@dnd-kit/core';
 import { X } from 'lucide-react';
 import { useMemo, useState, type CSSProperties } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import { useAnnounce } from '../../a11y/useAnnounce';
 import { ApiError } from '../../api/client';
 import {
@@ -27,11 +27,13 @@ import { useCan } from '../../auth/useCan';
 import { DataRegion } from '../../components/DataRegion';
 import { PermissionGate } from '../../components/PermissionGate';
 import { Banner, Chip, FilterStrip } from '../../components/kit';
+import { Button } from '../../components/ui';
 import { NativeSelect } from '../../components/ui/native-select';
 import { cn } from '../../lib/cn';
 import { priorityLabels } from '../../lib/labels';
 import { plural } from '../../lib/format';
 import { toast } from '../../notifications/toast';
+import { AskProposalDialog } from './AskProposalDialog';
 import { BlockDialog } from './BlockDialog';
 import { BoardCardFace } from './BoardCardFace';
 import { BlockActionsContext, type BlockActions } from './blockActions';
@@ -39,7 +41,9 @@ import { ColumnHeader } from './ColumnHeader';
 import { CutButton } from './CutButton';
 import { GroupMenu } from './GroupMenu';
 import { PickStackDialog } from './PickStackDialog';
+import { RefinementCardsContext } from './refinementCards';
 import { Swimlane } from './Swimlane';
+import { useBoardRefinement } from './useBoardRefinement';
 import { sumLinkedCases } from './linkedCases';
 import { groupFirst } from './boardCollision';
 import { boardKeyboardCoordinates } from './boardKeyboard';
@@ -179,6 +183,8 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
   const boards = useBoards(projectId);
   const boardId = params.get('board') ?? boards.data?.[0]?.id ?? '';
   const config = useBoardConfig(boardId);
+  const refinement = useBoardRefinement(projectId, config.data?.kind === 'REFINEMENT');
+  const asked = refinement.target;
 
   /*
     ~~The filter, read out of the URL on every render.~~ → **the same read, now in `useWorkFilter`**
@@ -424,8 +430,19 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
 
   return (
     <BlockActionsContext value={blockActions}>
+    <RefinementCardsContext value={refinement.cards}>
     <div data-testid={`${TEST_ID}.View`}>
       {blocking !== null && <BlockDialog issueKey={blocking} onClose={() => setBlocking(null)} />}
+      {asked && (
+        <AskProposalDialog
+          issueKey={asked.issueKey}
+          waiting={asked.waiting}
+          opener={asked.opener}
+          pending={refinement.asking}
+          onAsk={(note) => refinement.request(asked.issueKey, note)}
+          onClose={refinement.close}
+        />
+      )}
       <WorkStripActions>
         <GroupMenu projectId={projectId} boardId={boardId} />
       <FilterStrip
@@ -527,6 +544,29 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
             </button>
           </Banner>
         </div>
+      )}
+
+      {refinement.problem && (
+        <div role="alert" className="mb-3">
+          <Banner tone="bad" data-testid={`${TEST_ID}.Refinement.RunFailed`}>
+            <span>
+              <strong>{refinement.problem.title}.</strong> {refinement.problem.body}{' '}
+              {refinement.problem.action === 'key' && (
+                <RouterLink to="/account/ai" data-testid={`${TEST_ID}.Refinement.CheckKeyLink`}>
+                  Check your key
+                </RouterLink>
+              )}
+            </span>
+          </Banner>
+        </div>
+      )}
+      {refinement.jobsUnread && (
+        <Banner tone="warn" data-testid={`${TEST_ID}.Refinement.JobsUnknown`} className="mb-3 items-center">
+          <span className="flex-1">The AI work list could not be read.</span>
+          <Button size="sm" onClick={refinement.retryJobs} data-testid={`${TEST_ID}.Refinement.JobsRetryButton`}>
+            Try again
+          </Button>
+        </Banner>
       )}
 
       {/*
@@ -739,6 +779,7 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
         )}
       </DataRegion>
     </div>
+    </RefinementCardsContext>
     </BlockActionsContext>
   );
 }

@@ -57,6 +57,7 @@ import {
   cardMoveResult,
   label,
   rankResult,
+  refinementOutcome,
   caseDetail,
   casePage,
   caseStatus,
@@ -124,6 +125,10 @@ const WATCHED = ['idempotency-key', 'if-match'] as const;
  * report generate (audit E2).
  */
 const CREATE_WITHOUT_A_KEY: Record<string, string> = {
+  'tcms_write_refinement.propose':
+    'POST /issues/{key}/refinement declares no Idempotency-Key (plan 048). A filing sent twice is a '
+    + 'second round: its items replace the ones the first left waiting, so a reviewer sees them once, '
+    + 'and nothing reaches the issue or the board until a person accepts.',
   'tcms_write_client.record':
     'POST /clients declares no Idempotency-Key, and the parameter\'s own scope is the reason '
     + '`tcms_write_absence.record` below gives: it deduplicates within `(company, project, key)` '
@@ -970,6 +975,12 @@ const INVOCATIONS: Record<string, Invocation> = {
         status: 200, body: packIssue(),
       },
     },
+  },
+  'tcms_write_refinement.propose': {
+    tool: 'tcms_write_refinement',
+    input: { action: 'propose', issue: 'ACME-124', criteria: ['A session lasts thirty days'] },
+    path: '/issues/ACME-124/refinement',
+    routes: { 'POST /issues/ACME-124/refinement': { status: 200, body: refinementOutcome() } },
   },
   'tcms_write_backlog.rank': {
     tool: 'tcms_write_backlog',

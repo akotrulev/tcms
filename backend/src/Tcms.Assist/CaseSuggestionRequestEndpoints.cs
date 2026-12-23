@@ -34,7 +34,7 @@ internal static class CaseSuggestionRequestEndpoints
         CaseSuggestionRequestOutcome.PersonRequired => ProblemResults.PersonRequired(),
         CaseSuggestionRequestOutcome.Denied =>
             ProblemResults.Forbidden("You do not have permission to contribute to this project."),
-        CaseSuggestionRequestOutcome.AssistDisabled => ProblemResults.AssistDisabled(),
+        CaseSuggestionRequestOutcome.AssistDisabled => ProblemResults.CaseSuggestionAssistDisabled(),
         _ => throw new InvalidOperationException($"{outcome.GetType().Name} has no answer."),
     };
 }

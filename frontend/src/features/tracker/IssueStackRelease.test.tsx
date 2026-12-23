@@ -18,6 +18,7 @@ import {
   anIssueType,
   projectSettings,
   aTimeRollup,
+  aRefinement,
 } from '../../test/fixtures'
 import { IssueDetailPage } from './IssueDetailPage'
 
@@ -50,6 +51,7 @@ function mockReads(permissions: PermissionKey[] = MEMBER_KEYS, stacks = [backend
     if (/^\/issues\/[^/]+\/(comments|test-cases|doc-links|case-suggestions)$/.test(path)) return []
     if (/^\/projects\/[^/]+\/ai-proposals\?/.test(path)) return { items: [], page: 0, size: 20, total: 0 }
     if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
+    if (/^\/issues\/[^/]+\/refinement$/.test(path)) return aRefinement()
     if (/^\/issues\/[^/]+$/.test(path)) return current
     throw new Error(`unmocked read: ${path}`)
   }) as never)

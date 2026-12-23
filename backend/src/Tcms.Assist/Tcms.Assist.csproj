@@ -14,6 +14,7 @@
     <EmbeddedResource Include="Jobs/SortIssues.md" LogicalName="Tcms.Assist.Jobs.SortIssues.md" />
     <EmbeddedResource Include="Jobs/WritePack.md" LogicalName="Tcms.Assist.Jobs.WritePack.md" />
     <EmbeddedResource Include="Jobs/SuggestCases.md" LogicalName="Tcms.Assist.Jobs.SuggestCases.md" />
+    <EmbeddedResource Include="Jobs/RefineStory.md" LogicalName="Tcms.Assist.Jobs.RefineStory.md" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Tcms.Assist.UnitTests" />

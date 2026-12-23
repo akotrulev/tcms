@@ -1382,3 +1382,30 @@ export interface CaseFilters {
   page?: number;
   size?: number;
 }
+
+// --- story refinement (plan 048) ---
+export type RefinementBlocker = S['RefinementBlocker'];
+export type RefinementItemKind = S['RefinementItemKind'];
+export type RefinementSkipReason = S['RefinementSkipReason'];
+export type Refinement = S['Refinement'];
+export type RefinementRound = S['RefinementRound'];
+export type RefinementItem = S['RefinementItem'];
+export type RefinementNeed = S['RefinementNeed'];
+export type RefinementInput = S['RefinementInput'];
+export type RefinementIssueInput = S['RefinementIssueInput'];
+export type RefinementOutcome = S['RefinementOutcome'];
+export type RefinementOutcomeItem = S['RefinementOutcomeItem'];
+export type RefinementAcceptInput = S['RefinementAcceptInput'];
+export type RefinementAcceptItem = S['RefinementAcceptItem'];
+export type RefinementNeedInput = S['RefinementNeedInput'];
+export type RefinementAcceptResult = S['RefinementAcceptResult'];
+export type RefinementCreated = S['RefinementCreated'];
+export type RefinementRejectInput = S['RefinementRejectInput'];
+export type RefinementMaterial = S['RefinementMaterial'];
+export type RefinementMaterialComment = S['RefinementMaterialComment'];
+export type RefinementMaterialParent = S['RefinementMaterialParent'];
+export type RefinementMaterialChild = S['RefinementMaterialChild'];
+export type RefinementAllowedType = S['RefinementAllowedType'];
+export type RefinementMaterialPage = S['RefinementMaterialPage'];
+export type RefinementRequestInput = S['RefinementRequestInput'];
+export type RefinementRequest = S['RefinementRequest'];

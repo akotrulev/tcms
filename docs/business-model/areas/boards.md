@@ -155,6 +155,7 @@ Use it when work cannot go on and the reason should be seen by everyone.
 
 - **Refinement** lists epics and stories only; **Board** lists everything but epics.
 - A story in Ready is in To do on **Board**.
+- On **Refinement**, **⋮** on a card holds **Ask for a proposal**, with AI on. The card then reads “Proposing”, “Waiting for a key” or “3 to review”.
 
 ### Use boards from the command line
 
@@ -199,8 +200,6 @@ Your connected assistant acts as you, with no more reach than a Member.
 - With several active stacks and none named, the card is done in no release and the assistant says so.
 
 ## For Managers
-
-A Company Admin can do these on every project.
 
 ### Change the statuses
 
@@ -266,13 +265,14 @@ A Company Admin can do these on every project.
 No. A card already in the Done status is not changed by a drop on the same column; give the issue a stack and a release on the issue.
 
 ### Is there still a Blocked column, or a testing board?
-No. The PM, Dev and QA boards and the statuses Ready to develop, Ready for test, In test, Ready to deploy, Rework and Blocked are gone. An issue that was blocked is in Working with the mark and the reason “Blocked before the upgrade”.
+No. An issue that was blocked is in Working with the mark and the reason “Blocked before the upgrade”.
 
 ## See also
 
 - [Releases](releases.md) — each stack's open release and how an issue is planned into it.
 - [Cut a release](release-testing.md) — what **Cut** on a stack's group does.
 - [Test a cut release](release-verdicts.md) — the failed mark.
+- [Story refinement](story-refinement.md) — proposed criteria and tasks.
 - [Stacks: set up and retire](stacks-setup.md) — the stacks whose releases are the groups.
 - [Pull requests](pull-requests.md) — how a pull request moves a card.
 
@@ -293,8 +293,8 @@ These are questions for the product owner that the code cannot answer. Write the
 ## About this document
 
 **Created:** 2026-12-21
-**Last updated:** 2026-12-22
-**Describes:** the product as it was on 2026-12-22
+**Last updated:** 2026-12-23
+**Describes:** the product as it was on 2026-12-23
 **Screenshots:** pending — the lab runs the main line, which does not yet hold these screens
 
-<!-- guide · id: AREA-011 · owner: product:doc-business-model · source: documenter @ 81092f46 · spec: 2026-12-20-three-column-board-design · audience: shareable -->
+<!-- guide · id: AREA-011 · owner: product:doc-business-model · source: documenter @ 32caa305 · spec: 2026-12-20-three-column-board-design · audience: shareable -->

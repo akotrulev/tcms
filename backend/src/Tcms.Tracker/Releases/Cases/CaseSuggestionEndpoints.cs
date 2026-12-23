@@ -71,7 +71,7 @@ public static class CaseSuggestionEndpoints
             CaseSuggestionOutcome.Material material => Results.Ok(material.Issue),
             CaseSuggestionOutcome.Invalid invalid => ProblemResults.BadRequest(invalid.Errors),
             CaseSuggestionOutcome.PersonRequired => ProblemResults.PersonRequired(),
-            CaseSuggestionOutcome.AlreadyDecided => ProblemResults.AlreadyDecided(),
+            CaseSuggestionOutcome.AlreadyDecided => ProblemResults.SuggestionAlreadyDecided(),
             CaseSuggestionOutcome.Stale => ProblemResults.Stale("issue"),
             CaseSuggestionOutcome.NotFound => Results.NotFound(),
             var outcome => throw new InvalidOperationException($"{outcome.GetType().Name} has no answer."),

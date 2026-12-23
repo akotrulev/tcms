@@ -32,7 +32,30 @@ internal static class TrackerTelemetry
     /// <summary>One proposed area accepted or dismissed, tagged with its operation.</summary>
     public const string AreaProposalSpan = "tracker.area_proposal.decide";
 
+    /// <summary>One filing of a proposal, from the eligibility check to the commit; tagged with its outcome.</summary>
+    public const string RefinementProposeSpan = "tracker.refinement.propose";
+
+    /// <summary>One accept of proposed items, from the lock to the commit; tagged with its outcome.</summary>
+    public const string RefinementAcceptSpan = "tracker.refinement.accept";
+
     public const string FieldTag = "field";
+
+    public const string ProposedItems = "proposed";
+
+    public const string SkippedItems = "skipped";
+
+    public const string RejectedItems = "rejected";
+
+    public const string SupersededItems = "superseded";
+
+    public const string AcceptedItems = "accepted";
+
+    /// <summary>
+    /// Proposed refinement items, by <c>outcome</c> (<c>proposed</c>, <c>skipped</c>, <c>accepted</c>, <c>rejected</c>,
+    /// <c>superseded</c>), counted when the write commits.
+    /// </summary>
+    private static readonly Counter<long> RefinementItems = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.refinement_items", "{item}", "Proposed refinement items.");
 
     /// <summary>Issues that started a wait to be sorted, counted when the write that marked them commits.</summary>
     public static readonly Counter<long> SortingRequests = Module.Meter.CreateCounter<long>(
@@ -304,6 +327,15 @@ internal static class TrackerTelemetry
     /// </summary>
     public static readonly Counter<long> UploadLinksRedeemed = Module.Meter.CreateCounter<long>(
         "tcms.tracker.upload_link.redeemed", "{send}", "Files sent to upload links.");
+
+    /// <summary>A count of none is not recorded.</summary>
+    public static void RefinementItemsAre(string outcome, int count)
+    {
+        if (count > 0)
+        {
+            RefinementItems.Add(count, new KeyValuePair<string, object?>(TelemetryAttributes.Outcome, outcome));
+        }
+    }
 
     public static void FilesRemovedBy(string reason, int count) =>
         FilesRemoved.Add(count, new KeyValuePair<string, object?>(ReasonTag, reason));

@@ -37,6 +37,7 @@ public sealed class ExportCoverage(DbConnectionFactory connections)
         ["test_execution.executed_by_token"] = "an api_token id",
         ["ai_proposal.created_token_id"] = "an api_token id",
         ["issue_case_suggestion.created_token_id"] = "an api_token id",
+        ["refinement_proposal.created_token_id"] = "an api_token id",
         ["ai_job.input_tokens"] = "a count of model tokens spent, not a credential",
         ["ai_job.output_tokens"] = "a count of model tokens spent, not a credential",
         ["ai_job.server_agent_tokens_month"] = "the first day of the month a job's tokens count in",

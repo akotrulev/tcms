@@ -46,6 +46,7 @@ import {
 import {
   InputError, PAGING_PROPERTIES, bool, idProperty, issueKeyOf, num, requireStr, str, strings,
 } from './input.js';
+import { readRefinement } from './refinement.js';
 import { readPack } from './releasePack.js';
 import { Picture } from './result.js';
 import type { Session } from './session.js';
@@ -2566,6 +2567,7 @@ export const READ_TOOLS: readonly ToolDefinition[] = [
   readBoard,
   readRelease,
   readPack,
+  readRefinement,
   listProposals,
   triage,
   readTimesheet,

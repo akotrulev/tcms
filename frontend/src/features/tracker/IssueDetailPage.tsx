@@ -25,6 +25,7 @@ import { AssistantRailPanel, TaskPanels } from './TaskPanels';
 import { TransitionMenu } from './TransitionMenu';
 import { AiEligibleMarker } from './AiEligibleMarker';
 import { MergeWaitingBanner, PullRequestsPanel } from './PullRequestsPanel';
+import { RefinementPanel } from './RefinementPanel';
 import { ReleaseField } from './ReleaseField';
 import { StackField } from './StackField';
 import { IssueSummaryLine } from './IssueSummaryLine';
@@ -177,6 +178,7 @@ function IssueBody({ issue }: { issue: ReturnType<typeof useIssue>['data'] & {} 
             <EpicTimePanel epicKey={issue.key} enabled={tracksTime} />
           )}
           {issue.type.level === 'STORY' && <StoryPanels issue={issue} />}
+          {issue.type.level !== 'TASK' && <RefinementPanel key={`refinement-${issue.key}`} issue={issue} />}
           {issue.type.level === 'TASK' && <TaskPanels issue={issue} />}
           {issue.type.level !== 'EPIC' && <NeedsPanel key={`needs-${issue.key}`} issue={issue} />}
           {issue.type.level !== 'EPIC' && <PullRequestsPanel issue={issue} />}

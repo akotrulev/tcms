@@ -13,6 +13,7 @@ using Tcms.Tracker.Facts;
 using Tcms.Tracker.Imports;
 using Tcms.Tracker.Issues;
 using Tcms.Tracker.PullRequests;
+using Tcms.Tracker.Refinement;
 using Tcms.Tracker.Releases;
 using Tcms.Tracker.Releases.Cases;
 using Tcms.Tracker.Releases.Packs;
@@ -97,6 +98,10 @@ public static class TrackerServiceCollectionExtensions
         services.AddScoped<IVerificationService, VerificationService>();
         services.AddScoped<SuggestionMaterialReader>();
         services.AddScoped<CaseSuggestionService>();
+        services.AddScoped<RefinementViews>();
+        services.AddScoped<RefinementMaterialReader>();
+        services.AddScoped<RefinementService>();
+        services.AddScoped<RefinementAcceptService>();
         services.AddImports();
         services.AddImportRuns();
         return services;

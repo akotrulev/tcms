@@ -304,7 +304,7 @@ SQL, for the request's eligibility check only.
 
 ### Migrations
 
-`V33__refinement.sql`, additive, after F12's `V32`. No backfill.
+~~`V33__refinement.sql`, additive, after F12's `V32`.~~ → superseded 2026-12-23 (plan 048 D9): `V40__refinement.sql`, numbered at integration, additive. No backfill.
 
 ### Open questions
 
@@ -555,4 +555,4 @@ otherwise have been asked.
   `tcms_open_doc_page`.
 - The card's count comes with the board's cards; the job's state comes from `listAiJobs`, so the Tracker
   never reads the Assist tables.
-- Migration `V33`; later features continue from `V34`.
+- ~~Migration `V33`; later features continue from `V34`.~~ → superseded 2026-12-23: the migration is `V40` (plan 048 D9).

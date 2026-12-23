@@ -159,7 +159,7 @@ The count below is the **outcome** of this rule, not a target.
 
 ---
 
-## 3. The MCP surface — ~~21~~ ~~26~~ ~~28~~ ~~30~~ ~~34~~ ~~37~~ ~~39~~ ~~43~~ ~~44~~ ~~45~~ ~~51~~ ~~52~~ ~~54~~ 56 tools (plan 040 T1 added `tcms_write_sorting`, §3.16; plan 044 T1 `tcms_read_pack` and `tcms_write_pack`, §3.20; plan 047 T1 `tcms_read_case_suggestions` and `tcms_write_case_suggestions`, §3.21)
+## 3. The MCP surface — ~~21~~ ~~26~~ ~~28~~ ~~30~~ ~~34~~ ~~37~~ ~~39~~ ~~43~~ ~~44~~ ~~45~~ ~~51~~ ~~52~~ ~~54~~ ~~56~~ 58 tools (plan 040 T1 added `tcms_write_sorting`, §3.16; plan 044 T1 `tcms_read_pack` and `tcms_write_pack`, §3.20; plan 048 T1 `tcms_read_refinement` and `tcms_write_refinement`, §3.21; plan 047 T1 `tcms_read_case_suggestions` and `tcms_write_case_suggestions`, §3.22)
 
 Namespaced `tcms_*`. `projectId` and `companyId` **do not appear in any schema** (§4.1).
 
@@ -218,8 +218,10 @@ Namespaced `tcms_*`. `projectId` and `companyId` **do not appear in any schema**
 | 51 | `tcms_comment_delete` | `project:contribute` | `DELETE /issues/{key}/comments/{commentId}` | 035 T1 — see §3.13 |
 | 53 | `tcms_read_pack` | `project:contribute` | `GET /releases/{id}/pack`, `…/pack/material`, `…/pack/prompt` | 044 T1 — see §3.20 |
 | 54 | `tcms_write_pack` | `project:contribute` | `PUT /releases/{id}/issues/{key}/sheet` | 044 T1 — see §3.20 |
-| 55 | `tcms_read_case_suggestions` | `project:contribute` | `GET /issues/{key}/test-cases`, `…/case-suggestions`, `…/case-suggestions/material`, `GET …/ai-proposals?issueKey`, `GET /releases/{id}/issues/{key}/cases` | 047 T1 — see §3.21 |
-| 56 | `tcms_write_case_suggestions` | `issue:write` + `case:create` | `POST /issues/{key}/case-suggestions`, `POST …/ai-proposals` | 047 T1 — see §3.21 |
+| 55 | `tcms_read_refinement` | `project:read` | `GET /issues/{key}/refinement`, `…/material` | 048 T1 — see §3.21 |
+| 56 | `tcms_write_refinement` | `issue:write` | `POST /issues/{key}/refinement` | 048 T1 — see §3.21 |
+| 57 | `tcms_read_case_suggestions` | `project:contribute` | `GET /issues/{key}/test-cases`, `…/case-suggestions`, `…/case-suggestions/material`, `GET …/ai-proposals?issueKey`, `GET /releases/{id}/issues/{key}/cases` | 047 T1 — see §3.22 |
+| 58 | `tcms_write_case_suggestions` | `issue:write` + `case:create` | `POST /issues/{key}/case-suggestions`, `POST …/ai-proposals` | 047 T1 — see §3.22 |
 
 Eighteen are buildable against today's contract; two need §4.2's contract addition first; one has a
 blocked arm (§5).
@@ -1885,7 +1887,82 @@ their envelope and error vocabulary. A part is bounded by the release's area lim
 
 ---
 
-### 3.21 Test cases mapped to issues (047 T1)
+### 3.21 Story refinement (048 T1)
+
+Derived from `docs/specs/2026-12-20-story-refinement-design.md` (`## API surface`, "Consumers" and "Shared
+schemas"), the operations in `docs/specs/openapi.yaml` and plan 048 D17; no server implemented them when
+this was written (plan 048 D13). Stack TypeScript, `@modelcontextprotocol/sdk` 1.32.1. It inherits the
+envelope and error vocabulary of the rest of the surface. One round holds at most 15 criteria, 12 issues
+and 10 questions, so nothing here is paged.
+
+| Capability | Intent | Kind | Source | Auth | Idempotent | Flow |
+|---|---|---|---|---|---|---|
+| `tcms issue refinement KEY` | Print what waits for review on an epic or story, and what was decided | read | `packages/cli/src/reads.ts` → `GET /issues/{key}/refinement` | `project:read` | yes | R |
+| `tcms_read_refinement {view: proposal}` | Read what waits and what was decided | read | `packages/mcp/src/refinement.ts` → as above | `project:read` | yes | P |
+| `tcms_read_refinement {view: material}` | Read what a proposal is written from | read | as above → `…/refinement/material` | `project:read` | yes | P |
+| `tcms_write_refinement {action: propose}` | File proposed criteria, child issues and questions | write | `packages/mcp/src/refinement.ts` → `POST /issues/{key}/refinement` | `issue:write` | no: a second round | P |
+
+#### Inputs
+
+| Name | Type | Required | Constraints | Example | Notes |
+|---|---|---|---|---|---|
+| `KEY` / `issue` | string | yes | an epic or story | `ACME-124` | from `tcms_read_issue` / `issue list` |
+| `view` | enum | yes | `proposal`, `material` | `material` | |
+| `action` | enum | yes | `propose` | `propose` | |
+| `summary` | string | no | at most 1 000 characters | `Sessions end on every device.` | |
+| `questions` | string[] | no | the first 10 are kept | `How long does a session last?` | |
+| `criteria` | string[] | no | each at most 500 characters | `A session lasts thirty days` | criteria of the refined issue |
+| `issues` | object[] | no | `typeName` and `title` required | `{typeName: Sub-task, title: Show the session list}` | |
+| `issues[].ref` | string | no | | `api` | a name of this filing, for another issue's `needs` |
+| `issues[].typeName` | string | yes | a name of `allowedTypes` | `Sub-task` | from `view: material` |
+| `issues[].title` | string | yes | at most 500 characters | `Revoke one session from the API` | |
+| `issues[].description` | string | no | Markdown, at most 4 000 characters | `One endpoint per session.` | |
+| `issues[].stackName` | string | for a type that `needsStack`, with two or more stacks | a name of `stacks` | `Backend` | from `view: material` |
+| `issues[].criteria` | string[] | no | at most 8 | `A revoked session answers 401` | |
+| `issues[].needs` | string[] | no | a `ref` of this filing, or an existing child's key | `api` | child keys from `view: material` |
+
+The body is the four members as given: the server resolves types and stacks by name. No
+`Idempotency-Key`: the operation declares none.
+
+#### Outputs
+
+- `issue refinement` prints why the issue cannot be refined, if it cannot; the latest round (number, date,
+  who, whether with a token, summary); each waiting item (a criterion's text; a proposed issue's type,
+  title, stack, description, criteria and needs); the questions; the accepted and rejected counts and the
+  rejected titles. An issue never refined prints that nothing was proposed. Other people's text loses its
+  control characters. `--json` is the response as served.
+- `tcms_read_refinement` answers `Refinement` or `RefinementMaterial` as served. Its result ceiling is
+  raised (§4.6).
+- `tcms_write_refinement` answers `RefinementOutcome`: each item with `added`, or `skipped` and why. When
+  `proposalId` is null it adds `notice`, saying nothing was stored.
+
+#### Errors, and what to do next
+
+| When | Code (CLI exit) | Do next |
+|---|---|---|
+| an unknown `view` or `action`, a member of the wrong type, `422 not-refinable`, `issue-done`, `release-frozen`, `400` on a text over its length | `invalid_input` (2) | correct the input; a done or frozen issue takes no proposal |
+| `403` | `forbidden` (4) | the message names `issue:write` |
+| `404` | `not_found` (5) | check the key |
+| an item `skipped` | success | `STACK_*`: use a name from `stacks`; `TYPE_NOT_ALLOWED`: use `allowedTypes`; `EXISTS`, `REJECTED_BEFORE`, `DUPLICATE`, `TOO_MANY`: leave it out |
+
+#### Flows
+
+- **P — an assistant.** `tcms_read_refinement {view: material}` → `allowedTypes`, `stacks`, `waiting` →
+  `tcms_write_refinement {propose}`, filing again each waiting item still wanted → `tcms_read_refinement
+  {view: proposal}`. A person accepts or rejects in the web app.
+- **R — a person or a script (CLI).** `issue list` → key → `issue refinement KEY`.
+
+#### Not exposed
+
+- **No command or tool accepts, rejects or asks for a proposal.** Each is a signed-in person's, and both
+  adapters hold a token.
+- **No command files a proposal.** The design gives the CLI the read only.
+- **Filing is not an arm of `tcms_write_issue`**: the server's refinement job is handed
+  `tcms_read_refinement`, `tcms_write_refinement` and `tcms_open_doc_page`, and must not create an issue.
+
+---
+
+### 3.22 Test cases mapped to issues (047 T1)
 
 Derived from `docs/specs/2026-12-20-test-cases-by-area-design.md` (`## API surface`, "Consumers") and the
 operations in `docs/specs/openapi.yaml`; no server implemented the case operations when this was written
@@ -2025,7 +2102,7 @@ because implying a next page the endpoint does not have would be worse than sayi
 the default on ~~exactly two tools — `tcms_open_doc_page` and `tcms_open_case` — because both return
 one authored document~~ → a few tools — `tcms_open_doc_page`, `tcms_open_case`, `tcms_shape`,
 `tcms_process`, `tcms_write_sorting`, `tcms_read_pack` (plan 044: a part's material, which the
-contract does not page) and `tcms_read_case_suggestions` (plan 047: up to 200 candidate cases) — because each returns grounding
+contract does not page), `tcms_read_refinement` (plan 048: an issue’s material, the same) and `tcms_read_case_suggestions` (plan 047: up to 200 candidate cases) — because each returns grounding
 whose truncation would be silently misleading ~~grounding~~. Every other tool
 paginates instead of raising its ceiling.
 
@@ -2066,7 +2143,7 @@ needing a separate decision. A bulk generation therefore decomposes per item.
 ## 6. The CLI surface
 
 `tcms <noun> <verb>`, one command per operation the `Agent` role can reach — approximately ~~45~~ ~~53~~ 61,
-against the MCP surface's ~~21~~ ~~28~~ ~~30~~ ~~34~~ ~~37~~ 45. **The registry holds ~~43~~ ~~53~~ ~~55~~ ~~58~~ ~~64~~ ~~68~~ ~~94~~ ~~100~~ ~~103~~ ~~105~~ 112** (counted 2026-12-23; plan 044 T1 added `release pack` and `release pack-save`, §3.20; plan 037 T1 added `issue block` and `issue unblock`) (`COMMANDS`, plan 036 T1 added seven — `stack list` and five stack writes and `issue edit` — and removed four: `release create`, `publish`, `delete` and `issue release`; six of them 035's (§3.13), the rest measured
+against the MCP surface's ~~21~~ ~~28~~ ~~30~~ ~~34~~ ~~37~~ 45. **The registry holds ~~43~~ ~~53~~ ~~55~~ ~~58~~ ~~64~~ ~~68~~ ~~94~~ ~~100~~ ~~103~~ ~~105~~ ~~112~~ 113** (counted 2026-12-23; plan 048 T1 added `issue refinement`, §3.21; plan 044 T1 added `release pack` and `release pack-save`, §3.20; plan 037 T1 added `issue block` and `issue unblock`) (`COMMANDS`, plan 036 T1 added seven — `stack list` and five stack writes and `issue edit` — and removed four: `release create`, `publish`, `delete` and `issue release`; six of them 035's (§3.13), the rest measured
 022 T3b, eight of them 012's board verbs, ten 013's release verbs, two 014's import reads, three
 015's issue verbs, six 016's time verbs, four 017's staffing verbs and three this slice's — `doc
 adopt`, `process` and `spec import`),
