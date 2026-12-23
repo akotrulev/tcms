@@ -1,8 +1,8 @@
 -- =============================================================================
--- V41 — test cases for an issue: a suggested existing case, and the issue a proposed one is for (plan 047 B1)
+-- V42 — test cases for an issue: a suggested existing case, and the issue a proposed one is for (plan 047 B1)
 --
 -- Additive: links made by hand stay as they are, so there is nothing to back-fill. It was written as V32 and moved past
--- V40 (plan 048) when plan 047 was integrated.
+-- V41 (plan 045) when plan 047 was integrated.
 -- =============================================================================
 
 
