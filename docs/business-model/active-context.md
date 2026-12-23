@@ -2,6 +2,15 @@
 
 ## Session log (newest first)
 
+- **2026-12-23 · `documenter` · plan 046 DOC1 (findings) @ `e28afccf`.** New guide
+  [release-findings](areas/release-findings.md) (AREA-025); ENT-011, DEC-009; release-runs no longer says a run only
+  drafts bugs; release-shipping says a closed release's findings stay workable; release-verdicts and release-packs point
+  at it; glossary F17 rows named in code; features.md; delivery note 046. Screenshots pending. **Unverified:** nothing
+  ran against a real server or in a browser, and no real assistant has read the instructions. Not as the spec: no filter
+  by found-in issue on screen, command line or assistant (AC4); a developer's assistant working an issue failed by a
+  finding is given only number, title and what happened (AC16). Open for the owner: the guide's Q1–Q7 and the five in
+  the delivery note. Red, the user's: plan 046 D28, D31, D33.
+
 - **2026-12-23 · `documenter` · plan 047 DOC1 (test cases by area) @ `e12dc2f2`.** New guide
   [release-cases](areas/release-cases.md) (AREA-024), because the release guides are full or near it; ENT-010, DEC-008;
   release-verdicts, release-testing, release-shipping, releases, connect-ai, test-repository and test-execution point
@@ -112,7 +121,7 @@
 - **2026-12-20 · `product:plan-feature` · plan 024 F17 (findings verified before they are logged).**
   Glossary rows *Finding*, *Question*, *Complete report*, *Verify and log*, *Returned*, *Already known* and
   *Found in* added. Verifying is logging, only a signed-in person decides, and open findings never stop a
-  close. Spec `docs/specs/2026-12-20-findings-design.md`, plan `docs/plans/046-findings.md`. No direction
+  close. Spec `docs/specs/2026-12-20-findings-design.md`, plan `docs/plans/implemented/046-findings.md`. No direction
   question asked. Nothing built.
 
 - **2026-12-20 · `product:plan-feature` · plan 024 F16 (runbooks run by an assistant).** Glossary rows

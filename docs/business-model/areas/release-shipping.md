@@ -3,7 +3,7 @@
 Mark a tested release as in production, record its smoke test, and close it, carrying what still fails to the next release.
 
 > [!IMPORTANT]
-> Closing is final. A closed release is read-only and is never reopened.
+> Closing is final. A closed release is never reopened, and only its findings can still be worked.
 
 ## In short
 
@@ -107,13 +107,13 @@ For a release in production whose testing is finished.
 **Where:** **Releases** › a release in production › **Close release**
 
 1. Read **Stops closing**, if shown.
-2. Read **Not passed**: each issue says “moves to Backend 2.5.0” or “stays, unverified”.
+2. Read **Not passed**: each issue says “moves to Backend 2.5.0” or “stays, unverified”. [Findings still to verify](release-findings.md#a-release-is-closed) are counted and never stop the close.
 3. For needs left behind, choose **Close Backend 2.5.0 too**, or tick **Go on without them**.
 4. Choose **Close release**, or **Close releases**.
 
 **What happens next**
 
-- The release reads **Closed**, by whom and when, and nothing on it can be changed.
+- The release reads **Closed**, by whom and when, and nothing on it but its findings can be changed.
 - Failed and ready-to-re-test issues move with their tasks to the stack's open release: in it when done, only targeting it when not.
 - To test and not tested issues stay, recorded as never verified; a [run's](release-runs.md) unrecorded failure carries nothing.
 - A carried issue has no result in its new release and is tested after that release is cut.
@@ -187,7 +187,7 @@ Closed 2.4.0 then counts 1 passed, 0 failed and 2 left, and lists STK-2 and STK-
 | A changed list | The step is refused when the set of issues not passed differs; a change within that set does not refuse it | *Close the release* | no — fixed in the system |
 | Needs | Each one named must be accepted before the step | *Mark a release in production* | no — fixed in the system |
 | Several releases | All take the step or none; same project, each once | *Close the release* | no — fixed in the system |
-| A closed release | No result, smoke test, mark, file, area or [sheet](release-packs.md) change | *Read a closed release* | no — fixed in the system |
+| A closed release | No result, smoke test, mark, file, area or [sheet](release-packs.md) change; [findings](release-findings.md) stay workable | *Read a closed release* | no — fixed in the system |
 | Notices | Nobody is told | everywhere | no — fixed in the system |
 
 ## How it is calculated
@@ -235,6 +235,7 @@ ACME-20 in Frontend 3.1.0 needs ACME-7 in Backend 2.5.0, which is in production.
 - [Releases: issues that ship together](release-needs.md) — saying one issue needs another.
 - [Releases: planning work into each stack's open release](releases.md) — the release list and the next release.
 - [Stacks: set up and retire](stacks-setup.md) — archiving a stack.
+- [Releases: findings from testing](release-findings.md) — what is left to verify.
 
 ## Open questions
 
@@ -256,4 +257,4 @@ These are questions for the product owner that the code cannot answer. Write the
 **Describes:** the product as it was on 2026-12-23
 **Screenshots:** pending — no running installation holds these screens yet
 
-<!-- guide · id: AREA-019 · owner: product:doc-business-model · source: documenter @ e12dc2f2 · models: ENT-006 · spec: 2026-12-20-test-and-close-a-release-design, 2026-12-20-runbooks-and-runs-design, 2026-12-20-test-cases-by-area-design · audience: shareable -->
+<!-- guide · id: AREA-019 · owner: product:doc-business-model · source: documenter @ e28afccf · models: ENT-006 · spec: 2026-12-20-test-and-close-a-release-design, 2026-12-20-runbooks-and-runs-design, 2026-12-20-test-cases-by-area-design, 2026-12-20-findings-design · audience: shareable -->

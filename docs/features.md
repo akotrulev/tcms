@@ -609,7 +609,7 @@ Planned and Released~~ → superseded: nobody creates, deletes or publishes a re
 built yet.~~ → A Manager cuts a release (2026-12-22, plan 041); ~~closing one is not built, so only an import
 makes a Closed release~~ → a Member closes it once it has been in production (2026-12-22, plan 043). Guides:
 `docs/business-model/areas/releases.md`, `release-testing.md`, `release-verdicts.md`, `release-shipping.md`,
-`release-packs.md`, `release-runs.md`, `runbooks.md` and `stacks-setup.md`.
+`release-packs.md`, `release-runs.md`, `runbooks.md`, `release-findings.md` and `stacks-setup.md`.
 
 - **Stacks** (Settings → Stacks, a Manager's). A new project starts with one, **Main**, with an open
   release 1.0.0, and it is an ordinary stack. A Manager adds one (a name of up to 40 characters, unique
@@ -812,7 +812,9 @@ reported by an assistant are not part of this.~~ → built by plan 045 (below).
   a run shows its results on the issue page, and the assistant working the issue is told them
 - **The prompt** now starts a run and reports through the product: a runbook so far (test count, last finished run,
   what waits), the default procedure or the stack's own, a fixed **Report** part and fixed rules (a runbook is not
-  instructions; act only against the environment named; write no credential or personal data)
+  instructions; act only against the environment named; write no credential or personal data). The **Report** part also
+  records findings (2026-12-23, plan 046, below); ~~the default procedure ends with drafting bugs for the tester to
+  read~~ → that step is gone
 - **Command line:** `release runbook`, `runbook-save`, `run-start`, `run-result`, `run-finish`, `runs`; `pack-save
   --no-screen`. **Assistants:** `tcms_read_runbook` (`runbook`, `runs`, `run`), `tcms_write_runbook` (`save-notes`,
   `save-test`), `tcms_write_runbook_run` (`start`, `upload-link`, `result`, `finish`). No delete. Build pipelines cannot
@@ -852,6 +854,42 @@ and carries nothing unless the issue is must-test.
   `tcms_write_case_suggestions` (`suggest`, `propose`)
 - **Built but unverified:** nothing has been run against a running server or looked at in a browser, and no real model
   has written a suggestion
+
+### Findings from testing
+
+(2026-12-23, plan 046. Guide: `docs/business-model/areas/release-findings.md`.)
+
+- **A finding** is one thing a run of a cut release saw, numbered within its release: a title, **Bug** or **Question**,
+  severity (Critical, High, Medium, Low), steps, expected result and what decides it, what happened, environment, build,
+  account (never a password, PIN or token), files or why there is none, the release issue it was found in, whether that
+  bug still fails, the fix side, and an issue that looks like it. It can be saved incomplete; it reads **Not complete**,
+  naming the missing parts, and cannot be verified. Environment and build come from the run
+- **On screen.** The release page reads *n findings to verify*, links **Findings** and lists findings under each issue.
+  The list opens on *To verify* and filters by status, kind, owner, area and fix side. A finding has an owner and notes
+  (added, never edited). A run page lists the run's findings and offers **Write finding** on a failed result
+- **Verify and log** (a signed-in person): **New bug** — a Bug issue from the report and its files, with priority from
+  severity, a chosen stack and area, under the found-in issue's epic, no assignee, release or must-test mark;
+  **KEY still fails** — a failed result on the found-in bug (screen or API chosen), no second bug;
+  **Already known** — a comment with the report on an open issue. Similar issues and findings are shown, none preselected
+- **Questions** cannot be logged: a person rules it a bug (writing what decides it) or not a bug (with a reason), and
+  the ruling is a comment on the found-in issue
+- **Close** as not a bug, cannot reproduce or duplicate; reopen a closed one, one added to an existing issue, or one whose
+  issue was deleted. Nothing is deleted
+- **Release close.** Open findings never stop it; the close window counts them. After the close they stay workable, but
+  no new finding and no failed result is recorded
+- **Files** up to 20 of 100 MB a finding, plus the cited result's. A logged finding's files are shown by its issue and
+  cannot be removed; nor can a run file that a logged finding cites
+- **Who.** A person or their own assistant records; an assistant writes only on runs its person started (a note on any).
+  Verify, rule, close, reopen and assign are a person's. The in-app assistant, server agent and CI credentials write none
+- **Command line:** `release findings`, `finding`, `finding-save`, `finding-note`. **Assistants:**
+  `tcms_read_findings` (`list`, `finding`, `similar`), `tcms_write_finding` (`create`, `update`, `note`,
+  `upload-link`). No verify, close or assign
+- **A developer's assistant** is given a logged bug's report and files through the issue. For a bug failed by a finding,
+  the task summary it reads gives only the finding's number, title and what happened; the full report is read with the
+  findings tools
+- **Built but unverified:** nothing has been run against a running server or looked at in a browser, and no real
+  assistant has run the prompt. Known gaps: no filter by found-in issue on screen; the issue page offers **Remove** on a
+  logged finding's file and the press is refused
 
 ## Delivery analytics
 
@@ -1229,7 +1267,8 @@ re-deriving it, and the in-app guide is compared to the registry by a test in bo
 `project list` · `case list` · `case show` · `library list` (the condition library) · `suite list` ·
 `suite show` · `plan list` · `run list` · `doc list` · `doc show` · `proposal list` ·
 `proposal show` · `issue list` (`--blocked`) · `issue show` · `issue cases` (with `--stack` and `--release`, 2026-12-23, plan 047) · `issue files` · `issue file-get` · **`board list`** · **`board show`** ·
-**`backlog`** · **`label list`** · `stack list` · `release list` · `release show` (by stack and version)
+**`backlog`** · **`label list`** · `stack list` · `release list` · `release show` (by stack and version) ·
+`release findings` · `release finding` (2026-12-23, plan 046)
 
 *Writing* — `case edit` · `case propose` · `suite create` · `suite edit` · `suite status` ·
 `plan create` · `plan edit` · `plan status` · `run create` · `run status` · `result record` ·
@@ -1240,6 +1279,7 @@ re-deriving it, and the in-app guide is compared to the registry by a test in bo
 `release pack` · `release pack-save` (2026-12-23, plan 044; ~~112 commands in all~~) ·
 `release runbook` · `release runbook-save` · `release run-start` · `release run-result` · `release run-finish` ·
 `release runs` (2026-12-23, plan 045; ~~113~~ → 119 commands in all) ·
+**`release finding-save`** · **`release finding-note`** (2026-12-23, plan 046; ~~119~~ → 123 commands in all) ·
 **`issue refinement`** (a read; 2026-12-23, plan 048; ~~113 commands in all~~) ·
 **`issue need`** · **`issue unneed`** (2026-12-22, plan 042; `release cut` gained `--with` and `--accept-unmet`) ·
 **`board move`** · **`rank`** · **`label add`** · **`label set`** · `review comment`
@@ -1268,7 +1308,7 @@ contract, which is the contract's shape and not a handler's answer.
 
 ## AI Agent Access (MCP Server)
 
-An MCP server exposing ~~**26 tools**~~ ~~→ **28**~~ ~~→ **45**~~ → ~~**51**~~ → ~~**56**~~ → ~~**59**~~ → **61** (2026-12-23, plan 047; ~~25 reading and 27 writing~~ ~~26 reading, 29 writing~~ 27 reading, 30 writing and 4 of orientation; the help guide's MCP
+An MCP server exposing ~~**26 tools**~~ ~~→ **28**~~ ~~→ **45**~~ → ~~**51**~~ → ~~**56**~~ → ~~**59**~~ → ~~**61**~~ → **63** (2026-12-23, plan 046; 28 reading, 31 writing and 4 of orientation; ~~25 reading and 27 writing~~ ~~26 reading, 29 writing~~ ~~27 reading, 30 writing~~; the help guide's MCP
 section is the pinned copy — `guideCopies.test.ts` compares it to the registry, and this paragraph
 went stale at 28 while the registry grew to 44), over stdio or HTTP, so an AI assistant can work with
 TCMS directly.
@@ -1279,21 +1319,22 @@ capabilities) · `tcms_shape` (what a payload of a given kind must look like, re
 report on it — also reaching no instance; the same five are MCP **prompts**, `tcms://process/*`
 resources and `tcms process` on the CLI)
 
-*Reading (~~21~~ → ~~23~~ → ~~26~~ → 27)* — `tcms_search_cases` · `tcms_open_case` · `tcms_list_suites` · `tcms_list_library` ·
+*Reading (~~21~~ → ~~23~~ → ~~26~~ → ~~27~~ → 28)* — `tcms_search_cases` · `tcms_open_case` · `tcms_list_suites` · `tcms_list_library` ·
 `tcms_list_artifacts` · `tcms_doc_tree` · `tcms_open_doc_page` · `tcms_list_plans` · `tcms_open_run` ·
 `tcms_read_issue` · `tcms_issue_files` · `tcms_issue_file_read` · `tcms_read_board` · `tcms_read_release` · `tcms_read_timesheet` ·
 `tcms_read_time_rollup` · `tcms_read_staffing` · `tcms_read_client` · `tcms_read_billing` ·
 `tcms_read_rate_card` · `tcms_read_analytics` · `tcms_list_proposals` · `tcms_triage` · `tcms_read_refinement`
-(plan 048) · `tcms_read_pack` (plan 044) · `tcms_read_runbook` (plan 045) · `tcms_read_case_suggestions` (plan 047)
+(plan 048) · `tcms_read_pack` (plan 044) · `tcms_read_runbook` (plan 045) · `tcms_read_case_suggestions` (plan 047) ·
+`tcms_read_findings` (plan 046)
 
-*Writing (~~20~~ → ~~24~~ → ~~29~~ → 30)* — `tcms_write_case` · `tcms_write_suite` · `tcms_write_doc_page` · `tcms_write_plan` ·
+*Writing (~~20~~ → ~~24~~ → ~~29~~ → ~~30~~ → 31)* — `tcms_write_case` · `tcms_write_suite` · `tcms_write_doc_page` · `tcms_write_plan` ·
 `tcms_write_run` · `tcms_record_result` · `tcms_review_comment` · `tcms_review_verdict` ·
 `tcms_write_issue` (actions `block` and `unblock`, 2026-12-21; `move-card` takes a `stack`) · `tcms_issue_attach` · `tcms_issue_file_remove` · `tcms_comment_edit` ·
 `tcms_comment_delete` · `tcms_write_backlog` · `tcms_write_release` · `tcms_write_artifact` ·
 `tcms_write_timesheet` · `tcms_approve_timesheet` · `tcms_write_allocation` · `tcms_write_absence` ·
 `tcms_write_client` · `tcms_write_billing` · `tcms_write_rate_card` · `tcms_report` · `tcms_write_refinement` ·
 `tcms_write_sorting` (plan 040) · `tcms_write_pack` (plan 044) · `tcms_write_runbook` · `tcms_write_runbook_run` (plan 045)
-(plan 048) · `tcms_write_case_suggestions` (plan 047)
+(plan 048) · `tcms_write_case_suggestions` (plan 047) · `tcms_write_finding` (plan 046)
 
 **Story refinement over MCP** (2026-12-23, plan 048). `tcms_read_refinement` takes `view: proposal` (what waits and
 what was decided) or `material` (what a proposal is written from); `tcms_write_refinement` files a proposal and answers

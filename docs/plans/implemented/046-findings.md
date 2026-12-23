@@ -4,17 +4,20 @@
 turns it, with one confirmation, into a linked bug, a failed verdict or a link to the issue that already
 describes it. Spec: `docs/specs/2026-12-20-findings-design.md` (system plan 024, F17).
 
-**Status:** Built and gated whole (G1, 2026-12-23): findings in the API, the web app, the CLI and the MCP server,
-on `master` at `d0d9db1e`, migration `V43` (D35). Next: DOC1. **Red, the user's to settle:** eleven tests that assert
-what this plan's spec changed or what D28 describes (D28, D31, D33), of which four run in `ci.yml` (three
-`Tracker.UnitTests`, one `packages/cli`): **as they stand a push to `master` fails `backend` and `packages`, and nothing
-is delivered to the lab.** Also red: 18 integration tests of plans 038, 040, 043 and 048, as on `master`. **Built and
-unverified:** J1–J4 are proven only by fetch-double RTL tests, never driven against the server, nor was any screen (in a
-browser), command or tool; no real assistant has read the prompt or called the tools; no test asserts the spans
-`tracker.release.finding.create` and `tracker.release.finding.log`, their log lines or the counter
-`tcms.tracker.releases.findings`; two findings returned to one issue at once; two writes of one finding at once beyond
-TP-040's pair of logs, and a log beside a run file's removal (the row locks). **Open minor:** the issue page offers
-**Remove** on a logged finding's file and the press is refused (D26 c). Re-planned 2026-12-22 to plan format v7 (D10).
+**Status:** Delivered 2026-12-23 (C1 to G1, DOC1): findings in the API, the web app, the CLI and the MCP server, the
+prompt that records them, migration `V43` (D35), guide `release-findings.md` and delivery note
+`docs/deliveries/046-findings.md`. **Not as the spec (D36):** no found-in issue filter on screen, CLI or MCP (AC4); a
+developer's assistant working an issue failed by a finding is given the number, title and what happened, not the report
+(AC16). **Red, the user's to settle:** twelve tests that assert what this plan's spec changed or what D28 describes (D28,
+D31, D33), of which four run in `ci.yml` (three `Tracker.UnitTests`, one `packages/cli`): **as they stand a push to
+`master` fails `backend` and `packages`, and nothing is delivered to the lab.** Also red: 18 integration tests of plans
+038, 040, 043 and 048, as on `master`. **Built and unverified:** J1–J4 are proven only by fetch-double RTL tests, never
+driven against the server, nor was any screen (in a browser), command or tool; no real assistant has read the prompt or
+called the tools; no test asserts the spans `tracker.release.finding.create` and `tracker.release.finding.log`, their log
+lines or the counter `tcms.tracker.releases.findings`; two findings returned to one issue at once; two writes of one
+finding at once beyond TP-040's pair of logs, and a log beside a run file's removal (the row locks); the guides have no
+screenshots. **Open minor:** the issue page offers **Remove** on a logged finding's file and the press is refused
+(D26 c). Test plan §12's OQ1, OQ3, OQ5, OQ7 and OQ11 are asked in the delivery note. Re-planned 2026-12-22 to plan format v7 (D10).
 **Runs after plan 045** (D7): Plan Queue starts it when that plan merges, beside plans 047 and 048. No task calls a model
 vendor; the one real run is the owner's (`## Go-live checks`).
 
@@ -370,6 +373,16 @@ the new report text and eight steps; end the two web tests on the eighth step; e
 **D35 — What integrating `master` changed (2026-12-23, G1).** Plan 047 had landed with its own `V42`. This plan's
 migration is `V43__findings.sql` (D13 said `V42`), the ERD point is §7c 12, the surface spec section is §3.24, the MCP
 server holds 63 tools (D20 said 61) and the policy count is 131. Cost: earlier notes of this plan say `V42` and §3.23.
+
+**D36 — Where the findings are documented, and what reading the code found (2026-12-23, DOC1).** (a) The deliverable
+says "the release guide"; findings have a guide of their own, `release-findings.md`, because `release-runs.md` and the
+other release guides are at or near the 2,500-word limit. (b) AC16 says a developer's assistant working an issue failed
+by a finding is given the report. The API serves it (`Agent/AgentContextService.cs`), but the MCP `verdictDetail`
+(`packages/mcp/src/reads.ts`) and the CLI text `printFailedVerdict` (`packages/cli/src/reads.ts`) print the verdict's note
+only and drop `finding`; `--json` on the CLI carries it. The other reading: the finding number in the note, with
+`release finding` and `tcms_read_findings`, is how the report is given. (c) AC4 names a found-in issue filter: the API
+takes `issueKey`, and neither the screen, the CLI nor the MCP tool offers it. Both are listed under *Not delivered* in
+the delivery note; no code was changed. Cost: (b) is a few lines in two clients, the user's to ask for.
 
 ## Answered questions (2026-12-20)
 
@@ -1046,6 +1059,15 @@ code at HEAD does; `docs/deliveries/046-findings.md` states what people can do n
   (2026-12-20) gain their "Called in code".
 - **Not in DOC1:** code.
 - **First (D8):** `git merge --no-edit master`; a conflict in `docs/` keeps both sides, one outside it stops `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
+- **As built (2026-12-23):** `git merge --no-edit master` answered "Already up to date" at `e28afccf`. New guide
+  `docs/business-model/areas/release-findings.md` (AREA-025, D36), `entities/finding-lifecycle.md` (ENT-011),
+  `decisions/finding-logging-rules.md` (DEC-009); corrected `release-runs.md`, `release-shipping.md`,
+  `release-verdicts.md`, `release-packs.md`; glossary F17 rows name their code; INDEX, system overview, active context;
+  `docs/features.md` "Findings from testing" with the command and tool counts (123, 63);
+  `docs/deliveries/046-findings.md`. `doc-lint.py --dir docs/business-model` and `--dir docs/deliveries`: 0 errors
+  (warnings: chiefly the word *bug*, and screenshots pending). The plan-related red tests number **twelve**, not the
+  eleven the status said: D28's one, D31's eight and D33's three; four of them run in `ci.yml`. No test was run and no
+  product was driven by this task.
 
 ## Close-out — every task
 
@@ -1114,43 +1136,4 @@ landed, and both bind to the contract, not to B3 or B4 (D12), so they run beside
 runs beside FE1 and FE2. Q4 never runs beside FE1 or FE2, Q5 never beside T1, and no two `fe` tasks or two
 `ts` tasks run together (D11). G1 waits for B4, T1 and FE2, then DOC1.
 
-TD1, TD2, C1, B1, Q1, B2, Q2, B3, Q3, B4, Q5, Q4, T1, FE1, FE2 and G1 have landed (2026-12-23); DOC1's prompt is live.
-
----
-
-
-### DOC1 — the documentation and the delivery note (documenter, docs)
-
-````
-Depends on: G1
-Agent: documenter · Stack: docs
-
-You are `documenter`. Task DOC1 of docs/plans/046-findings.md: document findings from the code that landed
-and write the delivery note.
-
-Deliverable: `docs/features.md` and the release guide in `docs/business-model/` describe findings, what a full
-report holds, verifying and what it creates, questions and rulings, and the tools and commands, as the code at
-HEAD does; `docs/deliveries/046-findings.md` states what people can do now, what works differently (the prompt
-records findings in the product) and which acceptance criteria were not delivered.
-
-First (D8): `git merge --no-edit master`. Resolve a conflict in `docs/` keeping both sides; a conflict outside `docs/` → `PLAN_QUEUE: BLOCKED integration conflict in <files>`. Document only this plan's feature, as HEAD holds it after the merge.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: every "As built", task DOC1.
-3. docs/business-model/INDEX.md and its release guide; docs/features.md release sections.
-4. docs/specs/2026-12-20-findings-design.md `## Goal` and `## Acceptance criteria`, as the source of
-   purpose, never as evidence of what was built.
-5. backend/src/Tcms.Tracker/Releases/Findings/ and the findings screens.
-
-Also: the glossary rows Finding, Question (of a run), Verify and log, Returned and Already known gain their
-"Called in code".
-
-The delivery note carries the open rows of `docs/test-plans/046-findings.md` §12 (OQ1, OQ3, OQ5, OQ7, OQ11), the minor
-of D26 (c) and, unless the user has settled them by then, the red tests of D28, D31 and D33. The migration is `V43` (D35).
-
-Gate (own tests): the documenter's doc lint over the documents you touched and over docs/deliveries/.
-
-Read the plan's "Close-out — every task" last. You delete the last prompt, so you file the plan.
-Close out per the plan's "Close-out — every task" before you stop.
-````
+TD1, TD2, C1, B1, Q1, B2, Q2, B3, Q3, B4, Q5, Q4, T1, FE1, FE2, G1 and DOC1 have landed (2026-12-23); no prompt is left.
