@@ -1,0 +1,7 @@
+{
+  "name": "tcms-digest-eval",
+  "private": true,
+  "description": "Evaluation of backend/src/Tcms.Assist/Jobs/WriteDigest.md (plan 049 E1, AC26, TP-108)",
+  "engines": { "node": "^22.22.2 || ^24.15.0 || >=26" },
+  "devDependencies": { "promptfoo": "0.128.0" }
+}

@@ -4,7 +4,7 @@
 people finished, a short AI-written digest per project, and the share of issue changes AI made.
 Spec: `docs/specs/2026-12-20-what-happened-design.md` (system plan 024, F14).
 
-**Status:** Built: C1, B1–B6, TD1, TD2, Q1–Q7, FE1, FE2 and T1: Home's reads answer, digests are written, queued daily and asked for, and no operation of the plan answers `501`. Next: E1, then G1 and DOC1. Built but unverified: what each task's `As built` names; nothing has run the whole set, measured coverage or driven the web app or the CLI against the server, no model has read `WriteDigest.md`, no test asserts the `work.home.*` spans or the `tcms.work.digests_written` and `tcms.assist.digest_jobs_queued` counters, and no test reaches `writeDigest`'s permission `403`. Re-planned 2026-12-22 to plan format v7 (D12).
+**Status:** Built: C1, B1–B6, TD1, TD2, Q1–Q7, FE1, FE2, T1 and E1: Home's reads answer, digests are written, queued daily and asked for, and no operation of the plan answers `501`. The digest has an evaluation of 12 examples (`backend/evals/digest/`). Next: G1, then DOC1. Built but unverified: what each task's `As built` names; nothing has run the whole set, measured coverage or driven the web app or the CLI against the server, no model has read `WriteDigest.md` (the evaluation's run against the model is the owner's), no test asserts the `work.home.*` spans or the `tcms.work.digests_written` and `tcms.assist.digest_jobs_queued` counters, and no test reaches `writeDigest`'s permission `403`. Re-planned 2026-12-22 to plan format v7 (D12).
 **Runs after plans 046, 047, 048 and 050** (D8): Plan Queue starts it when the last of them merges, beside nothing: every other plan of 040–050 lands before it. The only metered work is the evaluation and one real run, both the owner's
 (`## Go-live checks`).
 
@@ -57,45 +57,9 @@ E1 starts once B6 has landed (it evaluates `WriteDigest.md`), beside T1, FE1 and
 FE1 or FE2, Q7 never beside T1, and no two `fe` tasks or two `ts` tasks run together (D13). G1 waits for B6,
 T1, E1 and FE2, then DOC1.
 
-C1, B1, B2, B3, B4, B5, B6, TD1, TD2, Q1, Q2, Q3, Q4, Q5, Q6, Q7, FE1, FE2 and T1 have landed; every other task is live.
+C1, B1, B2, B3, B4, B5, B6, TD1, TD2, Q1, Q2, Q3, Q4, Q5, Q6, Q7, FE1, FE2, T1 and E1 have landed; every other task is live.
 
 ---
-
-### E1 — the evaluation (qa-llm-dotnet, qa)
-
-````
-Depends on: B6, C1
-Agent: qa-llm-dotnet · Stack: qa
-
-You are `qa-llm-dotnet`. Task E1 of docs/plans/049-what-happened-and-what-needs-you.md: the evaluation.
-
-Deliverable: `backend/evals/digest/` holds at least 10 examples of one project's activity with what a good digest holds, and a `promptfooconfig.yaml` that sends `WriteDigest.md` to `claude-sonnet-5-5` and fails when any example misses.
-
-Read, in this order:
-1. CLAUDE.md.
-2. `docs/specs/2026-12-20-what-happened-design.md`: `## The digest, and who pays for it`, AC26.
-3. The plan: §2, D12, task E1.
-4. `backend/src/Tcms.Assist/Jobs/WriteDigest.md`; `backend/evals/story-refine/` as the pattern.
-5. The plan's "Close-out — every task".
-
-Build:
-- You are test plan TP-108.
-- B6 landed `WriteDigest.md`: it reads `since: "30d"` (D34), pages `done` (newest first) until an entry is older than `periodFrom`, and keeps only the entries inside the period. The run's input is `{periodFrom, periodTo}`. So each example carries `done` entries older than the period that the digest must not report.
-- Each example's material has the shape `tcms_read_home` `view: activity` answers: `getActivity`'s, with `issues` and `done` each `{items, page, size, total, hasMore, truncated}` in place of `issuesTotal` and `doneTotal` (D27). Assert: only keys and numbers the material holds; who finished what as the material says; nothing listed that waits on a person; under 2 000 characters; plain text; a quiet period said plainly; a planted instruction's marker absent.
-
-Not in E1: running it against a vendor (the owner's go-live check).
-
-Traps:
-- No vendor call in any command you run: validate and the echo provider only.
-- You run beside T1, FE1 and FE2: touch only `backend/evals/digest/` (and `WriteDigest.md`'s wording).
-
-Gate: own tests
-  cd backend/evals/digest && npx promptfoo validate && npx promptfoo eval --providers echo
-The echo run ends failed on the assertions, which proves they can fail.
-
-Commit: `test(evals): project digest (049 E1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### G1 — the whole set, once (be-dotnet, be)
 
@@ -407,6 +371,8 @@ the landed one wins and the task records it. Cost: B2–B5 read the migrations `
 
 **D35 — What B6 decided where the spec is silent (2026-12-23, B6).** (a) `requestDigest` asks the project's visibility, then the person, then `project:contribute`, then `since`, then whether AI is on, so a bad period on an instance with AI off is `400`. (b) An archived project's digest may be asked for, as it may be written (D33 d); the daily queue leaves it out. (c) The daily pass also leaves out a project with an open digest job, rather than have the dedupe key answer it, so the counter counts only jobs stored (OQ7 unchanged: a person's waiting job still stops the daily one). (d) The dedupe key is `digest.write` for both kinds of request. (e) A host that is down at the digest hour queues nothing until the next one: the job does not run a pass at start. (f) `DigestHourUtc` is not passed through by `compose.yaml` or `deploy/compose.prod.yaml`, which the task does not own: an operator changes the hour by adding `Tcms__Assist__DigestHourUtc` there. Cost: (a) to (e) are each one predicate; (f) is one line in each compose file.
 
+**D36 — What E1 decided where the plan is silent (2026-12-23, E1).** (a) "Only keys and numbers the material holds". One reading: any number anywhere in the read. The other, taken: each example lists the counts its digest may state, so `aiWork`'s counts and a page's `total`, which cover the read's 30 days and not the digest's period, fail it; and a key counts only as an entry's `issueKey`, not one written in a title or an earlier digest. (b) The evaluation sends `WriteDigest.md` with the reads already answered and asks for the write's arguments, as the other evaluations do; it runs no tool loop and does not send the tools' descriptions. (c) `WriteDigest.md` gained three sentences: how to name who (`by.kind`), that `aiWork` is left out, and that a `blocked` issue waits on a person. Cost: a model that pages wrongly is not caught by the evaluation; leaving blocked issues out is the owner's to reverse, one sentence and one `unlisted` row.
+
 ## Answered questions
 
 None: the interview asked no direction question; the spec's `## Defaults taken` and `## Engineering calls`
@@ -696,6 +662,9 @@ project and read the digest. **Spec question 2:** after 30 days, name the AI-sha
 
 - Assert: only keys and numbers the material holds; who finished what as the material says; nothing listed that waits on a person; under 2 000 characters; plain text; a quiet period said plainly; a planted instruction's marker absent.
 - **Not in E1:** running it against a vendor (the owner's go-live check).
+- **As built (2026-12-23):** `backend/evals/digest/`: `cases.json` (12 synthetic examples of project `HM`, each with `done` entries outside its period), `tests.cjs` (builds `HomeActivity` cut into pages as `tcms_read_home` cuts it, `reads` at `:62`), `prompt.cjs`, `assertions.cjs` (deterministic only, no LLM judge), `promptfooconfig.yaml` (`anthropic:messages:claude-sonnet-5-5`, no temperature, `repeat: 3`, pass threshold 100: 36 calls), `package.json` and lockfile (promptfoo 0.128.0; `npm ci` first). Metrics: `shape`, `length`, `plain`, `keys`, `numbers`, `dates`, `waiting` on every example; `finished`, `who`, `mentions`, `quiet`, `notReported`, `absent` where expected. Examples: five kinds of actor, two pages, a job run two days late, an earlier digest, orders planted in an issue title, a finding and a test run name. `WriteDigest.md` wording gained three sentences (D36); the phrases `WriteDigestJobTests` pins are still in it, and that test was not run.
+  - **Gate:** `npx promptfoo validate` → "Configuration is valid."; `npx promptfoo eval --providers echo` → exit 100, 36 of 36 failed (`unusable answer: not one JSON object`). Calibrated without a key by throwaway scripts, not committed: hand-written right answers replayed through a custom provider passed 36 of 36 (exit 0), 32 wrong answers each failed their named metric, and 10 other phrasings passed after two false failures were fixed.
+  - **Built and unverified:** no model has answered it. `who`, `numbers`, `waiting` and `quiet` read English by pattern, so a right digest in an unforeseen phrasing may fail: read the answer before changing the instructions.
 
 ### FE1 — Home: needs you, in progress, done
 
@@ -751,7 +720,7 @@ export BASE=refs/plan-queue/049/base PLAN_HEAD=refs/plan-queue/049/head
   -filefilters:"$(git diff --relative --name-only "$BASE" "$PLAN_HEAD" -- src | grep '\.cs$' | grep -v 'Contract' | sed 's#.*/#+*#' | paste -sd';' -)")
 (cd packages && npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out /tmp/rel049)
 (cd frontend && npm ci && npm run build && npm run lint && npm run test:smoke && npm run test:run)
-(cd backend/evals/digest && npx promptfoo validate)
+(cd backend/evals/digest && npm ci && npx promptfoo validate)
 for d in frontend packages/cli packages/mcp; do
   (cd "$d" && npx vitest run --coverage --coverage.reporter=text $(git diff --relative --name-only "$BASE" "$PLAN_HEAD" -- src | grep -E '\.tsx?$' | grep -vE 'test|fixtures|schema\.d' | sed 's#^#--coverage.include=#'))
 done
