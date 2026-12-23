@@ -17,6 +17,10 @@ internal static class AssistTelemetry
     public static readonly Counter<long> ServerAgentChanges = Module.Meter.CreateCounter<long>(
         "tcms.assist.server_agent.changes", "{change}", "Server agent settings written, by the kind of change.");
 
+    /// <summary>Digest jobs the daily queue stored.</summary>
+    public static readonly Counter<long> DigestJobsQueued = Module.Meter.CreateCounter<long>(
+        "tcms.assist.digest_jobs_queued", "{job}", "Digest jobs the daily queue stored.");
+
     public const string ClaimSpan = "assist.job.claim";
 
     public const string ResultSpan = "assist.job.result";

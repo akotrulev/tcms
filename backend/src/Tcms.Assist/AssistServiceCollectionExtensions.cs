@@ -10,7 +10,8 @@ public static class AssistServiceCollectionExtensions
 {
     /// <summary>
     /// Adds <c>Tcms.Assist</c>: its three mappings on <c>TcmsDbContext</c>'s model and <see cref="AssistOptions"/>, bound from
-    /// <c>Tcms:Assist</c> and validated on start; the server agent's settings, the in-app assistant's sessions and the AI jobs. Expects
+    /// <c>Tcms:Assist</c> and validated on start, with <see cref="DigestOptions"/>; the server agent's settings, the in-app assistant's sessions, the AI
+    /// jobs and the daily digest queue. Expects
     /// <c>AddTcmsIdentity()</c>, which implements the ports those ask, and <c>AddTcmsAuth()</c> for the credential.
     /// </summary>
     public static IServiceCollection AddTcmsAssist(this IServiceCollection services)
@@ -18,6 +19,11 @@ public static class AssistServiceCollectionExtensions
         services.RegisterModule(typeof(AssistServiceCollectionExtensions).Assembly);
         services.AddOptions<AssistOptions>().BindConfiguration(AssistOptions.SectionName).ValidateOnStart();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<AssistOptions>, AssistOptionsValidator>());
+        services.AddOptions<DigestOptions>().BindConfiguration(AssistOptions.SectionName)
+            .Validate(
+                options => options.DigestHourUtc is >= 0 and <= 23,
+                $"{AssistOptions.SectionName}:{nameof(DigestOptions.DigestHourUtc)} must be an hour of the day, 0 to 23.")
+            .ValidateOnStart();
         services.TryAddSingleton<ServerAgentKeys>();
         services.TryAddScoped<ServerAgentService>();
         services.TryAddScoped<AssistantSessionService>();
@@ -33,6 +39,11 @@ public static class AssistServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IAiJobKind, RefineStoryJob>());
         services.TryAddScoped<RefinableIssues>();
         services.TryAddScoped<RefinementRequests>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IAiJobKind, WriteDigestJob>());
+        services.TryAddScoped<DigestProjects>();
+        services.TryAddScoped<DigestRequests>();
+        services.TryAddScoped<DigestCompanyQueue>();
+        services.AddHostedService<DigestQueueJob>();
         services.TryAddScoped<AiJobKinds>();
         services.TryAddScoped<IAiJobs, AiJobQueue>();
         services.TryAddScoped<AiJobReader>();

@@ -1,6 +1,7 @@
 <!-- orientation-cache v1 -->
 # be-dotnet — orientation cache
 
+**Last verified:** 2026-12-23 (049 B6; uncommitted at the time, the queue commits). Delta over 049 B5: the "Home: daily digest queue" section at the end.
 **Last verified:** 2026-12-23 (049 B5; uncommitted at the time, the queue commits). Delta over 049 B4: the "Home: AI share and digest" section at the end.
 **Last verified:** 2026-12-23 (049 B4; uncommitted at the time, the queue commits). Delta over 049 B3: the "Home: activity" section at the end.
 **Last verified:** 2026-12-23 (049 B3; uncommitted at the time, the queue commits). Delta over 049 B2: the "Home: proposals, reviews and AI work" section at the end.
@@ -1574,3 +1575,17 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - `Tcms.Acceptance.049Q4` needs Docker only: 44 tests, about 1.5 minutes.
 - 2026-12-23 · BUILD (049 B5) · Cache verdict DELTA (049 B4; fingerprints unchanged). Build + format clean, 42 `ShareRules`/
   `DigestRules`/`WorkRegistration`, 44 `Tcms.Acceptance.049Q4`, 159 architecture, 47 contract.
+
+## Home: daily digest queue (049 B6, 2026-12-23)
+- `Tcms.Assist`: `DigestQueueJob` (hosted) → `IDigestQueue`/`DigestQueue` (`CompanyJobScope`) → `DigestCompanyQueue`
+  (advisory lock `digest_queue:{companyId}`, `DigestCandidate.Qualifies`, counter `tcms.assist.digest_jobs_queued`).
+- `requestDigest`: `DigestRequestEndpoints` → `DigestProjects` + `DigestRequests` (`409`, not gated by `AssistSurface`).
+- `AiJobRequest.Title` overrides `IAiJobKind.Title`. Kind `digest.write` = `Jobs/WriteDigestJob` + `WriteDigest.md`.
+- A new embedded `.md` under `backend/src` needs its `!` line in `backend/Dockerfile.dockerignore`
+  (`ImageContextTests`).
+- VSTHRD103 flags `Sum`/`Any`/`Max` inside a query expression in a `Task`-returning method: build the `IQueryable`
+  in a method of its own.
+- No operation is on the 501 stub: the route and binding contract tests assert `Is.Empty` again.
+- 2026-12-23 · BUILD (049 B6) · Cache verdict DELTA (049 B5; `Tcms.Assist.UnitTests` now takes
+  `TimeProvider.Testing`). Build + format clean, 286 `Tcms.Assist.UnitTests`, 26 `Tcms.Acceptance.049Q5`,
+  160 architecture, 47 contract.

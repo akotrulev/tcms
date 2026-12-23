@@ -8,6 +8,9 @@ internal sealed record ServerAgentEdit(string Provider, string Model, string? Ap
     internal const long MinimumBudget = 1_000;
     internal const long MaximumBudget = 1_000_000_000;
 
+    /// <summary>Null keeps the stored switch.</summary>
+    public bool? DailyDigest { get; init; }
+
     /// <summary>Every field error at once, or the edit. No message repeats the key.</summary>
     /// <param name="storedProvider">The saved agent's provider, or null when none is saved: a key is required then, and
     /// when the provider changes, because a key belongs to its vendor.</param>
@@ -52,7 +55,7 @@ internal sealed record ServerAgentEdit(string Provider, string Model, string? Ap
 
         return errors.Count == 0
                && body is { Provider: { } chosen, Model: { } picked, Enabled: { } enabled, MonthlyTokenBudget: { } budget }
-            ? (new ServerAgentEdit(chosen, picked, apiKey, enabled, budget), errors)
+            ? (new ServerAgentEdit(chosen, picked, apiKey, enabled, budget) { DailyDigest = body.DailyDigest }, errors)
             : (null, errors);
     }
 }

@@ -9,7 +9,7 @@ public interface IAiJobKind
     /// <summary>The value of <c>ai_job.kind</c>.</summary>
     string Name { get; }
 
-    /// <summary>What the work is called in the list, fixed at enqueue; at most 200 characters.</summary>
+    /// <summary>What the work is called in the list, fixed at enqueue unless the request names its own; at most 200 characters.</summary>
     string Title { get; }
 
     /// <summary>The MCP tools a run of this kind may call.</summary>

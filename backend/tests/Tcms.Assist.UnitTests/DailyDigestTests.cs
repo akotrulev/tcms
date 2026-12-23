@@ -20,6 +20,41 @@ public sealed class DailyDigestTests
         Assert.That(agent.DailyDigest, Is.True);
     }
 
+    [TestCase(null, true)]
+    [TestCase(false, false)]
+    [TestCase(true, true)]
+    public void Should_KeepTheSwitchOrSetIt_When_ASaveNamesItOrLeavesItOut(bool? wanted, bool expected)
+    {
+        var agent = AiJobBuilder.Agent();
+
+        agent.SwitchDailyDigest(wanted);
+
+        Assert.That(agent.DailyDigest, Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void Should_StayOff_When_ALaterSaveLeavesTheSwitchOut()
+    {
+        var agent = AiJobBuilder.Agent();
+        agent.SwitchDailyDigest(false);
+
+        agent.SwitchDailyDigest(null);
+
+        Assert.That(agent.DailyDigest, Is.False);
+    }
+
+    [TestCase(null)]
+    [TestCase(false)]
+    public void Should_CarryTheSwitchAsSent_When_ASaveIsValidated(bool? sent)
+    {
+        var body = new ServerAgentBody("anthropic", "claude", "sk-12345678", true, 1_000) { DailyDigest = sent };
+        var models = new[] { new AssistModelOption { Provider = "anthropic", Id = "claude", Label = "Claude" } };
+
+        var (edit, _) = ServerAgentEdit.Validate(body, models, storedProvider: null);
+
+        Assert.That(edit?.DailyDigest, Is.EqualTo(sent));
+    }
+
     [Test]
     public async Task Should_AlwaysSendTheSwitch_When_AServerAgentIsInserted()
     {
