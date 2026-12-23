@@ -78,6 +78,8 @@ public static class TrackerServiceCollectionExtensions
         services.AddScoped<IPullRequestSeed, PullRequestSeed>();
         services.AddScoped<ReleaseService>();
         services.AddScoped<IReleaseService>(provider => provider.GetRequiredService<ReleaseService>());
+        services.AddScoped<ReleaseCaseReader>();
+        services.AddScoped<ReleaseCaseService>();
         services.AddScoped<ReleaseContentsReader>();
         services.AddScoped<ReleaseCutService>();
         services.AddScoped<ReleaseAreaService>();

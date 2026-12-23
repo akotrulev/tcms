@@ -96,6 +96,9 @@ internal static class TrackerTelemetry
     /// <summary>One batch of cases suggested for an issue, from the gate's yes to the commit.</summary>
     public const string CaseSuggestSpan = "tracker.cases.suggest";
 
+    /// <summary>One release issue's linked cases and results read, from the gate's yes to the answer; tagged with its outcome.</summary>
+    public const string CaseReleaseReadSpan = "tracker.cases.release_read";
+
     public const string WriterTag = "writer";
 
     public const string PersonWriter = "person";

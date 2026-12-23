@@ -65,8 +65,6 @@ public sealed class ContractParameterBindingTests
 
     private static readonly string[] StubbedUntilPlan047 =
     [
-        // B4
-        "GET /releases/{releaseId}/issues/{key}/cases",
         // B5
         "POST /issues/{key}/case-suggestions/request",
     ];

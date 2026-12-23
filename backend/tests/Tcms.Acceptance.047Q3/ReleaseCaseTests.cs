@@ -352,6 +352,7 @@ public sealed class ReleaseCaseTests : ReleaseCaseTest
         await MemberVerdicts.RecordAsync(Release, key, VerdictBodies.Passed(), Cancellation);
         var steps = new StepClient(Api, World.Member.Token);
         await steps.MarkAsync(Release, StepBodies.Step([]), Cancellation);
+        await steps.SmokeAsync(Release, StepBodies.Smoke("PASS"), Cancellation);
         var closed = (await steps.CloseAsync(Release, StepBodies.Step([]), Cancellation)).Releases[0];
         var doneAt = await ReleaseCaseDoneAtAsync(key);
 

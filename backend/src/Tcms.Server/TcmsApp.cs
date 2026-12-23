@@ -193,6 +193,7 @@ public static class TcmsApp
             .MapRankEndpoints()
             .MapReleaseEndpoints()
             .MapReleaseCutEndpoints()
+            .MapReleaseCaseEndpoints()
             .MapReleaseAreaEndpoints()
             .MapTestVerdictEndpoints()
             .MapPackEndpoints()

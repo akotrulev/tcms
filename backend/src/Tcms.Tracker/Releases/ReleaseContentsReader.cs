@@ -5,6 +5,7 @@ using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 using Tcms.Tracker.Attachments;
 using Tcms.Tracker.Issues;
+using Tcms.Tracker.Releases.Cases;
 using Tcms.Tracker.Sorting;
 using IssueRow = Tcms.Tracker.Persistence.Issue;
 using AttachmentRow = Tcms.Storage.Persistence.Attachment;
@@ -29,6 +30,7 @@ internal sealed class ReleaseContentsReader(
     IssueNeedReader needReader,
     CheckFiles checkFiles,
     ReleaseCheckViews checkViews,
+    ReleaseCaseReader caseReader,
     ICompanyContext companyContext)
 {
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
@@ -79,8 +81,13 @@ internal sealed class ReleaseContentsReader(
             .ThenBy(issue => issue.Part)
             .ThenBy(issue => issue.Row.KeySeq)
             .ToList();
+        var stackName = await db.Set<StackRow>().AsNoTracking()
+            .Where(stack => stack.Id == release.StackId)
+            .Select(stack => stack.Name)
+            .SingleAsync(cancellationToken);
         var tested = held.ForTesting(verdicts, catalogue);
         var states = tested.ToDictionary(issue => issue.Id, issue => issue.State);
+        var cases = await caseReader.CountsAsync(release, stackName, held, catalogue, cancellationToken);
         var issuesByArea = issues.ToLookup(issue => (issue.Area, issue.Part), issue => issue.Row.Id);
         var written = (await db.Set<ReleasePackEntryRow>().AsNoTracking()
                 .Where(entry => entry.ReleaseId == release.Id)
@@ -88,10 +95,6 @@ internal sealed class ReleaseContentsReader(
                 .ToListAsync(cancellationToken))
             .ToHashSet();
         var rowsByArea = rows.ToDictionary(row => (Area: row.AreaId, Part: (int)row.Part));
-        var stackName = await db.Set<StackRow>().AsNoTracking()
-            .Where(stack => stack.Id == release.StackId)
-            .Select(stack => stack.Name)
-            .SingleAsync(cancellationToken);
 
         var contents = new ReleaseContents(
             areaLimit: await limits.OfAsync(release.ProjectId, cancellationToken),
@@ -109,7 +112,7 @@ internal sealed class ReleaseContentsReader(
                     return ViewOf(
                         issue.Row, issue.Area, issue.Audience, issue.Part, tasks[issue.Row.Id], states[issue.Row.Id],
                         check is null ? null : SummaryOf(check, release, stackName, attached[check.Id].Count(), everyone),
-                        catalogue, vocabulary, everyone, needs);
+                        cases[issue.Row.Id], catalogue, vocabulary, everyone, needs);
                 })
                 .ToList(),
             productionAt: Instant.Of(release.ProductionAt),
@@ -141,6 +144,7 @@ internal sealed class ReleaseContentsReader(
         IEnumerable<IssueRow> tasks,
         IssueTestState testState,
         TestVerdictSummary? verdict,
+        CaseCounts cases,
         IssueCatalogue catalogue,
         SortingVocabulary vocabulary,
         IReadOnlyDictionary<Guid, UserRef> everyone,
@@ -149,7 +153,7 @@ internal sealed class ReleaseContentsReader(
             areaId: area,
             assignee: PersonOf(everyone, issue.AssigneeId),
             audienceId: audience,
-            cases: NoCases(),
+            cases: cases,
             key: issue.IssueKey,
             mergeWaiting: IssueViews.MergeWaitingOf(issue),
             mustTest: issue.MustTest,
@@ -169,9 +173,6 @@ internal sealed class ReleaseContentsReader(
             title: issue.Title,
             type: IssueCatalogue.Ref(catalogue.Types[issue.TypeId]),
             verdict: verdict);
-
-    private static CaseCounts NoCases() =>
-        new(blockedOrSkipped: 0, caseIds: [], failed: 0, linked: 0, notRun: 0, passed: 0, stale: 0, toReview: 0);
 
     /// <summary>One area or part that has issues; one nobody has written a row for has no owner, name or start.</summary>
     private static ReleaseAreaView AreaOf(

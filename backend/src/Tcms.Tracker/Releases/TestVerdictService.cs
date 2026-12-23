@@ -223,7 +223,10 @@ internal sealed partial class TestVerdictService(
     /// workflow or review-to-close refuses leaves the status, and the verdict is recorded all the same. The move is decided on
     /// the issue as the membership lock reloaded it.
     /// </summary>
-    /// <returns>Whether another write got to the issue first, and the status time a failure's move gave it.</returns>
+    /// <returns>
+    /// Whether another write got to the issue first, and the status time this move gave it: what tells a verdict's move from
+    /// a change to the issue, so no result of a linked case is cut off by it.
+    /// </returns>
     private async Task<(bool Stale, DateTime? MovedAt)> MoveStatusAsync(
         Guid userId,
         ProjectEntity project,
@@ -235,7 +238,8 @@ internal sealed partial class TestVerdictService(
         var catalogue = await IssueCatalogue.LoadAsync(db, [project.Id], cancellationToken);
         var enteredAt = issue.StatusEnteredAt;
         var movedByAFailure = await db.VerdictsOf(release.Id, issue.Id)
-            .AnyAsync(check => check.MovedAt == enteredAt, cancellationToken);
+            .AnyAsync(
+                check => check.MovedAt == enteredAt && check.Result == nameof(TestVerdictResult.FAIL), cancellationToken);
         var role = TestStateRules.MoveOf(result, IssueCatalogue.KindOf(catalogue.Statuses[issue.StatusId]), movedByAFailure);
         if (role is null || catalogue.StatusIn(role.Value) is not { } target)
         {
@@ -245,7 +249,7 @@ internal sealed partial class TestVerdictService(
         switch (await transitions.MoveGatedAsync(userId, project, issue, target.Id, cancellationToken))
         {
             case TransitionOutcome.Moved:
-                return (false, result == TestVerdictResult.FAIL ? issue.StatusEnteredAt : null);
+                return (false, issue.StatusEnteredAt);
             case TransitionOutcome.Stale:
                 return (true, null);
             case var refusal:

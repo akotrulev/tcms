@@ -5,15 +5,15 @@ fits, a person decides, and in a cut release the linked cases' results stand bes
 in and can be run from there.
 Spec: `docs/specs/2026-12-20-test-cases-by-area-design.md` (system plan 024, F12).
 
-**Status:** Built 2026-12-23: C1, TD1, TD2, Q1–Q6, B1, B2, B3, T1, FE1 and FE2 (the contract, the schema,
-suggestions and proposals for an issue in the API, the MCP tools and the CLI command, both screens). Next: B4
-(results for a release and the counts), then B5, E1, G1 and DOC1. Not built: `getReleaseIssueCases` and
-`requestCaseSuggestions` answer `501`, and release contents serve zero counts. Built and unverified: the screens have
-met only the contract's fetch doubles, never the server; no test asserts the span `tracker.cases.suggest`, the counter
-`tcms.tracker.case_suggestions` or B3's log lines; each task's As built lists the rest. Red on this branch, left for G1
-(its block): `TestingJourneys`, `PackJourneys`, `contractFixtures.test.ts`. The only metered work is the evaluation and
-one real run, both the owner's (`## Go-live checks`). Re-planned 2026-12-22 to plan format v7 (D11); runs after plan
-044 (D8).
+**Status:** Built 2026-12-23: C1, TD1, TD2, Q1–Q6, B1, B2, B3, B4, T1, FE1 and FE2 (the contract, the schema,
+suggestions and proposals for an issue and a release’s case results in the API, the MCP tools and the CLI command, both
+screens). Next: B5 (the suggestion job), then E1, G1 and DOC1. Not built: `requestCaseSuggestions` answers `501`. Built
+and unverified: the screens have met only the contract's fetch doubles, never the server; no test asserts the spans
+`tracker.cases.suggest` and `tracker.cases.release_read`, the counter `tcms.tracker.case_suggestions` or B3's log lines;
+B4 did not run plan 041’s or 043’s tests over the files it changed; each task's As built lists the rest. Red on this
+branch, left for G1 (its block): `TestingJourneys`, `PackJourneys`, `contractFixtures.test.ts`. The only metered work is
+the evaluation and one real run, both the owner's (`## Go-live checks`). Re-planned 2026-12-22 to plan format v7 (D11);
+runs after plan 044 (D8).
 
 **Runs after:** 044
 
@@ -260,6 +260,18 @@ decision in two transactions (plan 027 D26): if the second fails, or a second re
 carrying an edited case replays the first case, the edit is dropped and the audit row still says `edited`. No test
 reaches it; the reviewer edits the case itself.
 
+**D29 — What B4 settled where the spec and §2 were silent or did not work (2026-12-23, B4).** (1) D14: every
+verdict’s own card move (pass, fail, clear, not tested) now writes its status time to `release_check.moved_at`, not a
+`FAIL`’s alone, and §2’s exception then works as written; the failure’s move is told apart by `result = 'FAIL'`, so plan
+043 behaves as before. So after such a move to Done nothing is cut off, a result from before the last real done
+included (test plan OQ1); keeping that older cut-off, read from the issue’s history, was the other reading. A move made
+before this change has no `moved_at` and still cuts off; no backfill. `V38`’s column comment and ERD point 8 still say
+“a `FAIL`” (G1). (2) A story’s `toReview` counts its own waiting suggestions and proposals, not its tasks’, as the
+drawer lists only its own; a case linked twice counts once (OQ8). (3) An open run follows the results’ stack rule, so one
+naming no stack is offered while one stack has the version; an aborted or deleted run is not offered, and a deleted run’s
+results do not count. (4) A closed release serves `suggestedResult` and `openRun` as computed (OQ10). (5) An open
+release’s contents count cases by the same rule. Cost: B4 changed plan 043’s `TestVerdictService.cs`.
+
 ## Answered questions
 
 None: the interview asked no direction question; the spec's `## Defaults taken` and `## Engineering calls`
@@ -447,6 +459,7 @@ suggestions on a real issue and read what comes back.
 - `Tcms.Execution/Runs/`: `releaseStack` stored on `test_run.release_stack`, with `tests/Tcms.Execution.UnitTests/Runs/RunReleaseStackTests.cs`.
 - Telemetry: the span `tracker.cases.release_read` is named in `As built`; a signal no test asserts is built but unverified.
 - **Not in B4:** screens (FE2); recording any verdict: nothing here writes `release_check`.
+- **As built (2026-12-23):** `Tcms.Tracker/Releases/Cases/`: `CaseResultRules` (pure), `ReleaseCaseReader`, `ReleaseCaseService` (`project:read`; `release-not-cut`, `not-a-release-issue`), `ReleaseCaseRead`, `ReleaseCaseEndpoints` (mapped in `TcmsApp`). `ReleaseContentsReader` fills `cases` through `CountsAsync`, at most seven queries whatever the number of issues. `TestVerdictService` records the status time of every verdict move (D29). `createRun` needed no change. Unit tests: `CaseResultRulesTests` (41, TP-052–TP-063), `RunReleaseStackTests` (6). **Q3 wiring repair:** `ReleaseCaseTests.Should_StillAnswerTheCasesResultsAndCounts_When_TheReleaseIsClosed` (TP-031) closed the release with no passed smoke test and failed on `422 release-smoke-not-passed` before reaching the read; it now records one (`steps.SmokeAsync`, as TP-030 does); no assertion, data or timeout changed. Gate: build 0 warnings, 0 errors; format clean; `CaseResultRules` 41/41; `RunReleaseStack` 6/6; `Tcms.Acceptance.047Q3` 9/9; `Tcms.ContractTests` 47/47; `Tcms.ArchitectureTests` 157/157. The new unit tests failed with their rule broken, and TP-025 failed with only a `FAIL`’s move recorded. **Unverified:** no test asserts the span `tracker.cases.release_read`; plan 041’s contents tests and plan 043’s verdict tests were not run (another plan’s); coverage not measured.
 
 ### Q4 — API acceptance tests: the request for suggestions and the job
 
@@ -692,71 +705,9 @@ they run beside B4 and B5; FE2 follows FE1, and E1 follows B5 and runs beside T1
 beside FE1 or FE2, Q6 never beside T1, and no two `fe` tasks or two `ts` tasks run together (D12). G1 waits
 for B5, T1, FE2 and E1, then DOC1.
 
-Every task is live. Landed: C1, TD1, TD2, Q6, Q5, T1, B1, FE1, Q2, Q1, Q4, Q3, B2, FE2, B3.
+Every task is live. Landed: C1, TD1, TD2, Q6, Q5, T1, B1, FE1, Q2, Q1, Q4, Q3, B2, FE2, B3, B4.
 
 ---
-
-### B4 — results for a release, the counts, the run’s stack (be-dotnet, be)
-
-````
-Depends on: Q3, B3
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B4 of docs/plans/047-test-cases-by-area.md: results for a release, the counts, the run’s stack.
-
-Deliverable: `getReleaseIssueCases` answers each linked case's result for the release, the suggested verdict and an open run; every issue in the release contents carries `cases`; `createRun` stores `releaseStack`; `CaseResultRules` passes §2's tables in `tests/Tcms.Tracker.UnitTests/Releases/Cases/` and its branches are covered by the same tests. Q3's 9 acceptance tests pass.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. CLAUDE.md.
-2. `docs/specs/2026-12-20-test-cases-by-area-design.md`: `## Architecture` (results, filling, running), `## API surface`.
-3. The plan: §2, D11, task B4.
-4. backend/tests/Tcms.Acceptance.047Q3/ (the tests you turn green; read-only).
-5. `backend/src/Tcms.Tracker/Releases/ReleaseContentsReader.cs`, `ReleaseFacts.cs`, `TestStateRules.cs`; `backend/src/Tcms.Execution/Runs/RunCreateService.cs`.
-6. The plan’s “Close-out — every task”.
-
-Build:
-- `Releases/Cases/CaseResultRules.cs`, pure: the outcome, the cut-off and the suggested result of §2.
-- `ReleaseCaseReader.cs`: results from `test_execution` and `test_run`, never `execution_fact`; all issues of a release in one query for the counts.
-- `ReleaseContentsReader.cs`: `cases` per issue for testing, a story including its listed tasks’ links.
-- `Tcms.Execution/Runs/`: `releaseStack` stored on `test_run.release_stack`, with `tests/Tcms.Execution.UnitTests/Runs/RunReleaseStackTests.cs`.
-- Design the unit tests branch by branch (the 80% floor is G1’s to measure); measure no coverage here. Name the span `tracker.cases.release_read` in `As built`; a signal no test asserts is built but unverified.
-
-Not in B4: screens (FE2); recording any verdict: nothing here writes `release_check`.
-
-Traps:
-- `suggestedResult` and `openRun` are always present, `null` where §2 says absent; `CaseCounts`' `passed`, `failed`, `blockedOrSkipped`, `notRun` and `stale` add up to `linked` (D15).
-- The contents read is used on every release page: one query for all issues’ counts, never one per issue.
-- §2's cut-off exception never fires as written (D14): only a FAIL writes `release_check.moved_at` (`TestVerdictService.cs:248`), and that move leaves Done. A clear that moves the issue back to Done must cut nothing off (Q3's TP-025); make it so and record how.
-- `createRun` already stores `releaseStack` (since plan 036: `RunWriteBody.cs:12`, `RunEdit.cs:77`; `ReleaseReadersTests.cs:228`). Add its unit test only.
-- Your unit tables hold test plan rows TP-052–TP-063; a result is an execution with `executed_at` set.
-- A verdict’s own card move (`release_check.moved_at` = `status_entered_at`) cuts no result off.
-- Q4 is written beside you in a project of its own, outside Tcms.slnx: leave tests/Tcms.Acceptance.047Q4 alone. T1 and FE1 may be running beside you in packages/ and frontend/: touch only backend/.
-
-- Q3: its tests expect `404` for another project’s issue key on a release and for another project’s release (D25), and `422 not-a-release-issue` for an unreleased issue of the same project. `openRun` is the newest by `test_run.created_at`, which TP-028 sets by SQL. TP-026 expects a run’s stack compared ignoring case, and a run naming none to stop counting once a second stack holds the version.
-- B1: `ReleaseContentsReader.cs` serves `NoCases()`; replace it.
-- B2 (D26): `toReview` counts a waiting suggestion only when its case is live and not linked to that issue, as the list
-  and the cap of 20 do (`CaseSuggestionService.ShownAsync`); add the issue's pending proposals. `Releases/Cases/` exists,
-  with `IssueCaseLinks` for one issue's linked case ids.
-- B3: a pending proposal of an issue is an `ai_proposal` row with that `issue_id` and `status = 'PENDING'`; Tracker reads it
-  by SQL, as `SuggestionMaterialReader.ProposedTitlesAsync` does. One accepted leaves the count at once, and its case is
-  linked when the outbox delivers (`LinkProposedCaseHandler`).
-- B1 (D21): delete the `// B4` entry of `StubbedUntilPlan047` in `ContractParameterBindingTests.cs` and the `StubbedUntilPlan047B4` row and constant in `ContractConventionTests.Pairing.cs`, and take the count in `ContractRouteTableTests.cs` from 2 to 1.
-
-Gate: own tests
-  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test tests/Tcms.Tracker.UnitTests --filter "FullyQualifiedName~CaseResultRules"
-  dotnet test tests/Tcms.Execution.UnitTests --filter "FullyQualifiedName~RunReleaseStack"
-  dotnet test tests/Tcms.Acceptance.047Q3
-  dotnet test tests/Tcms.ContractTests
-  dotnet test tests/Tcms.ArchitectureTests
-Do not run the unfiltered suites.
-
-Commit: `feat(tracker): linked case results beside a release verdict (047 B4)`.
-
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B5 — the suggestion job and its request (be-dotnet, be)
 
@@ -882,6 +833,10 @@ Traps:
 - `src/api/contractFixtures.test.ts` is red on FE1’s `features/cases/CaseEditorPage.tsx:1023`, an object literal asserted
   to `TestCaseInput`: annotate it instead (found by FE2, not its file).
 - Renumbering V32 also moves: the version list and comment in `TcmsMigratorTests.cs`, the message in `SchemaConventionTests.cs`, the migration's header comment and the ERD's `V32` (B1).
+- B4 (D29): every verdict's own card move now writes `release_check.moved_at`. Once V32 is renumbered past `V38`, add a
+  `COMMENT ON COLUMN release_check.moved_at` to it saying so (never edit `V38`), and fix the same sentence in the ERD's
+  point 8. B4 changed `TestVerdictService.cs` and `ReleaseContentsReader.cs` without running plan 041's or 043's tests:
+  your whole set is their first run.
 - On a disk under 5% free, B1 met a red `Tcms.Storage.UnitTests` (`DiskNearlyFullException`): run that project with `TMPDIR` on an `hdiutil` volume, and the integration tests with `Storage__MinFreePercent=1`.
 - B3 changed `Tcms.Repository`'s proposals: a token's accept and reject answer `person-required` (D28), and most of the
   new code there (`ProposalIssues.cs`, the service) is covered only by the integration run, so measure it from there.
@@ -935,6 +890,7 @@ Not in DOC1: code.
 
 Traps:
 - Document what the code does, not what this plan intended.
+- Which result counts, and what a verdict's own card move cuts off, is D29 as built.
 
 Gate: own tests — the documenter's doc lint over the documents it touched and over `docs/deliveries/`.
 
