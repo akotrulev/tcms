@@ -75,6 +75,7 @@ internal sealed partial class ServerAgentService(
             row.Change(edit.Provider, edit.Model, key, edit.Enabled, edit.MonthlyTokenBudget, userId, now);
         }
 
+        row.SwitchDailyDigest(edit.DailyDigest);
         await tokens.ServerAgentAsync(projectId, cancellationToken);
         db.Add(Audit(AuditSaved, row, userId, Changes(row, key is not null), now));
         await db.SaveChangesAsync(cancellationToken);
@@ -109,9 +110,10 @@ internal sealed partial class ServerAgentService(
     {
         var spent = await db.ServerAgentTokensAsync(projectId, time.GetUtcNow(), cancellationToken);
         return row is null
-            ? new AgentView(false, false, null, null, null, DefaultBudget, null, spent, null)
+            ? new AgentView(false, true, false, null, null, null, DefaultBudget, null, spent, null)
             : new AgentView(
                 true,
+                row.DailyDigest,
                 row.Enabled,
                 maySeeHint ? row.KeyHint : null,
                 row.KeyRefusedCode,
@@ -134,6 +136,7 @@ internal sealed partial class ServerAgentService(
             ["model"] = row.Model,
             ["enabled"] = row.Enabled,
             ["monthlyTokenBudget"] = row.MonthlyTokenBudget,
+            ["dailyDigest"] = row.DailyDigest,
             ["keyReplaced"] = keyReplaced,
         }.ToJsonString();
 

@@ -109,6 +109,7 @@ describe('Server agent', () => {
         apiKey: 'sk-ant-secret-1234',
         enabled: true,
         monthlyTokenBudget: 2_000_000,
+        dailyDigest: true,
       },
       expect.anything(),
     )
@@ -207,6 +208,24 @@ describe('Server agent', () => {
     } else {
       await waitFor(() => expect(put).toHaveBeenCalledTimes(1))
     }
+  })
+
+  it.each([
+    ['on', true],
+    ['off', false],
+  ])('049 AC24 TP-104: the daily digest switch shows the saved value, %s, and a save sends it changed', async (_, saved) => {
+    mockReads({ agent: { ...SET_UP, dailyDigest: saved } })
+    const put = vi.spyOn(api, 'put').mockResolvedValue(SET_UP as never)
+    renderPage()
+
+    const digest = await screen.findByRole('switch', { name: 'Daily digest' })
+    expect(digest).toHaveAttribute('aria-checked', String(saved))
+
+    await userEvent.click(digest)
+    await userEvent.click(screen.getByTestId('ServerAgent.SaveButton'))
+
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(1))
+    expect(put.mock.calls[0]?.[1]).toHaveProperty('dailyDigest', !saved)
   })
 
   it('AC8 puts the API’s refusal of a model on the model field', async () => {

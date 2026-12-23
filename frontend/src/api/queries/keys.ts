@@ -17,11 +17,19 @@ import type {
   CaseFilters,
   DirectoryFilters,
   FindingFilters,
+  HomePeriod,
   IssueFilters,
 } from '../types';
 
 export const keys = {
   me: ['me'] as const,
+  /** Home (plan 049). Under one root, so a write that changes what waits can sweep every filter. */
+  /** Every Home read, for the moment something they all show has changed. */
+  homeRoot: ['home'] as const,
+  homeAiShare: (p: string | undefined) => ['home', 'ai-share', p ?? 'ALL'] as const,
+  homeNeedsYou: (p: string | undefined) => ['home', 'needs-you', p ?? 'ALL'] as const,
+  homeActivity: (p: string | undefined, since: HomePeriod) =>
+    ['home', 'activity', p ?? 'ALL', since] as const,
   /** Whether AI is on, and its models. Instance configuration, identical for every caller. */
   assist: ['assist'] as const,
   serverAgent: (p: string) => ['projects', p, 'server-agent'] as const,

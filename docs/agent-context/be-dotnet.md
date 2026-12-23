@@ -1,6 +1,12 @@
 <!-- orientation-cache v1 -->
 # be-dotnet — orientation cache
 
+**Last verified:** 2026-12-23 (049 G1; baseline `57e206ea` plus G1’s uncommitted changes, the queue commits them). Delta over 049 B6: the "049 whole-set gate" section at the end.
+**Last verified:** 2026-12-23 (049 B6; uncommitted at the time, the queue commits). Delta over 049 B5: the "Home: daily digest queue" section at the end.
+**Last verified:** 2026-12-23 (049 B5; uncommitted at the time, the queue commits). Delta over 049 B4: the "Home: AI share and digest" section at the end.
+**Last verified:** 2026-12-23 (049 B4; uncommitted at the time, the queue commits). Delta over 049 B3: the "Home: activity" section at the end.
+**Last verified:** 2026-12-23 (049 B3; uncommitted at the time, the queue commits). Delta over 049 B2: the "Home: proposals, reviews and AI work" section at the end.
+**Last verified:** 2026-12-23 (049 B2; uncommitted at the time, the queue commits). Delta over 049 B1: the "Home: needs you" section at the end.
 **Last verified:** 2026-12-23 (046 G1, after integrating 047; baseline the merge `196644b5` plus G1’s uncommitted changes, the queue commits them). Delta over 046 B4 and 047 G1: the "046 whole-set gate" section at the end.
 **Last verified:** 2026-12-23 (046 B4; uncommitted at the time, the queue commits). Delta over 046 B3: the "Findings on the reads" section at the end.
 **Before that:** 2026-12-23 (046 B3; uncommitted at the time, the queue commits). Delta over 046 B2: the "Findings log" section at the end.
@@ -1514,3 +1520,86 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - Run `Tcms.ContractTests` when a body record changes: no task's gate ran it, and a record bound to two schemas needs
   `DivergenceByDecision` rows.
 
+
+## Home schema (049 B1, 2026-12-23)
+- `V34__home.sql` (pre-assigned, sorts before `V35`–`V43`): `project_digest` (forced RLS; `Tcms.Work.Persistence.ProjectDigest`,
+  no behaviour partial), `server_agent.daily_digest`, `project.ai_share_from`, `audit_event_project_idx`. 35 scripts, 132
+  policies on this branch.
+- `ServerAgent.DailyDigest` is `ValueGeneratedNever` and `SetUp` sets `true`; the view serves a literal `true` until 049 B6.
+  `project.ai_share_from` is left to the database (`CURRENT_DATE`), not `TimeProvider`.
+- `Tcms.Assist.IDigestQueue` → `DigestQueue` (singleton, throws until B6). Contract stubs: `StubbedUntilPlan049` /
+  `StubbedUntil049B*` in the three `Tcms.ContractTests` classes, deleted by the serving task.
+- 2026-12-23 · BUILD (049 B1) · Cache verdict DELTA (046 G1 merged; fingerprints unchanged). Build + format clean, 23
+  contract-gen, 159 architecture, 47 contract, 197 `.Schema.` (first run: one fixture timed out connecting under load).
+
+## Home: needs you (049 B2, 2026-12-23)
+- `Tcms.Work/Home/`: `HomeRules` (pure: `OwnerOf(caller, owners)`, `OwnersOf`, `RunOwnerOf`, `SecondPersonOwnerOf`, `ReleaseTitle`,
+  `PartTitle`, `Listed`), `NeedsYouFacts` (SQL; rows in `NeedsYouRows.cs`; `TestedSql` = listed issues of cut releases with area,
+  part and test state, Tracker's rules a second time), `NeedsYouService` (nested `Reading` maps rows to items; span
+  `work.home.needs_you`), `HomeEndpoints.MapHomeEndpoints()`.
+- `ProjectScope.CurrentAsync(userId, projectId?)`: visible and not archived; null = 404, answered with
+  `ProblemResults.NoSuchProject()` (an endpoint's bare `Results.NotFound()` has no body, by design).
+- A finish with a two-line sheet entry and a test carrying the issue as a whole records `NOT_TESTED`, not `PASS`.
+- Under 5% free disk every upload test answers `507`: run with `Storage__MinFreePercent=0 Storage__WarnFreePercent=0`.
+- 2026-12-23 · BUILD (049 B2) · Cache verdict DELTA (049 B1; fingerprints unchanged). Build + format clean, 23 `HomeRules`,
+  37 `Tcms.Acceptance.049Q1`, 159 architecture, 47 contract.
+
+## Home: proposals, reviews and AI work (049 B3, 2026-12-23)
+- A new needs-you kind: a read in `NeedsYouFacts` (row in `NeedsYouRows`), a `Reading` method, its owner rule in `HomeRules`.
+  Manager = holds `project:settings`, asked once a project (`NeedsYouService.ManagedAsync`).
+- A comment has no token column: "a person commented" is `audit_event` `issue.commented` with `actor_token_id IS NULL`.
+- Assist's job state rules are written twice (`AiJobStates`/`AiSpend` and `HomeRules.WaitingReasonOf`/`PendingAiJobsAsync`).
+- `BoardFacts.PendingReviewsAsync` (case, suite, plan reviews; `AskedAt`) feeds the boards and Home.
+- `Tcms.Acceptance.049Q2` needs Docker only: 27 tests, about 1 minute.
+- 2026-12-23 · BUILD (049 B3) · Cache verdict DELTA (049 B2; fingerprints unchanged). Build + format clean, 52 `HomeRules`,
+  27 `Tcms.Acceptance.049Q2`, 159 architecture, 79 `Tcms.Work.UnitTests`.
+
+## Home: activity (049 B4, 2026-12-23)
+- `Home/ActorRules` (pure): `KindOf(ChangeActor?)` (who), `IsAi`, `Changes(IssueAuditRow)` (one change = issue, instant, user,
+  token; drops `issue.close_refused`, `issue.move_refused`, `issue.merge_waiting`), `FinishOf`. Identity's role ids and
+  token purpose are written a second time here.
+- `ActivityFacts` (SQL; rows in `ActivityRows.cs`; reuses `NeedsYouFacts.TestedSql`; `DigestsAsync` is EF) → `ActivityService`
+  (span `work.home.activity`, tag `tcms.work.home.done`). `HomeRules` holds `PeriodOf`, `PeriodStart`, the limits and
+  `DigestShownFor`.
+- Actor of a done release, runbook run, test run or finding = its audit row (`release.cut`, `release.closed`,
+  `release.run_finished`, `release.finding_logged`, `run.closed`); of an issue = its history at `status_entered_at`.
+- An `errors` literal needs two words in a row (`ErrorBodyPolicyTests`): "Use 1d, 7d or 30d." fails it.
+- A test run with nothing recorded cannot be `COMPLETED` (`409`): record one execution first.
+- 2026-12-23 · BUILD (049 B4) · Cache verdict DELTA (049 B3; fingerprints unchanged). Build + format clean, 27 `ActorRules`,
+  26 `Tcms.Acceptance.049Q3`, 159 architecture, 47 contract, 119 `Tcms.Work.UnitTests`.
+
+## Home: AI share and digest (049 B5, 2026-12-23)
+- `Home/ShareRules` (pure) → `ShareFacts` (SQL: distinct change keys, counted per project, actor and UTC week) → `AiShareService`
+  (span `work.home.ai_share`). `ActorRules.NotChanges` is the one list of history rows that changed nothing.
+- `Home/DigestService` (upsert; counter `tcms.work.digests_written{payer}`): credential, visibility, permission, body, in that
+  order. `DigestRules` (pure) validates; `ProblemResults.AiCredentialRequired()` is `403 ai-credential-required`.
+- `Tcms.Acceptance.049Q4` needs Docker only: 44 tests, about 1.5 minutes.
+- 2026-12-23 · BUILD (049 B5) · Cache verdict DELTA (049 B4; fingerprints unchanged). Build + format clean, 42 `ShareRules`/
+  `DigestRules`/`WorkRegistration`, 44 `Tcms.Acceptance.049Q4`, 159 architecture, 47 contract.
+
+## Home: daily digest queue (049 B6, 2026-12-23)
+- `Tcms.Assist`: `DigestQueueJob` (hosted) → `IDigestQueue`/`DigestQueue` (`CompanyJobScope`) → `DigestCompanyQueue`
+  (advisory lock `digest_queue:{companyId}`, `DigestCandidate.Qualifies`, counter `tcms.assist.digest_jobs_queued`).
+- `requestDigest`: `DigestRequestEndpoints` → `DigestProjects` + `DigestRequests` (`409`, not gated by `AssistSurface`).
+- `AiJobRequest.Title` overrides `IAiJobKind.Title`. Kind `digest.write` = `Jobs/WriteDigestJob` + `WriteDigest.md`.
+- A new embedded `.md` under `backend/src` needs its `!` line in `backend/Dockerfile.dockerignore`
+  (`ImageContextTests`).
+- VSTHRD103 flags `Sum`/`Any`/`Max` inside a query expression in a `Task`-returning method: build the `IQueryable`
+  in a method of its own.
+- No operation is on the 501 stub: the route and binding contract tests assert `Is.Empty` again.
+- 2026-12-23 · BUILD (049 B6) · Cache verdict DELTA (049 B5; `Tcms.Assist.UnitTests` now takes
+  `TimeProvider.Testing`). Build + format clean, 286 `Tcms.Assist.UnitTests`, 26 `Tcms.Acceptance.049Q5`,
+  160 architecture, 47 contract.
+
+## 049 whole-set gate (G1, 2026-12-23)
+- 049's API acceptance tests are `Tcms.IntegrationTests/Acceptance/Home/` (160); the five Q projects are gone. Home's
+  migration is `V44__home.sql` (read `V34` in the sections above as `V44`). Scripts 35, policies 132, MCP tools 65,
+  CLI commands 124.
+- `Tcms.IntegrationTests`: 6,602 tests, 51 min at load 30–55; 24 reds, all older plans' (049 D38 names the decisions).
+  `dotnet test --logger "trx;…"` gives the list by class; the console log alone does not.
+- Also red until the user decides: three `Tracker.UnitTests` (046 D31), `packages/cli` `releasePack.test.ts` `TP-081`,
+  two web tests of 044, and `ModulesJourneys` `AC9 TP-009` (049 D28).
+- Coverage: collect with `-- …Configuration.Format=cobertura,opencover` and merge the OpenCover files. For `packages/`,
+  `npm i --no-save @vitest/coverage-v8@<vitest's version>` and `--coverage.reportOnFailure=true`, or a red test leaves no
+  report. `client` `retiredKeys.test.ts` can pass 5 s under load with coverage on.
+- 2026-12-23 · BUILD (049 G1) · Cache verdict TRUST (049 B6; fingerprints unchanged). Build + format clean.

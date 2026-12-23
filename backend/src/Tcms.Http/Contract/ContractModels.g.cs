@@ -26138,10 +26138,11 @@ namespace Tcms.Http.Contract
     public partial record ServerAgent
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public ServerAgent(bool @configured, bool @enabled, string? @keyHint, string? @keyRefusedCode, string? @model, long @monthlyTokenBudget, ServerAgentProvider? @provider, long @tokensThisMonth, System.DateTimeOffset? @updatedAt)
+        public ServerAgent(bool @configured, bool @dailyDigest, bool @enabled, string? @keyHint, string? @keyRefusedCode, string? @model, long @monthlyTokenBudget, ServerAgentProvider? @provider, long @tokensThisMonth, System.DateTimeOffset? @updatedAt)
         {
             this.Configured = @configured;
             this.Enabled = @enabled;
+            this.DailyDigest = @dailyDigest;
             this.Provider = @provider;
             this.Model = @model;
             this.KeyHint = @keyHint;
@@ -26156,6 +26157,12 @@ namespace Tcms.Http.Contract
 
         [System.Text.Json.Serialization.JsonPropertyName("enabled")]
         public bool Enabled { get; init; }
+
+        /// <summary>
+        /// Plan 049. Whether a digest is written each day. On by default, and `true` when none is set up.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("dailyDigest")]
+        public bool DailyDigest { get; init; }
 
         [System.Text.Json.Serialization.JsonPropertyName("provider")]
         [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<ServerAgentProvider>))]
@@ -26199,13 +26206,14 @@ namespace Tcms.Http.Contract
     public partial record ServerAgentInput
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public ServerAgentInput(string? @apiKey, bool @enabled, string @model, long @monthlyTokenBudget, ServerAgentInputProvider @provider)
+        public ServerAgentInput(string? @apiKey, bool? @dailyDigest, bool @enabled, string @model, long @monthlyTokenBudget, ServerAgentInputProvider @provider)
         {
             this.Provider = @provider;
             this.Model = @model;
             this.ApiKey = @apiKey;
             this.Enabled = @enabled;
             this.MonthlyTokenBudget = @monthlyTokenBudget;
+            this.DailyDigest = @dailyDigest;
         }
 
         [System.Text.Json.Serialization.JsonPropertyName("provider")]
@@ -26226,6 +26234,12 @@ namespace Tcms.Http.Contract
 
         [System.Text.Json.Serialization.JsonPropertyName("monthlyTokenBudget")]
         public long MonthlyTokenBudget { get; init; }
+
+        /// <summary>
+        /// Plan 049. Omitted keeps what is stored; a new server agent starts with it on.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("dailyDigest")]
+        public bool? DailyDigest { get; init; }
 
     }
 
@@ -26649,6 +26663,958 @@ namespace Tcms.Http.Contract
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("projectId")]
         public System.Guid? ProjectId { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 049. `1d` is since 00:00 UTC today; `7d` and `30d` since 00:00 UTC 6 and 29 days before.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum HomePeriod
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"1d")]
+        [System.Runtime.Serialization.EnumMember(Value = @"1d")]
+        _1d = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"7d")]
+        [System.Runtime.Serialization.EnumMember(Value = @"7d")]
+        _7d = 1,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"30d")]
+        [System.Runtime.Serialization.EnumMember(Value = @"30d")]
+        _30d = 2,
+
+
+    }
+
+    /// <summary>
+    /// Plan 049. Who did something. `ASSISTANT` and `SERVER_AGENT` are AI, `CI` and `PULL_REQUEST`
+    /// <br/>are automatic, `PERSON` is a person.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum HomeActorKind
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"PERSON")]
+        [System.Runtime.Serialization.EnumMember(Value = @"PERSON")]
+        PERSON = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"ASSISTANT")]
+        [System.Runtime.Serialization.EnumMember(Value = @"ASSISTANT")]
+        ASSISTANT = 1,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"SERVER_AGENT")]
+        [System.Runtime.Serialization.EnumMember(Value = @"SERVER_AGENT")]
+        SERVER_AGENT = 2,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"PULL_REQUEST")]
+        [System.Runtime.Serialization.EnumMember(Value = @"PULL_REQUEST")]
+        PULL_REQUEST = 3,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"CI")]
+        [System.Runtime.Serialization.EnumMember(Value = @"CI")]
+        CI = 4,
+
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record HomeActor
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public HomeActor(HomeActorKind @kind, UserRef? @user)
+        {
+            this.Kind = @kind;
+            this.User = @user;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("kind")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<HomeActorKind>))]
+        public HomeActorKind Kind { get; init; }
+
+        /// <summary>
+        /// The user behind the change. Null where none is, as for a pull request.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("user")]
+        public UserRef? User { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 049. What is waiting:
+    /// <br/>
+    /// <br/>- `VERDICT_FAILED` — an issue of a cut release reads Failed.
+    /// <br/>- `RETEST` — it reads Ready to re-test.
+    /// <br/>- `RUN_CHECK` — a run's outcome is waiting for a check.
+    /// <br/>- `RUN_ASSUMPTION` — a finished run's assumption is unconfirmed.
+    /// <br/>- `FINDING` — an open bug finding.
+    /// <br/>- `FINDING_QUESTION` — an open question finding.
+    /// <br/>- `AREA_UNOWNED` — a part of a cut release has issues to test and no owner.
+    /// <br/>- `CLOSE_BLOCKED` — a release in production cannot yet close.
+    /// <br/>- `ISSUE_BLOCKED` — an issue is marked blocked.
+    /// <br/>- `MERGE_WAITING` — a merged issue could not enter a release.
+    /// <br/>- `AREA_PROPOSED` — AI proposed a new area.
+    /// <br/>- `REFINEMENT_ITEMS` — proposed criteria or tasks are pending.
+    /// <br/>- `REFINEMENT_QUESTION` — a refinement's questions have no answer.
+    /// <br/>- `CASE_REVIEW` — suggested or proposed cases for an issue are pending.
+    /// <br/>- `CASE_PROPOSAL` — pending case proposals tied to no issue.
+    /// <br/>- `REVIEW_REQUESTED` — a review was asked of the caller and is open.
+    /// <br/>- `AI_WAITING` — AI jobs are waiting.
+    /// <br/>- `AI_FAILED` — an AI job failed in the last 7 days.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum NeedsYouKind
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"VERDICT_FAILED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"VERDICT_FAILED")]
+        VERDICT_FAILED = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"RETEST")]
+        [System.Runtime.Serialization.EnumMember(Value = @"RETEST")]
+        RETEST = 1,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"RUN_CHECK")]
+        [System.Runtime.Serialization.EnumMember(Value = @"RUN_CHECK")]
+        RUN_CHECK = 2,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"RUN_ASSUMPTION")]
+        [System.Runtime.Serialization.EnumMember(Value = @"RUN_ASSUMPTION")]
+        RUN_ASSUMPTION = 3,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"FINDING")]
+        [System.Runtime.Serialization.EnumMember(Value = @"FINDING")]
+        FINDING = 4,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"FINDING_QUESTION")]
+        [System.Runtime.Serialization.EnumMember(Value = @"FINDING_QUESTION")]
+        FINDING_QUESTION = 5,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"AREA_UNOWNED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"AREA_UNOWNED")]
+        AREA_UNOWNED = 6,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"CLOSE_BLOCKED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"CLOSE_BLOCKED")]
+        CLOSE_BLOCKED = 7,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"ISSUE_BLOCKED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"ISSUE_BLOCKED")]
+        ISSUE_BLOCKED = 8,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"MERGE_WAITING")]
+        [System.Runtime.Serialization.EnumMember(Value = @"MERGE_WAITING")]
+        MERGE_WAITING = 9,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"AREA_PROPOSED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"AREA_PROPOSED")]
+        AREA_PROPOSED = 10,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"REFINEMENT_ITEMS")]
+        [System.Runtime.Serialization.EnumMember(Value = @"REFINEMENT_ITEMS")]
+        REFINEMENT_ITEMS = 11,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"REFINEMENT_QUESTION")]
+        [System.Runtime.Serialization.EnumMember(Value = @"REFINEMENT_QUESTION")]
+        REFINEMENT_QUESTION = 12,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"CASE_REVIEW")]
+        [System.Runtime.Serialization.EnumMember(Value = @"CASE_REVIEW")]
+        CASE_REVIEW = 13,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"CASE_PROPOSAL")]
+        [System.Runtime.Serialization.EnumMember(Value = @"CASE_PROPOSAL")]
+        CASE_PROPOSAL = 14,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"REVIEW_REQUESTED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"REVIEW_REQUESTED")]
+        REVIEW_REQUESTED = 15,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"AI_WAITING")]
+        [System.Runtime.Serialization.EnumMember(Value = @"AI_WAITING")]
+        AI_WAITING = 16,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"AI_FAILED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"AI_FAILED")]
+        AI_FAILED = 17,
+
+
+    }
+
+    /// <summary>
+    /// `YOU` waits on the caller; `ANYONE` waits on no one person.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum NeedsYouOwner
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"YOU")]
+        [System.Runtime.Serialization.EnumMember(Value = @"YOU")]
+        YOU = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"ANYONE")]
+        [System.Runtime.Serialization.EnumMember(Value = @"ANYONE")]
+        ANYONE = 1,
+
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record NeedsYouItem
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public NeedsYouItem(int @count, System.Guid? @findingId, string? @issueKey, NeedsYouKind @kind, NeedsYouOwner @owner, System.Guid @projectId, string @projectKey, System.Guid? @releaseId, System.Guid? @reviewId, System.Guid? @runId, System.DateTimeOffset @since, string @title, AiJobWaitingReason? @waitingReason)
+        {
+            this.Kind = @kind;
+            this.Owner = @owner;
+            this.ProjectId = @projectId;
+            this.ProjectKey = @projectKey;
+            this.Count = @count;
+            this.Since = @since;
+            this.Title = @title;
+            this.IssueKey = @issueKey;
+            this.ReleaseId = @releaseId;
+            this.RunId = @runId;
+            this.FindingId = @findingId;
+            this.ReviewId = @reviewId;
+            this.WaitingReason = @waitingReason;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("kind")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<NeedsYouKind>))]
+        public NeedsYouKind Kind { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("owner")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<NeedsYouOwner>))]
+        public NeedsYouOwner Owner { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("projectId")]
+        public System.Guid ProjectId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("projectKey")]
+        public string ProjectKey { get; init; }
+
+        /// <summary>
+        /// How many causes the item holds: a run's unconfirmed assumptions, a project's pending case
+        /// <br/>proposals, the jobs waiting for one reason.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("count")]
+        public int Count { get; init; }
+
+        /// <summary>
+        /// When the oldest of those causes began.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("since")]
+        public System.DateTimeOffset Since { get; init; }
+
+        /// <summary>
+        /// What the item is about. For an issue, its plain summary, else its title.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("title")]
+        public string Title { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("issueKey")]
+        public string? IssueKey { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("releaseId")]
+        public System.Guid? ReleaseId { get; init; }
+
+        /// <summary>
+        /// A runbook run.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("runId")]
+        public System.Guid? RunId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("findingId")]
+        public System.Guid? FindingId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("reviewId")]
+        public System.Guid? ReviewId { get; init; }
+
+        /// <summary>
+        /// Why the jobs wait, on `AI_WAITING`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("waitingReason")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<AiJobWaitingReason>))]
+        public AiJobWaitingReason? WaitingReason { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record NeedsYou
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public NeedsYou(System.Collections.Generic.IReadOnlyList<NeedsYouItem> @items, int @total)
+        {
+            this.Items = @items;
+            this.Total = @total;
+        }
+
+        /// <summary>
+        /// Oldest first.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("items")]
+        public System.Collections.Generic.IReadOnlyList<NeedsYouItem> Items { get; init; }
+
+        /// <summary>
+        /// Every item that waits, the ones beyond 200 included.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("total")]
+        public int Total { get; init; }
+
+    }
+
+    /// <summary>
+    /// The status role of an issue in progress.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum HomeIssueRole
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"WORKING")]
+        [System.Runtime.Serialization.EnumMember(Value = @"WORKING")]
+        WORKING = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"IN_REVIEW")]
+        [System.Runtime.Serialization.EnumMember(Value = @"IN_REVIEW")]
+        IN_REVIEW = 1,
+
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record HomeIssue
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public HomeIssue(UserRef? @assignee, bool @blocked, string @issueKey, System.Guid @projectId, string @projectKey, HomeIssueRole @role, string? @summary, string @title)
+        {
+            this.IssueKey = @issueKey;
+            this.Title = @title;
+            this.Summary = @summary;
+            this.ProjectId = @projectId;
+            this.ProjectKey = @projectKey;
+            this.Role = @role;
+            this.Assignee = @assignee;
+            this.Blocked = @blocked;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("issueKey")]
+        public string IssueKey { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("title")]
+        public string Title { get; init; }
+
+        /// <summary>
+        /// The plain one-line summary; show the title while it is null.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("summary")]
+        public string? Summary { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("projectId")]
+        public System.Guid ProjectId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("projectKey")]
+        public string ProjectKey { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("role")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<HomeIssueRole>))]
+        public HomeIssueRole Role { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("assignee")]
+        public UserRef? Assignee { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("blocked")]
+        public bool Blocked { get; init; }
+
+    }
+
+    /// <summary>
+    /// A release that is cut and not closed.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record HomeRelease
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public HomeRelease(int @failed, bool @inProduction, int @passed, System.Guid @projectId, string @projectKey, System.Guid @releaseId, string @stackName, int @toTest, string @version)
+        {
+            this.ReleaseId = @releaseId;
+            this.ProjectId = @projectId;
+            this.ProjectKey = @projectKey;
+            this.StackName = @stackName;
+            this.Version = @version;
+            this.Passed = @passed;
+            this.Failed = @failed;
+            this.ToTest = @toTest;
+            this.InProduction = @inProduction;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("releaseId")]
+        public System.Guid ReleaseId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("projectId")]
+        public System.Guid ProjectId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("projectKey")]
+        public string ProjectKey { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("stackName")]
+        public string StackName { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("version")]
+        public string Version { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("passed")]
+        public int Passed { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("failed")]
+        public int Failed { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("toTest")]
+        public int ToTest { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("inProduction")]
+        public bool InProduction { get; init; }
+
+    }
+
+    /// <summary>
+    /// A runbook run that is running.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record HomeRun
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public HomeRun(string? @areaName, int @part, string @projectKey, System.Guid @releaseId, System.Guid @runId, System.DateTimeOffset @startedAt, UserRef @startedBy)
+        {
+            this.RunId = @runId;
+            this.ReleaseId = @releaseId;
+            this.ProjectKey = @projectKey;
+            this.AreaName = @areaName;
+            this.Part = @part;
+            this.StartedBy = @startedBy;
+            this.StartedAt = @startedAt;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("runId")]
+        public System.Guid RunId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("releaseId")]
+        public System.Guid ReleaseId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("projectKey")]
+        public string ProjectKey { get; init; }
+
+        /// <summary>
+        /// The area's name. Null for "No area".
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("areaName")]
+        public string? AreaName { get; init; }
+
+        /// <summary>
+        /// The part of the area.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("part")]
+        public int Part { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("startedBy")]
+        public UserRef StartedBy { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("startedAt")]
+        public System.DateTimeOffset StartedAt { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum DoneKind
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"ISSUE_DONE")]
+        [System.Runtime.Serialization.EnumMember(Value = @"ISSUE_DONE")]
+        ISSUE_DONE = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"RELEASE_CUT")]
+        [System.Runtime.Serialization.EnumMember(Value = @"RELEASE_CUT")]
+        RELEASE_CUT = 1,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"RELEASE_CLOSED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"RELEASE_CLOSED")]
+        RELEASE_CLOSED = 2,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"RUNBOOK_RUN")]
+        [System.Runtime.Serialization.EnumMember(Value = @"RUNBOOK_RUN")]
+        RUNBOOK_RUN = 3,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"TEST_RUN")]
+        [System.Runtime.Serialization.EnumMember(Value = @"TEST_RUN")]
+        TEST_RUN = 4,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"FINDING_LOGGED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"FINDING_LOGGED")]
+        FINDING_LOGGED = 5,
+
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record DoneItem
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public DoneItem(System.DateTimeOffset @at, HomeActor @by, System.Guid? @findingId, string? @issueKey, DoneKind @kind, System.Guid @projectId, string @projectKey, System.Guid? @releaseId, System.Guid? @runId, System.Guid? @testRunId, string @title, bool @withAi)
+        {
+            this.Kind = @kind;
+            this.ProjectId = @projectId;
+            this.ProjectKey = @projectKey;
+            this.At = @at;
+            this.By = @by;
+            this.Title = @title;
+            this.IssueKey = @issueKey;
+            this.ReleaseId = @releaseId;
+            this.RunId = @runId;
+            this.TestRunId = @testRunId;
+            this.FindingId = @findingId;
+            this.WithAi = @withAi;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("kind")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<DoneKind>))]
+        public DoneKind Kind { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("projectId")]
+        public System.Guid ProjectId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("projectKey")]
+        public string ProjectKey { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("at")]
+        public System.DateTimeOffset At { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("by")]
+        public HomeActor By { get; init; }
+
+        /// <summary>
+        /// What was done. For an issue, its plain summary, else its title.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("title")]
+        public string Title { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("issueKey")]
+        public string? IssueKey { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("releaseId")]
+        public System.Guid? ReleaseId { get; init; }
+
+        /// <summary>
+        /// A runbook run.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("runId")]
+        public System.Guid? RunId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("testRunId")]
+        public System.Guid? TestRunId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("findingId")]
+        public System.Guid? FindingId { get; init; }
+
+        /// <summary>
+        /// For a finished issue: AI made at least one change to it, ever.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("withAi")]
+        public bool WithAi { get; init; }
+
+    }
+
+    /// <summary>
+    /// The finished AI jobs of one kind in one project, in the period.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record AiWorkDone
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public AiWorkDone(int @count, string @jobKind, System.Guid @projectId, string @projectKey)
+        {
+            this.ProjectId = @projectId;
+            this.ProjectKey = @projectKey;
+            this.JobKind = @jobKind;
+            this.Count = @count;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("projectId")]
+        public System.Guid ProjectId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("projectKey")]
+        public string ProjectKey { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("jobKind")]
+        public string JobKind { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("count")]
+        public int Count { get; init; }
+
+    }
+
+    /// <summary>
+    /// Whose key wrote the digest.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum DigestPayer
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"SERVER_AGENT")]
+        [System.Runtime.Serialization.EnumMember(Value = @"SERVER_AGENT")]
+        SERVER_AGENT = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"PERSON")]
+        [System.Runtime.Serialization.EnumMember(Value = @"PERSON")]
+        PERSON = 1,
+
+
+    }
+
+    /// <summary>
+    /// Plan 049. The latest AI-written account of what happened in a project. `body` is plain text:
+    /// <br/>show it as text, with no link or markup made from it.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record Digest
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public Digest(string @body, DigestPayer @payer, System.DateTimeOffset @periodFrom, System.DateTimeOffset @periodTo, System.Guid @projectId, string @projectKey, System.DateTimeOffset @writtenAt, UserRef? @writtenBy)
+        {
+            this.ProjectId = @projectId;
+            this.ProjectKey = @projectKey;
+            this.Body = @body;
+            this.PeriodFrom = @periodFrom;
+            this.PeriodTo = @periodTo;
+            this.WrittenAt = @writtenAt;
+            this.Payer = @payer;
+            this.WrittenBy = @writtenBy;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("projectId")]
+        public System.Guid ProjectId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("projectKey")]
+        public string ProjectKey { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("body")]
+        public string Body { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("periodFrom")]
+        public System.DateTimeOffset PeriodFrom { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("periodTo")]
+        public System.DateTimeOffset PeriodTo { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("writtenAt")]
+        public System.DateTimeOffset WrittenAt { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("payer")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<DigestPayer>))]
+        public DigestPayer Payer { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("writtenBy")]
+        public UserRef? WrittenBy { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record DigestInput
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public DigestInput(string @body, System.DateTimeOffset @periodFrom, System.DateTimeOffset @periodTo)
+        {
+            this.Body = @body;
+            this.PeriodFrom = @periodFrom;
+            this.PeriodTo = @periodTo;
+        }
+
+        /// <summary>
+        /// Plain text; trimmed.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("body")]
+        public string Body { get; init; }
+
+        /// <summary>
+        /// Before `periodTo`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("periodFrom")]
+        public System.DateTimeOffset PeriodFrom { get; init; }
+
+        /// <summary>
+        /// Not after now.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("periodTo")]
+        public System.DateTimeOffset PeriodTo { get; init; }
+
+    }
+
+    /// <summary>
+    /// Every field is optional; an empty body is the last 7 days.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record DigestRequestInput
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public DigestRequestInput(HomePeriod? @since)
+        {
+            this.Since = @since;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("since")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<HomePeriod>))]
+        public HomePeriod? Since { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record HomeActivity
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public HomeActivity(int @aiQueued, int @aiRunning, System.Collections.Generic.IReadOnlyList<AiWorkDone> @aiWork, System.Collections.Generic.IReadOnlyList<Digest> @digests, System.Collections.Generic.IReadOnlyList<DoneItem> @done, int @doneTotal, System.DateTimeOffset @from, System.Collections.Generic.IReadOnlyList<HomeIssue> @issues, int @issuesTotal, System.Collections.Generic.IReadOnlyList<HomeRelease> @releases, System.Collections.Generic.IReadOnlyList<HomeRun> @runs, System.DateTimeOffset @to)
+        {
+            this.From = @from;
+            this.To = @to;
+            this.Issues = @issues;
+            this.IssuesTotal = @issuesTotal;
+            this.Releases = @releases;
+            this.Runs = @runs;
+            this.AiQueued = @aiQueued;
+            this.AiRunning = @aiRunning;
+            this.Done = @done;
+            this.DoneTotal = @doneTotal;
+            this.AiWork = @aiWork;
+            this.Digests = @digests;
+        }
+
+        /// <summary>
+        /// Where the done period starts.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("from")]
+        public System.DateTimeOffset From { get; init; }
+
+        /// <summary>
+        /// Where it ends: now.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("to")]
+        public System.DateTimeOffset To { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("issues")]
+        public System.Collections.Generic.IReadOnlyList<HomeIssue> Issues { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("issuesTotal")]
+        public int IssuesTotal { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("releases")]
+        public System.Collections.Generic.IReadOnlyList<HomeRelease> Releases { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("runs")]
+        public System.Collections.Generic.IReadOnlyList<HomeRun> Runs { get; init; }
+
+        /// <summary>
+        /// AI jobs queued now.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("aiQueued")]
+        public int AiQueued { get; init; }
+
+        /// <summary>
+        /// AI jobs running now.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("aiRunning")]
+        public int AiRunning { get; init; }
+
+        /// <summary>
+        /// Newest first.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("done")]
+        public System.Collections.Generic.IReadOnlyList<DoneItem> Done { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("doneTotal")]
+        public int DoneTotal { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("aiWork")]
+        public System.Collections.Generic.IReadOnlyList<AiWorkDone> AiWork { get; init; }
+
+        /// <summary>
+        /// One per project that has one no older than 7 days.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("digests")]
+        public System.Collections.Generic.IReadOnlyList<Digest> Digests { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record ChangeCounts
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public ChangeCounts(int @ai, int @automatic, int @people, int? @percent)
+        {
+            this.Ai = @ai;
+            this.People = @people;
+            this.Automatic = @automatic;
+            this.Percent = @percent;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("ai")]
+        public int Ai { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("people")]
+        public int People { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("automatic")]
+        public int Automatic { get; init; }
+
+        /// <summary>
+        /// AI changes over all changes, a whole percent, half up. Null with no change, which is not 0.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("percent")]
+        public int? Percent { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record ShareWeek
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public ShareWeek(ChangeCounts @counts, System.DateTimeOffset @weekStart)
+        {
+            this.WeekStart = @weekStart;
+            this.Counts = @counts;
+        }
+
+        /// <summary>
+        /// The Monday, UTC.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("weekStart")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(DateFormatConverter))]
+        public System.DateTimeOffset WeekStart { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("counts")]
+        public ChangeCounts Counts { get; init; }
+
+    }
+
+    /// <summary>
+    /// A project's share over its first 30 days measured.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record Baseline
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public Baseline(ChangeCounts? @counts, int? @day)
+        {
+            this.Day = @day;
+            this.Counts = @counts;
+        }
+
+        /// <summary>
+        /// Which of the 30 days today is. Null once they are over.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("day")]
+        public int? Day { get; init; }
+
+        /// <summary>
+        /// The baseline figures. Null while measuring.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("counts")]
+        public ChangeCounts? Counts { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record ProjectAiShare
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public ProjectAiShare(Baseline @baseline, ChangeCounts @last30Days, System.Guid @projectId, string @projectKey, System.Collections.Generic.IReadOnlyList<ShareWeek> @weeks)
+        {
+            this.ProjectId = @projectId;
+            this.ProjectKey = @projectKey;
+            this.Last30Days = @last30Days;
+            this.Weeks = @weeks;
+            this.Baseline = @baseline;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("projectId")]
+        public System.Guid ProjectId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("projectKey")]
+        public string ProjectKey { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("last30Days")]
+        public ChangeCounts Last30Days { get; init; }
+
+        /// <summary>
+        /// The last 12 weeks, oldest first.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("weeks")]
+        public System.Collections.Generic.IReadOnlyList<ShareWeek> Weeks { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("baseline")]
+        public Baseline Baseline { get; init; }
+
+    }
+
+    /// <summary>
+    /// The totals are the sums of `projects`.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record AiShare
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public AiShare(ChangeCounts @last30Days, System.Collections.Generic.IReadOnlyList<ProjectAiShare> @projects, System.Collections.Generic.IReadOnlyList<ShareWeek> @weeks)
+        {
+            this.Last30Days = @last30Days;
+            this.Weeks = @weeks;
+            this.Projects = @projects;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("last30Days")]
+        public ChangeCounts Last30Days { get; init; }
+
+        /// <summary>
+        /// The last 12 weeks, oldest first.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("weeks")]
+        public System.Collections.Generic.IReadOnlyList<ShareWeek> Weeks { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("projects")]
+        public System.Collections.Generic.IReadOnlyList<ProjectAiShare> Projects { get; init; }
 
     }
 

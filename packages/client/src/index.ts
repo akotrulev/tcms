@@ -48,6 +48,9 @@ export type { CreateIntent, CreateOptions, EditVersion, WriteKind } from './core
 
 export { caseInputFrom, docPageInputFrom, planInputFrom, suiteInputFrom } from './core/rewrite.js';
 
+export { HOME_PERIODS } from './core/home.js';
+export type { HomePeriod } from './core/home.js';
+
 export {
   RELEASE_WORDS,
   clearsStack,

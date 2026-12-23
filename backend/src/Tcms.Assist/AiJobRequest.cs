@@ -11,6 +11,9 @@ namespace Tcms.Assist;
 public sealed record AiJobRequest(
     Guid ProjectId, string Kind, Guid? RequestedBy, bool Unattended, string? DedupeKey = null, JsonObject? Input = null)
 {
+    /// <summary>What this job is called in the list, at most 200 characters; null for its kind's title.</summary>
+    public string? Title { get; init; }
+
     /// <summary>What the job is about, which the work list is filtered by, or null.</summary>
     public Guid? SubjectId { get; init; }
 

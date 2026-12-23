@@ -37,6 +37,7 @@ public static partial class AssistEndpoints
         api.MapRefinementRequestEndpoints();
         MapJobs(api);
         api.MapCaseSuggestionRequestEndpoint();
+        api.MapDigestRequestEndpoint();
         MapGateway(api);
         return api;
     }

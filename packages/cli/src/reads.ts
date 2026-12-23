@@ -12,6 +12,7 @@
 import {
   DEFAULT_PAGE_SIZE,
   FINDING_STATUSES,
+  HOME_PERIODS,
   PROCESSES,
   SHAPES,
   blockedSentence,
@@ -53,6 +54,7 @@ import {
   type CommandContext,
 } from './context.js';
 import { destinationOf, save } from './download.js';
+import { printHome } from './home.js';
 import { asBlock, asData, fields, show, showAuthor, showDate, table, type Output } from './output.js';
 import { printLinked, printResults, printWaiting } from './issueCases.js';
 import { printNeeds, requireIssueKey } from './needs.js';
@@ -116,6 +118,36 @@ const whoami: Command = {
           .join('  '),
       );
     }
+  },
+};
+
+const home: Command = {
+  name: 'home',
+  summary: 'Show what waits on you and what was done',
+  usage: `tcms home [--project KEY] [--since ${HOME_PERIODS.join('|')}]`,
+  options: { since: { type: 'string' } },
+  run: async (context) => {
+    const { client, out, json, project, options, request } = context;
+    const given = first(options['since']);
+    const since = HOME_PERIODS.find((period) => period === given);
+    if (given !== undefined && since === undefined) {
+      throw new UsageError(`--since takes ${HOME_PERIODS.join(', ')}, not '${given}'.`);
+    }
+
+    // Home crosses projects, so only `--project` narrows it: a lone visible project is not asked for.
+    const scope = project === undefined ? {} : { projectId: await projectOf(context) };
+
+    const [needsYou, activity] = await Promise.all([
+      client.GET('/home/needs-you', { params: { query: scope }, tcms: request }),
+      // What waits has no period, so `--since` goes to this read alone.
+      client.GET('/home/activity', {
+        params: { query: { ...scope, ...(since === undefined ? {} : { since }) } },
+        tcms: request,
+      }),
+    ]);
+
+    if (json) return out.json({ needsYou, activity });
+    printHome(out, needsYou, activity);
   },
 };
 
@@ -3408,6 +3440,7 @@ function numericOption<T extends number>(
 
 export const READS: readonly Command[] = [
   whoami,
+  home,
   format,
   process,
   projectList,

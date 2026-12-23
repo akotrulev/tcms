@@ -103,7 +103,10 @@ public sealed class BoardCardsTests
     [TestCaseSource(nameof(Askers))]
     public void Should_NameTheAskerOnlyWhenThereIsOne_When_AReviewIsPending(Guid? asker, string description) =>
         Assert.That(
-            Only(Rows() with { Reviews = [new PendingReview(Source, Project, "SUITE", Status, "TS-1", "Root", Viewer, asker)] })
+            Only(Rows() with
+            {
+                Reviews = [new PendingReview(Source, Project, "SUITE", Status, "TS-1", "Root", Viewer, asker, default)],
+            })
                 .Description,
             Is.EqualTo(description));
 

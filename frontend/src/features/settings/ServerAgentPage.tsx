@@ -156,6 +156,7 @@ const schema = (agent: ServerAgent) =>
       model: z.string().min(1, 'Pick a model.'),
       apiKey: z.string().trim(),
       enabled: z.boolean(),
+      dailyDigest: z.boolean(),
       budget: z
         .string()
         .trim()
@@ -192,6 +193,7 @@ function AgentForm({ projectId, agent, models }: { projectId: string; agent: Ser
       model: saved ? value(saved) : models[0] ? value(models[0]) : '',
       apiKey: '',
       enabled: agent.configured ? agent.enabled : true,
+      dailyDigest: agent.dailyDigest,
       budget: String(agent.configured ? agent.monthlyTokenBudget : DEFAULT_BUDGET),
     },
   });
@@ -206,6 +208,7 @@ function AgentForm({ projectId, agent, models }: { projectId: string; agent: Ser
       ...(values.apiKey ? { apiKey: values.apiKey } : {}),
       enabled: values.enabled,
       monthlyTokenBudget: Number(values.budget),
+      dailyDigest: values.dailyDigest,
     };
     try {
       const next = await api.put<ServerAgent>(`/projects/${encodeURIComponent(projectId)}/server-agent`, body, {
@@ -286,6 +289,26 @@ function AgentForm({ projectId, agent, models }: { projectId: string; agent: Ser
           />
           Switched on
         </label>
+        <div className="flex flex-col gap-1">
+          <label className="flex items-center gap-2 text-[13px] text-ink-2">
+            <Controller
+              control={control}
+              name="dailyDigest"
+              render={({ field }) => (
+                <Switch
+                  checked={field.value}
+                  onCheckedChange={field.onChange}
+                  aria-describedby="agent-digest-help"
+                  data-testid={`${TEST_ID}.DailyDigestSwitch`}
+                />
+              )}
+            />
+            Daily digest
+          </label>
+          <p id="agent-digest-help" className="m-0 text-[12px] text-ink-3">
+            Each day with changes, writes a short summary of them for Home, on this key.
+          </p>
+        </div>
         {errors.root && (
           <Banner tone="bad" data-testid={`${TEST_ID}.Error`}>
             <span role="alert">{errors.root.message}</span>

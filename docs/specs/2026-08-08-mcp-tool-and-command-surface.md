@@ -159,7 +159,7 @@ The count below is the **outcome** of this rule, not a target.
 
 ---
 
-## 3. The MCP surface — ~~21~~ ~~26~~ ~~28~~ ~~30~~ ~~34~~ ~~37~~ ~~39~~ ~~43~~ ~~44~~ ~~45~~ ~~51~~ ~~52~~ ~~54~~ ~~56~~ ~~58~~ ~~59~~ ~~61~~ 63 tools (plan 040 T1 added `tcms_write_sorting`, §3.16; plan 044 T1 `tcms_read_pack` and `tcms_write_pack`, §3.20; plan 048 T1 `tcms_read_refinement` and `tcms_write_refinement`, §3.21; plan 045 T1 `tcms_read_runbook`, `tcms_write_runbook` and `tcms_write_runbook_run`, §3.22; plan 047 T1 `tcms_read_case_suggestions` and `tcms_write_case_suggestions`, §3.23; plan 046 T1 `tcms_read_findings` and `tcms_write_finding`, §3.24)
+## 3. The MCP surface — ~~21~~ ~~26~~ ~~28~~ ~~30~~ ~~34~~ ~~37~~ ~~39~~ ~~43~~ ~~44~~ ~~45~~ ~~51~~ ~~52~~ ~~54~~ ~~56~~ ~~58~~ ~~59~~ ~~61~~ ~~63~~ 65 tools (plan 049 T1 added `tcms_read_home` and `tcms_write_digest`, §3.25; plan 040 T1 added `tcms_write_sorting`, §3.16; plan 044 T1 `tcms_read_pack` and `tcms_write_pack`, §3.20; plan 048 T1 `tcms_read_refinement` and `tcms_write_refinement`, §3.21; plan 045 T1 `tcms_read_runbook`, `tcms_write_runbook` and `tcms_write_runbook_run`, §3.22; plan 047 T1 `tcms_read_case_suggestions` and `tcms_write_case_suggestions`, §3.23; plan 046 T1 `tcms_read_findings` and `tcms_write_finding`, §3.24)
 
 Namespaced `tcms_*`. `projectId` and `companyId` **do not appear in any schema** (§4.1).
 
@@ -227,6 +227,8 @@ Namespaced `tcms_*`. `projectId` and `companyId` **do not appear in any schema**
 | 61 | `tcms_write_case_suggestions` | `issue:write` + `case:create` | `POST /issues/{key}/case-suggestions`, `POST …/ai-proposals` | 047 T1 — see §3.23 |
 | 62 | `tcms_read_findings` | `project:contribute` | `GET /projects/{id}/findings`, `GET /releases/{id}/findings/{findingId}`, `…/similar` | 046 T1 — see §3.24 |
 | 63 | `tcms_write_finding` | `project:contribute` + `issue:write` | `POST /releases/{id}/findings`, `PUT …/{findingId}`, `POST …/notes`, `POST /projects/{id}/upload-links` | 046 T1 — see §3.24 |
+| 64 | `tcms_read_home` | none | `GET /home/needs-you`, `…/activity`, `…/ai-share` | 049 T1 — see §3.25 |
+| 65 | `tcms_write_digest` | `project:contribute` | `PUT /projects/{id}/digest` | 049 T1 — see §3.25 |
 
 Eighteen are buildable against today's contract; two need §4.2's contract addition first; one has a
 blocked arm (§5).
@@ -2212,6 +2214,75 @@ The list is paged (`page` from 0, `size` 25 by default, 200 at most); the MCP to
 - **No command lists an area's findings across releases**; `tcms_read_findings {view: list, areaId}` does.
 - **No AI job is handed these tools.**
 
+### 3.25 Home (049 T1)
+
+Derived from `docs/specs/2026-12-20-what-happened-design.md` (`## API surface`, "Consumers") and the
+operations in `docs/specs/openapi.yaml`; bound to the contract, not to the server (plan 049 D14). Stack
+TypeScript, `@modelcontextprotocol/sdk` 1.32.1. It inherits §3.24's envelope and error vocabulary.
+
+| Capability | Intent | Kind | Source | Auth | Idempotent | Flow |
+|---|---|---|---|---|---|---|
+| `tcms home [--project KEY] [--since 1d\|7d\|30d]` | Print what waits on you, then what was done | read | `packages/cli/src/reads.ts` → `GET /home/needs-you`, `…/activity` | any signed-in token; a project needs `project:read` | yes | T |
+| `tcms_read_home {view: needs_you \| activity \| ai_share}` | Read what waits, what is in progress and done, or the share of changes AI made | read | `packages/mcp/src/home.ts` → as above and `GET /home/ai-share` | as above; listed to every session | yes | U |
+| `tcms_write_digest` | Replace the digest everybody on the project reads | write | as above → `PUT /projects/{id}/digest` | `project:contribute` **and** an in-app assistant's or server agent's token | yes; one is kept | U |
+
+#### Inputs
+
+| Name | Type | Required | Constraints | Example | Notes |
+|---|---|---|---|---|---|
+| `view` | enum | yes | `needs_you`, `activity`, `ai_share` | `activity` | MCP only |
+| `--project` / `project` | string | no | a project key or id the token can see | `ACME` | CLI: absent reads every visible project. MCP: absent reads the session's project, or every visible one when the session has none |
+| `--since` / `since` | enum | no | `1d`, `7d`, `30d`; the server's default is `7d` | `7d` | the done period: `view: activity` only, and refused on another view |
+| `page`, `size` | integer | no | from 0; 1–200, default 25 | `1` | MCP only; cuts `items` of `needs_you`, `issues` and `done` of `activity` |
+| `body` | string | yes | 1–2000 characters, trimmed by the server; plain text | `OLB-5 was finished by Nora.` | |
+| `periodFrom`, `periodTo` | ISO 8601 UTC | yes | from before to; `periodTo` not after now | `2026-12-22T00:00:00Z` | a digest job's input gives both |
+
+The write takes no project: it writes to the session's, as every other write does (§4.1).
+
+#### Outputs
+
+- `tcms home` prints two tables of what waits, yours and then open to anyone (since, project, what, key,
+  title), then what was done (when, project, what, who, key, title). It says when the server held rows
+  back. Titles and names lose their control characters. The digests and the AI share are not printed.
+- `--json` is `{needsYou, activity}`, each as served.
+- `view: needs_you` answers `{items, page, size, total, hasMore, truncated}`. `total` is the server's, which
+  can exceed the 200 it serves; `hasMore` only promises rows a next page holds.
+- `view: activity` answers `HomeActivity` with `issues` and `done` each in that envelope, in place of
+  `issuesTotal` and `doneTotal`; `view: ai_share` answers `AiShare` as served.
+- `tcms_write_digest` answers `Digest`.
+
+#### Errors, and what to do next
+
+| When | Code (CLI exit) | Do next |
+|---|---|---|
+| a `--project` or `project` the token cannot see | `invalid_input` | use one of the keys the message lists |
+| `404` on a read | `not_found` (5) | the project is archived or not readable: leave `project` out |
+| `--since` or `since` that is not a period, `since` on another view, an argument a tool does not have | `invalid_input` (2) | as the message says; **nothing was read or written** |
+| `403 ai-credential-required` | `forbidden` | only the in-app assistant or the server agent writes a digest; a person presses **Summarise** on Home. No role changes this |
+| `400` on the digest | `invalid_input` | fix the field named under `fields` |
+| `tcms_write_digest` from a session with no project | `invalid_input` | use a token bound to one project, or set `TCMS_PROJECT` |
+
+#### Flows
+
+- **T — from a terminal.** `tcms home` → a key under "Waiting on you" → `tcms issue show KEY`.
+- **U — the digest job.** `tcms_read_home {view: activity, since: 7d}` → keep the `done.items` whose `at` is
+  inside the job's period (page while `done.hasMore`) → `tcms_write_digest {body, periodFrom, periodTo}`.
+
+#### Not exposed
+
+- **No tool or command asks for a digest** (`requestDigest`) and none changes the daily switch: each is a
+  signed-in person's.
+- **No command writes a digest or prints the AI share**: the first takes an AI credential, which a person at
+  a terminal does not hold; the second is read on Home.
+
+#### Decisions
+
+- **`tcms_read_home` has no gate.** The server answers any signed-in caller and filters by project, and a
+  session bound to no project holds no project key: a `project:read` gate would hide Home from the session
+  it serves best (§2 is about write paths).
+- **A bound session reads its own project by default**, so a digest cannot take in another project's work
+  because an argument was left out.
+
 ---
 
 ## 4. Cross-cutting rules — all of them in the command core
@@ -2328,7 +2399,7 @@ needing a separate decision. A bulk generation therefore decomposes per item.
 ## 6. The CLI surface
 
 `tcms <noun> <verb>`, one command per operation the `Agent` role can reach — approximately ~~45~~ ~~53~~ 61,
-against the MCP surface's ~~21~~ ~~28~~ ~~30~~ ~~34~~ ~~37~~ 45. **The registry holds ~~43~~ ~~53~~ ~~55~~ ~~58~~ ~~64~~ ~~68~~ ~~94~~ ~~100~~ ~~103~~ ~~105~~ ~~112~~ ~~113~~ ~~119~~ 123** (counted 2026-12-23; plan 046 T1 added `release findings`, `finding`, `finding-save` and `finding-note`, §3.24; plan 045 T1 added `release runbook`, `runbook-save`, `run-start`, `run-result`, `run-finish` and `runs`, §3.22; plan 048 T1 added `issue refinement`, §3.21; plan 044 T1 added `release pack` and `release pack-save`, §3.20; plan 037 T1 added `issue block` and `issue unblock`) (`COMMANDS`, plan 036 T1 added seven — `stack list` and five stack writes and `issue edit` — and removed four: `release create`, `publish`, `delete` and `issue release`; six of them 035's (§3.13), the rest measured
+against the MCP surface's ~~21~~ ~~28~~ ~~30~~ ~~34~~ ~~37~~ 45. **The registry holds ~~43~~ ~~53~~ ~~55~~ ~~58~~ ~~64~~ ~~68~~ ~~94~~ ~~100~~ ~~103~~ ~~105~~ ~~112~~ ~~113~~ ~~119~~ ~~123~~ 124** (counted 2026-12-23; plan 049 T1 added `home`, §3.25; plan 046 T1 added `release findings`, `finding`, `finding-save` and `finding-note`, §3.24; plan 045 T1 added `release runbook`, `runbook-save`, `run-start`, `run-result`, `run-finish` and `runs`, §3.22; plan 048 T1 added `issue refinement`, §3.21; plan 044 T1 added `release pack` and `release pack-save`, §3.20; plan 037 T1 added `issue block` and `issue unblock`) (`COMMANDS`, plan 036 T1 added seven — `stack list` and five stack writes and `issue edit` — and removed four: `release create`, `publish`, `delete` and `issue release`; six of them 035's (§3.13), the rest measured
 022 T3b, eight of them 012's board verbs, ten 013's release verbs, two 014's import reads, three
 015's issue verbs, six 016's time verbs, four 017's staffing verbs and three this slice's — `doc
 adopt`, `process` and `spec import`),

@@ -67,7 +67,7 @@ const none: CrumbsOf = () => [];
 /** `Projects / <KEY>` — the head of every trail inside the project frame. */
 function project(projectId: string | undefined, ctx: CrumbContext): Crumb[] {
   return [
-    { label: 'Projects', to: '/' },
+    { label: 'Projects', to: '/projects' },
     {
       // The key, because that is what the rail's switcher and the mockups show, and it is what
       // somebody says out loud. The name is the `title`, so the full words are one hover away
@@ -102,9 +102,9 @@ export const ROUTE_META: Record<string, CrumbsOf> = {
   '/accept-invitation': none,
   '/sso/callback': none,
 
-  /* The You zone (§1). `/` is the picker the first crumb of every project trail points back at. */
-  '/': () => [{ label: 'Projects' }],
-  '/projects': none, // A redirect to `/`; it never renders.
+  /* The You zone (§1). `/projects` is the picker the first crumb of every project trail points back at. */
+  '/': () => [{ label: 'Home' }],
+  '/projects': () => [{ label: 'Projects' }],
   '/my-work': () => [{ label: 'My work' }],
   '/search': () => [{ label: 'Search test cases' }],
   /* Both left the rail for the user menu (R11), so neither has a zone crumb above it. */

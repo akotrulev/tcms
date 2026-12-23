@@ -49,4 +49,9 @@ public sealed partial class Project : ICompanyOwned
     /// The design-token name (project-1 .. project-8) of the colour this project&apos;s key chip is drawn in. A token and not a hex so the palette can be re-tuned without a migration. Assigned by the server when a create sends none; set through PUT /projects/{id}/color (plan 023 D17).
     /// </summary>
     public string Color { get; private set; }
+
+    /// <summary>
+    /// The first day of the AI share baseline. A project that existed before this column has the day of the upgrade.
+    /// </summary>
+    public DateOnly AiShareFrom { get; private set; }
 }

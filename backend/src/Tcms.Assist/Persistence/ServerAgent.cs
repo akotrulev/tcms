@@ -53,4 +53,9 @@ public sealed partial class ServerAgent : ICompanyOwned
     public Guid UpdatedBy { get; private set; }
 
     public long LockVersion { get; private set; }
+
+    /// <summary>
+    /// Whether a digest of this project is queued each day.
+    /// </summary>
+    public bool DailyDigest { get; private set; }
 }

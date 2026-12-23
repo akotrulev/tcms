@@ -157,6 +157,7 @@ import { boardIn, commentRow, fileRow, labelIdsIn, memberIdIn, releaseIn, stacks
 import type { Session } from './session.js';
 import { writeRefinement } from './refinement.js';
 import { writeFinding } from './finding.js';
+import { writeDigest } from './home.js';
 import { writePack } from './releasePack.js';
 import { writeRunbook, writeRunbookRun } from './runbook.js';
 import { curlLine, linkArguments } from './uploadLink.js';
@@ -3929,4 +3930,5 @@ export const WRITE_TOOLS: readonly ToolDefinition[] = [
   writeBilling,
   writeRateCard,
   writeSorting,
+  writeDigest,
 ];

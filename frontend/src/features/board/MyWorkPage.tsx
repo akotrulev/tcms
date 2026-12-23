@@ -26,7 +26,6 @@ import { formatDate, formatHours, plural } from '../../lib/format';
 */
 import { issueStatusKindTones as STATUS_TONE } from '../../lib/labels';
 import { formatPeriodRange, todayIso } from '../time/periods';
-import { AwaitingYou } from './AwaitingYou';
 import { CardNoteDialog } from './CardNoteDialog';
 import { linkFor } from './cardLink';
 
@@ -87,12 +86,11 @@ function annotatable(card: BoardCard): card is Annotatable {
  * empty response — reachable and empty — which is the distinction the project board has to make
  * (`[]` vs 404) and this one, naming no project, cannot fail to make.
  *
- * ## The *Awaiting you* strip (021 §8.4, T8)
+ * ## ~~The *Awaiting you* strip (021 §8.4, T8)~~
  *
- * {@link AwaitingYou}, above the tables. It is a separate file because it makes reads this screen
- * does not — per-project board and proposal fan-outs — and its own header carries the two
- * decisions worth arguing: which projects it fans out over, and what "a board where you hold the
- * moving key" is actually derived from when the contract has no board-scoped permission.
+ * → **superseded (049): the strip is gone, and Home lists what waits.** Two counts of the same thing
+ * would disagree. What stays is its plain Timesheet approvals link, in *This period* and so behind
+ * Time's switch.
  *
  * **Absent, with the module that lands each (D-f):** the `AI` tags and the "My assistant" panel
  * (M5). ~~the "This week" hours KPI (M6).~~ → **landed 2026-09-04 (plan 016, T5)** as
@@ -181,13 +179,6 @@ function MyWorkBody({
 
   return (
     <>
-      {/*
-        021 §8.4's **Awaiting you** strip, above the tables and not beside them: it is the reason
-        this screen is the post-sign-in landing, and a summary the reader has to scroll to is a
-        summary of a page they have already read.
-      */}
-      <AwaitingYou rows={rows} />
-
       <div className="grid gap-3.5 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="flex flex-col gap-3.5">
         <Panel
@@ -492,6 +483,14 @@ function ThisPeriodPanel() {
         >
           {(loaded) => <PeriodFigures period={loaded} />}
         </DataRegion>
+        {/* Outside the region: a failed read of the period takes no way to the approvals with it. */}
+        <RouterLink
+          to="/timesheets/approvals"
+          data-testid={`${TEST_ID}.Awaiting.Approvals`}
+          className="mt-2 block text-[12.5px] text-steel no-underline hover:underline"
+        >
+          Timesheet approvals →
+        </RouterLink>
       </div>
     </Panel>
   );

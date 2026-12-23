@@ -40,7 +40,7 @@ flowchart LR
   work --> member["Member runs waiting work"]
 ```
 
-The check is one piece of AI work; [writing what to check](release-packs.md) is another.
+The check is one piece of AI work; [writing what to check](release-packs.md) and [a digest](home.md) are others.
 
 ## For everyone who signs in
 
@@ -152,7 +152,7 @@ Use it to work with the product from your own AI app.
 
 - The line above the list says whether the server agent is "Not set up", "Set up and on", "Switched off" or "Key refused".
 - A waiting piece gives its reason: "No server agent is set up", "The server agent is switched off", "The server agent’s key was refused" or "This month’s budget is spent".
-- [Writing](release-packs.md), [a proposal](story-refinement.md) or [suggested cases](release-cases.md) you asked for waits with "It needs a person to run it".
+- [Writing](release-packs.md), [a proposal](story-refinement.md), [suggested cases](release-cases.md) or [a digest](home.md) you asked for waits with "It needs a person to run it".
 - A check shows who started it under *Triggered by*.
 
 ### Run waiting work on your own key
@@ -205,7 +205,7 @@ Use it when a piece is waiting or queued.
 1. Pick the *Model*. The list is grouped by vendor.
 2. Paste the vendor's *Key*.
 3. Set the *Monthly token budget*. It starts at 2,000,000.
-4. Leave **Switched on** on, and choose **Save**.
+4. Leave **Switched on** and **Daily digest** ticked, and choose **Save**.
 
 **What happens next**
 
@@ -326,6 +326,7 @@ A run already started finishes. Nothing new starts on the agent until the next m
 
 - [Identity & Access](identity-access.md) — connect an assistant with a token you paste
 - [Boards](boards.md) — the screens you are usually asking about
+- [Home](home.md) — the daily digest and its switch
 
 ## Open questions
 
@@ -348,4 +349,4 @@ These are questions for the product owner that the code cannot answer.
 **Describes:** the product as it was on 2026-12-23
 **Screenshots:** pending — this run had no gateway image on the machine and no package token in its shell to build one
 
-<!-- guide · id: AREA-013 · owner: product:doc-business-model · source: documenter @ e12dc2f2 · models: ENT-005 · spec: 2026-12-20-connect-ai-design, 2026-12-20-area-packs-design, 2026-12-20-test-cases-by-area-design · audience: shareable -->
+<!-- guide · id: AREA-013 · owner: product:doc-business-model · source: documenter @ 93956ae9 · models: ENT-005 · spec: 2026-12-20-connect-ai-design, 2026-12-20-area-packs-design, 2026-12-20-test-cases-by-area-design, 2026-12-20-what-happened-design · audience: shareable -->

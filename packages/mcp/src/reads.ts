@@ -47,6 +47,7 @@ import {
   InputError, PAGING_PROPERTIES, bool, idProperty, issueKeyOf, num, requireStr, str, strings,
 } from './input.js';
 import { readFindings } from './finding.js';
+import { readHome } from './home.js';
 import { readRefinement } from './refinement.js';
 import { readPack } from './releasePack.js';
 import { readRunbook } from './runbook.js';
@@ -2604,4 +2605,5 @@ export const READ_TOOLS: readonly ToolDefinition[] = [
   readBilling,
   readRateCard,
   readAnalytics,
+  readHome,
 ];

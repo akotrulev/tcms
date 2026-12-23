@@ -1,19 +1,10 @@
 <!-- orientation-cache v1 -->
 # qa-test-planner — orientation cache
 
-**Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c · `backend/Directory.Packages.props` 771abf07523b · `frontend/package.json` e51ca813e349 · `docs/specs/2026-12-20-cut-a-release-design.md` 4262cc4ab1ba · `docs/specs/2026-12-20-issues-that-ship-together-design.md` 4896b598de45 · `docs/specs/2026-12-20-test-and-close-a-release-design.md` ef646ab59463 · `docs/specs/2026-12-20-area-packs-design.md` e18457ed04a7 · `docs/specs/2026-12-20-test-cases-by-area-design.md` 5569cf92f67e
-**Last verified:** 2026-12-23 (047 TD1)
-**Baseline commit:** `fc683af9` (merge of plan 044; 047 C1 and TD1 files uncommitted on top, the queue commits them)
-**Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c · `backend/Directory.Packages.props` 771abf07523b · `frontend/package.json` e51ca813e349 · `docs/specs/2026-12-20-cut-a-release-design.md` 4262cc4ab1ba · `docs/specs/2026-12-20-issues-that-ship-together-design.md` 4896b598de45 · `docs/specs/2026-12-20-test-and-close-a-release-design.md` ef646ab59463 · `docs/specs/2026-12-20-area-packs-design.md` e18457ed04a7 · `docs/specs/2026-12-20-story-refinement-design.md` acfd1313b4b1
-**Last verified:** 2026-12-23 (048 TD1)
-**Baseline commit:** `fc683af9` (merge of plan 044; 048 C1 and TD1 files uncommitted on top, the queue commits them)
-**Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c · `backend/Directory.Packages.props` 771abf07523b · `frontend/package.json` e51ca813e349 · `docs/specs/2026-12-20-cut-a-release-design.md` 4262cc4ab1ba · `docs/specs/2026-12-20-issues-that-ship-together-design.md` 4896b598de45 · `docs/specs/2026-12-20-test-and-close-a-release-design.md` ef646ab59463 · `docs/specs/2026-12-20-area-packs-design.md` e18457ed04a7 · `docs/specs/2026-12-20-runbooks-and-runs-design.md` 44abd3c95ebe
-**Last verified:** 2026-12-23 (046 TD1)
-**Latest baseline:** `41f73439` (merge of plan 045; 046 C1 and TD1 files uncommitted on top) · `docs/specs/2026-12-20-findings-design.md` 046 TD1
-**Baseline commit:** `fc683af9` (merge of plan 044; 045 C1 and TD1 files uncommitted on top, the queue commits them)
-**Also fingerprints:** `backend/global.json` d0f5d4db736c · `backend/Directory.Packages.props` 771abf07523b · `frontend/package.json` e51ca813e349 · `docs/specs/2026-12-20-cut-a-release-design.md` 4262cc4ab1ba · `docs/specs/2026-12-20-issues-that-ship-together-design.md` 4896b598de45 · `docs/specs/2026-12-20-test-and-close-a-release-design.md` ef646ab59463 · `docs/specs/2026-12-20-area-packs-design.md` e18457ed04a7 · `docs/specs/2026-12-20-story-refinement-design.md` acfd1313b4b1
-**Also verified:** 2026-12-23 (048 TD1)
-**Also baseline:** `fc683af9` (merge of plan 044; 048 C1 and TD1 files uncommitted on top, the queue commits them)
+**Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c · `backend/Directory.Packages.props` 771abf07523b · `frontend/package.json` e51ca813e349
+**Specs (2026-12-20-*-design.md):** cut-a-release bd30bed71fd9 · issues-that-ship-together 416c0a3af8a9 · test-and-close-a-release ef646ab59463 · area-packs e18457ed04a7 · test-cases-by-area 4502d2d24371 · story-refinement 3ff8572c19b8 · runbooks-and-runs 1ca9310e1088 · findings b63957dd6a2e · what-happened 50ffe750fbf7
+**Last verified:** 2026-12-23 (049 TD1)
+**Baseline commit:** `b6f61062` (merge of plan 046; 049 C1 and TD1 files uncommitted on top, the queue commits them)
 
 A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the cited file every run.
 
@@ -37,7 +28,7 @@ A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the c
   `043-test-and-close-a-release.md` (`TP-001`–`TP-085`), `044-area-packs.md` (`TP-001`–`TP-099`), `047-test-cases-by-area.md` (`TP-001`–`TP-078`). 050's is `050-operations-modules.md`.
   `043-test-and-close-a-release.md` (`TP-001`–`TP-085`), `044-area-packs.md` (`TP-001`–`TP-099`),
   `045-runbooks-and-runs.md` (`TP-001`–`TP-102`), `046-findings.md` (`TP-001`–`TP-091`).
-  `048-story-refinement-proposals.md` (`TP-001`–`TP-101`). 050's is `050-operations-modules.md`.
+  `048-story-refinement-proposals.md` (`TP-001`–`TP-101`), `049-what-happened.md` (`TP-001`–`TP-112`, 007–009 unused). 050's is `050-operations-modules.md`.
 - Gate skills and `qa/` skills: the `qa-dotnet` plugin cache.
 
 ## Seams to reuse
@@ -147,8 +138,15 @@ A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the c
   and nothing compares them; `PackPromptLiterals.cs:39`, `RunRdPrompt.cs:42`, `PackPromptBuilderRunbookTests.cs:156` pin its step 9.
 - Findings (046 TD1; contract in flight, server planned): no finding client. A Q task's tests may call only the operations
   its own implementation task builds, or its gate meets `501`.
+- Home (049 TD1; C1 landed, server planned): no `/home/*` client, no `Tcms.Work/Home/`. Seams: `Acceptance/Assist/AssistTest.cs:43` (AI host,
+  `OwnCompaniesOnly`), the earlier features' `Acceptance/` bases, `app/moduleSurfaces.test.tsx` (`:189`, `:234`) and `AppShell.test.tsx:140`
+  assume today's addresses. Traps: the run's host clock is shared and starts 2026-12-16; `DEFAULT CURRENT_DATE`/`now()` columns use the real
+  date; hosted jobs wait on `TimeProvider`; `packages/` has no `@vitest/coverage-v8`; scheduled settings bind under `Tcms:`.
 
 ## Known unknowns
+- 049 test plan §12: OQ1–OQ12; spec owner: unowned finding (OQ1), case review with an unowned part (OQ2), Home's release counts against
+  re-test and not tested (OQ4), digest at exactly 7 days (OQ6), imported releases in Done (OQ11); plan owner: a waiting person's digest job
+  stops the daily one (OQ7), a refused close counts as changed (OQ8). Two web tests red since 046 (049 D16).
 - 046 test plan §12: OQ1–OQ11; for the spec owner: the loser of two logs reads `finding-not-open` (OQ1), the unreachable
   `403` (OQ3), who ruled a not-a-bug (OQ5), adding a file after the close (OQ7), a token removing its own upload (OQ11).
 - 047 test plan §12: OQ1–OQ10; first: plan §2's cut-off exception never fires, so a cleared FAIL would stale earlier results (plan D14);
@@ -192,6 +190,7 @@ A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the c
 - Supported-browser matrix is stated nowhere.
 
 ## Session log
+- 2026-12-23 · BUILD · 049 what happened and what needs you (TD1): 109 rows, 12 open questions, AC1–AC26 and J1–J3 traced; C1 landed while it ran (D15, D16). Found B2's re-test rule wrong against `TestStateRules` (D17).
 - 2026-12-23 · BUILD · 046 findings test plan (TD1): 91 rows, AC1–AC18 and J1–J4 traced; C1 ran beside it. Found `V31` sorting before `V38`/`V41` (plan D13).
 - 2026-12-23 · BUILD · 047 test cases by area test plan (TD1): 78 rows, 10 open questions, AC1–AC18 and J1–J4 traced; C1 ran beside it.
 - 2026-12-23 · BUILD · 045 runbooks and runs test plan (TD1): 102 rows, AC1–AC23 and J1–J4 traced; C1 ran beside it. Found `V30` sorting before `V36`/`V38`/`V39` (plan D13).

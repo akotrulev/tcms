@@ -244,6 +244,13 @@ public static class ProblemResults
             "This is recorded by a signed-in person, never with an API token. Sign in and do it in the web app.",
             type: "person-required");
 
+    /// <summary>Plan 049: a project's digest was written with a session, a person's token or an outside assistant's.</summary>
+    public static ProblemResult AiCredentialRequired() =>
+        Create(403, "Only the product's AI writes this",
+            "A project's digest is written by the digest job or the in-app assistant, never by a person or an outside assistant. "
+            + "Use Summarise on Home to have one written.",
+            type: "ai-credential-required");
+
     /// <summary>Plan 047: a case suggestion was accepted where it had been rejected, or the other way round.</summary>
     public static ProblemResult SuggestionAlreadyDecided() =>
         Create(409, "That suggestion was already decided",
@@ -530,6 +537,12 @@ public static class ProblemResults
         Create(500, "Something went wrong",
             "The request failed on the server and nothing about it is actionable from here. "
             + $"If it repeats, quote trace id {traceId}: the server log has the detail under it.");
+
+    /// <summary>
+    /// The 404 of a Home read narrowed to a project the caller cannot read (spec 049), with a body because its contract names
+    /// one. The same words for an ungranted, an archived, another company's and an unknown project, so it tells none apart.
+    /// </summary>
+    public static ProblemResult NoSuchProject() => Create(404, "Not found", "There is no such project.");
 
     internal static ProblemResult Create(
         int status,

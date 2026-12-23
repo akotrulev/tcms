@@ -40,7 +40,7 @@ export function TopBar() {
       <LauncherMenu />
       <RouterLink
         to="/"
-        aria-label="TCMS — all projects"
+        aria-label="TCMS — home"
         data-testid="Nav.Wordmark"
         className="mx-1 hidden no-underline sm:inline"
       >

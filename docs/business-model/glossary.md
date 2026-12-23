@@ -361,20 +361,20 @@ Built by plan 048 and read in code on 2026-12-23; spec `docs/specs/2026-12-20-st
 ## Settled 2026-12-20 — plan 024 F14 (what happened and what needs you)
 
 Settled in the `/product:plan-feature` session for F14 on 2026-12-20, run in the queue: no direction
-question was asked. Not built yet; spec `docs/specs/2026-12-20-what-happened-design.md`.
+question was asked. ~~Not built yet~~ → built (plan 049); spec `docs/specs/2026-12-20-what-happened-design.md`.
 
 - **Home** — the screen the product opens on: what waits, what is in progress, what was done and what share
-  AI made. Avoid: dashboard (the project's overview), inbox, feed.
+  AI made. Avoid: dashboard (the project's overview), inbox, feed. Called in code `HomePage` at `/` (the projects list moved to `/projects`), `Tcms.Work/Home/` (`getNeedsYou`, `getActivity`, `getAiShare`), `tcms home`, `tcms_read_home`. `frontend/src/features/dashboard/HomePage.tsx:27`. #observed
 - **Needs you** — the items on Home that wait on a person. **Yours** waits on you alone; **Open to anyone**
-  waits on no one person. Avoid: notification (the product's email and webhook messages), task, to-do.
-- **Change** (of an issue) — one operation on one issue, as its history records it. Avoid: event, activity.
+  waits on no one person. Avoid: notification (the product's email and webhook messages), task, to-do. Called in code `NeedsYouItem` (`NeedsYouKind`, eighteen kinds; `owner` `YOU` or `ANYONE`), `NeedsYouService`. `backend/src/Tcms.Work/Home/NeedsYouService.cs:28`. #observed
+- **Change** (of an issue) — one operation on one issue, as its history records it. Avoid: event, activity. Called in code `IssueChange` (`ActorRules.Changes` over `audit_event` rows with `target_type = 'issue'`; `ActorRules.NotChanges` leaves out the refused and waiting rows). `backend/src/Tcms.Work/Home/ActorRules.cs:51`. #observed
 - **AI share** — the changes an assistant or the server agent made over all changes. Avoid: automation rate,
-  AI score.
-- **Automatic** (change) — made by a pull request or CI: neither a person nor AI. Avoid: system.
+  AI score. Called in code `AiShare`, `ChangeCounts` (`ai`, `people`, `automatic`, `percent`), `ShareRules.Percent`. `backend/src/Tcms.Work/Home/ShareRules.cs:47`. #observed
+- **Automatic** (change) — made by a pull request or CI: neither a person nor AI. Avoid: system. Called in code `HomeActorKind` `PULL_REQUEST` and `CI`. `backend/src/Tcms.Work/Home/ActorRules.cs:33`. #observed
 - **Baseline** (of the AI share) — a project's share over its first 30 days measured. Avoid: target (Q2,
-  named from it).
+  named from it). Called in code `Baseline` (`day` or `counts`), `project.ai_share_from`, `ShareRules.BaselineOf`. `backend/src/Tcms.Work/Home/ShareRules.cs:62`. #observed
 - **Digest** — a short AI-written account of what happened in one project over one period. Avoid: summary
-  (that is an issue's one line), report (test reports).
+  (that is an issue's one line), report (test reports). Called in code `Digest`, `project_digest` (`writeDigest`, `requestDigest`; job `digest.write`, titled *Digest — KEY*; `tcms_write_digest`; the switch is `server_agent.daily_digest`). `backend/src/Tcms.Work/Home/DigestRules.cs:12`, `backend/src/Tcms.Assist/Jobs/WriteDigestJob.cs`. #observed
 
 ## Settled 2026-12-20 — plan 024 F15 (operations modules a company can switch off)
 

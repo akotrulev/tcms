@@ -58,6 +58,8 @@ import {
   label,
   rankResult,
   refinementOutcome,
+  digest,
+  digestInput,
   caseDetail,
   casePage,
   caseStatus,
@@ -104,7 +106,7 @@ import {
   rateCardSlot,
 } from '../../client/src/test/fixtures.js';
 import { WRITE_TOOLS } from './writes.js';
-import { api, agentRoutes, sessionWith, withApi, type Answer, type Api } from './test/harness.js';
+import { PROJECT, api, agentRoutes, sessionWith, withApi, type Answer, type Api } from './test/harness.js';
 
 /** The headers each `kind` is a promise about — surface spec §8.3, as the CLI's copy states it. */
 const IMPLIED: Record<string, readonly string[]> = {
@@ -1088,6 +1090,12 @@ const INVOCATIONS: Record<string, Invocation> = {
     input: { action: 'upload-link' },
     path: '/upload-links',
     routes: { 'POST /upload-links': { status: 201, body: uploadLink() } },
+  },
+  'tcms_write_digest.write': {
+    tool: 'tcms_write_digest',
+    input: digestInput(),
+    path: '/digest',
+    routes: { [`PUT /projects/${PROJECT.id}/digest`]: { status: 200, body: digest() } },
   },
   'tcms_write_refinement.propose': {
     tool: 'tcms_write_refinement',

@@ -1,6 +1,6 @@
 import { Skeleton } from '../components/ui';
 import { Fragment, Suspense, lazy, type ReactNode } from 'react';
-import { Navigate, Outlet, Route, Routes, useMatch, useParams } from 'react-router-dom';
+import { Outlet, Route, Routes, useMatch, useParams } from 'react-router-dom';
 import { AccessRedirect } from '../features/settings/AccessRedirect';
 import { AppShell } from './AppShell';
 import { useProject } from '../api/queries/projects';
@@ -14,6 +14,7 @@ import { AcceptInvitationPage } from '../features/auth/AcceptInvitationPage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { SsoCallbackPage } from '../features/auth/SsoCallbackPage';
 import { NotFoundPage } from '../features/NotFoundPage';
+import { HomePage } from '../features/dashboard/HomePage';
 import { ProjectsPage } from '../features/projects/ProjectsPage';
 
 /**
@@ -445,15 +446,9 @@ function AppRoutes() {
 
       <Route element={<RequireAuth />}>
         <Route element={<AppShell />}>
-          <Route
-            path="/"
-            element={
-              <Suspense fallback={<RouteFallback />}>
-                <ProjectsPage />
-              </Suspense>
-            }
-          />
-          <Route path="/projects" element={<Navigate to="/" replace />} />
+          {/* Plan 049: Home is where a sign-in lands; the project picker is one click away. */}
+          <Route path="/" element={<HomePage />} />
+          <Route path="/projects" element={<ProjectsPage />} />
 
           {/*
             §6l's cross-project board (§83), and the one feature route with **no project segment**.

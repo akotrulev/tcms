@@ -59,5 +59,9 @@ internal sealed class ProjectConfiguration : IEntityTypeConfiguration<Project>
 
         builder.Property(e => e.Color)
             .HasColumnName("color");
+
+        builder.Property(e => e.AiShareFrom)
+            .HasColumnName("ai_share_from")
+            .HasDefaultValueSql("CURRENT_DATE");
     }
 }

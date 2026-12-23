@@ -68,14 +68,20 @@ export function useAiJobs(projectId: string, page: number, pollUntil = 0): UseQu
   });
 }
 
-/** One job, followed until it stops moving: the server agent's check. */
-export function useAiJob(projectId: string, jobId: string | undefined): UseQueryResult<AiJob> {
+/**
+ * One job, followed until it stops moving: the server agent's check, a digest. `pollUntil` keeps reading
+ * a job that still says it waits just after it was claimed.
+ */
+export function useAiJob(projectId: string, jobId: string | undefined, pollUntil = 0): UseQueryResult<AiJob> {
   return useQuery({
     queryKey: keys.aiJob(projectId, jobId ?? ''),
     queryFn: ({ signal }) =>
       api.get<AiJob>(`${base(projectId)}/ai-jobs/${encodeURIComponent(jobId ?? '')}`, { signal }),
     enabled: jobId !== undefined,
-    refetchInterval: (query) => (inFlight(query.state.data) ? AI_JOB_POLL_MS : false),
+    refetchInterval: (query) => {
+      const job = query.state.data;
+      return inFlight(job) || (job?.state === 'WAITING' && Date.now() < pollUntil) ? AI_JOB_POLL_MS : false;
+    },
   });
 }
 

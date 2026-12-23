@@ -231,12 +231,12 @@ const SURFACES: Surface[] = [
   },
   byTestId('Overview: client', 'clients', '/projects/p1', 'ProjectOverview.Header', 'ProjectOverview.Client'),
   byTestId('Overview: budget meter', 'billing', '/projects/p1', 'ProjectOverview.Header', 'ProjectOverview.Budget', /budget-burn/),
-  byTestId('Projects: client filter', 'clients', '/', 'Projects.Card', 'Projects.ClientFilter', /^\/clients/),
-  byTestId('Projects: client on a card', 'clients', '/', 'Projects.Card', 'Projects.Card.Client', /^\/clients/),
+  byTestId('Projects: client filter', 'clients', '/projects', 'Projects.Card', 'Projects.ClientFilter', /^\/clients/),
+  byTestId('Projects: client on a card', 'clients', '/projects', 'Projects.Card', 'Projects.Card.Client', /^\/clients/),
   {
     name: 'New project: Client field',
     module: 'clients',
-    route: '/',
+    route: '/projects',
     anchor: testId('Projects.Card'),
     reach: async () => {
       const button = await screen.findByTestId('Projects.New')
@@ -276,7 +276,7 @@ describe('A module’s panels, columns and fields on other screens', () => {
   })
 
   it('ignores a client filter left in the address while Clients is off', { timeout: TIMEOUT }, async () => {
-    open('/?client=cl1', allModules({ clients: false }))
+    open('/projects?client=cl1', allModules({ clients: false }))
 
     expect(await screen.findByTestId('Projects.Card')).toBeInTheDocument()
   })

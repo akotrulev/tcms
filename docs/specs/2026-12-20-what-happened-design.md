@@ -341,7 +341,7 @@ erDiagram
 
 | Order | Migration | Contains | Depends on | Online-safe? |
 |---|---|---|---|---|
-| 1 | `V34__home.sql` | `project_digest` with RLS and grants, the two columns, the index | `V19`–`V33` | yes: additive; the index build holds writes to `audit_event` for seconds at this product's volumes |
+| 1 | ~~`V34__home.sql`~~ → superseded 2026-12-23: `V44__home.sql` (plan 049 D37) | `project_digest` with RLS and grants, the two columns, the index | `V19`–`V33` | yes: additive; the index build holds writes to `audit_event` for seconds at this product's volumes |
 
 ### Open questions
 

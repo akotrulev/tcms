@@ -1,5 +1,20 @@
 # fe-react — orientation cache
 
+**049 FE2 seams (2026-12-23; EXTEND on `b6f61062` + 049's uncommitted files, no version-lane change; built and unverified against a server).**
+- Home's `DigestRegion.tsx` (a card per digest, plus the picked project's; Summarise behind `/assist` and `project:contribute`) and `AiShareRegion.tsx`; `useRequestDigest(projectId, followedJobId?, onFollow?)` asks, runs on the person's key and follows the job with `useAiJob(projectId, jobId, pollUntil)`, which now takes `pollUntil`. `useAiShare`, `useAskForDigest`, `keys.homeRoot`, `keys.homeAiShare`.
+- A test that renders `HomePage` also answers `/home/ai-share` and `/assist`; with AI on, `/me/permissions` too.
+- A `PermissionGate` button is a new node once the verdict arrives: query it again inside `waitFor`, never hold it.
+- The server agent form sends `dailyDigest` on every save (`ServerAgent.DailyDigestSwitch`).
+
+**049 FE1 seams (2026-12-23; EXTEND on `b6f61062` + 049 C1 and Q6, no version-lane change; built and unverified against a server).**
+- `/` is `features/dashboard/HomePage.tsx`; the project picker is **`/projects`** (nav, crumbs, `PageStrip`'s dropped crumb, switcher, 404 page). A test that opens the picker opens `/projects`.
+- Home: `HomeRegion.tsx` is one panel with its own states; `homeLinks.ts` maps each `NeedsYouKind` and done line to its screen; reads are `api/queries/home.ts` (`keys.homeNeedsYou`, `keys.homeActivity`), filters `?project=` and `?since=1d|7d|30d`. A test that renders `HomePage` answers `/projects`, `/home/needs-you`, `/home/activity`.
+- My work has no *Awaiting you* strip; `useBoardsOf` and `usePendingProposalCounts` are gone. `ModulesJourneys` AC9 TP-009 (plan 050) is red on its `open('/')` (049 D28).
+
+**049 Q6 seams (2026-12-23; test only, on `b6f61062` + 049 C1's files, no version-lane change; `tsc -b`, lint, list, not run).**
+- `features/dashboard/HomeJourneys.test.tsx`: the five Home journeys, written before the screen; its header lists the names and links FE1 and FE2 must match or repair (wiring only).
+- Home's fixtures (`aNeedsYouItem`, `aHomeActivity`, `aDigest`, `anAiShare`, …) are in `test/fixtures.ts`. No shared app-render helper exists: each journey file defines its own `open()`.
+
 **046 FE2 seams (2026-12-23; EXTEND, built and unverified against a server).**
 - **Verify and log** is `features/releases/VerifyFindingDialog.tsx` (`useNewBug.ts` holds the bug's defaults, read from the found-in issue where no fix side); `useLogFinding` (`api/queries/findings.ts`) invalidates the release, the issue pages, the lists and the board.
 - `IssueFindings` is generic over the mark and takes `detail` per row; the run page, `tracker/FoundByTesting.tsx` and `TestingSection` draw it. `CommentFeed` takes `findingFiles`: files a comment's text may name beside its own.

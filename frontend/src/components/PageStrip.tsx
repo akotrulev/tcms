@@ -26,7 +26,7 @@ const PROJECT_ROOT = /^\/projects\/[^/]+$/;
 function ancestorsOf(crumbs: Crumb[]): Crumb[] {
   return crumbs
     .slice(0, -1)
-    .filter((crumb) => crumb.to !== '/' && !(crumb.to && PROJECT_ROOT.test(crumb.to)));
+    .filter((crumb) => crumb.to !== '/projects' && !(crumb.to && PROJECT_ROOT.test(crumb.to)));
 }
 
 export function PageStrip({

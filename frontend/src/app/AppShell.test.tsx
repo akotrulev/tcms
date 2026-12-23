@@ -17,9 +17,9 @@ import { NAV } from './nav'
  *
  * The failures this file exists to catch:
  *
- * 1. **`/` is reachable from inside a project** — by the launcher's Projects entry, the wordmark and
- *    the switcher's "All projects". The picker is where sign-in lands and where a project the caller
- *    cannot see falls back to.
+ * 1. **Home and the picker are reachable from inside a project** — `/` by the wordmark and the
+ *    launcher's Home entry, `/projects` by its Projects entry and the switcher's "All projects"
+ *    (049). Sign-in lands on Home.
  * 2. **The gates did not drift.** A gated entry is ABSENT from the launcher exactly as it was absent
  *    from the rail, and an ungated one is listed for everybody. The nine recorded exceptions are
  *    asserted from both ends, because a one-sided test cannot tell an absent entry from a launcher
@@ -131,7 +131,7 @@ describe('AppShell — the top bar', () => {
     expect(screen.queryByRole('contentinfo')).toBeNull()
   })
 
-  it('links to the project picker from inside a project, by wordmark and by the launcher', async () => {
+  it('links to Home by wordmark and launcher, and to the project picker by the launcher', async () => {
     renderShell(`/projects/${OLB}/cases`)
     await barReady()
 
@@ -139,7 +139,8 @@ describe('AppShell — the top bar', () => {
     // can middle-click and copy.
     expect(screen.getByTestId('Nav.Wordmark')).toHaveAttribute('href', '/')
     const { launcher } = await openLauncher()
-    expect(launcher.getByTestId('Nav.Link.Projects')).toHaveAttribute('href', '/')
+    expect(launcher.getByTestId('Nav.Link.Home')).toHaveAttribute('href', '/')
+    expect(launcher.getByTestId('Nav.Link.Projects')).toHaveAttribute('href', '/projects')
   })
 
   it('draws the project tabs in nav.ts order, Work first, and the rest under More', async () => {
@@ -418,7 +419,7 @@ describe('AppShell — the project switcher', () => {
 
     await user.click(screen.getByTestId('Nav.ProjectSwitcher'))
     await user.click(await screen.findByTestId('Nav.ProjectSwitcher.AllProjects'))
-    await waitFor(() => expect(screen.getByTestId('Probe.Location')).toHaveTextContent(/^\/$/))
+    await waitFor(() => expect(screen.getByTestId('Probe.Location')).toHaveTextContent(/^\/projects$/))
   })
 })
 

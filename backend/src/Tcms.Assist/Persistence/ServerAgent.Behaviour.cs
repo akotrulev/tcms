@@ -15,6 +15,7 @@ public sealed partial class ServerAgent
             KeyCiphertext = key.Ciphertext,
             KeyHint = key.Hint,
             Enabled = enabled,
+            DailyDigest = true,
             MonthlyTokenBudget = budget,
             CreatedAt = now.UtcDateTime,
             UpdatedAt = now.UtcDateTime,
@@ -41,6 +42,9 @@ public sealed partial class ServerAgent
         KeyRefusedAt = null;
         KeyRefusedCode = null;
     }
+
+    /// <param name="wanted">The <b>Daily digest</b> switch, or null to keep it.</param>
+    public void SwitchDailyDigest(bool? wanted) => DailyDigest = wanted ?? DailyDigest;
 
     /// <summary>
     /// Records that the vendor refused the key a run started on <paramref name="runStartedAt"/> used. Ignored when the settings

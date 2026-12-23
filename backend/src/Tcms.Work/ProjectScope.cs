@@ -19,6 +19,21 @@ internal sealed class ProjectScope(TcmsDbContext db, IProjectAccess access)
             ? project
             : null;
 
+    /// <summary>
+    /// The projects Home reads (spec 049): those they may see that are not archived, narrowed to <paramref name="projectId"/>
+    /// when one is named. Null when the named project is none of them.
+    /// </summary>
+    public async Task<IReadOnlyList<ProjectEntity>?> CurrentAsync(
+        Guid userId, Guid? projectId, CancellationToken cancellationToken)
+    {
+        if (projectId is not { } named)
+        {
+            return (await AllVisibleAsync(userId, cancellationToken)).Where(project => project.ArchivedAt is null).ToList();
+        }
+
+        return await VisibleAsync(userId, named, cancellationToken) is { ArchivedAt: null } project ? [project] : null;
+    }
+
     /// <summary>Every project of the caller's company they may see. Possibly none.</summary>
     public async Task<IReadOnlyList<ProjectEntity>> AllVisibleAsync(Guid userId, CancellationToken cancellationToken)
     {

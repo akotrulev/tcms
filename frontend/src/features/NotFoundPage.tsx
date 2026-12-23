@@ -30,7 +30,7 @@ export function NotFoundPage() {
         project is a different record.
       </p>
       <RouterLink
-        to="/"
+        to="/projects"
         className={buttonVariants({ variant: 'primary' })}
         data-testid="NotFound.HomeLink"
       >
