@@ -217,6 +217,18 @@ public static class ProblemResults
             "This is recorded by a signed-in person, never with an API token. Sign in and do it in the web app.",
             type: "person-required");
 
+    /// <summary>Plan 044: an assistant or a job wrote over an entry a person holds. Nothing is written.</summary>
+    public static ProblemResult EntryHeld() =>
+        Create(409, "A person holds that entry",
+            "Somebody saved it by hand, so an assistant cannot change it until a redraft is asked for. Leave it as it is.",
+            type: "entry-held");
+
+    /// <summary>Plan 044: the sheet entry was written since the caller read it.</summary>
+    public static ProblemResult EntryChanged() =>
+        Create(409, "The entry changed",
+            "Somebody else saved it since you read it, so nothing was saved. Read it again, then save.",
+            type: "entry-changed");
+
     /// <summary>Plan 043: somebody else recorded or cleared since the caller read the current verdict.</summary>
     public static ProblemResult CheckChanged() =>
         Create(409, "The verdict changed",

@@ -14,6 +14,15 @@ internal sealed class AiJobKinds(IEnumerable<IAiJobKind> kinds)
     /// <summary>Tells the job's kind it ended. A kind no longer registered has nobody to tell.</summary>
     public Task EndedAsync(AiJob job, CancellationToken cancellationToken) =>
         Find(job.Kind) is { } kind
-            ? kind.EndedAsync(new AiJobEnd(job.Id, job.ProjectId, job.Status), cancellationToken)
+            ? kind.EndedAsync(EndOf(job), cancellationToken)
             : Task.CompletedTask;
+
+    private static AiJobEnd EndOf(AiJob job) => new(job.Id, job.ProjectId, job.Status)
+    {
+        RequestedBy = job.RequestedBy,
+        Unattended = job.Unattended,
+        SubjectId = job.SubjectId,
+        SubjectKey = job.SubjectKey,
+        StartedAt = job.StartedAt is { } started ? new DateTimeOffset(DateTime.SpecifyKind(started, DateTimeKind.Utc)) : null,
+    };
 }

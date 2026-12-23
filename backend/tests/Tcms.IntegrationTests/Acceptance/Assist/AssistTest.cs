@@ -3,11 +3,13 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using RestSharp;
 using Tcms.Http.Contract;
 using Tcms.IntegrationTests.Harness;
+using Tcms.Tenancy.Persistence;
 
 namespace Tcms.IntegrationTests.Acceptance.Assist;
 
@@ -34,7 +36,8 @@ public sealed record AssistWorld(
 
 /// <summary>
 /// The base of the plan 039 acceptance tests. Each test has its own host with AI on (its own fake clock and keys) and its own
-/// <see cref="AssistWorld"/>. Not parallel: the gateway's claim reads every company's jobs, so each test starts with none.
+/// <see cref="AssistWorld"/>. Not parallel: the gateway's claim reads every company's jobs, so each test starts with none,
+/// and its hosts list only the companies created since it began (<see cref="OwnCompaniesOnly"/>).
 /// </summary>
 [NonParallelizable]
 public abstract class AssistTest : ApiTest
@@ -50,6 +53,7 @@ public abstract class AssistTest : ApiTest
     private TcmsAppFactory? host;
     private ApiClient? ai;
     private AssistWorld? world;
+    private DateTime started;
 
     protected TcmsAppFactory Host => host ?? throw new InvalidOperationException("The AI host has not started.");
 
@@ -74,6 +78,7 @@ public abstract class AssistTest : ApiTest
     public async Task StartTheAiHost()
     {
         await Rows.ClearJobsAsync(Cancellation);
+        started = await Rows.NowAsync(Cancellation);
         SecretKey = NewSecretKey();
         host = StartHost(SecretKey, new Dictionary<string, string>());
         ai = ApiClient.ForHost(host);
@@ -120,17 +125,19 @@ public abstract class AssistTest : ApiTest
             settings[key] = value;
         }
 
-        var started = new TcmsAppFactory(Suite.Postgres.AppConnectionStringPooled, builder =>
+        var factory = new TcmsAppFactory(Suite.Postgres.AppConnectionStringPooled, builder =>
         {
             foreach (var (key, value) in settings)
             {
                 builder.UseSetting(key, value);
             }
 
+            builder.ConfigureTestServices(services => services.ConfigureDbContext<TcmsDbContext>(
+                options => options.AddInterceptors(new OwnCompaniesOnly(started))));
             Customize(builder);
         });
-        started.Start();
-        return started;
+        factory.Start();
+        return factory;
     }
 
     private async Task<AssistWorld> SeedWorldAsync()

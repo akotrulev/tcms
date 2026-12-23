@@ -2,6 +2,7 @@
 
 **Created:** 2026-12-22 · **Owned by:** `product:state-grid`
 **Derived from:** code by documenter @ 81092f46 on 2026-12-22
+**Last updated:** 2026-12-23 by documenter (plan 044, code @ 643e40f7: the sheets of a cut release)
 **Last updated:** 2026-12-22 by documenter (plan 042: the needs check on a cut; plan 043, code @ 1dc1f4e7: production mark, smoke test, close)
 **Areas:** AREA-009 (Releases), AREA-010 (Stacks), AREA-016 (Cut a release), AREA-017 (Issues that ship together), AREA-018 (Test a cut release), AREA-019 (Production and closing) · **Sources:**
 `docs/specs/2026-12-20-stacks-and-open-releases-design.md`, `docs/specs/2026-12-20-cut-a-release-design.md`,
@@ -45,6 +46,13 @@ Guards of the close (in this order): in production; the newest smoke test since 
 other than Passed; the keys sent are, as a set, those not Passed; every unmet need acknowledged. Several releases close
 together or not at all. Closing moves Failed and Ready to re-test issues, with their tasks, to the stack's Open release:
 in it when done, targeting it when not.
+
+## Sheets of a release `#observed`
+
+`backend/src/Tcms.Tracker/Releases/Packs/`. A cut asks for every part's entries (`ReleaseCutService.cs`). Entries and
+the tester note are written while the release is Cut, in production or not, and read once it is Cut or Closed
+(`PackRules.cs`). A close cancels the release's waiting writing jobs (`ReleaseStepService.cs`). Who may replace an entry:
+DEC-004.
 
 ## Guards of the cut `#observed`
 

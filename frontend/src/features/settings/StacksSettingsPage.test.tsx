@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, api } from '../../api/client'
+import { SessionRecoveryContext } from '../../auth/sessionRecoveryContextValue'
 import type { PermissionKey, ProjectSettings, Stack } from '../../api/types'
 import { anAssistStatus, aProject, aStack, projectSettings } from '../../test/fixtures'
 import { heldPermissions, MANAGER_KEYS, MEMBER_KEYS } from '../../test/permissions'
@@ -38,13 +39,22 @@ function mockReads(permissions: PermissionKey[] = MANAGER_KEYS) {
   }) as never)
 }
 
+const sessionRecovery = {
+  reportUnauthorized: () => {},
+  registerUnsavedWork: () => () => {},
+  hasUnsavedWork: () => false,
+  registerReauthHandler: () => () => {},
+}
+
 function renderPage() {
   return render(
-    <TestProviders client={createTestQueryClient()} userId="u1" route="/projects/p1/settings/stacks">
-      <Routes>
-        <Route path="/projects/:projectId/settings/stacks" element={<StacksSettingsPage />} />
-      </Routes>
-    </TestProviders>,
+    <SessionRecoveryContext.Provider value={sessionRecovery}>
+      <TestProviders client={createTestQueryClient()} userId="u1" route="/projects/p1/settings/stacks">
+        <Routes>
+          <Route path="/projects/:projectId/settings/stacks" element={<StacksSettingsPage />} />
+        </Routes>
+      </TestProviders>
+    </SessionRecoveryContext.Provider>,
   )
 }
 
@@ -589,5 +599,61 @@ describe('the large-area limit (041, S4)', () => {
 
     expect(await screen.findByTestId('Stacks.AreaLimit.Error')).toHaveTextContent('The project is archived.')
     expect(await input()).toHaveValue(5)
+  })
+})
+
+describe('the test procedure (044, S3)', () => {
+  const editor = (name: string) => screen.findByRole('textbox', { name: `Test procedure for ${name}` })
+  const save = (name: string) =>
+    screen.getByRole('button', { name: `Save the test procedure for ${name}` })
+
+  it('gives each active stack its own editor, and the default while it has none', async () => {
+    stacks = [aStack({ ...backend(), testProcedure: 'Run `make check`.' }), frontend(), mobile()]
+    mockReads()
+    renderPage()
+
+    expect(await editor('Backend')).toHaveValue('Run `make check`.')
+    expect(await editor('Frontend')).toHaveValue('')
+    expect(screen.queryByRole('textbox', { name: 'Test procedure for Mobile' })).not.toBeInTheDocument()
+    expect(screen.getByTestId('StackSettings.DefaultProcedure')).toHaveTextContent('Log nothing yourself.')
+    expect(save('Backend')).toBeDisabled()
+  })
+
+  it('saves a blanked procedure as none', async () => {
+    stacks = [aStack({ ...backend(), testProcedure: 'Run `make check`.' })]
+    mockReads()
+    const patch = vi.spyOn(api, 'patch').mockImplementation((async () => {
+      stacks = [backend()]
+      return stacks[0]
+    }) as never)
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.clear(await editor('Backend'))
+    await user.click(save('Backend'))
+
+    await waitFor(() =>
+      expect(screen.getByTestId('StackSettings.DefaultProcedure')).toBeInTheDocument(),
+    )
+    expect(patch).toHaveBeenCalledWith(
+      '/stacks/st-be',
+      { name: 'Backend', testProcedure: null },
+      expect.anything(),
+    )
+  })
+
+  it('keeps what was typed and says why when the save is refused', async () => {
+    drivingAFailedWrite()
+    stacks = [backend()]
+    mockReads()
+    vi.spyOn(api, 'patch').mockRejectedValue(new ApiError(403, 'Only a person may set this.') as never)
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.type(await editor('Backend'), 'Follow the wiki.')
+    await user.click(save('Backend'))
+
+    expect(await screen.findByTestId('StackSettings.ProcedureError')).toHaveTextContent(/.+/)
+    expect(await editor('Backend')).toHaveValue('Follow the wiki.')
   })
 })

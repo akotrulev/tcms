@@ -50,4 +50,9 @@ public sealed partial class ReleaseArea : ICompanyOwned
     /// When a person started testing the area or part, or NULL.
     /// </summary>
     public DateTime? TestingStartedAt { get; private set; }
+
+    /// <summary>
+    /// The tester note on this area or part&apos;s pack, or NULL.
+    /// </summary>
+    public string? Note { get; private set; }
 }

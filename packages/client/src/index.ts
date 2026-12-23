@@ -165,6 +165,7 @@ export {
 export type { ContentsAudience, ContentsGroup } from './core/releaseContents.js';
 
 export { sortingValueToSet } from './core/sorting.js';
+export { packAreaId } from './core/releasePack.js';
 export type { SortingList } from './core/sorting.js';
 
 export { resolveId } from './core/resolve.js';

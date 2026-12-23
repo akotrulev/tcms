@@ -2,6 +2,13 @@
 
 ## Session log (newest first)
 
+- **2026-12-23 · `documenter` · plan 044 DOC1 (area packs) @ `643e40f7`.** New guide
+  [release-packs](areas/release-packs.md) (AREA-020), because the older release guides are full or near it; DEC-004,
+  ENT-005 R5 and R6, ENT-006; stacks-setup gains the test procedure task; release-verdicts gains *Evidence only*;
+  release-testing, release-shipping and connect-ai point at it; glossary F11 rows named in code; delivery note 044.
+  Screenshots pending. **Unverified:** nothing ran against a real server or in a browser, and no real model has written a
+  sheet. Open for the owner: the guide's Q1–Q6. No defect found while tracing.
+
 - **2026-12-22 · `documenter` · plan 043 DOC1 (test and close a cut release) @ `1dc1f4e7`.** New guides
   [release-verdicts](areas/release-verdicts.md) (AREA-018) and [release-shipping](areas/release-shipping.md) (AREA-019),
   ENT-007, ENT-006 (in production, closed); releases, release-testing, release-needs, stacks-setup and boards no longer

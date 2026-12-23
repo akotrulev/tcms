@@ -9,4 +9,11 @@ namespace Tcms.Assist;
 /// <param name="DedupeKey">At most one open job per project, kind and key; null for no limit.</param>
 /// <param name="Input">Ids and short values, at most 16 kB.</param>
 public sealed record AiJobRequest(
-    Guid ProjectId, string Kind, Guid? RequestedBy, bool Unattended, string? DedupeKey = null, JsonObject? Input = null);
+    Guid ProjectId, string Kind, Guid? RequestedBy, bool Unattended, string? DedupeKey = null, JsonObject? Input = null)
+{
+    /// <summary>What the job is about, which the work list is filtered by, or null.</summary>
+    public Guid? SubjectId { get; init; }
+
+    /// <summary>Which piece of the subject, or null.</summary>
+    public string? SubjectKey { get; init; }
+}

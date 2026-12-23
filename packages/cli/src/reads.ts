@@ -21,6 +21,7 @@ import {
   markdownFromBlocks,
   mergeWaitingCell,
   mergeWaitingSentence,
+  packAreaId,
   processGuideFor,
   processNamed,
   pullRequestKind,
@@ -44,13 +45,16 @@ import {
   number,
   projectOf,
   requireArg,
+  requireOption,
+  strictNumber,
   type Command,
   type CommandContext,
 } from './context.js';
 import { destinationOf, save } from './download.js';
-import { asData, fields, show, showAuthor, showDate, table, type Output } from './output.js';
+import { asBlock, asData, fields, show, showAuthor, showDate, table, type Output } from './output.js';
 import { printNeeds } from './needs.js';
 import { printContents, testingCounts } from './releaseContents.js';
+import { printPack } from './releasePack.js';
 
 const whoami: Command = {
   name: 'whoami',
@@ -1890,6 +1894,60 @@ const releaseShow: Command = {
 };
 
 /**
+ * `tcms release pack Backend 2.4 --area Checkout [--part 2] [--prompt]` — plan 044.
+ *
+ * `--prompt` prints the served text and nothing around it, so it pipes into an assistant.
+ */
+const releasePack: Command = {
+  name: 'release pack',
+  summary: 'What to check in one part of a cut release, or the prompt for it',
+  usage:
+    'tcms release pack Backend 2.4 --area NAME|none [--part 2] [--prompt]\n\n'
+    + '--area     the area of the part; none for the issues with no area\n'
+    + '--part     which part of that area, from 1 (the default)\n'
+    + '--prompt   print the prompt that sets an assistant to work on the part, and nothing else\n\n'
+    + 'Needs a cut or closed release; tcms release show lists its areas and parts.',
+  options: { area: { type: 'string' }, part: { type: 'string' }, prompt: { type: 'boolean' } },
+  run: async (context) => {
+    const { client, out, json, options, request } = context;
+    const stackName = requireArg(context, 'stack', 0);
+    const area = requireOption(context, 'area');
+    const part = strictNumber(options['part'], '--part') ?? 1;
+    if (!Number.isInteger(part) || part < 1) {
+      throw new UsageError('--part takes a whole number from 1.');
+    }
+
+    const { release } = await releaseOf(context, stackName, context.args[1]);
+    // With no version the stack's open release was chosen, and only a cut one has a pack.
+    if (release.status === 'OPEN') {
+      throw new UsageError(
+        `${show(release.stackName)} ${show(release.version)} is open and has no pack. `
+          + 'Name a cut or closed version.',
+      );
+    }
+    const areaId = await packAreaId(area, async () => client.GET('/projects/{projectId}/classification', {
+      params: { path: { projectId: await projectOf(context) } },
+      tcms: request,
+    }));
+    const params = {
+      path: { releaseId: release.id },
+      query: { ...(areaId ? { areaId } : {}), part },
+    };
+
+    if (flag(options['prompt'])) {
+      const prompt = await client.GET('/releases/{releaseId}/pack/prompt', { params, tcms: request });
+      if (json) return out.json(prompt);
+      out.line(asBlock(prompt.text));
+      return;
+    }
+
+    const pack = await client.GET('/releases/{releaseId}/pack', { params, tcms: request });
+    if (json) return out.json(pack);
+    printPack(out, pack);
+  },
+};
+
+/**
  * `tcms roadmap` — one lane per active stack, its releases in the order the server drew them with
  * their epics under each, then the lane of epics that cannot be drawn under one.
  *
@@ -3182,6 +3240,7 @@ export const READS: readonly Command[] = [
   stackList,
   releaseList,
   releaseShow,
+  releasePack,
   roadmap,
   issueCases,
   importList,

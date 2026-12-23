@@ -1,9 +1,9 @@
 <!-- orientation-cache v1 -->
 # qa-test-planner — orientation cache
 
-**Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c · `backend/Directory.Packages.props` 771abf07523b · `frontend/package.json` e51ca813e349 · `docs/specs/2026-12-20-cut-a-release-design.md` 4262cc4ab1ba · `docs/specs/2026-12-20-issues-that-ship-together-design.md` 4896b598de45 · `docs/specs/2026-12-20-test-and-close-a-release-design.md` ef646ab59463
-**Last verified:** 2026-12-22 (043 TD1)
-**Baseline commit:** `2083052f` (merge of plan 042; 043 C1 and TD1 files uncommitted on top, the queue commits them)
+**Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c · `backend/Directory.Packages.props` 771abf07523b · `frontend/package.json` e51ca813e349 · `docs/specs/2026-12-20-cut-a-release-design.md` 4262cc4ab1ba · `docs/specs/2026-12-20-issues-that-ship-together-design.md` 4896b598de45 · `docs/specs/2026-12-20-test-and-close-a-release-design.md` ef646ab59463 · `docs/specs/2026-12-20-area-packs-design.md` e18457ed04a7
+**Last verified:** 2026-12-22 (044 TD1)
+**Baseline commit:** `19fdb2af` (merge of plan 043; 044 C1 and TD1 files uncommitted on top, the queue commits them)
 
 A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the cited file every run.
 
@@ -24,7 +24,7 @@ A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the c
   `038-cards-follow-pull-requests.md` (`TP-001`–`TP-161`), `039-connect-ai.md` (`TP-001`–`TP-238`),
   `040-issue-sorting.md` (`TP-001`–`TP-103`, 085–096 unused), `041-cut-a-release.md` (`TP-001`–`TP-062`),
   `042-issues-that-ship-together.md` (`TP-001`–`TP-064`),
-  `043-test-and-close-a-release.md` (`TP-001`–`TP-085`). 050's is `050-operations-modules.md`.
+  `043-test-and-close-a-release.md` (`TP-001`–`TP-085`), `044-area-packs.md` (`TP-001`–`TP-099`). 050's is `050-operations-modules.md`.
 - Gate skills and `qa/` skills: the `qa-dotnet` plugin cache.
 
 ## Seams to reuse
@@ -102,7 +102,16 @@ A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the c
   instants moved back by SQL; `UuidV7IdGenerator` is monotonic within a millisecond; the release reads and lists are `project:contribute`,
   which CI does not hold; DbUp runs in number order, so a plan's pre-assigned migration number must be checked against `ls backend/db/migrations`.
 
+- Test and close (043 merged; supersedes "server planned" above): `Acceptance/Testing/{VerdictTest,VerdictClient,StepClient}.cs`;
+  `VerdictTest` (public, over `CutTest`/`StacksTest`) is the base for cut-release tests with personas and tokens.
+- Area packs (044 TD1; C1 in flight, server planned): no pack client, helper or `Releases/Packs/`. AI-host base `Acceptance/Assist/AssistTest.cs`
+  (no shared base with `CutTest`); `DrainAsync` in `Acceptance/Sorting/JobSortingTest.cs` is `protected`. A job's tool list is the only
+  limit on what it writes (`packages/gateway/src/jobs/run.ts:98`); its credential has Member reach. `updateStack` is `project:settings`,
+  which assistant tokens lack. Excerpt arrangement `Tracker/IssueDocLinkTests.cs:46`. Public origin in Tracker: `IOptions<InvitationOptions>`.
+
 ## Known unknowns
+- 044 test plan §12: OQ1–OQ8; for the spec owner: AC19 rests on the job's tool list (OQ2), Redraft with AI off (OQ3), the 10-entry cap has
+  no check (OQ5), the evidence switch holds the entry (OQ7); for the plan owner: the re-queue has no acceptance test (OQ8).
 - 043 test plan §12: OQ1–OQ14; for the spec owner: CI's `person-required` against the missing key (OQ2), the unreachable `403` (OQ3),
   CI reads no release read (OQ5), a refused pass carries no reason (OQ7), list "failed"/"left" with re-tests (OQ8); for the plan owner:
   no counts per audience or area in any response (OQ6), no slot for two closes at once (OQ13).
@@ -134,6 +143,7 @@ A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the c
 - Supported-browser matrix is stated nowhere.
 
 ## Session log
+- 2026-12-22 · BUILD · 044 area packs test plan (TD1): 99 rows, 8 open questions, AC1–AC20 and J1–J5 traced; C1 ran beside it. Found `V29` sorting before `V36`/`V38` (plan D14).
 - 2026-12-22 · BUILD · 043 test and close a release test plan (TD1): 85 rows, 14 open questions, AC1–AC23 and J1–J4 traced; C1 ran beside it. Found `V28` sorting before `V36` (plan D14).
 - 2026-12-22 · BUILD · 042 issues that ship together test plan (TD1): 64 rows, 10 open questions, AC1–AC16 and J1–J3 traced; C1 ran beside it.
 - 2026-12-22 · BUILD · 041 cut a release test plan (TD1): 62 rows, AC1–AC18 and J1–J3 traced; C1 landed while it ran (D13, D14).

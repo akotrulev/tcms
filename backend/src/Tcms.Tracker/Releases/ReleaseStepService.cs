@@ -6,6 +6,7 @@ using Tcms.Http.Telemetry;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 using Tcms.Tracker.Issues;
+using Tcms.Tracker.Releases.Packs;
 using IssueRow = Tcms.Tracker.Persistence.Issue;
 using ProjectEntity = Tcms.Project.Persistence.Project;
 using ReleaseRow = Tcms.Tracker.Persistence.Release;
@@ -264,6 +265,7 @@ internal sealed partial class ReleaseStepService(
         }
 
         release.Close(userId, now);
+        PackWriteRequests.Cancel(outbox, release.Id);
         Record(
             userId, release, "release.closed",
             new JsonObject { ["version"] = release.Version, ["carriedOver"] = carried.Count }, now);

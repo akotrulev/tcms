@@ -81,6 +81,7 @@ import {
   releaseSummary,
   releaseArea,
   releaseContents,
+  packIssue,
   releaseIssue,
   stack as stackFixture,
   suite,
@@ -227,6 +228,10 @@ const CREATE_WITHOUT_A_KEY: Record<string, string> = {
     'PUT /releases/{releaseId}/areas declares no If-Match and `ReleaseArea` carries no lockVersion '
     + '(plan 041). The body is the owner and the name, and whichever the caller left out is read and '
     + 'sent back, so two people changing one part at once lose the earlier change.',
+  'tcms_write_pack.save':
+    'PUT /releases/{releaseId}/issues/{key}/sheet declares no If-Match (plan 044); its version is '
+    + 'the body\'s `lockVersion`, which a token may leave out. An entry a person holds is refused '
+    + '(`409 entry-held`), so what two writers race over is drafted text.',
   // ~~'tcms_report.generate' — POST …/reports/generate declares no Idempotency-Key and
   // ReportController takes no such header, so a retried 202 queues a second job.~~ → CLOSED by
   // V66 (audit E2): the endpoint declares the parameter and replays it, and the arm sends a key
@@ -928,6 +933,19 @@ const INVOCATIONS: Record<string, Invocation> = {
       'PUT /releases/rl-1/issues/ACME-124/part': {
         status: 200,
         body: releaseContents({ status: 'CUT', issues: [releaseIssue({ part: 2 })] }),
+      },
+    },
+  },
+  'tcms_write_pack.save': {
+    tool: 'tcms_write_pack',
+    input: {
+      action: 'save', release: 'c4000000-0000-4000-8000-000000000001', issue: 'ACME-124',
+      body: 'Check the total.', questions: [], evidenceOnly: false,
+    },
+    path: '/releases/c4000000-0000-4000-8000-000000000001/issues/ACME-124/sheet',
+    routes: {
+      'PUT /releases/c4000000-0000-4000-8000-000000000001/issues/ACME-124/sheet': {
+        status: 200, body: packIssue(),
       },
     },
   },

@@ -10,6 +10,7 @@ using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 using Tcms.Tracker.Issues;
 using Tcms.Tracker.Releases;
+using Tcms.Tracker.Releases.Packs;
 using Tcms.Tracker.Sorting;
 using Tcms.Tracker.Workflow;
 using IssueRow = Tcms.Tracker.Persistence.Issue;
@@ -25,11 +26,13 @@ namespace Tcms.Tracker.PullRequests;
 /// once: the stored link says what is already applied, so a repeat changes nothing, and an event older than the link's is ignored.
 /// The project's membership locks are taken first (plan 041 §2: a move here may join or leave an open release, and a cut locks
 /// that release before its issues); then the issues named are row-locked in id order, so two deliveries of one pull request cannot
-/// both read the same sibling states.
+/// both read the same sibling states. Between the two, the cut releases those issues are in are locked, since a move here may be a
+/// failed issue's fix (plan 044) and a release is locked before its issues.
 /// </summary>
 internal sealed partial class PullRequestHandler(
     TcmsDbContext db,
     TransitionService transitions,
+    PackWriteRequests packs,
     TrackerAudit audit,
     IOutbox outbox,
     ICompanyContext companyContext,
@@ -106,6 +109,7 @@ internal sealed partial class PullRequestHandler(
         }
 
         await db.HoldMembershipAsync(await db.ActiveStackIdsAsync(project.Id, cancellationToken), cancellationToken);
+        await packs.HoldCutReleasesAsync(involved, cancellationToken);
         await db.Database.ExecuteSqlAsync($"SELECT id FROM issue WHERE id = ANY({involved}) ORDER BY id FOR UPDATE", cancellationToken);
         var issues = await db.LiveIssues()
             .Where(issue => involved.Contains(issue.Id))

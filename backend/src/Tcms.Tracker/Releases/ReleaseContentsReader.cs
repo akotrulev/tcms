@@ -9,6 +9,7 @@ using Tcms.Tracker.Sorting;
 using IssueRow = Tcms.Tracker.Persistence.Issue;
 using AttachmentRow = Tcms.Storage.Persistence.Attachment;
 using ReleaseCheckRow = Tcms.Tracker.Persistence.ReleaseCheck;
+using ReleasePackEntryRow = Tcms.Tracker.Persistence.ReleasePackEntry;
 using ReleaseAreaRow = Tcms.Tracker.Persistence.ReleaseArea;
 using ReleaseAreaView = Tcms.Http.Contract.ReleaseArea;
 using ReleaseRow = Tcms.Tracker.Persistence.Release;
@@ -80,7 +81,12 @@ internal sealed class ReleaseContentsReader(
             .ToList();
         var tested = held.ForTesting(verdicts, catalogue);
         var states = tested.ToDictionary(issue => issue.Id, issue => issue.State);
-        var statesByArea = issues.ToLookup(issue => (issue.Area, issue.Part), issue => states[issue.Row.Id]);
+        var issuesByArea = issues.ToLookup(issue => (issue.Area, issue.Part), issue => issue.Row.Id);
+        var written = (await db.Set<ReleasePackEntryRow>().AsNoTracking()
+                .Where(entry => entry.ReleaseId == release.Id)
+                .Select(entry => entry.IssueId)
+                .ToListAsync(cancellationToken))
+            .ToHashSet();
         var rowsByArea = rows.ToDictionary(row => (Area: row.AreaId, Part: (int)row.Part));
         var stackName = await db.Set<StackRow>().AsNoTracking()
             .Where(stack => stack.Id == release.StackId)
@@ -110,10 +116,12 @@ internal sealed class ReleaseContentsReader(
             productionBy: PersonOf(everyone, release.ProductionBy),
             releaseAreas: release.Status == nameof(ReleaseStatus.OPEN)
                 ? []
-                : statesByArea
+                : issuesByArea
                     .OrderBy(area => lists.AreaPosition(area.Key.Area) ?? int.MaxValue)
                     .ThenBy(area => area.Key.Part)
-                    .Select(area => AreaOf(area.Key.Area, area.Key.Part, rowsByArea.GetValueOrDefault(area.Key), [.. area], everyone))
+                    .Select(area => AreaOf(
+                        area.Key.Area, area.Key.Part, rowsByArea.GetValueOrDefault(area.Key), [.. area.Select(id => states[id])],
+                        area.Count(written.Contains), everyone))
                     .ToList(),
             releaseId: release.Id,
             smokeTest: await checkViews.CurrentSmokeTestAsync(release, cancellationToken),
@@ -167,9 +175,11 @@ internal sealed class ReleaseContentsReader(
         int part,
         ReleaseAreaRow? row,
         IReadOnlyCollection<IssueTestState> states,
+        int sheetsWritten,
         IReadOnlyDictionary<Guid, UserRef> everyone) =>
         new(
-            area, row?.Name, PersonOf(everyone, row?.OwnerId), part, Instant.Of(row?.TestingStartedAt),
+            area, row?.Name, PersonOf(everyone, row?.OwnerId), part, sheetTotal: states.Count, sheetWritten: sheetsWritten,
+            Instant.Of(row?.TestingStartedAt),
             TestStateRules.AreaStateOf(states, row?.TestingStartedAt is not null));
 
     /// <summary>Issues with a verdict in this release that are now in or targeting another, by issue number.</summary>
@@ -203,7 +213,8 @@ internal sealed class ReleaseContentsReader(
             .ToList();
     }
 
-    private static TestVerdictSummary SummaryOf(
+    /// <summary>A check as the release page and a part's sheet summarise it.</summary>
+    internal static TestVerdictSummary SummaryOf(
         ReleaseCheckRow check,
         ReleaseRow release,
         string stackName,

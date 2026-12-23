@@ -1,7 +1,11 @@
 <!-- orientation-cache v1 -->
 # be-dotnet — orientation cache
 
-**Last verified:** 2026-12-22 (043 G1; uncommitted at the time, the queue commits). Delta over 042 G1: the 043 sections at the end.
+**Last verified:** 2026-12-23 (044 G1; uncommitted at the time, the queue commits). Delta over 044 B4: the "044 whole-set gate" section at the end.
+**Before that:** 2026-12-23 (044 B4; uncommitted at the time, the queue commits). Delta over 044 B3: the "Writing area sheets" section at the end.
+**Before that:** 2026-12-23 (044 B3; uncommitted at the time, the queue commits). Delta over 044 B1: the "Area sheets" and "Run prompt" sections at the end.
+**Before that:** 2026-12-22 (044 B1; uncommitted at the time, the queue commits). Delta over 043 G1: the 044 section at the end.
+**Before that:** 2026-12-22 (043 G1; uncommitted at the time, the queue commits). Delta over 042 G1: the 043 sections at the end.
 **Before that:** 2026-12-22 (042 G1; uncommitted at the time, the queue commits). Delta over 041 G1 (`5c58242a`): 042's migration is `V37__issue_dependency.sql` (not V27), its acceptance tests are `Tcms.IntegrationTests/Acceptance/Needs/`. `Tcms.IntegrationTests` takes about 57 min here and has 13 recorded reds from 038 and 040 (042 D23); web `AC7 TP-007` is 050's.
 **Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change), + 033 Q1 (`c02569c3`) and B1 (`8f25c5a6`) and B2 (`50aa21a6`) and B3 and B4 (both queue-committed), + 033 O1 (`e92d449a`), C1 (`5863c6e0`) and C2 (queue-committed), + 033 P1, Q2, I1, S1, S2, I2, I3 (`4a9b5703`) and G1 (queue-committed after it), + 034 C1 (`0910397e`), S1 (`595164a4`) and B1 (queue-committed after it), + 034 TD1, TD2, Q1 (`0fbb0622`) and B2 (`06058464`) and B3 (`711117cc`) and B4 (queue-committed after it), + 035 C1 (`41c579f9`), I1 (`10fe48bd`) and B1 (queue-committed after it) and B2 (queue-committed after it) and B3 (queue-committed after it) and B4 (queue-committed after it), + 036 C1 (`df84cf22`), B1, B2 (`8a73ca55`), B3 (`ad13d594`) and B4 (queue-committed after it), + 037 C1 (`d573ad6b`), B1, Q1 (`c85bfbb3`) and B2 (`8cd152f5`) and B3 (`343b604b`) and B4 (queue-committed after it). Plans 025–032 are filed under `docs/plans/implemented/`.
 **Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c ·
@@ -1000,7 +1004,47 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - A local run of an upload test answers `507 disk-nearly-full` under 5% free disk: `Storage__MinFreePercent=1` in the
   environment overrides it for the test host.
 
+## Area packs schema (044 B1, 2026-12-22)
+- Head `V39__release_packs.sql`: `release_pack_entry` (forced RLS; `uq_release_pack_entry`; `lock_version` is the token),
+  `release_area.note`, `stack.test_procedure`, `ai_job.subject_id`/`subject_key`, `EVIDENCE` in `release_check.checked`.
+  30 scripts, 119 policies. `Tcms.Tracker` scaffolds 25 tables (entity `ReleasePackEntry`).
+- The server already accepts an `EVIDENCE` verdict (`TestVerdictRules` takes any `CheckedSurface`).
+- Six pack operations are automatic `501` stubs, exempted by name in `Tcms.ContractTests` (`StubbedUntilPlan044`,
+  `UnboundUntilPlan044`, `StubbedUntil044B2`…`B4`; 044 D16). The task that serves one deletes its rows (B2's and B3's are
+  gone; only `requestPackWrite` and `listAiJobs`' two parameters are left, B4's).
+  → resolved 2026-12-23 (044 B4): no plan 044 exemption and no `501` of it is left.
+
+## Area sheets (044 B2, 2026-12-23)
+- `Tcms.Tracker/Releases/Packs/`: `PackRules` (pure: writer table, state refusals, input, flags), `MaterialVersion`,
+  `PackService` (gates reach → person → `project:contribute`; spans), `PackReader` and `PackMaterialReader` (ungated,
+  fixed query count), `PackPart.Of(contents, areaId, part)`, `PackOutcome` → `PackEndpoints.Answer`.
+- Locks: an entry save takes the release `FOR SHARE`; the note, like area and verdict writes, `FOR NO KEY UPDATE`.
+- Doc excerpts in Tracker come from the `issue_doc_link` mirror, cut to 200 characters (044 D21).
+
+## Run prompt and test procedure (044 B3, 2026-12-23)
+- `Releases/Packs/PackPromptBuilder` (pure, over `PackPromptData`) + embedded `DefaultTestProcedure.md`; its web twin is
+  `frontend/src/features/settings/defaultTestProcedure.ts` and nothing compares them.
+- The web app's public address in Tracker is `IOptions<InvitationOptions>.Value.BaseUrl` (`Tcms.Identity`).
+- `PATCH /stacks/{id}` binds a `JsonElement` through `PatchBody` (`StackEndpoints.UpdateAsync`), so presence of
+  `testProcedure` is known; `Stack.Edit` writes name and procedure in one `lock_version` step.
+
+## Writing area sheets (044 B4, 2026-12-23)
+- Ask for writing through `Releases/Packs/PackWriteRequests` (static `Announce`/`Cancel` over `IOutbox`, inside the causing
+  transaction). Its rules are pure in `PackWriteRules`; `PackWriteContinuation` queues the next run.
+- Events: `tracker.pack_write_requested`, `tracker.pack_write_cancelled` (handled in `Tcms.Assist/Jobs/`),
+  `assist.pack_job_finished` (raised by `WritePackJob.EndedAsync`). Kind `pack.write`; subject = release id and
+  `{areaId|none}:{part}`.
+- `AiJobRequest.SubjectId`/`SubjectKey` are init properties; `AiJobEnd` carries requester, unattended, subject and start.
+- Lock order: a cut release before its issues. A move into the `DONE` role of a failed issue takes the release
+  `FOR NO KEY UPDATE` first (`TransitionService.ChangeAsync`); `PullRequestHandler` locks the cut releases before its
+  `SELECT … FOR UPDATE` on issues. `MoveGatedAsync` (verdict, include) never counts as a fix (044 D23).
+- A new cause of an issue changing area or part in a cut release calls `ArrivedAsync` / `AreaChangedAsync`.
+
 ## Session log
+- 2026-12-23 · BUILD (044 B4) · Cache verdict DELTA (044 B3; fingerprints unchanged). Writing requests, `pack.write`; build + format clean, 27 `PackWriteRequests`, 29 `WritePack`, 8 044Q3, 157 architecture, 47 contract.
+- 2026-12-23 · BUILD (044 B3) · Cache verdict DELTA (044 B1–B2 uncommitted; fingerprints unchanged). Prompt and stack procedure; build + format clean, 31 `PackPrompt` unit, 8 044Q2, 156 architecture, 47 contract.
+- 2026-12-23 · BUILD (044 B2) · Cache verdict DELTA (044 B1 uncommitted; fingerprints unchanged). Sheet read, material, save, note; build + format clean, 110 `Releases.Packs` unit, 14 044Q1 (`Storage__MinFreePercent=1`, disk at 95%), 155 architecture, 47 contract.
+- 2026-12-22 · BUILD (044 B1) · Cache verdict DELTA (043 G1 committed; fingerprints unchanged). V39, entities, contract models, 6 stubs; build + format clean, 23 contract-gen, 47 contract, 155 architecture, 1355 tracker / 304 server / 153 assist / 137 tenancy unit, 153 `.Schema.` integration.
 - 2026-12-22 · BUILD (043 B4) · Cache verdict DELTA (043 B3 committed). Production mark, smoke test, close with carry-over, needs at each step; build + format clean, 58 step/need unit, 47 contract, 155 architecture, 043Q3 19/20 (043 D27).
 - 2026-12-22 · BUILD (043 B3) · Cache verdict DELTA (043 B2 committed). Testing on the release, issue, board and agent reads; build + format clean, 1288 tracker unit, 155 architecture, 47 contract, 043Q2 6/6.
 - 2026-12-22 · GATE (041 G1) · Cache verdict DELTA (041 B3 committed). Fold, `V26`→`V36`, whole set; 91.25% .NET, 91.07% web, packages 95.6% of changed lines; one client test added; no product code changed.
@@ -1182,3 +1226,14 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   variable; give it a `TMPDIR` on another volume (a sparse disk image from `hdiutil` works).
 - `reportgenerator` filters and results: `backend/TestResults/coverage/Summary.txt`; 043's files 88.5% branches.
 
+
+## 044 whole-set gate (G1, 2026-12-23)
+- 044's API acceptance tests are `Tcms.IntegrationTests/Acceptance/Packs/`; the three Q projects are gone. Migration head `V39__release_packs.sql`.
+- `Tcms.IntegrationTests`: 6093 tests, about 1 h 10 m; 14 standing reds (038 D17/D20, 040 D26/D27/D29, 043 D27). Web: `AC7 TP-007` (050 D17).
+- A gateway claim walks every company (~2.5 ms each here). `AssistTest`'s hosts list only companies created since the test began
+  (`Harness/OwnCompaniesOnly.cs`, plan 044 D25): a test that needs an older company in such a host will not see it in any walk.
+- Run the integration suite alone: the TypeScript suites beside it took the load past 40. Never `dotnet test`/`build` the
+  integration project while a run of it is going (same `bin/`).
+- Disk under 5% free: `Storage__MinFreePercent=1` for integration; `Tcms.Storage.UnitTests` with `TMPDIR` on an `hdiutil` volume.
+- `packages/` coverage: one vitest run of the three suites with `@tcms/client` aliased to `client/src/index.ts`, counted on
+  changed lines (044 D26); `@vitest/coverage-v8@4.1.12 --no-save`.

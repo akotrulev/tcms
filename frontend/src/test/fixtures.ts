@@ -212,6 +212,17 @@ import type {
   CutResult,
   ReleaseArea,
   ReleaseAreaInput,
+  ReleasePack,
+  PackIssue,
+  PackEntry,
+  PackQuestion,
+  PackEntryInput,
+  PackMaterial,
+  PackIssueMaterial,
+  PackPrompt,
+  PackNoteInput,
+  PackWriteInput,
+  PackWriteResult,
   ReleaseContents,
   ReleaseIssue,
   ReleasePartInput,
@@ -856,6 +867,7 @@ export function aStack(overrides: Partial<Stack> = {}): Stack {
     archivedAt: null,
     openRelease: { id: 'rel1', version: '2.4', targetDate: null, status: 'OPEN' },
     issueCount: 0,
+    testProcedure: null,
     ...overrides,
   }
 }
@@ -953,6 +965,8 @@ export function aReleaseArea(overrides: Partial<ReleaseArea> = {}): ReleaseArea 
     owner: null,
     startedAt: null,
     testState: 'TO_DO',
+    sheetWritten: 0,
+    sheetTotal: 0,
     ...overrides,
   }
 }
@@ -1472,6 +1486,8 @@ export function anAiJob(overrides: Partial<AiJob> = {}): AiJob {
     createdAt: AT,
     startedAt: null,
     finishedAt: null,
+    subjectId: null,
+    subjectKey: null,
     ...overrides,
   }
 }
@@ -2946,6 +2962,138 @@ export function aCumulativeFlowReport(
       { date: '2026-09-01', notStarted: 3, inFlight: 5, done: 19, beforeCurrentStatus: 0 },
     ],
     sufficiency: aReportSufficiency(),
+    ...overrides,
+  }
+}
+
+/** A pack (plan 044): "No area", one part, nobody's, no note and no issues. */
+export function aReleasePack(overrides: Partial<ReleasePack> = {}): ReleasePack {
+  return {
+    releaseId: 'rel1',
+    stackName: 'Backend',
+    version: '2.4',
+    areaId: null,
+    areaName: null,
+    part: 1,
+    parts: 1,
+    owner: null,
+    testState: 'TO_DO',
+    note: null,
+    evidenceOnly: false,
+    issues: [],
+    ...overrides,
+  }
+}
+
+/** An issue of a pack, with no entry written. */
+export function aPackIssue(overrides: Partial<PackIssue> = {}): PackIssue {
+  return {
+    key: 'ACME-1',
+    title: 'Keep me signed in',
+    testState: 'TO_TEST',
+    mustTest: false,
+    needs: [],
+    failed: null,
+    entry: null,
+    ...overrides,
+  }
+}
+
+/** A drafted entry: written with a token, held by nobody, with no open question. */
+export function aPackEntry(overrides: Partial<PackEntry> = {}): PackEntry {
+  return {
+    body: '**Was**\nSigned out after a restart.\n\n**Now**\nStays signed in.\n\n**Example**\nana@acme.test reopens the browser.\n\n**Check**\n- Stays signed in (criterion 1).\n\n**Where to see it**\n1. Sign in, close the browser, open it again.',
+    questions: [],
+    evidenceOnly: false,
+    held: false,
+    writtenBy: aUserRef(),
+    writtenAt: AT,
+    editedBy: null,
+    changedSince: false,
+    beforeFix: false,
+    redraftRequested: false,
+    lockVersion: 0,
+    ...overrides,
+  }
+}
+
+/** An open question of an entry. */
+export function aPackQuestion(overrides: Partial<PackQuestion> = {}): PackQuestion {
+  return {
+    question: 'How long is a session kept?',
+    assume: 'Thirty days.',
+    ...overrides,
+  }
+}
+
+/** A first write of an entry: no `lockVersion`, the material as it is now. */
+export function aPackEntryInput(overrides: Partial<PackEntryInput> = {}): PackEntryInput {
+  return {
+    body: '**Was**\nSigned out after a restart.\n\n**Now**\nStays signed in.\n\n**Example**\nana@acme.test reopens the browser.\n\n**Check**\n- Stays signed in (criterion 1).\n\n**Where to see it**\n1. Sign in, close the browser, open it again.',
+    questions: [],
+    evidenceOnly: false,
+    ...overrides,
+  }
+}
+
+/** The material of a part with no issues. */
+export function aPackMaterial(overrides: Partial<PackMaterial> = {}): PackMaterial {
+  return {
+    issues: [],
+    ...overrides,
+  }
+}
+
+/** What one issue's entry is written from: nothing but its title, and still to write. */
+export function aPackIssueMaterial(overrides: Partial<PackIssueMaterial> = {}): PackIssueMaterial {
+  return {
+    key: 'ACME-1',
+    title: 'Keep me signed in',
+    type: anIssueType(),
+    summary: null,
+    description: null,
+    acceptanceCriteria: [],
+    comments: [],
+    parent: null,
+    tasks: [],
+    specs: [],
+    files: [],
+    needs: [],
+    verdicts: [],
+    stackName: 'Backend',
+    materialVersion: 'mv1',
+    write: true,
+    ...overrides,
+  }
+}
+
+/** A part's prompt, cut to its first line. */
+export function aPackPrompt(overrides: Partial<PackPrompt> = {}): PackPrompt {
+  return {
+    text: '# Backend 2.4 — No area',
+    ...overrides,
+  }
+}
+
+/** The note of "No area", cleared. */
+export function aPackNoteInput(overrides: Partial<PackNoteInput> = {}): PackNoteInput {
+  return {
+    part: 1,
+    ...overrides,
+  }
+}
+
+/** Every part's missing or marked entries. */
+export function aPackWriteInput(overrides: Partial<PackWriteInput> = {}): PackWriteInput {
+  return {
+    ...overrides,
+  }
+}
+
+/** What a write request answers when nothing is missing or marked. */
+export function aPackWriteResult(overrides: Partial<PackWriteResult> = {}): PackWriteResult {
+  return {
+    parts: [],
     ...overrides,
   }
 }

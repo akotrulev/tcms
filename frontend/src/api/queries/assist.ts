@@ -34,7 +34,8 @@ export function useAssist(): UseQueryResult<AssistStatus> {
 export const AI_JOB_POLL_MS = 5_000;
 export const AI_JOB_PAGE_SIZE = 50;
 
-const inFlight = (job: AiJob | undefined) => job?.state === 'QUEUED' || job?.state === 'RUNNING';
+export const inFlight = (job: AiJob | undefined) =>
+  job?.state === 'QUEUED' || job?.state === 'RUNNING';
 
 export function useServerAgent(projectId: string): UseQueryResult<ServerAgent> {
   return useQuery({

@@ -1,11 +1,20 @@
 # qa-llm-dotnet orientation
 
-Baseline: 3eb6f533 plus plan 040 E1 (uncommitted), 2026-12-22.
+Baseline: 8a95e403 plus plan 044 E1 (uncommitted), 2026-12-23.
 
-- One eval suite: `backend/evals/sorting/`, spine promptfoo 0.128.0 (pinned in its own `package.json`; Node ^22.22.2). No
-  .NET test invokes it; run by hand (plan 040 D4).
-- Under test: `backend/src/Tcms.Assist/Jobs/SortIssues.md` on `claude-sonnet-5-5` (no temperature). No LLM judge.
+- Two eval suites, both promptfoo 0.128.0 (pinned in each folder's `package.json`; Node ^22.22.2; `npm ci` first). No .NET
+  test invokes them; run by hand. Under test on `claude-sonnet-5-5` (no temperature). No LLM judge.
+- Smoke, each folder: `npx promptfoo validate && npx promptfoo eval --providers echo` must exit 100.
+
+`backend/evals/sorting/` (plan 040 E1)
+- Under test: `backend/src/Tcms.Assist/Jobs/SortIssues.md`.
 - Dataset: `cases.json`, 30 synthetic issues. Gate: `gate.cjs`, area and audience each >= 80%; stack and summary reported.
 - Injection cases: issue description and pull request title (counted in the rates, no separate gate).
-- Smoke: `npx promptfoo validate && npx promptfoo eval --providers echo` must exit 100.
+- Last known-good pass rate against the real model: none, never run.
+
+`backend/evals/pack-write/` (plan 044 E1)
+- Under test: `backend/src/Tcms.Assist/Jobs/WritePack.md` (key phrases pinned by `WritePackJobTests`).
+- Dataset: `cases.json`, 16 synthetic `PackIssueMaterial`; `assertions.cjs`, per case only what it expects.
+- Gate: every case passes, `repeat: 3` (48 calls).
+- Injection cases: comment, description, title, linked excerpt, verdict note and task; a password in a comment.
 - Last known-good pass rate against the real model: none, never run.

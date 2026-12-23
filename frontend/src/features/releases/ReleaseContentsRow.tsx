@@ -116,19 +116,26 @@ export function ReleaseContentsRow({
   );
 }
 
-/** Plan 042, S4: what a row or a task line needs, and where each of those stands. */
-function NeedMarks({ needs }: { needs: readonly NeedLink[] }) {
+/** Plan 042, S4: what a row, a task line or a sheet entry needs, and where each of those stands. */
+export function NeedMarks({
+  needs,
+  testId = TEST_ID,
+}: {
+  needs: readonly NeedLink[];
+  /** The page the marks are on. */
+  testId?: string;
+}) {
   return needs.map((need) => (
     <p
       key={need.key}
-      data-testid={`${TEST_ID}.NeedMark`}
+      data-testid={`${testId}.NeedMark`}
       className="m-0 mt-0.5 flex w-full flex-wrap items-center gap-x-1.5 text-[12px] text-ink-2"
     >
       <span>
         {'Needs '}
         <RouterLink
           to={`/issues/${encodeURIComponent(need.key)}`}
-          data-testid={`${TEST_ID}.NeedLink`}
+          data-testid={`${testId}.NeedLink`}
           className="font-mono text-steel no-underline hover:underline"
         >
           {need.key}

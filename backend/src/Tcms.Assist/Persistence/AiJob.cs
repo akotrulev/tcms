@@ -75,4 +75,14 @@ public sealed partial class AiJob : ICompanyOwned
     public DateTime? FinishedAt { get; private set; }
 
     public long LockVersion { get; private set; }
+
+    /// <summary>
+    /// What the job is about, such as a release, or NULL. No foreign key: the job is another module&apos;s record.
+    /// </summary>
+    public Guid? SubjectId { get; private set; }
+
+    /// <summary>
+    /// Which piece of the subject, such as one area&apos;s part, or NULL.
+    /// </summary>
+    public string? SubjectKey { get; private set; }
 }

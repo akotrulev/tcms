@@ -63,8 +63,11 @@ export function useCreateStack(projectId: string) {
   });
 }
 
-/** Rename — `project:settings`. Results naming the old name stop matching; the dialog says so. */
-export function useRenameStack(projectId: string) {
+/**
+ * Rename, or set the test procedure — `project:settings`, and the procedure a signed-in person's only.
+ * The row the server answers with replaces the cached one at once, so a form reads what was saved.
+ */
+export function useUpdateStack(projectId: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: ({ stackId, input }: { stackId: string; input: StackUpdate }) =>
@@ -72,7 +75,12 @@ export function useRenameStack(projectId: string) {
         timeoutMs: TIMEOUTS.interactive,
       }),
     meta: { handled: true },
-    onSuccess: () => invalidateStackReaders(client, projectId),
+    onSuccess: (saved) => {
+      client.setQueriesData<Stack[]>({ queryKey: keys.stacksRoot(projectId) }, (rows) =>
+        rows?.map((row) => (row.id === saved.id ? saved : row)),
+      );
+      invalidateStackReaders(client, projectId);
+    },
   });
 }
 

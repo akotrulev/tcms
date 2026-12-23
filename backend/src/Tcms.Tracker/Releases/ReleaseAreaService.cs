@@ -6,6 +6,7 @@ using Tcms.Project;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 using Tcms.Tracker.Issues;
+using Tcms.Tracker.Releases.Packs;
 using IssueRow = Tcms.Tracker.Persistence.Issue;
 using ReleaseAreaRow = Tcms.Tracker.Persistence.ReleaseArea;
 using ReleaseAreaView = Tcms.Http.Contract.ReleaseArea;
@@ -22,6 +23,7 @@ internal sealed partial class ReleaseAreaService(
     TcmsDbContext db,
     ProjectScope scope,
     ReleaseContentsReader reader,
+    PackWriteRequests packs,
     IProjectClassification classification,
     IProjectAccess access,
     IPeopleDirectory people,
@@ -126,6 +128,7 @@ internal sealed partial class ReleaseAreaService(
             .SingleOrDefault(each => each.AreaId == row.AreaId && each.Part == row.Part);
         return new ReleaseAreaOutcome.Set(new ReleaseAreaView(
             row.AreaId, row.Name, row.OwnerId is { } id ? everyone.GetValueOrDefault(id) : null, row.Part,
+            sheetTotal: read?.SheetTotal ?? 0, sheetWritten: read?.SheetWritten ?? 0,
             Instant.Of(row.TestingStartedAt),
             read?.TestState ?? TestStateRules.AreaStateOf([], row.TestingStartedAt is not null)));
     }
@@ -179,7 +182,14 @@ internal sealed partial class ReleaseAreaService(
         }
 
         await db.SaveChangesAsync(cancellationToken);
-        return new ReleaseAreaOutcome.Moved(await reader.ReadAsync(release, cancellationToken));
+        var contents = await reader.ReadAsync(release, cancellationToken);
+        if (part != from)
+        {
+            await packs.ArrivedAsync(release, contents, [moved], cancellationToken);
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        return new ReleaseAreaOutcome.Moved(contents);
     }
 
     private async Task<SortingLists> ListsAsync(Guid projectId, CancellationToken cancellationToken) =>

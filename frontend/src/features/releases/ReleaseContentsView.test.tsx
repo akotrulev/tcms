@@ -1,11 +1,15 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useLocation } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, api } from '../../api/client'
 import type { PermissionKey, ReleaseContents } from '../../api/types'
 import {
   aNeedLink,
+  anAiJob,
+  anAiJobPage,
+  anAssistStatus,
+  aPackWriteResult,
   aReleaseArea,
   aReleaseContents,
   aReleaseIssue,
@@ -18,6 +22,7 @@ import { MEMBER_KEYS, heldPermissions } from '../../test/permissions'
 import { createTestQueryClient } from '../../test/queryClient'
 import { drivingAFailedRead, drivingAFailedWrite } from '../../test/renderFailures'
 import { TestProviders } from '../../test/TestProviders'
+import { forgetModelKey, saveModelKey } from '../assistant/keyStore'
 import { ReleaseContentsView } from './ReleaseContentsView'
 
 /** Plan 041, S2 — the view's branches. The journeys are `CutJourneys.test.tsx`'s. */
@@ -63,6 +68,7 @@ function serve(served: ReleaseContents = cut(), keys: PermissionKey[] = MEMBER_K
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) return heldPermissions(keys, {}, 'p1')
     if (path === '/releases/rel1/contents') return contents
+    if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
     if (/^\/projects\/p1\/members$/.test(path)) return [MILO, NORA]
     if (/^\/releases\/rel1\/issues\/ACME-\d+\/verdicts$/.test(path)) return []
     throw new Error(`unmocked read: ${path}`)
@@ -554,5 +560,90 @@ describe('testing a cut release', () => {
     open()
 
     expect(await screen.findByTestId('ReleaseContents.NeedMark')).toHaveTextContent('failed testing')
+  })
+})
+
+describe('writing sheets from the page (044, S1)', () => {
+  const job = anAiJob({
+    kind: 'pack.write',
+    subjectId: 'rel1',
+    subjectKey: `${CHECKOUT.id}:1`,
+    waitingReason: 'NEEDS_A_PERSON',
+  })
+
+  /** AI on; `jobs` answers the release's writing jobs, the rest is what `serve` answers. */
+  function serveWithAi(jobs: () => unknown) {
+    serve()
+    const read = vi.mocked(api.get).getMockImplementation()!
+    vi.mocked(api.get).mockImplementation((async (path: string) => {
+      if (path === '/assist') return anAssistStatus()
+      if (path.startsWith('/projects/p1/ai-jobs?')) return jobs()
+      return read(path)
+    }) as never)
+  }
+
+  afterEach(() => {
+    forgetModelKey(MILO.id)
+    vi.unstubAllGlobals()
+  })
+
+  it('says the writing state is unknown when the job list fails, and reads it again', async () => {
+    drivingAFailedRead()
+    let down = true
+    serveWithAi(() => {
+      if (down) throw new ApiError(503, 'The list is down.')
+      return anAiJobPage({ items: [job], total: 1 })
+    })
+    const user = open()
+
+    const unknown = await screen.findByTestId('ReleaseContents.WritingUnknown')
+    down = false
+    await user.click(within(unknown).getByRole('button', { name: 'Try again' }))
+
+    expect(await screen.findByTestId('ReleaseContents.WriteAllButton')).toBeInTheDocument()
+    expect(screen.queryByTestId('ReleaseContents.WritingUnknown')).not.toBeInTheDocument()
+  })
+
+  it('keeps the focus on the page once nothing waits any more', async () => {
+    saveModelKey(MILO.id, { key: 'sk-ant-test', provider: 'anthropic', model: 'm', remembered: false })
+    let jobs = [job]
+    serveWithAi(() => anAiJobPage({ items: jobs, total: jobs.length }))
+    vi.spyOn(api, 'post').mockResolvedValue(aPackWriteResult({ parts: [] }) as never)
+    vi.stubGlobal('fetch', async () => {
+      jobs = [{ ...job, state: 'RUNNING', waitingReason: null }]
+      return new Response(null, { status: 202 })
+    })
+    const user = open()
+
+    await user.click(await screen.findByTestId('ReleaseContents.WriteAllButton'))
+
+    await waitFor(() =>
+      expect(screen.queryByTestId('ReleaseContents.WriteAllButton')).not.toBeInTheDocument(),
+    )
+    expect(screen.getByTestId('ReleaseContents')).toHaveFocus()
+  })
+
+  it('says why a run was refused and links to the key', async () => {
+    saveModelKey(MILO.id, { key: 'sk-ant-test', provider: 'anthropic', model: 'm', remembered: false })
+    serveWithAi(() => anAiJobPage({ items: [job], total: 1 }))
+    vi.spyOn(api, 'post').mockResolvedValue(aPackWriteResult({ parts: [] }) as never)
+    vi.stubGlobal(
+      'fetch',
+      async () =>
+        new Response(JSON.stringify({ code: 'byo_key_rejected' }), {
+          status: 422,
+          headers: { 'content-type': 'application/json' },
+        }),
+    )
+    const user = open()
+
+    await user.click(await screen.findByTestId('ReleaseContents.WriteAllButton'))
+
+    const failed = await screen.findByTestId('ReleaseContents.WriteFailed')
+    expect(failed).toHaveTextContent('Your key was refused')
+    expect(within(failed).getByRole('link', { name: 'Check your key' })).toHaveAttribute(
+      'href',
+      '/account/ai',
+    )
   })
 })

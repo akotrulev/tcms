@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using Tcms.Assist.Jobs;
 using Tcms.Tenancy;
 
 namespace Tcms.Assist;
@@ -23,6 +24,9 @@ public static class AssistServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IAiJobKind, AgentCheckJobKind>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IAiJobKind, SortIssuesKind>());
         services.AddOutboxHandler<SortingSignal, SortRequestedHandler>(OutboxEvents.IssueSortRequested);
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IAiJobKind, WritePackJob>());
+        services.AddOutboxHandler<PackWriteRequested, WritePackRequestedHandler>(OutboxEvents.PackWriteRequested);
+        services.AddOutboxHandler<PackWriteCancelled, WritePackCancelledHandler>(OutboxEvents.PackWriteCancelled);
         services.TryAddScoped<AiJobKinds>();
         services.TryAddScoped<IAiJobs, AiJobQueue>();
         services.TryAddScoped<AiJobReader>();

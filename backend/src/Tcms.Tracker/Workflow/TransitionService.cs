@@ -8,6 +8,7 @@ using Tcms.Tenancy.Persistence;
 using Tcms.Tracker.Boards;
 using Tcms.Tracker.Issues;
 using Tcms.Tracker.Releases;
+using Tcms.Tracker.Releases.Packs;
 using IssueRow = Tcms.Tracker.Persistence.Issue;
 using IssueStatusRow = Tcms.Tracker.Persistence.IssueStatus;
 using IssueTransitionRow = Tcms.Tracker.Persistence.IssueTransition;
@@ -26,6 +27,7 @@ internal sealed class TransitionService(
     TrackerAudit audit,
     IOutbox outbox,
     AfterCommit afterCommit,
+    PackWriteRequests packs,
     ICompanyContext companyContext,
     ITokenContext token,
     TimeProvider time) : ITransitionService
@@ -91,7 +93,8 @@ internal sealed class TransitionService(
         Guid userId, IssueRow issue, Guid targetStatusId, Guid? stackId, CancellationToken cancellationToken) =>
         scope.GatedAsync(
             userId, issue.ProjectId, WriteIssue,
-            project => ApplyAsync(userId, project, issue, targetStatusId, stackId, cancellationToken), cancellationToken);
+            project => ApplyAsync(userId, project, issue, targetStatusId, stackId, mayRejoin: true, cancellationToken),
+            cancellationToken);
 
     private static bool IsStale(TrackerGate<TransitionOutcome> gate) =>
         gate is TrackerGate<TransitionOutcome>.Allowed { Value: TransitionOutcome.Stale };
@@ -102,10 +105,16 @@ internal sealed class TransitionService(
     /// </summary>
     internal Task<TransitionOutcome> MoveGatedAsync(
         Guid userId, ProjectEntity project, IssueRow issue, Guid targetStatusId, CancellationToken cancellationToken) =>
-        ApplyAsync(userId, project, issue, targetStatusId, null, cancellationToken);
+        ApplyAsync(userId, project, issue, targetStatusId, null, mayRejoin: false, cancellationToken);
 
     private async Task<TransitionOutcome> ApplyAsync(
-        Guid userId, ProjectEntity project, IssueRow issue, Guid targetStatusId, Guid? stackId, CancellationToken cancellationToken)
+        Guid userId,
+        ProjectEntity project,
+        IssueRow issue,
+        Guid targetStatusId,
+        Guid? stackId,
+        bool mayRejoin,
+        CancellationToken cancellationToken)
     {
         await using var transaction = await WriteTransaction.BeginAsync(db, cancellationToken);
         if (!await db.HoldMembershipOfAsync(issue, stackId, cancellationToken))
@@ -133,7 +142,7 @@ internal sealed class TransitionService(
             return await RefuseCloseAsync(userId, project, issue, target, transaction, cancellationToken);
         }
 
-        if (await ChangeAsync(userId, project, issue, catalogue, current, target, stackId, cancellationToken) is { } refusal)
+        if (await ChangeAsync(userId, project, issue, catalogue, current, target, stackId, mayRejoin, cancellationToken) is { } refusal)
         {
             return refusal;
         }
@@ -164,7 +173,7 @@ internal sealed class TransitionService(
             return AutomatedMove.Unchanged;
         }
 
-        var refusal = await ChangeAsync(null, project, issue, catalogue, current, target, null, cancellationToken);
+        var refusal = await ChangeAsync(null, project, issue, catalogue, current, target, null, mayRejoin: true, cancellationToken);
         if (refusal is not null)
         {
             return refusal is TransitionOutcome.Stale ? AutomatedMove.Stale : AutomatedMove.NotAllowed;
@@ -175,6 +184,9 @@ internal sealed class TransitionService(
     }
 
     /// <summary>The workflow check, the release effect, the write and its history; the refusal, or null when the issue moved and saved.</summary>
+    /// <param name="mayRejoin">
+    /// False for the move a verdict or an include makes: a failed issue a verdict takes back to <c>DONE</c> has no fix.
+    /// </param>
     private async Task<TransitionOutcome?> ChangeAsync(
         Guid? actorId,
         ProjectEntity project,
@@ -183,6 +195,7 @@ internal sealed class TransitionService(
         IssueStatusRow current,
         IssueStatusRow target,
         Guid? stackId,
+        bool mayRejoin,
         CancellationToken cancellationToken)
     {
         var allowed = await db.Set<IssueTransitionRow>()
@@ -204,6 +217,9 @@ internal sealed class TransitionService(
             return dropRefusal;
         }
 
+        var rejoins = mayRejoin && ReleaseMembership.Enters(IssueCatalogue.RoleOf(current), IssueCatalogue.RoleOf(target))
+            ? await packs.HoldFailedReleaseAsync(issue, cancellationToken)
+            : null;
         var done = IssueCatalogue.KindOf(target) == IssueStatusKind.DONE;
         var wasBlocked = issue.BlockedAt is not null;
         await outbox.RecordCoalescedAsync(OutboxEvents.IssuesChanged, cancellationToken);
@@ -241,6 +257,11 @@ internal sealed class TransitionService(
         catch (DbUpdateConcurrencyException)
         {
             return new TransitionOutcome.Stale();
+        }
+
+        if (rejoins is { } releaseId)
+        {
+            await packs.FixRejoinedAsync(releaseId, issue, cancellationToken);
         }
 
         await afterCommit.RunAsync(

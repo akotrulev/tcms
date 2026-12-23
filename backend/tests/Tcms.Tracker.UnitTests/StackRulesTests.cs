@@ -25,6 +25,22 @@ public sealed class StackRulesTests
     public void Should_RefuseTheNameOnTheNameField_When_ItIsEmptyOrTooLong(int length, string sentence) =>
         Assert.That(StackRules.NameRefusal(new string('n', length)), Is.EqualTo(new Dictionary<string, IReadOnlyList<string>> { ["name"] = [sentence] }));
 
+    [TestCase(null, null)]
+    [TestCase("", null)]
+    [TestCase("  \n ", null)]
+    [TestCase("  Follow the checklist.\n", "Follow the checklist.")]
+    public void Should_ReadABlankProcedureAsTheBuiltInOne_When_ReadingIt(string? sent, string? expected) =>
+        Assert.That(StackRules.ProcedureOf(sent), Is.EqualTo(expected));
+
+    [TestCase(1)]
+    [TestCase(10_000)]
+    public void Should_AcceptTheProcedure_When_ItIsAtMostTenThousandCharacters(int length) =>
+        Assert.That(StackRules.ProcedureRefusal(new string('p', length)), Is.Null);
+
+    [Test]
+    public void Should_RefuseTheProcedureOnItsField_When_ItIsOverTenThousandCharacters() =>
+        Assert.That(StackRules.ProcedureRefusal(new string('p', 10_001))?.Keys, Is.EqualTo(new[] { "testProcedure" }));
+
     [TestCase(null, "1.0.0")]
     [TestCase("", "1.0.0")]
     [TestCase("  ", "1.0.0")]

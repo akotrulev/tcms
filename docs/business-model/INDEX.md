@@ -6,7 +6,7 @@ first-pass documentation run covering 6 confirmed functional areas. `work` (kanb
 `/reports` are deliberately parked, not documented. ~~All of `work` parked~~ → its descriptions,
 comments and files are documented since 2026-12-20 (AREA-007, AREA-008); boards, statuses and Blocked since 2026-12-21 (AREA-011); the backlog
 and time are still not. Stacks and releases are documented since 2026-12-20 (AREA-009, AREA-010); pull requests since 2026-12-21 (AREA-012). Connecting AI is documented since 2026-12-22 (AREA-013). The switches for Time, Staffing, Clients and Billing are
-documented since 2026-12-22 (AREA-014); issue sorting since 2026-12-22 (AREA-015); cutting a release since 2026-12-22 (AREA-016); issues that need each other since 2026-12-22 (AREA-017); testing and closing a cut release since 2026-12-22 (AREA-018, AREA-019); what those four modules do is in no guide (see `docs/features.md`).
+documented since 2026-12-22 (AREA-014); issue sorting since 2026-12-22 (AREA-015); cutting a release since 2026-12-22 (AREA-016); issues that need each other since 2026-12-22 (AREA-017); testing and closing a cut release since 2026-12-22 (AREA-018, AREA-019); what to check in each area of a cut release since 2026-12-23 (AREA-020); what those four modules do is in no guide (see `docs/features.md`).
 
 ## Areas
 - [Identity & Access](areas/identity-access.md) — AREA-001 · Invited people, Everyone signed in, Members, Managers, Company Admins, Operators · Sign in, join a company, staff projects, connect assistants and pipelines · @ `b4ecdae7`
@@ -28,6 +28,7 @@ documented since 2026-12-22 (AREA-014); issue sorting since 2026-12-22 (AREA-015
 - [Releases: issues that ship together](areas/release-needs.md) — AREA-017 · Members, Managers, Build pipelines · Say one issue needs another, and cut their releases together · @ `1dc1f4e7`
 - [Releases: test a cut release](areas/release-verdicts.md) — AREA-018 · Members, Managers, Build pipelines · Record passed, failed or not tested, mark must-test and see where testing stands · @ `1dc1f4e7`
 - [Releases: put a release into production and close it](areas/release-shipping.md) — AREA-019 · Members, Managers · Mark production, record the smoke test and close, carrying failures to the next release · @ `1dc1f4e7`
+- [Releases: what to check in each area](areas/release-packs.md) — AREA-020 · Members · Read and write what to check, and copy a prompt for your assistant · @ `643e40f7`
 
 ## Entities
 - [Case/suite authoring lifecycle](entities/case-and-suite-lifecycle.md) — ENT-001; DRAFT→IN_REVIEW→APPROVED→DEPRECATED; owners: Test Repository, Review
@@ -48,11 +49,12 @@ documented since 2026-12-22 (AREA-014); issue sorting since 2026-12-22 (AREA-015
 - [Permission scope resolution](decisions/permission-scope-resolution.md) — DEC-001; hit policy first-applicable-with-override; contributed by all six areas' write gates
 - [Review tier gate](decisions/review-tier-gate.md) — DEC-002; hit policy first-applicable; contributed by Review & Collaboration
 - [What a sorting run may write](decisions/sorting-write-rules.md) — DEC-003; hit policy first-applicable; contributed by Issue sorting
+- [Who may replace a sheet entry](decisions/sheet-write-rules.md) — DEC-004; hit policy first-applicable; contributed by What to check in each area
 
 ## Cross-cutting
 - [Glossary](glossary.md) — canonical terms; "project" ≠ "feature," "company" not "tenant"
-- [System overview](system-overview.md) — 19 areas documented; parked: the backlog and time of `work`, and `/reports`
-- [Active context](active-context.md) — last touched 2026-12-22 (plan 043); open questions in one list, plus each guide's own
+- [System overview](system-overview.md) — 20 areas documented; parked: the backlog and time of `work`, and `/reports`
+- [Active context](active-context.md) — last touched 2026-12-23 (plan 044); open questions in one list, plus each guide's own
 
 No `interaction-map.md` yet — no cross-area conflict sweep has been run against this model
 (that is `business-analyst`'s job, not this documentation pass's).

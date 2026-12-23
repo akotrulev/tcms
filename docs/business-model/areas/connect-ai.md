@@ -40,7 +40,7 @@ flowchart LR
   work --> member["Member runs waiting work"]
 ```
 
-The check is the one piece of AI work the product creates today.
+The check is one piece of AI work; [writing what to check](release-packs.md) is another.
 
 ## For everyone who signs in
 
@@ -152,6 +152,7 @@ Use it to work with the product from your own AI app.
 
 - The line above the list says whether the server agent is "Not set up", "Set up and on", "Switched off" or "Key refused".
 - A waiting piece gives its reason: "No server agent is set up", "The server agent is switched off", "The server agent’s key was refused" or "This month’s budget is spent".
+- [Writing you asked for](release-packs.md) waits with "It needs a person to run it".
 - A check shows who started it under *Triggered by*.
 
 ### Run waiting work on your own key
@@ -343,7 +344,8 @@ These are questions for the product owner that the code cannot answer.
 ## About this document
 
 **Created:** 2026-12-22
-**Describes:** the product as it was on 2026-12-22
+**Last updated:** 2026-12-23
+**Describes:** the product as it was on 2026-12-23
 **Screenshots:** pending — this run had no gateway image on the machine and no package token in its shell to build one
 
-<!-- guide · id: AREA-013 · owner: product:doc-business-model · source: documenter @ d4cacd93 · models: ENT-005 · spec: 2026-12-20-connect-ai-design · audience: shareable -->
+<!-- guide · id: AREA-013 · owner: product:doc-business-model · source: documenter @ 643e40f7 · models: ENT-005 · spec: 2026-12-20-connect-ai-design, 2026-12-20-area-packs-design · audience: shareable -->

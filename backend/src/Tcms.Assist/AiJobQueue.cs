@@ -25,7 +25,7 @@ internal sealed class AiJobQueue(
 
         var job = AiJob.Enqueue(
             ids.NewId(), companyId, request.ProjectId, kind.Name, kind.Title, request.Input?.ToJsonString() ?? "{}",
-            request.DedupeKey, request.Unattended, request.RequestedBy, time.GetUtcNow());
+            request.DedupeKey, request.Unattended, request.RequestedBy, time.GetUtcNow(), request.SubjectId, request.SubjectKey);
         db.Add(job);
         await db.SaveChangesAsync(cancellationToken);
         if (own is not null)

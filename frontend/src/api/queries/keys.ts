@@ -661,6 +661,15 @@ export const keys = {
   releaseContents: (id: string) => ['releases', id, 'contents'] as const,
   /** A release's smoke tests (plan 043), under {@link release}'s prefix. */
   smokeTests: (id: string) => ['releases', id, 'smoke-tests'] as const,
+  /** One part's pack (plan 044), under {@link release}'s prefix, so a verdict reads it again. */
+  releasePack: (id: string, areaId: string | null, part: number) =>
+    ['releases', id, 'pack', areaId ?? 'none', part] as const,
+  /** One part's prompt (plan 044): read on every copy and kept for no one. */
+  packPrompt: (id: string, areaId: string | null, part: number) =>
+    ['releases', id, 'pack-prompt', areaId ?? 'none', part] as const,
+  /** A release's writing jobs (plan 044), under {@link aiJobsRoot}, so a retry reads them again. */
+  packWriteJobs: (p: string, releaseId: string) =>
+    ['projects', p, 'ai-jobs', 'pack', releaseId] as const,
   /**
    * What a cut would do (plan 041). **Not** under `['releases', id]`: the cut itself sweeps that
    * prefix, and a preview refetched on the release just cut answers `422 release-not-open`.

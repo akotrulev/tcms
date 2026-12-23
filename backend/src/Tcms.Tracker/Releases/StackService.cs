@@ -19,13 +19,15 @@ namespace Tcms.Tracker.Releases;
 /// <summary>
 /// A project's stacks (plan 036). Every write is one transaction holding the stack's row lock, its release change, an audit row
 /// and a <see cref="StackChanged"/> event; an archive and a targeting of the open release are decided one after the other, and
-/// the second reads what the first committed. Reading costs <c>project:read</c>, writing <c>project:settings</c>.
+/// the second reads what the first committed. Reading costs <c>project:read</c>, writing <c>project:settings</c>. The test
+/// procedure also takes a signed-in person, because every tester's assistant follows it (plan 044).
 /// </summary>
 internal sealed class StackService(
     TcmsDbContext db,
     ProjectScope scope,
     TrackerAudit audit,
     IOutbox outbox,
+    ITokenContext token,
     ICompanyContext companyContext,
     IIdGenerator ids,
     TimeProvider time) : IProjectStacks
@@ -54,10 +56,11 @@ internal sealed class StackService(
         TracedAsync("create", userId, () => scope.GatedAsync(
             userId, projectId, Settings, project => ApplyCreateAsync(userId, project, body, idempotencyKey, cancellationToken), cancellationToken));
 
-    public Task<TrackerGate<StackOutcome>> RenameAsync(
-        Guid userId, Guid stackId, StackNameBody? body, CancellationToken cancellationToken) =>
-        TracedAsync("rename", userId, () => OnStackAsync(
-            userId, stackId, stack => ApplyRenameAsync(userId, stack, body, cancellationToken), cancellationToken));
+    /// <summary>A rename, and the test procedure when the request carried one.</summary>
+    /// <param name="sendsProcedure">The body had a <c>testProcedure</c> member, whatever its value.</param>
+    public Task<TrackerGate<StackOutcome>> UpdateAsync(
+        Guid userId, Guid stackId, StackNameBody body, bool sendsProcedure, CancellationToken cancellationToken) =>
+        TracedAsync("rename", userId, () => ApplyOrRefuseUpdateAsync(userId, stackId, body, sendsProcedure, cancellationToken));
 
     public Task<TrackerGate<StackOutcome>> ReorderAsync(
         Guid userId, Guid projectId, StackOrderBody? body, CancellationToken cancellationToken) =>
@@ -179,11 +182,36 @@ internal sealed class StackService(
         return new StackOutcome.Created(await ViewOfAsync(stack, cancellationToken));
     }
 
-    private async Task<StackOutcome> ApplyRenameAsync(
-        Guid userId, StackRow stack, StackNameBody? body, CancellationToken cancellationToken)
+    /// <summary>
+    /// Reach, then the person where the procedure was sent, then the key: an assistant's credential may lack
+    /// <c>project:settings</c>, and what it is told of a procedure is that only a person sets one.
+    /// </summary>
+    private async Task<TrackerGate<StackOutcome>> ApplyOrRefuseUpdateAsync(
+        Guid userId, Guid stackId, StackNameBody body, bool sendsProcedure, CancellationToken cancellationToken)
     {
-        var name = StackRules.NameOf(body?.Name);
-        if (StackRules.NameRefusal(name) is { } refused)
+        if (await db.Set<StackRow>().SingleOrDefaultAsync(row => row.Id == stackId, cancellationToken) is not { } stack
+            || await scope.VisibleAsync(userId, stack.ProjectId, cancellationToken) is null)
+        {
+            return new TrackerGate<StackOutcome>.Unreachable();
+        }
+
+        if (sendsProcedure && token.Token is not null)
+        {
+            return new TrackerGate<StackOutcome>.Allowed(new StackOutcome.PersonRequired());
+        }
+
+        return await scope.GatedAsync(
+            userId, stack.ProjectId, Settings,
+            _ => ApplyUpdateAsync(userId, stack, body, sendsProcedure, cancellationToken),
+            cancellationToken);
+    }
+
+    private async Task<StackOutcome> ApplyUpdateAsync(
+        Guid userId, StackRow stack, StackNameBody body, bool sendsProcedure, CancellationToken cancellationToken)
+    {
+        var name = StackRules.NameOf(body.Name);
+        var procedure = StackRules.ProcedureOf(body.TestProcedure);
+        if ((StackRules.NameRefusal(name) ?? StackRules.ProcedureRefusal(procedure)) is { } refused)
         {
             return new StackOutcome.Invalid(refused);
         }
@@ -192,23 +220,36 @@ internal sealed class StackService(
         {
             await using var transaction = await WriteTransaction.BeginAsync(db, cancellationToken);
             await Hold(stack, cancellationToken);
-            if (await NameTakenAsync(stack.ProjectId, name, stack.Id, cancellationToken))
+            var renamed = !string.Equals(stack.Name, name, StringComparison.Ordinal);
+            var reprocedured = sendsProcedure && !string.Equals(stack.TestProcedure, procedure, StringComparison.Ordinal);
+            if (renamed && await NameTakenAsync(stack.ProjectId, name, stack.Id, cancellationToken))
             {
                 return new StackOutcome.NameTaken(name);
             }
 
-            if (string.Equals(stack.Name, name, StringComparison.Ordinal))
+            if (!renamed && !reprocedured)
             {
                 return new StackOutcome.Written(await ViewOfAsync(stack, cancellationToken));
             }
 
             var now = time.GetUtcNow();
             var previous = stack.Name;
-            stack.Rename(name, userId, now);
-            Raise(stack.ProjectId, stack, userId, "renamed", "stack.renamed", new JsonObject { ["from"] = previous, ["to"] = name }, now);
+            stack.Edit(name, reprocedured ? procedure : stack.TestProcedure, userId, now);
+            if (renamed)
+            {
+                Raise(stack.ProjectId, stack, userId, "renamed", "stack.renamed", new JsonObject { ["from"] = previous, ["to"] = name }, now);
+            }
+
+            if (reprocedured)
+            {
+                Raise(
+                    stack.ProjectId, stack, userId, "procedure_changed", "stack.test_procedure_changed",
+                    new JsonObject { ["name"] = name, ["cleared"] = procedure is null }, now);
+            }
+
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-            TrackerTelemetry.StacksWritten.Add(1, Operation("rename"));
+            CountUpdate(renamed, reprocedured);
             return new StackOutcome.Written(await ViewOfAsync(stack, cancellationToken));
         }
         catch (DbUpdateConcurrencyException)
@@ -218,6 +259,19 @@ internal sealed class StackService(
         catch (DbUpdateException race) when (race.InnerException is PostgresException { ConstraintName: NameIndex })
         {
             return new StackOutcome.NameTaken(name);
+        }
+    }
+
+    private static void CountUpdate(bool renamed, bool reprocedured)
+    {
+        if (renamed)
+        {
+            TrackerTelemetry.StacksWritten.Add(1, Operation("rename"));
+        }
+
+        if (reprocedured)
+        {
+            TrackerTelemetry.StacksWritten.Add(1, Operation("test_procedure"));
         }
     }
 
@@ -504,7 +558,8 @@ internal sealed class StackService(
                     ? new ReleaseRef(release.Id, ReleaseStatus.OPEN, Instant.Day(release.TargetDate), release.Version)
                     : null,
                 stack.Position,
-                stack.ProjectId)),
+                stack.ProjectId,
+                stack.TestProcedure)),
         ];
     }
 

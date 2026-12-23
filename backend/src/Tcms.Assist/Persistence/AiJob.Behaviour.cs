@@ -4,7 +4,7 @@ public sealed partial class AiJob
 {
     internal static AiJob Enqueue(
         Guid id, Guid companyId, Guid projectId, string kind, string title, string input, string? dedupeKey, bool unattended,
-        Guid? requestedBy, DateTimeOffset now) =>
+        Guid? requestedBy, DateTimeOffset now, Guid? subjectId = null, string? subjectKey = null) =>
         new()
         {
             Id = id,
@@ -19,6 +19,8 @@ public sealed partial class AiJob
             RequestedBy = requestedBy,
             CreatedAt = now.UtcDateTime,
             NextAttemptAt = now.UtcDateTime,
+            SubjectId = subjectId,
+            SubjectKey = subjectKey,
         };
 
     /// <summary>

@@ -33,6 +33,7 @@ import { refusalText } from '../../lib/refusalText';
 import { AreaLimitPanel } from './AreaLimitPanel';
 import { AddStackDialog, ArchiveStackDialog, DeleteStackDialog, RenameStackDialog } from './StackDialogs';
 import { SettingsSubnav } from './SettingsSubnav';
+import { TestProcedurePanel } from './TestProcedurePanel';
 
 const TEST_ID = 'Stacks';
 
@@ -113,7 +114,15 @@ export function StacksSettingsPage() {
               testId: `${TEST_ID}.Empty`,
             }}
           >
-            {(rows) => <StackLists projectId={projectId} rows={rows} onDialog={setDialog} />}
+            {(rows) => (
+              <div className="flex flex-col gap-4">
+                <StackLists projectId={projectId} rows={rows} onDialog={setDialog} />
+                <TestProcedurePanel
+                  projectId={projectId}
+                  stacks={rows.filter((row) => !row.archivedAt)}
+                />
+              </div>
+            )}
           </DataRegion>
           {mayManage && <AreaLimitPanel projectId={projectId} />}
         </div>

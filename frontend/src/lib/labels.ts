@@ -76,6 +76,7 @@ import type {
   MergeWaitingReason,
   NeedLink,
   NeedStage,
+  PackEntry,
   PullRequestState,
   TimeSubjectType,
   TimesheetState,
@@ -399,7 +400,21 @@ export const verdictResultLabels = {
 export const checkedSurfaceLabels = {
   SCREEN: 'Screen checked',
   API_ONLY: 'API only',
+  EVIDENCE: 'Evidence',
 } as const satisfies Record<CheckedSurface, string>;
+
+/** What the verdict drawer offers (plan 044): the third choice says more than its result chip. */
+export const checkedChoiceLabels = {
+  ...checkedSurfaceLabels,
+  EVIDENCE: 'Evidence only',
+} as const satisfies Record<CheckedSurface, string>;
+
+/** What a sheet entry says about itself (plan 044), by the flag that is set on it. */
+export const packMarkLabels = {
+  changedSince: 'The issue changed since this was written',
+  beforeFix: 'Written before the fix',
+  redraftRequested: 'Redraft asked for',
+} as const satisfies Partial<Record<keyof PackEntry, string>>;
 
 /** What stops a close, or the production mark, before anything is sent (plan 043, S3). */
 export const stepBlockerLabels = {

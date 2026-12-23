@@ -76,6 +76,16 @@ export function asData(value: string): string {
 }
 
 /**
+ * {@link asData} for text whose line breaks and indentation are its meaning — a sheet, a prompt.
+ * Line breaks and tabs stay; every other control character goes, so nothing else about ordinary
+ * text changes.
+ */
+export function asBlock(value: string): string {
+  // oxlint-disable-next-line no-control-regex -- the control range is exactly what is being removed
+  return value.replace(/\r\n/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, '');
+}
+
+/**
  * A value a column can print.
  *
  * `null` and `undefined` become an em-dash rather than the strings "null" and "undefined", which

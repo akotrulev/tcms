@@ -26,4 +26,19 @@ public static class OutboxEvents
 
     /// <summary>A sorting run ended <c>DONE</c>. Aggregate <c>project</c>, payload <c>{projectId}</c>.</summary>
     public const string IssuesSorted = "assist.issues_sorted";
+
+    /// <summary>
+    /// Sheets of a cut release wait to be written. Aggregate <c>release</c>, payload
+    /// <c>{projectId, releaseId, parts[{areaId?, part}], requestedBy?, unattended}</c>.
+    /// </summary>
+    public const string PackWriteRequested = "tracker.pack_write_requested";
+
+    /// <summary>A release closed, so its waiting writing jobs have nothing to do. Aggregate <c>release</c>, payload <c>{releaseId}</c>.</summary>
+    public const string PackWriteCancelled = "tracker.pack_write_cancelled";
+
+    /// <summary>
+    /// A writing run ended <c>DONE</c>. Aggregate <c>release</c>, payload
+    /// <c>{projectId, releaseId, areaId?, part, requestedBy?, unattended, startedAt}</c>.
+    /// </summary>
+    public const string PackJobFinished = "assist.pack_job_finished";
 }

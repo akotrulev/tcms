@@ -274,6 +274,9 @@ const ReleaseDetailPage = lazy(() =>
 const CutReleasePage = lazy(() =>
   import('../features/releases/CutReleasePage').then((m) => ({ default: m.CutReleasePage })),
 );
+const PackViewPage = lazy(() =>
+  import('../features/releases/PackViewPage').then((m) => ({ default: m.PackViewPage })),
+);
 const ImportWizardPage = lazy(() =>
   import('../features/imports/ImportWizardPage').then((m) => ({ default: m.ImportWizardPage })),
 );
@@ -937,6 +940,15 @@ function AppRoutes() {
             element={
               <Suspense fallback={<RouteFallback />}>
                 <CutReleasePage />
+              </Suspense>
+            }
+          />
+          {/* Plan 044 S2: one part's sheet; `?area=<id|none>&part=<n>` says which. */}
+          <Route
+            path="/projects/:projectId/releases/:releaseId/pack"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <PackViewPage />
               </Suspense>
             }
           />

@@ -11,6 +11,13 @@ public sealed class AssistProbe(string superuserConnectionString)
     /// </summary>
     public Task ClearJobsAsync(CancellationToken cancellationToken) => ExecuteAsync("DELETE FROM ai_job", cancellationToken);
 
+    /// <summary>The database's clock, which dates a company as it is inserted.</summary>
+    public async Task<DateTime> NowAsync(CancellationToken cancellationToken)
+    {
+        var rows = await RowsAsync("SELECT clock_timestamp() AS now", cancellationToken);
+        return (DateTime)rows[0]["now"]!;
+    }
+
     public async Task<int> ExecuteAsync(string sql, CancellationToken cancellationToken, params (string Name, object Value)[] parameters)
     {
         await using var connection = new NpgsqlConnection(superuserConnectionString);

@@ -42,4 +42,9 @@ public sealed partial class Stack : ICompanyOwned
     public Guid? UpdatedBy { get; private set; }
 
     public long LockVersion { get; private set; }
+
+    /// <summary>
+    /// What the stack&apos;s pack prompts tell a tester&apos;s assistant to do; NULL means the built-in procedure.
+    /// </summary>
+    public string? TestProcedure { get; private set; }
 }

@@ -159,7 +159,7 @@ The count below is the **outcome** of this rule, not a target.
 
 ---
 
-## 3. The MCP surface — ~~21~~ ~~26~~ ~~28~~ ~~30~~ ~~34~~ ~~37~~ ~~39~~ ~~43~~ ~~44~~ ~~45~~ ~~51~~ 52 tools (plan 040 T1 added `tcms_write_sorting`, §3.16)
+## 3. The MCP surface — ~~21~~ ~~26~~ ~~28~~ ~~30~~ ~~34~~ ~~37~~ ~~39~~ ~~43~~ ~~44~~ ~~45~~ ~~51~~ ~~52~~ 54 tools (plan 040 T1 added `tcms_write_sorting`, §3.16; plan 044 T1 `tcms_read_pack` and `tcms_write_pack`, §3.20)
 
 Namespaced `tcms_*`. `projectId` and `companyId` **do not appear in any schema** (§4.1).
 
@@ -216,6 +216,8 @@ Namespaced `tcms_*`. `projectId` and `companyId` **do not appear in any schema**
 | 49 | `tcms_issue_file_remove` | `project:contribute` | `DELETE /issues/{key}/attachments/{id}` | 035 T1 — see §3.13 |
 | 50 | `tcms_comment_edit` | `issue:write` | `PATCH /issues/{key}/comments/{commentId}` | 035 T1 — see §3.13 |
 | 51 | `tcms_comment_delete` | `project:contribute` | `DELETE /issues/{key}/comments/{commentId}` | 035 T1 — see §3.13 |
+| 53 | `tcms_read_pack` | `project:contribute` | `GET /releases/{id}/pack`, `…/pack/material`, `…/pack/prompt` | 044 T1 — see §3.20 |
+| 54 | `tcms_write_pack` | `project:contribute` | `PUT /releases/{id}/issues/{key}/sheet` | 044 T1 — see §3.20 |
 
 Eighteen are buildable against today's contract; two need §4.2's contract addition first; one has a
 blocked arm (§5).
@@ -1809,6 +1811,78 @@ The other inputs are §3.17's and §3.4's.
 
 ---
 
+### 3.20 Area packs (044 T1)
+
+Derived from `docs/specs/2026-12-20-area-packs-design.md` (`## API surface`, "Consumers") and the
+operations in `docs/specs/openapi.yaml`; no server implemented them when this was written (plan 044
+D13). Stack TypeScript, `@modelcontextprotocol/sdk` 1.32.1. It **extends** §3.17 and §3.19 and inherits
+their envelope and error vocabulary. A part is bounded by the release's area limit and is not paged.
+
+| Capability | Intent | Kind | Source | Auth | Idempotent | Flow |
+|---|---|---|---|---|---|---|
+| `tcms release pack STACK [VERSION] --area A [--part n]` | Print what to check in one part of a cut or closed release | read | `packages/cli/src/reads.ts:1901` → `GET /releases/{id}/pack` | `project:contribute` | yes | M |
+| `tcms release pack … --prompt` | Print the prompt that sets an assistant to work on the part, and nothing else | read | as above → `…/pack/prompt` | `project:contribute` | yes | M |
+| `tcms release pack-save STACK VERSION KEY --body-file F` | Write the whole sheet entry of one issue | write | `packages/cli/src/writes.ts:2450` → `PUT /releases/{id}/issues/{key}/sheet` | `project:contribute` | yes; a held entry is refused | M |
+| `tcms_read_pack {view: sheet}` | Read a part's entries, open questions and tester note | read | `packages/mcp/src/releasePack.ts:60` → `…/pack` | `project:contribute` | yes | N |
+| `tcms_read_pack {view: material}` | Read what each entry is written from, and which to write | read | as above → `…/pack/material` | `project:contribute` | yes | N |
+| `tcms_read_pack {view: prompt}` | Read the prompt for the part | read | as above → `…/pack/prompt` | `project:contribute` | yes | N |
+| `tcms_write_pack {save}` | Write the whole sheet entry of one issue | write | `packages/mcp/src/releasePack.ts:109` → `PUT …/sheet` | `project:contribute` | yes; a held entry is refused | N |
+
+#### Inputs
+
+| Name | Type | Required | Constraints | Example | Notes |
+|---|---|---|---|---|---|
+| `STACK`, `[VERSION]` | string | stack yes | a cut or closed release; `pack-save` needs the version and a cut one | `Backend 2.4` | the open release has no pack, so a version is needed in practice |
+| `release` | uuid string | yes | the release's id | `c4000000-0000-4000-8000-000000000001` | from the part's prompt, or `tcms_read_release {stack, version}` → `id` |
+| `--area` / `area` | string | yes | an area's name or path, its id, or `none` | `Payments` | `none` is always No area here; `release show` / `contents` name the areas |
+| `--part` / `part` | integer | no | ≥ 1, default 1 | `2` | |
+| `view` | enum | yes | `sheet`, `material`, `prompt` | `sheet` | |
+| `KEY` / `issue` | string | yes | a key of the part | `ACME-124` | from `release pack` / `view: sheet` |
+| `--body-file` / `body` | file path / string | yes | Markdown, 1–20 000 characters; `-` is stdin | `entry.md` | |
+| `--question` / `questions` | `question::assumption`, repeatable / array of `{question, assume}` | tool: yes | at most 10, each side 1–500; split at the first `::` | `Which run proves it?::The latest on main.` | |
+| `--evidence-only` / `evidenceOnly` | boolean | tool: yes | | `true` | |
+| `materialVersion` | string | no | as served | `mv-3` | from `view: material`; the CLI sends none |
+
+#### Outputs
+
+- `release pack` prints the release, area and part, owner, testing state, the tester note, then each issue:
+  key and title, test state, needs, the failing verdict, and the entry (drafted or held, its marks, the
+  body, the open questions with their assumptions) or `Sheet: not written`. Text other people wrote is
+  indented under its issue and loses its control characters; `--prompt` loses only those, which no
+  prompt holds. `--json` is the response as served.
+- `tcms_read_pack` answers `ReleasePack`, `PackMaterial` or `PackPrompt` as served, under the server's one
+  envelope. Its result ceiling is raised (§4.6).
+- `pack-save` prints the key, the number of open questions and the evidence mark; `tcms_write_pack` and
+  `--json` answer the `PackIssue` as served. Neither sends `lockVersion`: a token may leave it out.
+
+#### Errors, and what to do next
+
+| When | Code (CLI exit) | Do next |
+|---|---|---|
+| `409 entry-held` | `conflict` (6) | leave it and go on; only a person can ask for a redraft. Not retried |
+| `409 entry-changed` | `conflict` (6) | read the part again, then save |
+| `422 release-not-cut`, `release-frozen`, `not-a-release-issue` | `invalid_input` (2) | name a cut release; a closed one is read only; save a key the part lists |
+| the open release, an unknown area name, a bad `--question`, an empty body file | `invalid_input` (2) | as the message says; nothing was saved |
+| `404` (a part the release does not have, an area with no issues in it) | `not_found` (5) | `release show` / `contents` list the areas and parts |
+
+#### Flows
+
+- **M — read and write by hand (CLI).** `release show STACK VERSION` → area and part → `release pack …
+  --area A --part n` → key → `release pack-save STACK VERSION KEY --body-file F` → `release pack …`.
+- **N — an assistant.** The part's prompt gives `release`, `area` and `part` → `tcms_read_pack {view:
+  material}` → for each issue with `write: true`, `tcms_write_pack {save, materialVersion}` →
+  `tcms_read_pack {view: sheet}`. On `entry-held`, the next issue.
+
+#### Not exposed
+
+- **No command or tool sets the tester note or a stack's test procedure, or asks for writing.** Another
+  person's assistant follows the first two and the third spends the caller's account; the server takes all
+  three from a signed-in person only.
+- **Saving is not an arm of `tcms_write_release`**: the server's writing job is handed `tcms_read_pack`,
+  `tcms_write_pack` and `tcms_open_doc_page`, and must not reach a release.
+
+---
+
 ## 4. Cross-cutting rules — all of them in the command core
 
 ### 4.1 No `projectId`, no `companyId`, in any schema
@@ -1877,8 +1951,11 @@ over a response that already arrived whole**. It bounds the tokens the model see
 this budget is for, and it buys the server nothing; the result says `truncated` rather than `more`,
 because implying a next page the endpoint does not have would be worse than saying so.
 `_meta["anthropic/maxResultSizeChars"]` is raised above
-the default on exactly two tools — `tcms_open_doc_page` and `tcms_open_case` — because both return
-one authored document whose truncation would be silently misleading grounding. Every other tool
+the default on ~~exactly two tools — `tcms_open_doc_page` and `tcms_open_case` — because both return
+one authored document~~ → a few tools — `tcms_open_doc_page`, `tcms_open_case`, `tcms_shape`,
+`tcms_process`, `tcms_write_sorting` and `tcms_read_pack` (plan 044: a part's material, which the
+contract does not page) — because each returns grounding
+whose truncation would be silently misleading ~~grounding~~. Every other tool
 paginates instead of raising its ceiling.
 
 ### 4.7 Audit
@@ -1918,7 +1995,7 @@ needing a separate decision. A bulk generation therefore decomposes per item.
 ## 6. The CLI surface
 
 `tcms <noun> <verb>`, one command per operation the `Agent` role can reach — approximately ~~45~~ ~~53~~ 61,
-against the MCP surface's ~~21~~ ~~28~~ ~~30~~ ~~34~~ ~~37~~ 45. **The registry holds ~~43~~ ~~53~~ ~~55~~ ~~58~~ ~~64~~ ~~68~~ ~~94~~ ~~100~~ ~~103~~ 105** (plan 037 T1 added `issue block` and `issue unblock`) (`COMMANDS`, plan 036 T1 added seven — `stack list` and five stack writes and `issue edit` — and removed four: `release create`, `publish`, `delete` and `issue release`; six of them 035's (§3.13), the rest measured
+against the MCP surface's ~~21~~ ~~28~~ ~~30~~ ~~34~~ ~~37~~ 45. **The registry holds ~~43~~ ~~53~~ ~~55~~ ~~58~~ ~~64~~ ~~68~~ ~~94~~ ~~100~~ ~~103~~ ~~105~~ 112** (counted 2026-12-23; plan 044 T1 added `release pack` and `release pack-save`, §3.20; plan 037 T1 added `issue block` and `issue unblock`) (`COMMANDS`, plan 036 T1 added seven — `stack list` and five stack writes and `issue edit` — and removed four: `release create`, `publish`, `delete` and `issue release`; six of them 035's (§3.13), the rest measured
 022 T3b, eight of them 012's board verbs, ten 013's release verbs, two 014's import reads, three
 015's issue verbs, six 016's time verbs, four 017's staffing verbs and three this slice's — `doc
 adopt`, `process` and `spec import`),

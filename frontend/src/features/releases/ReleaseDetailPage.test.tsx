@@ -9,6 +9,7 @@ import { TestProviders } from '../../test/TestProviders'
 import { createTestQueryClient } from '../../test/queryClient'
 import { heldPermissions } from '../../test/permissions'
 import {
+  anAssistStatus,
   aProject,
   aRelease,
   aReleaseBlocker,
@@ -55,6 +56,7 @@ function mockReads(
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) return heldPermissions(permissions, {}, PROJECT)
     if (path.startsWith('/issues?')) return issues
+    if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
     if (/^\/releases\/[^/]+\/contents$/.test(path)) return aReleaseContents({ status: 'CUT' })
     if (/^\/projects\/[^/]+\/members$/.test(path)) return []
     // Anchored one segment tighter than the release read, which is the collision the harness warns

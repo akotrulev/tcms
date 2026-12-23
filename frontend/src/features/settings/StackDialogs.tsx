@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useArchiveStack, useCreateStack, useDeleteStack, useRenameStack } from '../../api/queries';
+import { useArchiveStack, useCreateStack, useDeleteStack, useUpdateStack } from '../../api/queries';
 import type { Stack } from '../../api/types';
 import { Banner } from '../../components/kit';
 import { Field } from '../../components/kit/Field';
@@ -110,7 +110,7 @@ export function RenameStackDialog({
   stack: Stack;
   onClose: () => void;
 }) {
-  const rename = useRenameStack(projectId);
+  const rename = useUpdateStack(projectId);
   const returnFocus = useReturnFocus();
   const [name, setName] = useState(stack.name);
   const [nameError, setNameError] = useState<string | null>(null);

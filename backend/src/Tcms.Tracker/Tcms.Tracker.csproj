@@ -11,6 +11,9 @@
     <ProjectReference Include="../Tcms.Project/Tcms.Project.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Releases/Packs/DefaultTestProcedure.md" LogicalName="Tcms.Tracker.Releases.Packs.DefaultTestProcedure.md" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="Tcms.Tracker.UnitTests" />
     <InternalsVisibleTo Include="Tcms.IntegrationTests" />
   </ItemGroup>

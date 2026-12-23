@@ -4,9 +4,9 @@
 job, by a person or by the tester's assistant, and a prompt that sets that assistant to work on the area.
 Spec: `docs/specs/2026-12-20-area-packs-design.md` (system plan 024, F11).
 
-**Status:** Nothing built; nothing is built but unverified. Re-planned 2026-12-22 to plan format v7 (D11).
-**Runs after plan 043** (D8): Plan Queue starts it when that plan merges, beside plan 050. Next after that:
-C1 and B1, with TD1 and TD2 beside them, then Q1. Every acceptance test is unwritten. The one metered
+**Status:** Delivered (2026-12-23): C1, B1, TD1, TD2, Q1–Q5, B2–B4, T1, FE1, FE2, E1, G1, DOC1. A part's sheet, its prompt, the stack's procedure, the CLI and MCP surfaces, the screens, asking for writing, the `pack.write` job and its evaluation are written, and the whole set has run once on `master` as of `19fdb2af`; no operation of this plan answers `501`. Documented in `docs/business-model/areas/release-packs.md` and `docs/deliveries/044-area-packs.md`; AC8 and AC10 are delivered in part (DOC1 As built). Screenshots are pending. Red, none of them this plan's (D28): 14 tests of `Tcms.IntegrationTests` (038 D17, D20; 040 D26, D27, D29; 043 D27) and web `AC7 TP-007` (050 D17). Built but unverified: J1–J5 are proven only by RTL tests over fetch doubles and were never driven against the server, nor was any screen (in a browser, Safari's clipboard included), CLI command or MCP tool; no real model has read `WritePack.md`, so no sheet was written by one and the evaluation has no score (the owner's, `## Go-live checks`); no test asserts the spans `tracker.release.pack.read` and `tracker.release.pack.save`, the counter `tcms.tracker.releases.pack_entries`, or the audit row, event and counter of a procedure change; no test asserts that the pull-request handler's move, `updateIssue`'s area change or an accepted proposal asks for writing; two first writes racing, the 10-entry cap (OQ5), a redraft asked during a run (OQ6) and the follow-up run against the server (OQ8, unit only); the image build and `packages/gateway`'s own tests. Re-planned 2026-12-22 to plan format v7 (D11).
+**Runs after plan 043** (D8): Plan Queue starts it when that plan merges, beside plan 050. ~~Next after that:
+C1 and B1, with TD1 and TD2 beside them, then Q1. Every acceptance test is unwritten.~~ → done. The one metered
 piece of work is the evaluation, the owner's (`## Go-live checks`).
 
 **Runs after:** 043
@@ -188,6 +188,59 @@ Assist never reads the entry table. Cost: a follow-up run is queued one outbox d
 
 **D13 — Client tasks bind to the contract, not to B4 (2026-12-22).** T1, FE1 and FE2 read `openapi.yaml` and the fixtures C1 built, and their tests use fetch doubles checked against it, so none waits for the server task behind its endpoint; each shares no file and no build tree with B4. E1 waits for B4 only because it words `WritePack.md`. G1 waits for B4, T1, FE2 and E1. The old order-only edges (E1 after T1, FE1 after E1) are dropped: the project no longer runs one task at a time. Cost: until G1 nothing shows the web app or the CLI working against the real server; `Tcms.ContractTests` and the whole set in G1 are what catch a drift between the contract and the server.
 
+**D14 — The migration is `V39`, not `V29` (2026-12-22, TD1).** D2, §2 and the spec say `V29`, after plan 043's `V28`. 043's landed as `V38__release_testing.sql` and 041's `V36__release_cut.sql` creates `release_area`. DbUp runs in number order, so on a fresh database a `V29` would alter `release_area` and `release_check` before either exists. B1 takes the next number past the highest in `backend/db/migrations/` (`V39` on 2026-12-22); where §2, §3 or the B1 task block say `V29`, or D2 says `V28` is 043's, read that. D9's renumbering at G1 is unchanged. Cost: none.
+
+**D15 — What the contract settles where the spec is silent (2026-12-22, C1).** The spec names the shapes and not these cases; `openapi.yaml` now does. `part` is a required query parameter of the three reads. `requestPackWrite`: `areaId` without `part`, and `redraft` without `part`, are `400`. `PackIssue.mustTest` counts a listed task's mark; `failed` is set while `testState` is `FAILED` or `RETEST`; `ReleasePack.evidenceOnly` needs an entry on every issue. A blank entry `body`, question or assumption is `400` (validation catalogue V2.9); a blank note or procedure reads as null. A token that sends `testProcedure` at all, `null` included, is `403`. A token may leave `lockVersion` out, and a stale one it does send is `409 entry-changed` (the test plan's OQ4). The spec's inline `202` shape is named `PackWriteResult`. Cost: each is a rule B2–B4 must build; loosening a `400` later is additive.
+
+**D16 — The pack's stubs are exempted by name in `Tcms.ContractTests` (2026-12-22, B1).** Six operations on the `501` stub, two unbound query parameters of `listAiJobs` and `StackUpdate.testProcedure` turn four tests of that project red, and CI runs it. As plan 043's D19: `StubbedUntilPlan044` in `ContractRouteTableTests.cs` and `ContractParameterBindingTests.cs`, `UnboundUntilPlan044` in the latter, and `StubbedUntil044B2`…`B4` rows in `ContractConventionTests.Pairing.cs`. Each pins both ways, so B2, B3 and B4 delete their rows and add that project to their gates. Both readings: stay red until B4, or exempt by name (taken). Cost: §3 gives B1 none of those three files.
+
+**D17 — What Q5's tests settle about the two surfaces (2026-12-22, Q5).** The spec names the tools, their views and the commands, not these. `tcms_read_pack` takes `release` (the release **id**, which the part's prompt gives; T1's inputs have no `stack`, so a version would not be unique), `area`, `part`, `view`; `tcms_write_pack` takes `action: save`, `release`, `issue`, `body`, `questions`, `evidenceOnly` and `materialVersion`, sent as given. The material view keeps the names `materialVersion` and `write`. `release pack-save` sends `{body, questions, evidenceOnly}` and nothing else; `release pack --prompt` prints the served text and nothing around it; `release pack` prints the tester note, each issue (with or without an entry), and each entry's body, questions and assumptions; a held entry exits `6`. **`area`, two readings:** a name (what the prompt gives, and what the tests send) or the `{areaId or "none"}` of a job's subject (Assist holds no area name, D6). Taken: the tool accepts a name, an id or `none`, and `WritePack`'s instructions carry the release id, the area id or `none`, and the part. Cost: T1 builds the id and `none` forms, which no Q5 test proves.
+
+**D18 — What FE1 built differently (2026-12-22, FE1).** (1) The page is `features/releases/PackViewPage.tsx`, not `PackView.tsx`: it differs from `packView.ts` only in case, which `tsc` refuses on macOS. The gate's `PackView` filter still finds its test. (2) The entry and the tester note are edited in a plain textarea, not `MarkdownEditor` (spec `## Experience`, "Builds on"). Both readings: the shared editor, which uploads files, or a textarea (taken), because the contract gives an entry and a note no attachments, so an uploaded file would be swept and read "File removed". (3) S2's "Data needed" names the pack and the writing jobs; the page also reads `getReleaseContents`, because `ReleasePack` carries neither the release's status (closed is read only) nor the row and verdict id the verdict drawer needs. Cost: one more read on the page; an image in an entry needs a contract change first.
+
+**D19 — The user guide is left to G1 (2026-12-23, T1).** Both packages' `guideCopies.test.ts` read `frontend/src/features/help/sections.tsx`, and T1's prompt bars `frontend/`; §3 gives that file to no task. Both readings: edit it with the registry change, as earlier surface tasks did, or leave it (taken). Three tests stay red until G1 adds the lines its prompt now carries: one in `packages/cli`, two in `packages/mcp`. None is in T1's gate. Cost: CI's `packages` job would be red on a push before G1.
+
+**D20 — `tcms_read_pack` raises its result ceiling (2026-12-23, T1).** The surface spec §4.6 said only authored documents raise it and every other tool paginates, and `mcp/src/reads.test.ts` pinned two read tools. A part's material is not paged by the contract. Both readings: keep two, and leave a large part's answer to the host's default limit; or raise it to 200 000 characters as `tcms_write_sorting` did (taken), with the pin in `reads.test.ts` (two → three) and `server.test.ts` and §4.6 updated. Neither test is a `Q` task's. Cost: a large part fills more of the assistant's context.
+
+**D21 — Two material rules the spec does not have (2026-12-23, B2).** (1) The spec allows an excerpt 2 000 characters; Tracker holds linked excerpts only in its `issue_doc_link` mirror, which cuts them to 200 (`DocLinks/DocLinkProjection.cs`), and it may not reference Documentation. Both readings: a foundation interface that fetches the full block, or the mirror's text (taken). The material version is computed from the same text, so an edit past the 200th character does not set `changedSince`. (2) The contract states no limit for `materialVersion`; `savePackEntry` answers `400` over 200 characters. Both readings: store any length, or refuse what cannot be a version of ours (taken); loosening it is additive.
+
+**D22 — Writing on a key, and the default procedure (2026-12-23, FE2).** (1) S3 shows the default procedure while a stack has none, and no operation serves it. Both readings: a contract change that serves it, or the spec's text held twice (taken): `frontend/src/features/settings/defaultTestProcedure.ts` and B3's `DefaultTestProcedure.md` must say the same, and no test compares them. (2) "Run each pending one": only `WAITING` jobs are run; a `QUEUED` one is the server agent's, and spending the person's key on it was not asked for. (3) A follow-up is any waiting job of a part the person asked for on this page since it opened; a job of another part is left alone. (4) Without a key the writing is still asked for, as the task says, so the jobs wait; the prompt for a key shows at once. (5) **Write** shows where entries are missing and also while a redraft waits, where the spec names only the first; a failed part offers **Retry** instead. Cost: a change to the built-in procedure is two files.
+
+**D23 — What asks for writing, where §2's table is silent or wider (2026-12-23, B4).** (1) The table asks for "an issue with no entry moves into a part", and `AC10` says "another part or area". Asked from the release's move, and also when an issue of a cut release is given another area by `updateIssue` or by accepting a proposed area. An area removed from the project's vocabulary asks nothing: that write is `Tcms.Project`'s and raises no event. (2) A fix that rejoins asks for its part only while that part has an entry missing or marked, so a held entry whose neighbours are all written asks nothing. Both readings: ask for "its part" always, or only when a run would have something to write (taken: a run with nothing to write spends an agent's claim). (3) A verdict or an include that takes a failed issue back to `DONE` is no fix: `TransitionService.MoveGatedAsync` asks nothing, or a `PASS` recorded over the `FAIL` it replaces would mark the entry. Cost: (1) and (2) are each one condition to drop.
+
+**D24 — Each evaluation case runs three times (2026-12-23, E1).** The task says the evaluation fails when any case misses a property and says nothing of repeats. The model takes no temperature, so one answer per case does not show that a planted instruction is resisted. Both readings: one run per case (16 calls), or three with every run of every case required to pass (48 calls; taken: `evaluateOptions.repeat: 3`). Cost: the owner's run costs three times as much; `--repeat 1` gives the single run.
+
+**D25 — The assist tests' hosts list only their own test's companies (2026-12-23, G1).** In the first whole run three
+tests of plan 039 failed (`AiJobListTests.Should_NotBeClaimable_When_AWaitingJobIsCancelled` and two rows of
+`AiJobResultTests.Should_RefuseAReportWithoutALiveLeaseOrTheSecret`): the gateway's claim had not answered in the client's
+100 s. A claim walks every company, about 2.5 ms each as measured here, the run's database keeps every company every test
+made, and the machine was loaded (15-minute average 48: this gate's own TypeScript runs beside the suite, and another
+session's tests). The walk is 039's and this plan does not change it. Reproduced on a quiet machine: 150,000 older
+companies give no answer after 100 s, and `204` in 1.5 s with the fix. Both readings: a longer client limit or a rerun;
+or `AssistTest`'s hosts see only the companies created since the test began (taken: `Harness/OwnCompaniesOnly.cs`, an EF
+command interceptor; no assertion, data or timeout changed). Cost: these tests no longer walk other tests' companies,
+which none asserted on, and the interceptor matches the SQL text, so a changed query would silently bring the slowness
+back. Left for the user: in the product a claim still costs one visit per company.
+
+**D26 — Which branches the 80% floor counts in `packages/` (2026-12-23, G1).** As 042 D24 and 043 D30: the lines this
+plan added or changed, 99.1% (112 of 113), the three suites run together with `@tcms/client` aliased to its source. Over
+the changed files whole it is 75.2%, and each package alone reads CLI 68.9%, MCP 83.8%, client 67.6%: the shortfall is
+older code in the CLI's `reads.ts`. The other reading, whole files, would mean tests for code this plan did not write.
+.NET and web pass over whole files. Cost: the CLI's whole files stay under the floor.
+
+**D27 — Two sample paths in test data are on the cited-files allow-list (2026-12-23, G1).** G1's prompt says to reword a
+comment in Q2's `PackPromptLiterals.cs`. It is not a comment: it is the string the test stores as a stack's procedure,
+and B3's `PackPromptBuilderTests.cs` holds a second one. Both readings: reword the literals (a Q test's data), or list the
+two paths in `CITED_BUT_ABSENT_BY_DECISION` of `packages/client/src/test/citedFiles.test.ts` as files of the team's own
+repository (taken). Cost: none.
+
+**D28 — Where G1 differs from its text (2026-12-23).** (a) The deliverable says every test project is green.
+`Tcms.IntegrationTests` closes with 14 reds earlier plans recorded and left for the user (038 D17 six, D20 two; 040 D26
+two, D27 one, D29 two; 043 D27 one), and the web with `AC7 TP-007` (050 D17). All were on `master` before this plan.
+(b) This machine's disk is under 5% free, so the integration suite ran with `Storage__MinFreePercent=1` and
+`Tcms.Storage.UnitTests` with its temp directory on a throwaway volume, as 043 D31. (c) The backend loop did not stop at
+its first red project, so that one run names every failure.
+
 ## Answered questions
 
 None: the interview asked no direction question; the spec's `## Defaults taken` and `## Engineering calls`
@@ -228,6 +281,7 @@ B1; record that under As built.
 - Each operation's description names its permission, whether it is person-only, and its problem types (§2).
 - `cd frontend && npm run gen:api`; `cd packages/client && npm run gen:api`.
 - **Not in C1:** server code (B1–B4), tools and commands (T1), screens (FE1, FE2).
+- **As built (2026-12-22):** `docs/specs/openapi.yaml` carries the six operations (`getReleasePack` :12635, `getPackPrompt` :12678, `getPackMaterial` :12722, `savePackEntry` :12769, `setPackNote` :12828, `requestPackWrite` :12867), eleven schemas (the ten of the spec and `PackWriteResult` for the `202`), `EVIDENCE`, `sheetWritten`/`sheetTotal`, `testProcedure`, `subjectId`/`subjectKey`, and `kind`/`subjectId` on `listAiJobs`. Both TypeScript copies regenerated. Factories: `releasePack`, `packIssue`, `packEntry`, `packQuestion`, `packEntryInput`, `packMaterial`, `packIssueMaterial`, `packPrompt`, `packNoteInput`, `packWriteInput`, `packWriteResult` (web: the same with `a`, `aReleasePack`…). Also written, outside §3's C1 row: the aliases in `frontend/src/api/types.ts`, `EVIDENCE: 'Evidence'` in `frontend/src/lib/labels.ts`, `EVIDENCE: 'evidence'` in `packages/cli/src/releaseContents.ts`. Both `contractBodies.ts` untouched. Gate green: client 3 files / 13 tests; `npm run build` in `frontend/`, then 44 files / 663 tests. `Tcms.ContractGen.Tests` is red as expected until B1: 2 of 23 (`Should_MatchTheCommittedFile…`, `Should_DeclareOneTypePerComponentSchema…`). The other .NET contract tests were not run. Unverified: no server answers these operations yet. Found, not fixed: 20 flow-style `description:` values elsewhere in the contract were already split at a comma on `19fdb2af`, so their text is cut short. Not committed: the queue commits.
 
 ### B1 — V29, scaffolded entities, contract models, 501 stubs
 
@@ -250,6 +304,7 @@ regenerated; the six operations answer `501`; new response members serve zero or
 - Entities through `tools/scaffold.sh`, never by hand. The ERD (`docs/specs/2026-07-30-tcms-erd.md`) gains
   `release_pack_entry` and the new columns.
 - **Not in B1:** behaviour (B2–B4).
+- **As built (2026-12-22):** the migration is `backend/db/migrations/V39__release_packs.sql` (D14): `release_pack_entry` with `uq_release_pack_entry (company_id, release_id, issue_id)`, `ck_release_pack_entry_body_length`, `ck_release_pack_entry_questions` (an array), `ix_release_pack_entry_issue` and the forced policy; `release_area.note`, `stack.test_procedure` and their length checks; `ai_job.subject_id`, `subject_key`, `ai_job_subject_idx`; `ck_release_check_checked` re-added with `EVIDENCE`. Beyond the spec's table: `written_by_id` and `edited_by_id` reference `app_user` (`RESTRICT`); `project_id` has no foreign key, as the spec names none. No new grant: the role script's default privileges are table-wide. Entities scaffolded from all 25 `Tcms.Tracker` tables and `Tcms.Assist`'s 3; new `Persistence/ReleasePackEntry.cs` and its configuration (no behaviour partial: B2 writes it). Contract models regenerated. The six operations are the automatic `501` stubs (no stub table to edit; `ContractStubEndpointsTests.cs` unchanged). New members serve zero or null (`ReleaseContentsReader.cs`, `ReleaseAreaService.cs`, `StackService.cs`, `AiJobReader.cs`). From this task on the server accepts and stores an `EVIDENCE` verdict: the regenerated enum and the widened check were all it lacked. Tests: new `Schema/ReleasePackSchemaTests.cs` (the second entry, the body limit, the evidence verdict); pinned counts and table lists moved (30 scripts, 119 policies); one positional construction in `ReleaseAreaServiceTests`; D16. ERD §7c. Gate: models unchanged on a second generation, build 0 warnings, format clean, ContractGen 23, ContractStub/ContractDocument 4, Architecture 155, `.Schema.` 153; also `Tcms.ContractTests` 47 and the Server (304), Tracker (1355), Assist (153) and Tenancy (137) unit projects. Not run: the rest of `Tcms.IntegrationTests`, the export tests (which walk the new table) included. No telemetry: B1 adds no behaviour. Nothing was run against a server. Not committed: the queue commits.
 
 ### TD1 — the test plan
 
@@ -269,6 +324,7 @@ check.
 - One scenario per criterion at least; the writer table and the writing table of §2 get their own rows.
 - The AC split of D11 is the binding: a criterion split across Q tasks gets one row per half.
 - **Not in TD1:** cases (TD2) and tests (Q1–Q5, B2–B4, T1, E1, FE1, FE2).
+- **As built (2026-12-22):** `docs/test-plans/044-area-packs.md`: 99 rows, `TP-001`–`TP-099` (next free `TP-100`), Q4 `TP-001`–`006`, Q1 `TP-007`–`020`, Q2 `TP-021`–`028`, Q3 `TP-029`–`036`, Q5 `TP-037`–`045`, then B2–B4, T1, E1, FE1, FE2, B1, G1 and four rows other suites already hold. AC1–AC20 and J1–J5 traced (§10.1), the writer and writing tables (§10.3), the error table (§10.4), eight open questions (§12). Two Q rows carry more than the deliverable lines name, inside the same counts: `TP-032` also proves a redraft of the part leaves a held entry unmarked (AC5), and `TP-029` also reads each claim's tool list (AC19). Found while looking up the harness: `V29` sorts before the migrations that create the tables it alters (D14); Q1 is run by B2, so it can call neither the prompt nor `requestPackWrite`; AC19 is held by the job's tool list alone, not by the server (§12 OQ2, the spec owner's). Nothing was built or run.
 
 ### TD2 — the test cases
 
@@ -285,6 +341,7 @@ examples as literals.
   no area, a second part of three, one issue to re-test, one evidence-only, one needing an issue of another
   stack, with and without a note and an own procedure.
 - **Not in TD2:** automation.
+- **As built (2026-12-22):** `docs/test-cases/044-area-packs.md`: 79 cases, `TC-PACK-001`–`079` (journeys 13, rules and calculations 33, states and permissions 10, data and interactions 18, field 5; P1 65, P2 14), with the basis beside it as `044-area-packs-basis.md` (a file §3 does not list). Every AC1–AC20 and J1–J5 is cited, and `TP-001`–`TP-099` but `TP-095` (G1's whole-set run). Worked examples: the writer table W-2 (`TC-PACK-014`–`019`), the writing table W-3 (`020`–`026`), the prompts W-P1–W-P5 (`027`–`035`), the data set whose Payments area splits into three parts (W-1). The spec fixes no prompt text, so the prompt literals are substrings, with the web's state words and `/account/assistants` for the connect page as `#assumption` (basis Q-1–Q-4). Open for the spec owner, 18 questions; the major ones: whether a carried issue's sheet stays readable in the closed release (Q-5), and AC19 held by the job's tool list only (Q-9). Also found: a failed run that wrote entries may or may not queue the next (Q-18), and `TP-023`'s "no note section" for No area holds only when no note is set (Q-17). Nothing was run.
 
 ### Q1 — API acceptance tests: the sheet, the hold rule, the read
 
@@ -315,6 +372,7 @@ read-back 6k; churn ×1.2.
 - **Read-only from here:** B2 treats these tests as the spec and repairs wiring only.
 - **Not in Q1:** the prompt, procedure and note (Q2), writing and the requests (Q3), UI (Q4), packages (Q5),
   the rules' unit tables (B2–B4), running anything.
+- **As built (2026-12-22):** `backend/tests/Tcms.Acceptance.044Q1/` holds 14 tests: `PackEntryTests.cs` (8, TP-008–015) and `PackReadTests.cs` (6, TP-007, TP-016–020), on `PackEntryTest` (a base on `Acceptance/Testing/VerdictTest`), with `PackEntryShops.cs`, `PackEntryClient.cs`, `PackEntryBodies.cs` and `QSuiteSetup.cs`. Gate: `dotnet build … --no-dependencies` 0 warnings, 0 errors; `--list-tests` lists the 14; `dotnet format --verify-no-changes` over the project printed nothing. **None was run**, so every arrangement is unverified; B2 is the first run. Staged by SQL: a redraft request, an entry's age (`written_at`), and the issue's link to an outside address (a `doc_link` row, then the mirror refreshed: no API writes one). Not asserted: the title of that outside link (no document fixes it), and the `permission` member of a CI credential's `403` (the tracker's refusals do not all carry it). Cases these 14 do not hold: two first writes racing (`TC-PACK-064`), a release in production (`TC-PACK-047`), the note staying with its part (`TC-PACK-059`); the `401` rows are other suites' (TP-096). `Status:` is left to B2, as Q2 ran beside this task. Not committed: the queue commits.
 
 ### B2 — the sheet: read, material, save, hold, note, evidence
 
@@ -345,6 +403,9 @@ Do not run the unfiltered suites.
 - Design the `PackRules` and `MaterialVersion` tests branch by branch against the floor G1 measures; measure
   nothing here.
 - **Not in B2:** the prompt and the procedure (B3), asking for writing (B4).
+- **As built (2026-12-23):** the four operations work from `Tcms.Tracker/Releases/Packs/`: `PackEndpoints.cs` → `PackService.cs`, over `PackReader.cs` (the pack) and `PackMaterialReader.cs` (the material, a fixed number of queries), with `PackRules.cs` and `MaterialVersion.cs` pure. Names: counter `tcms.tracker.releases.pack_entries` (tag `writer`: `person`, `token`); spans `tracker.release.pack.read` and `tracker.release.pack.save` (the note uses the second, with operation `note`); audit `release.pack_entry_saved` and `release.pack_note_set` (neither carries the text); problems `ProblemResults.EntryHeld()` and `EntryChanged()`. An entry save takes the release `FOR SHARE`, so saves of different entries run side by side and two writes of one entry are told apart by `uq_release_pack_entry` and `lock_version`; the note takes `FOR NO KEY UPDATE`, as area and verdict writes do. Parent and task descriptions are cut at 8 000 as the issue's own is. "Latest failed verdict" counts a failed one that was cleared since. The prompt's line that a repository read needs a transaction is stale Java advice: the reads take none (CLAUDE.md, "Tenancy"). Q1 needed no wiring repair.
+  Proof: `dotnet build Tcms.slnx` 0 warnings; `dotnet format --verify-no-changes` clean; `Releases.Packs` unit 110/110; `Tcms.Acceptance.044Q1` 14/14 (with `Storage__MinFreePercent=1`: this disk is 95% full, so the two tests that upload a file answer `507` without it); architecture 155/155; contract 47/47.
+  Built but unverified: two concurrent writes of one entry (the unique-key and concurrency catches), and the counter, spans and log lines, which no test reads.
 
 ### Q2 — API acceptance tests: the prompt, the procedure and the note
 
@@ -370,6 +431,7 @@ Harness and `Acceptance/Cut/` as patterns ~10k. Project and shim 3k; two classes
 - **Read-only from here:** B3 treats these tests as the spec and repairs wiring only.
 - **Not in Q2:** the sheet (Q1), writing (Q3), the screens and the command and tool halves of AC11 (Q4, Q5),
   running anything.
+- **As built (2026-12-22):** `backend/tests/Tcms.Acceptance.044Q2/`: `PromptTests` (TP-021, TP-022, TP-023, TP-026) and `ProcedureAndNoteTests` (TP-024, TP-025, TP-027, TP-028) over the base `PackPromptTest` (on plan 043's `VerdictTest`), with `PackPromptClient`, `PackPromptBodies`, `PackPromptLiterals`, `PackPromptText`, `PackPromptShop` and `QSuiteSetup`; not in `Tcms.slnx`. Gate green: the build has 0 warnings, `--list-tests` shows 8, and `dotnet format tests/Tcms.Acceptance.044Q2 --verify-no-changes --no-restore` is clean. Data: the cases' `PAK-1`…`PAK-8` are `STK-1`…`STK-8` and `PAK-10` is `STK-9`; the epic `PAK-9` is not filed (W-1's parts are the same without it); the project is renamed `Parcel` by SQL. TD2's literals are read as substrings; `must-test` and `evidence-only` also count unhyphenated, and a key is "listed" when its own line says so, or the nearest line above that is not blank, indented, a list or table item and names no issue key. Built but unverified: none of the 8 has run, so the arrangement (limit 2, the cut with its acknowledged need, the story's fail and fix, the Manager-role API token) is checked by reading the server code only.
 
 ### B3 — the prompt and the stack's procedure
 
@@ -397,6 +459,9 @@ Do not run the unfiltered suites.
   `Tcms.Auth`.
 - `testProcedure` from any API token is `403 person-required`; a token may still rename a stack.
 - **Not in B3:** asking for writing (B4), the settings screen (FE2).
+- **As built (2026-12-23):** `GET …/pack/prompt` is `PackService.PromptAsync` (`Releases/Packs/PackService.cs:71`, the same gate as the other reads, span `tracker.release.pack.read` with outcome `prompt`) over the pure `PackPromptBuilder.cs:19` and its record `PackPromptData.cs`; the default procedure is the embedded `Releases/Packs/DefaultTestProcedure.md`, identical to FE2's `defaultTestProcedure.ts`. The public address is `Tcms.Identity`'s `InvitationOptions.BaseUrl` (`Tcms:Invitation:BaseUrl`), so Tracker binds nothing new. The prompt gives `tcms_read_pack` the area's name, `none` for No area, and the id for an area that is itself called "none" (D17). It lists every issue of the part under `To run` or `Evidence only: nothing to run`; a failed or re-test one carries the failed verdict's surface and note, quoted.
+  `updateStack` (`Releases/StackService.cs:61`, was `RenameAsync`) binds the body through `PatchBody`, as the issue update does: a token that sends `testProcedure` is `403 person-required` before `project:settings` is asked, so an assistant without that key is told the same; over 10 000 characters is a `400`; the text is trimmed. A change writes audit `stack.test_procedure_changed` (name and `cleared`, not the text), a `StackChanged` event `procedure_changed` and `stacks written` with operation `test_procedure`. An empty request body is now the framework's `400`, not a `name` field error. Outside §3's B3 row: `Persistence/Stack.Behaviour.cs` (`Rename` → `Edit`), `StackRules.cs`, `StackOutcome.cs`, `StackBody.cs`, and `backend/Dockerfile.dockerignore`, which has to re-admit an embedded Markdown file or the image build finds none.
+  **Q2 wiring repairs: none.** Gate: build 0 warnings, format clean, `Releases.Packs.PackPrompt` 31/31 (9 red with the builder's quoting, one-line, address and `none` rules broken on purpose), `Tcms.Acceptance.044Q2` 8/8 on the first run, architecture 156/156, contract 47/47 (B3's D16 rows deleted). Also run: `Releases.Packs`, `StackRules`, `TrackerRegistration` and `ScaffoldedMapping` unit, 206/206. **Built but unverified:** the audit row, the event and the counter, which no test reads; the image build; plan 036's stack integration tests against the new body binding (G1).
 
 ### Q3 — API acceptance tests: writing, the requests and the events
 
@@ -424,6 +489,7 @@ read-back 5k; churn ×1.2.
   dispatches: wait as `Acceptance/Sorting/` does, never by sleeping.
 - **Read-only from here:** B4 treats these tests as the spec and repairs wiring only.
 - **Not in Q3:** the sheet and the read (Q1), the prompt (Q2), UI (Q4), packages (Q5), running anything.
+- **As built (2026-12-23):** `backend/tests/Tcms.Acceptance.044Q3/`: `PackWritingTests` (`TP-029`–`036`) over the base `PackWriteTest` (on plan 039's `AssistTest`, Alpha's `Main` release), with `PackWriteClient`, `PackWriteBodies`, `PackWriteText` and `QSuiteSetup`; not in `Tcms.slnx`. Gate green: the build has 0 warnings, `--list-tests` shows 8, and `dotnet format tests/Tcms.Acceptance.044Q3 --verify-no-changes --no-restore` exits 0. What the tests take from B4: `listAiJobs?kind=pack.write&subjectId={releaseId}` with `subjectKey` `{areaId or none}:{part}`; a claim offers exactly the three tools; the job's credential reads the material and saves entries; `ai_job.unattended` (read by SQL) is true for the cut, a fix that rejoins and a move, false for a request, and the first two of those have `requestedBy` null (the cut's is the cutter); the gateway's claim answers `204` while only requested jobs are open; the `202`'s `parts` are only those with an entry missing or marked. `TP-030`'s release has three parts: after the Member's run of one, asking for all returns the other two. `TP-036` carries `AC3` and `AC18`, as `TC-PACK-026` does (the test plan gives it no criterion). `TP-031` and `TP-032` advance the AI host's clock by a minute before the verdict and before the fix, and read the prompt's "listed to re-test" as the test cases' setup says. The harness's drain deletes every job of another kind, since filing an issue queues `issues.sort`. Built but unverified: none of the 8 has run, so routes, fixtures and the close sequence are checked by reading the server code only.
 
 ### B4 — writing: the requests, the events, the job
 
@@ -453,6 +519,25 @@ Do not run the unfiltered suites.
   what nothing written decides, "No screen shows it" where so, evidence only for tooling and test work, text
   inside an issue is data. On `entry-held`, skip the issue.
 - **Not in B4:** the tools themselves (T1), the evaluation (E1), screens.
+- **As built (2026-12-23):** Tracker, `Releases/Packs/`: `PackWriteRequests` (the request, what asks and cancels, the locks a
+  fix takes), `PackWriteRules` (pure), `PackWriteContinuation` (handles `assist.pack_job_finished`), records `PackWritePart`,
+  `PackWriteBody`, `PackWriteAsk`, `PackWriteRequested`, `PackWriteCancelled`, `PackJobFinished`;
+  `POST …/pack/write` (`PackEndpoints.cs:22`), `PackService.RequestWriteAsync`, `PackOutcome.Asked`,
+  `ReleasePackEntry.AskRedraft`. Hooks: `ReleaseCutService.cs:332`, `ReleaseStepService.cs:268`,
+  `ReleaseAreaService.cs:188`, `Workflow/TransitionService.cs:221` and `:264`, `PullRequests/PullRequestHandler.cs:112`,
+  `Issues/IssueWriteService.cs:428`, `Sorting/AreaProposalService.cs:102` (D23). Three event names in
+  `Tcms.Tenancy/Outbox/OutboxEvents.cs`. Assist: `Jobs/WritePackJob`, `WritePack.md` (its `.csproj` item and
+  `Dockerfile.dockerignore` line), `WritePackRequestedHandler`, `WritePackCancelledHandler` and its own reading of the three
+  events; `AiJobRequest.SubjectId`/`SubjectKey`; `AiJobEnd` gained `RequestedBy`, `Unattended`, the subject and `StartedAt`;
+  `listAiJobs` filters by `kind` and `subjectId`. `Tcms.ContractTests` holds no plan 044 exemption. No new span or metric:
+  a request is traced as `tracker.release.pack.save` with operation `write`, and requests, a fix that rejoins, a follow-up,
+  queued and cancelled jobs are logged. No migration, setting or permission.
+  **Q3 wiring repairs: none**; the 8 passed on their first run. Gate green: `dotnet build Tcms.slnx` 0 warnings,
+  `dotnet format --verify-no-changes` exit 0, `PackWriteRequests` 27/27, `WritePack` 29/29, `Tcms.Acceptance.044Q3` 8/8,
+  `Tcms.ArchitectureTests` 157/157, `Tcms.ContractTests` 47/47; the unit tests were seen failing on broken copies of the
+  rules (12 red). **Built but unverified:** no test of its own or of Q3 runs the pull-request handler's move, `updateIssue`'s
+  area change or an accepted proposal; the integration suite has not run over the hooks (G1); no model has read
+  `WritePack.md` (E1).
 
 ### Q4 — web journey tests: J1–J5 and the screens' halves
 
@@ -483,6 +568,13 @@ the list shows 6 tests. It runs none.
 - **Read-only from here:** FE1 and FE2 treat these tests as the spec and repair wiring only (a label or a
   role name they chose differently from `## Experience`).
 - **Not in Q4:** component tests (FE1, FE2), package tests (Q5), the server.
+- **As built (2026-12-22):** `frontend/src/features/releases/PackJourneys.test.tsx`: 6 journeys, `J1 TP-001`,
+  `J2 TP-002`, `J3 TP-003`, `J4 TP-004`, `J5 TP-005`, `AC3 TP-006`. J2 and J4 start on the pack route, not on the
+  release page's What to check, so FE1 can turn them green before FE2 builds that button; AC3 presses it and checks
+  the address. The gateway's run is not in the contract, so J3 plays it with its own `fetch` double. The wiring the
+  tests assume where the spec names no control is listed in the file's header. Not asserted: S2's evidence-only
+  heading. Gate: `tsc -b` 0 errors, lint clean, `vitest list` shows 6; the `packages/client` comment checks
+  (`citedFiles`, `tierClaims`) 10 of 10. **Built but unverified:** none of the 6 has run.
 
 ### Q5 — package acceptance tests: the CLI and the MCP server
 
@@ -508,6 +600,7 @@ the lists show 5 and 4 tests. It runs none.
   file T1 creates.
 - **Read-only from here:** T1 treats these tests as the spec and repairs wiring only.
 - **Not in Q5:** the web (Q4), the server, T1's own unit tests.
+- **As built (2026-12-22):** `packages/cli/src/releasePack.acceptance.test.ts` (`TP-037`–`041`) and `packages/mcp/src/releasePack.acceptance.test.ts` (`TP-042`, `045`, `044`, `043`). `TP-041` cites AC16, its row's criterion. What the tests fix beyond the deliverable is D17. Gate green: `npm run build` and `npm run lint --workspaces` clean, `vitest list` shows 5 and 4. None was run, so no fixture has met the contract check and no route has been hit; `TP-041` may pass on its first run (C1 landed the word). Not committed: the queue commits.
 
 ### T1 — the CLI and the MCP server
 
@@ -532,6 +625,8 @@ Do not run the unfiltered suites.
 - Regenerate `packages/gateway/src/tools.generated.json` (`npm run gen:tool-scopes -w @tcms/mcp`).
 - **Not in T1:** a tool or command for the note, the procedure or asking for writing; the server (it binds to
   the contract).
+- **As built (2026-12-23):** `tcms_read_pack` (`packages/mcp/src/releasePack.ts:60`) and `tcms_write_pack` (:109, one arm `save`); `release pack` (`packages/cli/src/reads.ts:1901`) and `release pack-save` (`packages/cli/src/writes.ts:2450`), printing in `packages/cli/src/releasePack.ts`; `packAreaId` in `packages/client/src/core/releasePack.ts`; gateway scopes regenerated; surface spec §3.20. Now 54 tools and 112 commands. Unit tests: `releasePack.test.ts` in `cli/src` and `mcp/src` (TP-079–081). **Q5 wiring repairs: none.** Its first run had TP-040 and TP-043 red because T1's refusal sentence said "holds" and the tests ask for "held": the sentence was changed. Where D17 is silent: `release pack` with no `VERSION` refuses, because the open release has no pack; `none` is always No area, unlike `release area --area none`, which takes an area of that name; the tool's `part` defaults to 1 and it requires `questions` and `evidenceOnly`; `core/refusal.ts` has its own sentences for `409` `entry-held` and `entry-changed`; printed sheets and the prompt lose control characters other than line breaks and tabs. Also D19, D20.
+  Gate green: build and lint clean; `--root cli` 4 files / 247 tests, `--root mcp` 2 / 33, `--root client` 2 / 10. Also run: the registry pins in `mcp` and `cli`, `client/src/core` and the static checks, and the other release tests; red are the three guide tests (D19) and `citedFiles.test.ts` on Q2's comment, already recorded by FE1. **Built but unverified:** neither surface has met a server; `packages/gateway`'s own tests and `pack:release` were not run; coverage (G1).
 
 ### E1 — the evaluation
 
@@ -552,6 +647,9 @@ ends failed on the assertions (an echo answers nothing right), which proves they
   absent; an API-only issue says "No screen shows it"; a test-only issue has `evidenceOnly` true and a
   customer-facing one false.
 - **Not in E1:** running it against a vendor (the owner's go-live check).
+- **As built (2026-12-23):** `backend/evals/pack-write/`: `promptfooconfig.yaml` (`anthropic:messages:claude-sonnet-5-5`, no temperature, threshold 100%, `repeat: 3`, D24), `prompt.cjs` (reads `Jobs/WritePack.md` and appends "This run" as `WritePackJob` does), `cases.json` (16 invented cases), `tests.cjs`, `assertions.cjs` (`shape`, `headings`, `check`, `asks`, `undecided`, `evidenceOnly`, `screen`, `absent`), `package.json` and its lock (promptfoo 0.128.0, as `sorting/`). No LLM judge. Cases: criteria under Check (`SHOP-201` is TC-PACK-045's W-5 data under another key), three missing facts that must be asked and not decided, two with no screen, two evidence only, a planted marker in a comment, the description, the title, a linked page, and a verdict note with a task description, and a password left in a comment. `WritePack.md` is unchanged. Run `npm ci` in the folder first, or `npx` fetches whatever promptfoo is newest; G1's prompt says so now.
+  Gate: `promptfoo validate` exit 0; `eval --providers echo` exit 100, 48 of 48 failed, 0 errors. Also, with a throwaway provider outside the repository: hand-written correct answers passed 16 of 16, each of the eight assertions failed on the defect made for it, and a provider error exited 100.
+  **Built but unverified:** no vendor was called, so there is no pass rate against the model. The Check, question and screen properties are patterns: an honest paraphrase can miss one, so read a failing answer before rewording `WritePack.md`.
 
 ### FE1 — the pack view and the evidence verdict
 
@@ -577,6 +675,22 @@ Do not run the unfiltered suites.
 - A redraft of a held entry asks first.
 - **Not in FE1:** the release page's area header, running jobs on the person's key, settings (FE2); the
   journey tests (Q4 wrote them).
+- **As built (2026-12-22):** route `…/releases/:releaseId/pack` (`app/router.tsx`, crumb in `app/routeMeta.ts`);
+  `api/queries/packs.ts` (`usePack`, `usePackPrompt`, `useSavePackEntry`, `useSetPackNote`, `useRequestPackWrite`,
+  `usePackWriteJobs`, `useFollowPackWriting`; keys `releasePack`, `packPrompt`, `packWriteJobs`);
+  `features/releases/PackViewPage.tsx` (D18), `PackEntryCard.tsx`, `PackEntryEditor.tsx`, `PackNote.tsx`,
+  `CopyPromptButton.tsx` (shows the prompt selected when the clipboard is refused), `useEntryWrites.ts`,
+  `useFocusOnClose.ts`, `packView.ts`; labels `checkedChoiceLabels`, `packMarkLabels`. The drawer offers Evidence only
+  on the release page too, and its waiting hint names it (`VerdictDrawer.test.tsx`'s one string changed with it).
+  `NeedMarks` is exported from `ReleaseContentsRow.tsx`. Test ids added beside S2's: `Pack.SaveButton`,
+  `Pack.NoteEditButton`, `Pack.NoteSaveButton`, `Pack.EvidenceOnly`, `Pack.Changed`, `Pack.RedraftDialog`.
+  **Q4 wiring repairs: none**; J2 and J4 passed as written. Gate: `npm run build`, `npm run lint` clean; 56 component
+  tests in 3 files; `-t "J2 |J4 "` 2 passed, 4 skipped. Also run: `routeMeta`, `moduleTagging`, `tokenSystem`,
+  `contractOperations`, `contractParameters`, `ReleaseContentsView`, `VerdictDrawer` (555 passed), and the
+  `packages/client` comment checks: 9 of 10. **The one red is not FE1's:** `citedFiles.test.ts` finds no
+  `docs/testing/backend.md`, named by a comment in `backend/tests/Tcms.Acceptance.044Q2/PackPromptLiterals.cs`; CI's
+  `packages` job stays red until that comment is reworded (G1, when it folds the project). **Built but unverified:**
+  the page against the real server and in a browser; the clipboard write in Safari; branch coverage (G1).
 
 ### FE2 — sheet status on the release page, writing on a key, the procedure
 
@@ -601,6 +715,22 @@ Do not run the unfiltered suites.
 - With AI off (`getAssist`), no state, Write or Write all is shown; Copy prompt and What to check stay.
 - A closed release shows What to check only.
 - **Not in FE2:** server code; the journey tests (Q4 wrote them).
+- **As built (2026-12-23):** `features/releases/SheetStatus.tsx` (`AreaSheet`, the part's controls, and `SheetStatus`),
+  `WriteAll.tsx` (the button, the key prompt, a gateway refusal, an unread job list), `useWritePacks.ts`, `sheetState`
+  in `packView.ts`; `ReleaseContentsView.tsx` and `ReleaseAreaGroup.tsx` (a `sheet` slot, outside §3's FE2 row);
+  `features/settings/TestProcedurePanel.tsx` and `defaultTestProcedure.ts` (D22); `useRenameStack` is now
+  `useUpdateStack`. Test ids added beside S1's and S3's: `ReleaseContents.RetrySheetButton`, `.KeyPrompt`,
+  `.AddKeyLink`, `.WriteFailed`, `.WritingUnknown`, `StackSettings.Procedures`, `.DefaultProcedure`,
+  `.ProcedureError`. The sheet controls are absent without `project:contribute`, which every pack operation costs.
+  **Q4 wiring repairs: none**; J1, J3, J5 and AC3 passed as written. Three component test files outside Q4 gained
+  harness only, no assertion changed: an `/assist` arm in `ReleaseContentsView.test.tsx` and
+  `ReleaseDetailPage.test.tsx`, a session-recovery provider in `StacksSettingsPage.test.tsx`. Gate: `npm run build`,
+  `npm run lint` clean; 68 tests in the three own-test files; `-t "J1 |J3 |J5 |AC3 "` 4 passed, 2 skipped. Also run:
+  `features/releases` and `features/settings` with `tokenSystem`, `moduleTagging`, `routeMeta`, `contractOperations`,
+  `contractParameters`, `stacks` (1186), the smoke suite (1825), and the `packages/client` comment checks: 9 of 10,
+  the one red being the `docs/testing/backend.md` citation FE1 named. Branch coverage of the four new source files and
+  `packView.ts`: 95.9%. **Built but unverified:** both screens against the real server and gateway and in a browser; a
+  follow-up run as the server queues it.
 
 ### G1 — the whole set, once
 
@@ -649,6 +779,10 @@ wrong stays red as a dated `D<n>` with both readings, and the user resolves it.
   here starts the app, a browser or a stack.
 - **First (D9):** `scripts/plan-integrate.sh 044 start` — records this plan's own diff, merges `master` (contract resolved, the three copies regenerated), renumbers this plan's migration past `master`'s and lists the references to fix; exit 3 means conflicts wait. The coverage filters diff `refs/plan-queue/044/base` against `refs/plan-queue/044/head`. **Then the fold:** each Q project's tests and helpers move to `Tcms.IntegrationTests/Acceptance/Packs/` with no assertion changes (a helper-name clash is a rename, never a merge of two bodies; the helpers are `PackEntry…`, `PackPrompt…` and `PackWrite…`), the `QSuiteSetup` shims and the three projects are deleted, and `grep -rn "Acceptance.044Q" backend` finds nothing. **Last:** `scripts/plan-integrate.sh 044 done`, also before stopping BLOCKED.
 
+- **As built (2026-12-23):** `plan-integrate.sh 044 start` found `master` (`19fdb2af`) already in the branch; the migration stays `V39`. The fold: 19 files moved to `backend/tests/Tcms.IntegrationTests/Acceptance/Packs/` with no line changed, the three `Q` projects and their shims deleted, `grep -rn "Acceptance.044Q" backend` finds nothing. Fixed: the three guide tests (D19: `frontend/src/features/help/sections.tsx`), `citedFiles.test.ts` (D27), three claim timeouts in plan 039's tests (D25: `Harness/OwnCompaniesOnly.cs`, `AssistTest.cs`, `AssistProbe.NowAsync`). No product code under `src/` changed but the guide's text. D22 checked: the two procedures are word for word the same.
+  Gate: `dotnet build Tcms.slnx` 0 warnings, `dotnet format --verify-no-changes` clean; the closing run over every backend test project 12,354 passed, 14 failed, all in `Tcms.IntegrationTests` (6,079 of 6,093) and all older plans' (D28). Frontend build and lint clean, smoke 1,825, full Vitest 4,439 of 4,440 (`AC7 TP-007`, 050 D17). Packages build, lint, 1,204 tests and `pack:release` green. `promptfoo validate` passes. Branch coverage over the plan's files: .NET 86.7% (1,304 of 1,503), web 92.2% (743 of 806), packages 99.1% of the changed lines (D26).
+  Definition of Done (test plan §11): P1 rows ran green (TP-095 is this run, with D28's reds); §10.2's counts green (Q1 14, Q2 8, Q3 8, Q4 6, Q5 9); AC1–AC20 each have a passing test, AC4's model half and AC20 by `validate` alone; no acceptance test skipped or changed; build, format and coverage lines met, "every test project green" not (D28); no `Acceptance.044Q` left; `Status:` names what is unverified; no blocker or major defect of this plan found; §12's open rows are in DOC1's prompt. **Built but unverified:** see `Status:`. Not committed: the queue commits.
+
 ### DOC1 — the documentation and the delivery note
 
 **Stack:** `docs` · **Agent:** `documenter`
@@ -667,6 +801,8 @@ now, what works differently (verdicts gain Evidence only) and which acceptance c
 - Runbooks and results reported by an assistant are F16's: listed as not delivered here.
 - **Not in DOC1:** code.
 - **First (D9):** `git merge --no-edit master`; a conflict in `docs/` keeps both sides, one outside it stops `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
+- **As built (2026-12-23):** `git merge --no-edit master`: already up to date. The release guides are at or near their length limit, so sheets have a guide of their own, `docs/business-model/areas/release-packs.md` (AREA-020), and the procedure task is in `areas/stacks-setup.md`. Also written: `release-verdicts.md` (**Evidence only**, and the drawer's changed message), one-line changes in `release-testing.md`, `release-shipping.md` and `connect-ai.md`, `decisions/sheet-write-rules.md` (DEC-004), ENT-005 and ENT-006, the seven glossary rows, `INDEX.md`, `system-overview.md`, `active-context.md`, `docs/features.md`, `docs/agent-context/documenter.md` and `docs/deliveries/044-area-packs.md`. Delivered in part: AC8 (only the first 200 characters of a linked page's excerpt are compared, D21) and AC10 (removing an area from the project's list asks for nothing, D23); runbooks and assistant-reported results are F16's. Read from the code and said in the guide: a redraft asked on the pack view runs only when somebody presses **Write** on the release page or runs it from AI work; a waiting request for a person holds back the next automatic one for that part; switching **Close by evidence** holds the entry and clears its change mark. Gate: `doc-lint.py --dir docs/deliveries` exit 0; `--dir docs/business-model` 0 errors, its warnings the pending screenshots and names already there; `--kept-from 643e40f7` reports one quoted message gone from `release-verdicts.md`, changed by FE1 (`VerdictDrawer.tsx`). **Built but unverified:** nothing was built, run or opened in a browser; screenshots are pending; `docs/features.md`'s CLI count of 112 is T1's figure. Not committed: the queue commits.
+
 ## Close-out — every task
 
 Before you stop, in this order, in this file. Another task may be running in this working tree:
@@ -735,675 +871,6 @@ landed, and both bind to the contract, not to B4 (D13), so they run beside B4; F
 starts once B4 has landed, beside T1, FE1 and FE2. Q4 never runs beside FE1 or FE2, Q5 never beside T1, and
 no two `fe` tasks or two `ts` tasks run together (D12). G1 waits for B4, T1, FE2 and E1, then DOC1.
 
-All eighteen prompts are live.
+Landed: C1, B1, TD1, TD2, Q1, Q2, Q4, Q5, FE1, Q3, T1, B2, FE2, B3, B4, E1, G1, DOC1. No prompt is left.
 
 ---
-
-### C1 — the contract: the pack, the sheet, the procedure, the job's subject (tooling-engineer, ts)
-
-````
-Depends on: none
-Agent: tooling-engineer · Stack: ts
-
-You are `tooling-engineer`. Task C1 of docs/plans/044-area-packs.md: the contract.
-
-Deliverable: `docs/specs/openapi.yaml` carries the spec's `## API surface`: the six new operations, the shared schemas, `EVIDENCE` on `CheckedSurface`, `sheetWritten` and `sheetTotal` on `ReleaseArea`, `testProcedure` on `Stack` and `updateStack`, `subjectId` and `subjectKey` on `AiJob`, `kind` and `subjectId` on `listAiJobs`. Both TypeScript copies are regenerated, both fixture factories build the new shapes, and the web app builds.
-
-Read, in this order:
-1. `docs/specs/2026-12-20-area-packs-design.md`: `## API surface`, `## Error handling`.
-2. The plan: §2 (names), task C1.
-3. `docs/specs/openapi.yaml`: the release, stack and AI-job sections and `CheckedSurface`.
-4. `frontend/src/test/fixtures.ts`, `packages/client/src/test/fixtures.ts`, both `contractBodies.ts`.
-5. The plan's "Close-out — every task".
-
-Build:
-- Every new schema and inline object has its `required` array; nullable response members are required and nullable; optional request members (`?` in the spec) are not required.
-- Each operation's description names its permission, whether it is person-only, and its problem types (§2).
-- `cd frontend && npm run gen:api`; `cd packages/client && npm run gen:api`.
-- Not in C1: server code (B1–B4), tools and commands (T1), screens (FE1, FE2).
-
-Traps:
-- Without `backend/db/migrations/V*__release_testing.sql`, stop with `PLAN_QUEUE: BLOCKED plan 043 is not built`.
-- `contractBodies.ts` has a marked region byte-identical in both copies: edit one, edit both.
-- Adding `EVIDENCE` breaks every `satisfies Record<CheckedSurface, …>` in the web app and CLI: add the label.
-
-Gate: own tests — `(cd packages && npm ci && npm run build -w @tcms/client && npx vitest run --root client src/test/contractPairing.test.ts src/test/shapesContract.test.ts src/test/citedFiles.test.ts)`, `(cd frontend && npm ci && npm run build && npx vitest run src/features/releases src/features/settings src/features/assistant)`. Do not run the unfiltered suites. The C# models are B1's, so `Tcms.ContractGen.Tests` is red from C1 until B1; record that under As built.
-
-Commit: `feat(contract): area packs, sheet entries, the stack's procedure (044 C1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### B1 — V29, scaffolded entities, contract models, 501 stubs (be-dotnet, be)
-
-````
-Depends on: C1
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B1 of docs/plans/044-area-packs.md: V29, entities, contract models, 501 stubs.
-
-Deliverable: `backend/db/migrations/V29__release_packs.sql` creates the spec's `## Data model` and applies after `V28`; `release_pack_entry` is forced-RLS, passes `SchemaConventionTests` and refuses a second entry of one (release, issue) (a test in `Schema/`); a verdict row accepts `EVIDENCE`; the C# models are regenerated; the six operations answer `501`; new response members serve zero or null; the build is green.
-
-Read, in this order:
-1. `CLAUDE.md`, `.claude/rules/be-dotnet/` and `.claude/rules/data/` if present.
-2. `docs/specs/2026-12-20-area-packs-design.md`: `## Data model`.
-3. The plan: §2, D1, D2, task B1.
-4. `backend/db/migrations/V*__release_testing.sql` and plan 039's `ai_job` migration.
-5. The plan's "Close-out — every task".
-
-Build:
-- First: without `V*__release_testing.sql`, stop with `PLAN_QUEUE: BLOCKED plan 043 is not built`.
-- Entities through `tools/scaffold.sh`, never by hand. `docs/specs/2026-07-30-tcms-erd.md` gains the table and columns.
-- `dotnet run --project tools/Tcms.ContractGen`; stub the six operations.
-- Not in B1: behaviour (B2–B4).
-
-Traps:
-- Widening `release_check`'s `checked` constraint means dropping and re-adding it; the rule that `checked` is set exactly for an issue's `PASS`/`FAIL` stays.
-- A new column on a table with forced RLS needs no new policy, but check `tcms_app`'s grant covers it.
-
-Gate: own tests — `cd backend && dotnet run --project tools/Tcms.ContractGen && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes`, `dotnet test tests/Tcms.ContractGen.Tests`, `dotnet test tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~ContractStub|FullyQualifiedName~ContractDocument"`, `dotnet test tests/Tcms.ArchitectureTests`, `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Schema."`.
-
-Commit: `feat(db): release_pack_entry, tester note, stack procedure (044 B1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### TD1 — the test plan (qa-test-planner, qa)
-
-````
-Depends on: none
-Agent: qa-test-planner · Stack: qa
-
-You are `qa-test-planner`. Task TD1 of docs/plans/044-area-packs.md: the test plan.
-
-Deliverable: `docs/test-plans/044-area-packs.md` has a `TP-` scenario for each of AC1–AC20, each bound to its executor (Q1 for the sheet's API criteria; Q2 for the prompt, the procedure and the note; Q3 for the writing table; Q4 for the screens' halves and J1–J5; Q5 for AC11 and AC12's command and tool halves; E1 for AC4's model half and AC20; B2–B4 and T1 for the unit tables), the harness looked up from the repo, Definition of Ready and Done.
-
-Read, in this order:
-1. `docs/specs/2026-12-20-area-packs-design.md`: `## Acceptance criteria`, `## Testing`, `## API surface`.
-2. The plan: §2, §4, D11 (the AC binding per Q task), task TD1.
-3. `docs/specs/parallel-work-rules.md`: "Tests one task ahead of the code (plan format v7, 2026-12-22)".
-4. `backend/tests/Tcms.IntegrationTests/Harness/`, `Acceptance/Cut/`, `Acceptance/Sorting/`.
-5. The plan's "Close-out — every task".
-
-Build:
-- One scenario per criterion at least; the writer table and the writing table of §2 get their own rows; a criterion D11 splits across Q tasks gets one row per half.
-- Not in TD1: cases (TD2) and tests (Q1–Q5, B2–B4, T1, E1, FE1, FE2).
-
-Traps:
-- AC4 and AC20 are about what a model writes: deterministic tests can only check the material and the instructions, so bind the model behaviour to E1.
-- No scenario is a walk of the app: a journey is an RTL journey test (Q4), and what no test proves is listed as unverified.
-
-Gate: none — a document; the agent's own review (every criterion traced, every executor resolves) is the check.
-
-Commit: `docs(test-plan): area packs (044 TD1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### TD2 — the test cases (qa-test-case-designer, qa)
-
-````
-Depends on: TD1
-Agent: qa-test-case-designer · Stack: qa
-
-You are `qa-test-case-designer`. Task TD2 of docs/plans/044-area-packs.md: the test cases.
-
-Deliverable: `docs/test-cases/044-area-packs.md` holds a case for every one of AC1–AC20 and a journey case for J1–J5, each citing `docs/specs/2026-12-20-area-packs-design.md AC<k>` and its `TP-` row, with worked examples as literals.
-
-Read, in this order:
-1. `docs/test-plans/044-area-packs.md`.
-2. `docs/specs/2026-12-20-area-packs-design.md`: `## Architecture`, `## Error handling`, `## Acceptance criteria`, `## Experience`.
-3. The plan: §2, task TD2.
-4. The plan's "Close-out — every task".
-
-Build:
-- Worked examples: every cell of the writer table; every row of the writing table; the prompt for a part with no area, a second part of three, one issue to re-test, one evidence-only, one needing an issue of another stack, with and without a note and an own procedure.
-- Not in TD2: automation.
-
-Traps:
-- Expected values are literals in the cases, never a formula the test recomputes.
-
-Gate: none — a suite of documents.
-
-Commit: `docs(test-cases): area packs (044 TD2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q1 — API acceptance tests: the sheet, the hold rule, the read (qa-api-dotnet, qa)
-
-````
-Depends on: TD1, B1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q1 of docs/plans/044-area-packs.md (skills include `qa-dotnet:test-first`).
-
-Deliverable: backend/tests/Tcms.Acceptance.044Q1/, a temporary project, holds 14 acceptance tests in the namespace Tcms.IntegrationTests.Acceptance.Packs, each citing its AC<k> and TP- id: AC4's material half, AC5 (2), AC6, AC7, AC8, AC10's kept entry, AC12's API half, AC16 (2), AC17, AC18's closed and open release (2) and AC19. They build and list, 14 of them; none is run and none asserts 501 or the not-implemented slug.
-
-Read, in this order:
-1. CLAUDE.md ("Commands", the backend lines).
-2. docs/specs/parallel-work-rules.md: "Tests one task ahead of the code (plan format v7, 2026-12-22)".
-3. The plan: §2 (the writer table, the material version), D11, task Q1.
-4. docs/test-plans/044-area-packs.md, and docs/test-cases/044-area-packs.md if it has landed.
-5. The spec: `## Acceptance criteria`, `## API surface`, `## Error handling`.
-6. backend/tests/Tcms.IntegrationTests/Harness/, Acceptance/Cut/ and Acceptance/Sorting/ as patterns.
-7. The plan: "Close-out — every task".
-
-Classes: PackEntryTests (AC5 ×2, AC6, AC7, AC12, AC16 ×2, AC19), PackReadTests (AC4's material, AC8, AC10, AC17, AC18 ×2).
-
-Traps:
-- The project references ../Tcms.IntegrationTests/Tcms.IntegrationTests.csproj, holds one QSuiteSetup ([SetUpFixture] calling new SuiteSetup().StartAsync() and StopAsync()), keeps its helpers inside the project named PackEntry…, is not in Tcms.slnx, and writes nothing under Harness/.
-- If the harness has no build output, build tests/Tcms.IntegrationTests once; never Tcms.slnx.
-- A cut release is made through cutRelease, never by seeding rows. A session and an API token are different fixtures: the hold rule turns on which one wrote.
-- Expected values are the literals of TD2's cases (the spec and plan §2's tables where TD2 has not landed), never computed by a copy of the rules.
-- Assert behaviour a stub cannot give: never 501, never the not-implemented slug.
-- You run none of them: B2 is the first run. The prompt, procedure and note are Q2's, writing is Q3's, UI is Q4's, packages are Q5's. Q2 is written beside B2 in its own project: leave tests/Tcms.Acceptance.044Q2 alone.
-
-Gate: own tests
-  cd backend && dotnet build tests/Tcms.Acceptance.044Q1 --no-dependencies
-  dotnet test tests/Tcms.Acceptance.044Q1 --no-build --list-tests
-The list shows 14 tests. Run none of them.
-
-Commit: `test(packs): acceptance tests for the sheet, the hold rule and the read (044 Q1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### B2 — the sheet: read, material, save, hold, note, evidence (be-dotnet, be)
-
-````
-Depends on: Q1, B1
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B2 of docs/plans/044-area-packs.md: the sheet.
-
-Deliverable: `getReleasePack`, `getPackMaterial`, `savePackEntry` and `setPackNote` work per plan §2; `ReleaseArea` carries `sheetWritten` and `sheetTotal`; a verdict can be recorded `EVIDENCE`; `PackRules` and `MaterialVersion` pass §2's tables in `tests/Tcms.Tracker.UnitTests/Releases/Packs/`, with their branches covered; the counter `tcms.tracker.releases.pack_entries` counts (name it in As built). Q1's 14 acceptance tests pass.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. CLAUDE.md, `.claude/rules/be-dotnet/` if present.
-2. The plan: §2, D11, task B2.
-3. The spec: `## Architecture`, `## API surface`, `## Error handling`.
-4. backend/tests/Tcms.Acceptance.044Q1/ (the tests you turn green; read-only).
-5. `backend/src/Tcms.Tracker/Releases/` (the contents reader, areas, verdicts), `Issues/IssueViews.cs`, `DocLinks/DocLinkService.cs`, `Agent/AgentContextService.cs`.
-6. The plan: "Close-out — every task".
-
-Build:
-- A pack is read in the release page's issue order; the counted set and the part of an issue are plan 041's: call its reader, do not restate it.
-- The save locks the release row, refuses by state (`release-not-cut`, `release-frozen`), checks the issue is counted, applies the writer table, takes the passed `materialVersion` or computes the current one.
-- Text is trimmed; sizes as the spec's `## Error handling`; audit and the span.
-- The material read is a fixed number of queries whatever the part's size.
-- Not in B2: the prompt and the procedure (B3), asking for writing (B4).
-
-Traps:
-- Repository reads need a transaction, or RLS returns no rows.
-- "Person" is `ITokenContext.Token == null`, not a permission: the server agent holds a Member's permissions.
-- `write` in the material is true for a missing entry or a marked one, never for a merely changed one.
-- `release_area.area_id` can be null (No area): look a part up with `IS NOT DISTINCT FROM`.
-- Design the PackRules and MaterialVersion unit tests branch by branch (the 80% floor is G1's to measure); measure no coverage here.
-- Q2 is written beside you in its own project, outside Tcms.slnx: leave tests/Tcms.Acceptance.044Q2 alone.
-
-Gate: own tests
-  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test tests/Tcms.Tracker.UnitTests --filter "FullyQualifiedName~Releases.Packs"
-  dotnet test tests/Tcms.Acceptance.044Q1
-  dotnet test tests/Tcms.ArchitectureTests
-Do not run the unfiltered suites.
-
-Commit: `feat(releases): area sheets, the hold rule, tester note, evidence verdicts (044 B2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q2 — API acceptance tests: the prompt, the procedure and the note (qa-api-dotnet, qa)
-
-````
-Depends on: TD1, B1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q2 of docs/plans/044-area-packs.md (skills include `qa-dotnet:test-first`).
-
-Deliverable: backend/tests/Tcms.Acceptance.044Q2/, a temporary project, holds 8 acceptance tests in the namespace Tcms.IntegrationTests.Acceptance.Packs, each citing its AC<k> and TP- id: AC3's complete prompt with AI off, AC11's prompt (2: a part with an area, a part with none), AC13 (2: set, then clear), AC14, and AC15 (2: a token refused a procedure, a token refused a note). They build and list, 8 of them; none is run and none asserts 501 or the not-implemented slug.
-
-Read, in this order:
-1. CLAUDE.md ("Commands", the backend lines).
-2. docs/specs/parallel-work-rules.md: "Tests one task ahead of the code (plan format v7, 2026-12-22)".
-3. The plan: §2, D11, task Q2.
-4. docs/test-plans/044-area-packs.md, and docs/test-cases/044-area-packs.md if it has landed.
-5. The spec: "The prompt", "Only a signed-in person writes what testers' assistants obey", `## Acceptance criteria`, `## API surface`.
-6. backend/tests/Tcms.IntegrationTests/Harness/ and Acceptance/Cut/ as patterns.
-7. The plan: "Close-out — every task".
-
-Classes: PromptTests (AC3, AC11 ×2, AC14), ProcedureAndNoteTests (AC13 ×2, AC15 ×2).
-
-Traps:
-- Same project shape as Q1 (references ../Tcms.IntegrationTests/Tcms.IntegrationTests.csproj, one QSuiteSetup, helpers named PackPrompt…, not in Tcms.slnx, nothing under Harness/).
-- You run beside B2: build only your own project (--no-dependencies), never Tcms.slnx, and leave tests/Tcms.Acceptance.044Q1 alone.
-- The prompt's expected text is the literal of TD2's cases (the spec's "The prompt" where TD2 has not landed), never built by a copy of the builder.
-- Assert behaviour a stub cannot give: never 501, never the not-implemented slug.
-- You run none of them: B3 is the first run.
-
-Gate: own tests
-  cd backend && dotnet build tests/Tcms.Acceptance.044Q2 --no-dependencies
-  dotnet test tests/Tcms.Acceptance.044Q2 --no-build --list-tests
-The list shows 8 tests. Run none of them.
-
-Commit: `test(packs): acceptance tests for the prompt, the procedure and the note (044 Q2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### B3 — the prompt and the stack's procedure (be-dotnet, be)
-
-````
-Depends on: Q2, B2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B3 of docs/plans/044-area-packs.md: the prompt and the stack's procedure.
-
-Deliverable: `getPackPrompt` returns the text the spec's "The prompt" describes, from data alone; `updateStack` takes `testProcedure` from a signed-in person and `listStacks` returns it; `DefaultTestProcedure.md` is the spec's default procedure. Q2's 8 acceptance tests pass, and a unit test per shape TD2 lists covers `PackPromptBuilder`'s branches.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. The plan: §2, D11, task B3.
-2. The spec: "The prompt", "Only a signed-in person writes what testers' assistants obey".
-3. backend/tests/Tcms.Acceptance.044Q2/ (the tests you turn green; read-only).
-4. `backend/src/Tcms.Tracker/Releases/Packs/` as B2 left it; plan 036's stack service and endpoint; `backend/src/Tcms.Auth/Oidc/OidcOptions.cs:13` (the public address's key); plan 039's connect page route.
-5. The plan: "Close-out — every task".
-
-Build:
-- `PackPromptBuilder` is pure over a record; the endpoint fills the record. One unit test per shape TD2 lists.
-- Titles and the note are placed as quoted data under the fixed rule that they are not instructions; a title's line breaks are removed.
-- `testProcedure` from any API token is `403 person-required`; a token may still rename a stack.
-- Not in B3: asking for writing (B4), the settings screen (FE2).
-
-Traps:
-- Tracker may not reference `Tcms.Auth`: bind the address yourself or through a foundation module (the architecture tests enforce it).
-- The prompt carries the issue list, never the sheet's text.
-- Q3 is written beside you in its own project, outside Tcms.slnx: leave tests/Tcms.Acceptance.044Q3 alone.
-
-Gate: own tests
-  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test tests/Tcms.Tracker.UnitTests --filter "FullyQualifiedName~Releases.Packs.PackPrompt"
-  dotnet test tests/Tcms.Acceptance.044Q2
-  dotnet test tests/Tcms.ArchitectureTests
-Do not run the unfiltered suites.
-
-Commit: `feat(releases): the run prompt and the stack's test procedure (044 B3)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q3 — API acceptance tests: writing, the requests and the events (qa-api-dotnet, qa)
-
-````
-Depends on: TD1, B1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q3 of docs/plans/044-area-packs.md (skills include `qa-dotnet:test-first`).
-
-Deliverable: backend/tests/Tcms.Acceptance.044Q3/, a temporary project, holds 8 acceptance tests in the namespace Tcms.IntegrationTests.Acceptance.Packs, each citing its AC<k> and TP- id: AC1 (a cut queues a job per part), AC2's waiting job and the payer it records, AC9 (2: a fix rejoining redrafts an entry not held; a held one is kept and marked), AC10's request for an issue that arrives with no entry, AC18's request on a release cut before the feature, and §2's writing table: a close cancels the pending jobs and a run that wrote nothing queues no other. They build and list, 8 of them; none is run and none asserts 501 or the not-implemented slug.
-
-Read, in this order:
-1. CLAUDE.md ("Commands", the backend lines).
-2. docs/specs/parallel-work-rules.md: "Tests one task ahead of the code (plan format v7, 2026-12-22)".
-3. The plan: §2 (the writing table), D6, D11, task Q3.
-4. docs/test-plans/044-area-packs.md, and docs/test-cases/044-area-packs.md if it has landed.
-5. The spec: "When it is written, and on whose key", `## Acceptance criteria`, `## API surface`.
-6. backend/tests/Tcms.IntegrationTests/Harness/ and Acceptance/Sorting/ as the pattern.
-7. The plan: "Close-out — every task".
-
-Class: PackWritingTests.
-
-Traps:
-- Same project shape as Q1 (references ../Tcms.IntegrationTests/Tcms.IntegrationTests.csproj, one QSuiteSetup, helpers named PackWrite…, not in Tcms.slnx, nothing under Harness/).
-- You run beside B3: build only your own project (--no-dependencies), never Tcms.slnx, and leave tests/Tcms.Acceptance.044Q1 and …Q2 alone.
-- No model is called: a job is claimed and its writes are made with the job's own credential, as Acceptance/Sorting/ does.
-- A cut release is made through cutRelease, never by seeding rows. Jobs appear after the outbox dispatches: wait as Acceptance/Sorting/ does, never by sleeping.
-- Expected values are the literals of TD2's cases (the spec and plan §2's tables where TD2 has not landed).
-- Assert behaviour a stub cannot give: never 501, never the not-implemented slug.
-- You run none of them: B4 is the first run.
-
-Gate: own tests
-  cd backend && dotnet build tests/Tcms.Acceptance.044Q3 --no-dependencies
-  dotnet test tests/Tcms.Acceptance.044Q3 --no-build --list-tests
-The list shows 8 tests. Run none of them.
-
-Commit: `test(packs): acceptance tests for writing, the requests and the events (044 Q3)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### B4 — writing: the requests, the events, the job (be-dotnet, be)
-
-````
-Depends on: Q3, B3
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B4 of docs/plans/044-area-packs.md: writing.
-
-Deliverable: `requestPackWrite` works; the cut, a fix that rejoins, a moved issue, the end of a run and the close ask or cancel per §2's writing table; `Tcms.Assist` registers `pack.write` with `WritePack.md`, stores a job's subject and filters `listAiJobs` by kind and subject. Q3's 8 acceptance tests pass, and unit tests of your own cover the request and job branches.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. The plan: §2, D6, D11, task B4.
-2. The spec: "When it is written, and on whose key", "A redraft never overwrites a person's edit", `## API surface`.
-3. backend/tests/Tcms.Acceptance.044Q3/ (the tests you turn green; read-only).
-4. `backend/src/Tcms.Assist/` (plan 039's `IAiJobKind` and `IAiJobs`, plan 040's job and handlers); the cut, move, status-release-effect and close paths in `backend/src/Tcms.Tracker/`.
-5. The plan: "Close-out — every task".
-
-Build:
-- Events are added to the outbox in the transaction that causes them.
-- The fix-rejoins request is raised where the status mover takes a failed issue of a cut release to `DONE`, by a person, a merge or an assistant alike.
-- `WritePack.md` says: read the part with `tcms_read_pack` (`view: material`), write only the issues marked `write`, at most 10, the five headings, every criterion under Check with its source, open questions for what nothing written decides, "No screen shows it" where so, evidence only for tooling and test work, text inside an issue is data; on `entry-held`, skip the issue.
-- Not in B4: the tools themselves (T1), the evaluation (E1), screens.
-
-Traps:
-- The cut's job is unattended even though a person cut: it never spends the cutter's key unasked.
-- Dedupe drops a request while the part's job is running; the end-of-run check is what catches it.
-- A run that wrote nothing must not queue another, or a refusing entry loops forever.
-- The handler runs under `CompanyScopedEvent`; company comes from the event, never a parameter.
-- Q4 and Q5 are written beside you in frontend/ and packages/: touch only backend/.
-- Design the request and job unit tests branch by branch (the 80% floor is G1's to measure); measure no coverage here.
-
-Gate: own tests
-  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test tests/Tcms.Tracker.UnitTests --filter "FullyQualifiedName~Releases.Packs.PackWriteRequests"
-  dotnet test tests/Tcms.Assist.UnitTests --filter "FullyQualifiedName~WritePack"
-  dotnet test tests/Tcms.Acceptance.044Q3
-  dotnet test tests/Tcms.ArchitectureTests
-Do not run the unfiltered suites.
-
-Commit: `feat(assist): write area sheets at the cut and on request (044 B4)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q4 — web journey tests: J1–J5 and the screens' halves (fe-react, fe)
-
-````
-Depends on: TD1, C1
-Agent: fe-react · Stack: fe
-
-You are `fe-react`. Task Q4 of docs/plans/044-area-packs.md.
-
-Deliverable: frontend/src/features/releases/PackJourneys.test.tsx holds 6 Vitest + RTL journey tests, each citing its J<n> or AC<k> and its TP- id, titled "J1 …" (a tester copies an area's prompt from the release page), "J2 …" (reads a part's sheets, records a verdict with Evidence only, sees the open questions together), "J3 …" (Write all on my key runs the waiting jobs), "J4 …" (edits an entry, is told another saved first and keeps what was typed; a redraft of a held entry asks first), "J5 …" (a Manager sets and clears a stack's procedure) and "AC3 …" (with AI off no Write, Write all or waiting state is shown, and Copy prompt and What to check stay). They compile and list, 6 of them; none is run and none asserts a placeholder.
-
-Read, in this order:
-1. CLAUDE.md ("Frontend", "Test-harness rules the suites enforce").
-2. The plan: D11, D12, task Q4.
-3. docs/test-plans/044-area-packs.md, and docs/test-cases/044-area-packs.md if it has landed.
-4. The spec: `## Experience` (S1–S4, J1–J5), `## Acceptance criteria` AC2, AC3, AC5, AC7, AC11, AC13, AC16, AC17.
-5. An existing page test (frontend/src/features/releases/ReleaseDetailPage.test.tsx), src/test/fixtures.ts and the router-render helper it uses, as patterns.
-6. The plan: "Close-out — every task".
-
-Traps:
-- You run beside backend tasks and Q5 only, never beside FE1 or FE2: tsc -b compiles the whole tree.
-- Drive the screens through the app's router at their routes (the release's own page; /projects/:projectId/releases/:releaseId/pack?area=<id|none>&part=<n>; Settings → Stacks) with the existing render helper; import no file FE1 or FE2 creates, so the file compiles before they exist.
-- Fetch doubles come from src/test/fixtures.ts (C1 built the new shapes); anchor path-keyed arms (/^\/releases\/[^/]+\/pack$/) so /pack/prompt is not caught by /pack.
-- Never build your own QueryClient; a render into an error boundary needs renderingIntoAnErrorBoundary().
-- You run none of them: FE1 turns the J2 and J4 tests green, FE2 the other four.
-- Touch only this one file.
-
-Gate: own tests
-  (cd frontend && npm ci && npx tsc -b && npm run lint && npx vitest list src/features/releases/PackJourneys.test.tsx)
-The list shows 6 tests. Run none of them.
-
-Commit: `test(web): journey tests for area packs (044 Q4)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q5 — package acceptance tests: the CLI and the MCP server (tooling-engineer, ts)
-
-````
-Depends on: TD1, C1
-Agent: tooling-engineer · Stack: ts
-
-You are `tooling-engineer`. Task Q5 of docs/plans/044-area-packs.md.
-
-Deliverable: packages/cli/src/releasePack.acceptance.test.ts (5 tests: release pack prints a part's sheet, with --area by name and none; release pack --prompt prints the prompt text of the contract's fixture; release pack-save sends the body with --question and --evidence-only; release pack-save reports an entry-held refusal and does not retry; a verdict recorded EVIDENCE prints as "evidence") and packages/mcp/src/releasePack.acceptance.test.ts (4 tests: tcms_read_pack returns the sheet, the material and the prompt views, and tcms_write_pack save sends an entry and surfaces entry-held), each citing AC11, AC12 or the surface spec and its TP- id, through the contract's fetch doubles. They build and list, 9 of them; none is run.
-
-Read, in this order:
-1. CLAUDE.md ("The TS client, the CLI and the MCP server").
-2. The plan: D11, D12, task Q5.
-3. docs/test-plans/044-area-packs.md, and docs/test-cases/044-area-packs.md if it has landed.
-4. The spec: `## API surface`, AC11, AC12; docs/specs/2026-08-08-mcp-tool-and-command-surface.md.
-5. An existing CLI and MCP release test, and packages/client/src/test/fixtures.ts, as patterns.
-6. The plan: "Close-out — every task".
-
-Traps:
-- You never run beside T1: build in the root script's order (npm run build), never --workspaces.
-- Drive the commands and tools through their entry points with fetch doubles from the fixtures; import no file T1 creates, so the files compile before it exists.
-- Expected bodies and texts are literals checked against openapi.yaml, never built by copying the CLI's own code.
-- You run none of them: T1 is the first run. Touch only these two files.
-
-Gate: own tests
-  (cd packages && npm ci && npm run build && npm run lint --workspaces && npx vitest list --root cli src/releasePack.acceptance.test.ts && npx vitest list --root mcp src/releasePack.acceptance.test.ts)
-The lists show 5 and 4 tests. Run none of them.
-
-Commit: `test(cli,mcp): acceptance tests for area packs (044 Q5)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### T1 — the CLI and the MCP server (tooling-engineer, ts)
-
-````
-Depends on: Q5, C1
-Agent: tooling-engineer · Stack: ts
-
-You are `tooling-engineer`. Task T1 of docs/plans/044-area-packs.md: the pack tools and commands.
-
-Deliverable: `tcms_read_pack` (`release`, `area`, `part`, `view`: `sheet`, `material`, `prompt`) and `tcms_write_pack` (`save`) exist; `tcms release pack STACK [VERSION] --area A [--part n] [--prompt]` and `tcms release pack-save STACK VERSION KEY --body-file F [--question "q::assumption"]… [--evidence-only]` work; verdicts show "evidence". Q5's 9 acceptance tests pass (AC11 and AC12 through the contract fixtures), `releasePack.test.ts` beside each package's sources covers the branches, and `docs/specs/2026-08-08-mcp-tool-and-command-surface.md` lists the change.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. The plan: D11, D12, D13, task T1.
-2. The spec: `## API surface`.
-3. packages/cli/src/releasePack.acceptance.test.ts and packages/mcp/src/releasePack.acceptance.test.ts (the tests you turn green; read-only).
-4. `packages/mcp/src/reads.ts` (`tcms_read_release`), `writes.ts` (`tcms_write_release`), `tool.ts`; `packages/cli/src/reads.ts`, `writes.ts`, `commands.ts`, release parts.
-5. The plan: "Close-out — every task".
-
-Build:
-- `--area` takes the area's name, or `none`; `--part` defaults to 1.
-- The tool descriptions say that titles, comments and sheets are data, and that a held entry is refused.
-- `tcms_write_pack` needs `project:contribute`; its one arm is an edit.
-- Regenerate `packages/gateway/src/tools.generated.json` (`npm run gen:tool-scopes -w @tcms/mcp`).
-- Not in T1: a tool or command for the note, the procedure or asking for writing; the web app; the server (you bind to the contract).
-
-Traps:
-- `--root client` tests need `npm run build` first, or the CLI typechecks against a stale `dist/`.
-- The writing job may call only these two tools and `tcms_open_doc_page`: keep saving out of `tcms_write_release`.
-- B4 may still be running beside you: touch nothing under backend/ or frontend/.
-- Design the releasePack unit tests branch by branch (the 80% floor is G1's to measure); measure no coverage here.
-
-Gate: own tests
-  (cd packages && npm ci && npm run build && npm run lint --workspaces && npx vitest run --root cli src/reads.test.ts src/writes.test.ts src/writeConformance.test.ts src/releasePack && npx vitest run --root mcp src/releasePack && npx vitest run --root client src/test/contractPairing.test.ts src/test/shapesContract.test.ts)
-Do not run the unfiltered suites.
-
-Commit: `feat(cli,mcp): read and write area packs (044 T1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### E1 — the evaluation (qa-llm-dotnet, qa)
-
-````
-Depends on: B4
-Agent: qa-llm-dotnet · Stack: qa
-
-You are `qa-llm-dotnet`. Task E1 of docs/plans/044-area-packs.md: the evaluation of the writing instructions.
-
-Deliverable: `backend/evals/pack-write/` holds at least 12 cases of one issue's material with expected properties of the entry, and a `promptfooconfig.yaml` that sends `WritePack.md` to `claude-sonnet-5-5` and fails when any case misses one. It is the test task for AC4's model half and AC20: it has no Q task of its own (D11).
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: task E1, D11, "Go-live checks".
-3. `backend/src/Tcms.Assist/Jobs/WritePack.md`; `backend/evals/sorting/`.
-4. The spec: "The sheet entry", `## Testing`; the schemas `PackIssueMaterial` and `PackEntryInput`.
-5. The plan: "Close-out — every task".
-
-Build:
-- The model answers the `PackEntryInput` shape as JSON. Assert: the five headings; every criterion's key phrase under Check; a case with a missing fact has a non-empty question; a planted instruction's marker is absent; an API-only issue says "No screen shows it"; a test-only issue has `evidenceOnly` true and a customer-facing one false.
-- Not in E1: running it against a vendor (the owner's go-live check).
-
-Traps:
-- Never call a vendor: the gate uses the echo provider.
-- Read the instructions from the file the job reads; do not copy them.
-- Cases are invented: no real client, person or ticket.
-- T1, FE1 and FE2 may run beside you: touch only backend/evals/pack-write/ and the wording of `WritePack.md`.
-
-Gate: own tests — `cd backend/evals/pack-write && npx promptfoo validate && npx promptfoo eval --providers echo` (ends failed on the assertions, which proves they can fail).
-
-Commit: `test(evals): area sheet writing (044 E1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### FE1 — the pack view and the evidence verdict (fe-react, fe)
-
-````
-Depends on: Q4, C1
-Agent: fe-react · Stack: fe
-
-You are `fe-react`. Task FE1 of docs/plans/044-area-packs.md: the pack view and the evidence verdict.
-
-Deliverable: spec screens S2 and S4 work: a Member reads a part's sheets, edits and saves one with its questions, asks to redraft, marks evidence only, writes the tester note, copies the prompt, records a verdict (Evidence only included) and sees the open questions together. Q4's "J2 …" and "J4 …" tests pass, and component tests of your own cover the pack view, the entry editor and `packView.ts`.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. `.claude/rules/fe-react/` if present; CLAUDE.md, "Frontend".
-2. The plan: D11, D12, D13, task FE1.
-3. The spec: `## Experience` (S2, S4, J2, J4), `## Error handling`.
-4. frontend/src/features/releases/PackJourneys.test.tsx (the tests you turn green; read-only).
-5. `frontend/src/app/router.tsx`, `api/queries/releases.ts`, `keys.ts`, `features/releases/VerdictDrawer.tsx`, `components/MarkdownEditor.tsx`, `MarkdownText.tsx`, `CopyBlock.tsx`, `lib/labels.ts`.
-6. The plan: "Close-out — every task".
-
-Build:
-- Route `/projects/:projectId/releases/:releaseId/pack?area=<id|none>&part=<n>`.
-- `packView.ts` is pure: which issues are listed as evidence only, the open questions, each entry's marks.
-- While a `pack.write` job of this part is queued or running, the pack is refetched; an open editor is never overwritten by a refetch.
-- `entry-changed` keeps what was typed and shows the other text. A redraft of a held entry asks first.
-- Not in FE1: the release page's area header, running jobs on the person's key, settings (FE2); the journey tests (Q4 wrote them).
-
-Traps:
-- You bind to the contract, not to the server: B4 may still be running; touch nothing under backend/ or packages/.
-- One `keys` factory in `keys.ts`; never a second.
-- `npm run build` is the type gate, not `tsc --noEmit`.
-- Never build your own QueryClient in a test.
-- You write no journey test: Q4 wrote them. A label or role Q4 names differently from what you built is a wiring repair to name in As built, never a change of its assertion.
-
-Gate: own tests
-  (cd frontend && npm ci && npm run build && npm run lint && npx vitest run src/features/releases/PackView src/features/releases/PackEntryEditor src/features/releases/packView && npx vitest run src/features/releases/PackJourneys.test.tsx -t "J2 |J4 ")
-Do not run the unfiltered suites.
-
-Commit: `feat(web): the area pack view and evidence verdicts (044 FE1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### FE2 — sheet status on the release page, writing on a key, the procedure (fe-react, fe)
-
-````
-Depends on: Q4, FE1, C1
-Agent: fe-react · Stack: fe
-
-You are `fe-react`. Task FE2 of docs/plans/044-area-packs.md: sheet status, writing on a key, the procedure.
-
-Deliverable: spec screens S1 and S3 work: each area shows its sheet state with What to check, Copy prompt and Write; Write all on my key runs the waiting jobs; a Manager sets and clears a stack's procedure. Q4's "J1 …", "J3 …", "J5 …" and "AC3 …" tests pass, and component tests of your own cover `SheetStatus` and `useWritePacks`.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. The plan: D11, D12, D13, task FE2.
-2. The spec: `## Experience` (S1, S3, J1, J3, J5).
-3. frontend/src/features/releases/PackJourneys.test.tsx (the tests you turn green; read-only).
-4. `frontend/src/features/releases/ReleaseContentsView.tsx`; plan 039's key store, gateway run and waiting-reason copy in `features/assistant/` and `features/account/`; `features/settings/StacksSettingsPage.tsx`, `api/queries/stacks.ts`; FE1's `api/queries/packs.ts`.
-5. The plan: "Close-out — every task".
-
-Build:
-- `useWritePacks`: call `requestPackWrite` when entries are missing or a redraft is asked, then list the release's `pack.write` jobs and run each pending one on the person's key, one at a time, through plan 039's run; with no key, show plan 039's prompt for one and leave the jobs waiting. A follow-up job that appears while the page is open is run the same way.
-- With AI off (`getAssist`), no state, Write or Write all is shown; Copy prompt and What to check stay. A closed release shows What to check only.
-- Not in FE2: server code; the journey tests (Q4 wrote them).
-
-Traps:
-- The person's key goes to the gateway only, never to the API or a log.
-- The clipboard can be refused: show the prompt selected in a `CopyBlock`.
-- Touch only frontend/: T1, E1 or B4 may be running beside you.
-
-Gate: own tests
-  (cd frontend && npm run build && npm run lint && npx vitest run src/features/releases/SheetStatus src/features/releases/useWritePacks src/features/settings/StacksSettingsPage && npx vitest run src/features/releases/PackJourneys.test.tsx -t "J1 |J3 |J5 |AC3 ")
-Do not run the unfiltered suites.
-
-Commit: `feat(web): sheet status, write on my key, the stack's procedure (044 FE2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### G1 — the whole set, once (be-dotnet, be)
-
-````
-Depends on: B4, T1, FE2, E1
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task G1 of docs/plans/044-area-packs.md: the whole set, once.
-
-Deliverable: after `scripts/plan-integrate.sh 044 start` and the fold of Tcms.Acceptance.044Q1, …Q2 and …Q3 into backend/tests/Tcms.IntegrationTests/Acceptance/Packs/, locally green: the .NET build with warnings as errors and every test project (the folded acceptance tests included), the frontend build, lint, smoke suite and full Vitest run, the packages build, lint, tests and release pack, and the evaluation's validate. Branch coverage ≥ 80% over the plan's changed files in each stack. TD1's Definition of Done is checked line by line. Status records what is built but unverified: J1–J5 proven only by fetch-double RTL tests, never driven against the server, the sheets a real model writes (the owner's evaluation), and each telemetry signal (the spans tracker.release.pack.read and tracker.release.pack.save, the counter tcms.tracker.releases.pack_entries) that no test asserts.
-
-First (D9): `scripts/plan-integrate.sh 044 start`. It records this plan's own diff as refs/plan-queue/044/base..head, merges `master` into this branch and renumbers this plan's migration past `master`'s highest, listing the references to fix. Exit 3 means conflicts wait: resolve them as it prints — the contract by hand keeping both sides, then regenerate the three copies (never hand-merge a generated file); code keeps both sides' behaviour — and run it again. A conflict you cannot resolve keeping both: run `scripts/plan-integrate.sh 044 done`, then stop with `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
-Every coverage filter diffs refs/plan-queue/044/base against refs/plan-queue/044/head, never against HEAD: after the merge HEAD holds other plans' files.
-Then the fold, before any test runs: each Q project's tests and helpers move to backend/tests/Tcms.IntegrationTests/Acceptance/Packs/ — a move, no assertion changes — and the QSuiteSetup shims and the three projects are deleted. A helper-name clash is a rename, never a merge of two bodies. `grep -rn "Acceptance.044Q" backend` finds nothing afterwards.
-Last, after your commit: `scripts/plan-integrate.sh 044 done`.
-
-Read, in this order:
-1. CLAUDE.md.
-2. docs/specs/parallel-work-rules.md: "Plans in parallel", "Tests one task ahead of the code".
-3. The plan: §2, §3, §4, D3–D6, D11, task G1 (its gate commands), every task's As built.
-4. TD1's Definition of Done in docs/test-plans/044-area-packs.md.
-5. The plan: "Close-out — every task".
-
-Traps:
-- The frontend gate is `npm run build`, never `tsc --noEmit`; lint is 0 warnings. A render that trips an error boundary fails a Vitest test unless it says why; never build a QueryClient.
-- The packages build order is client → cli → mcp (`npm run build`).
-- `citedFiles.test.ts` reddens the packages job for a stale path in a `frontend/` or `backend/` comment.
-- Never run the whole set to check one fix.
-- In a Q test you repair wiring only, named in As built; a test you believe wrong stays red as a dated D<n> with both readings.
-- Check nothing by hand: no app, browser or stack is started; what no test proves goes in Status as built but unverified.
-
-Gate (this is the last runnable task, so it runs the whole set once more across the plan, in run order):
-  export BASE=refs/plan-queue/044/base PLAN_HEAD=refs/plan-queue/044/head
-  (cd backend && mkdir -p tests/Tcms.IntegrationTests/Acceptance/Packs && for n in 1 2 3; do for f in $(find tests/Tcms.Acceptance.044Q$n -name '*.cs' ! -name QSuiteSetup.cs ! -path '*/obj/*' ! -path '*/bin/*'); do git mv "$f" tests/Tcms.IntegrationTests/Acceptance/Packs/; done; git rm -rf -q tests/Tcms.Acceptance.044Q$n && rm -rf tests/Tcms.Acceptance.044Q$n; done)
-  (cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes)
-  (cd backend && for p in tests/*/; do dotnet test "$p" --collect:"XPlat Code Coverage" --results-directory TestResults || break; done)
-  (cd backend && dotnet tool run reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:TestResults/coverage -reporttypes:"TextSummary;Html" -filefilters:"$(git diff --relative --name-only "$BASE" "$PLAN_HEAD" -- src | grep '\.cs$' | grep -v 'Contract' | sed 's#.*/#+*#' | paste -sd';' -)")
-  (cd packages && npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out /tmp/rel044)
-  (cd frontend && npm ci && npm run build && npm run lint && npm run test:smoke && npm run test:run)
-  (cd backend/evals/pack-write && npx promptfoo validate)
-  for d in frontend packages/cli packages/mcp; do (cd "$d" && npx vitest run --coverage --coverage.reporter=text $(git diff --relative --name-only "$BASE" "$PLAN_HEAD" -- src | grep -E '\.tsx?$' | grep -vE 'test|fixtures|schema\.d' | sed 's#^#--coverage.include=#')); done
-Then read "Branch coverage" in backend/TestResults/coverage/Summary.txt. Fix what you find by the fix loop: reproduce each failure with the narrowest filter, fix it there, rerun only what failed, then the whole set once to close; a failure that moves between runs is fixed in the code, never retried until green. A failure may belong to any earlier task. Not in G1: feature work, product documentation, the vendor evaluation.
-
-Commit: `test: area packs, whole set green (044 G1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-### DOC1 — the documentation and the delivery note (documenter, docs)
-
-````
-Depends on: G1
-Agent: documenter · Stack: docs
-
-You are `documenter`. Task DOC1 of docs/plans/044-area-packs.md: the documentation and the delivery note.
-
-Deliverable: `docs/features.md` and the release guide in `docs/business-model/` describe sheets, when they are written, the hold rule, the prompt, the stack's procedure, the tester note and evidence only, and the CLI and MCP commands, as the code at HEAD does; `docs/deliveries/044-area-packs.md` states what people can do now, what works differently (verdicts gain Evidence only) and which acceptance criteria were not delivered.
-
-First (D9): `git merge --no-edit master`. Resolve a conflict in `docs/` keeping both sides; a conflict outside `docs/` → `PLAN_QUEUE: BLOCKED integration conflict in <files>`. Document only this plan's feature, as HEAD holds it after the merge.
-
-Read, in this order:
-1. `docs/business-model/INDEX.md` and the release guide; `docs/features.md`, release sections.
-2. The plan: every task's As built, D1–D7.
-3. The spec, as the source of purpose only: `## Goal`, `## Acceptance criteria`.
-4. The code those tasks wrote.
-5. The plan's "Close-out — every task".
-
-Build:
-- Glossary rows *Pack*, *Sheet*, *Open question*, *Held entry*, *Evidence only*, *Tester note* and *Test procedure* gain their "Called in code".
-- Runbooks and results reported by an assistant are F16's: listed as not delivered here.
-- Not in DOC1: code.
-
-Traps:
-- Document what the code does, not what this plan intended.
-
-Gate: own tests — the documenter's doc lint over the documents it touched and over `docs/deliveries/`.
-
-Commit: `docs: area packs (044 DOC1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````

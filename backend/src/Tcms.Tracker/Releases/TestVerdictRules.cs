@@ -25,7 +25,7 @@ internal static class TestVerdictRules
 
         if (result is TestVerdictResult.PASS or TestVerdictResult.FAIL && body?.Checked is null)
         {
-            errors.Add("checked", "Say what you checked: the screen, or the API only.");
+            errors.Add("checked", "Say what you checked: the screen, the API only, or evidence only.");
         }
         else if (result is TestVerdictResult.NOT_TESTED && body?.Checked is not null)
         {

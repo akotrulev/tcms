@@ -3,6 +3,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../api/client';
 import {
+  useAssist,
   useClearVerdict,
   useMoveReleaseIssue,
   useProjectMembers,
@@ -43,15 +44,18 @@ import {
 } from './releaseGroups';
 import { ReleaseStepButtons } from './ReleaseStepButtons';
 import { CountList, TestingSummary } from './ReleaseTestingPanel';
+import { AreaSheet } from './SheetStatus';
 import { countStates, hasTesting } from './testingSummary';
+import { useWritePacks } from './useWritePacks';
 import { VerdictDrawer } from './VerdictDrawer';
+import { WriteAll } from './WriteAll';
 
 const TEST_ID = 'ReleaseContents';
 
 /**
  * Plans 041 S2 and 043 S1 — a cut or closed release's issues by audience and then by area, filtered by
  * what the address says. A cut release is tested here and its owners, part names and parts changed; a
- * closed one is read-only.
+ * closed one is read-only. Each part has its sheet (plan 044), written from here on the person's key.
  */
 export function ReleaseContentsView({
   projectId,
@@ -74,6 +78,12 @@ export function ReleaseContentsView({
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
 
   const data = contents.data;
+  const ai = useAssist().data?.enabled === true;
+  /* Every read and write of a sheet costs `project:contribute`: without it none is offered. */
+  const sheets = gate.can('project:contribute');
+  const writing = useWritePacks(projectId, releaseId, {
+    enabled: ai && sheets && data?.status === 'CUT',
+  });
   const filters = readFilters(params, data);
   const people = peopleOf(members.data ?? [], data?.releaseAreas ?? []);
   const shown = data ? filterIssues(data, filters, me) : [];
@@ -206,6 +216,28 @@ export function ReleaseContentsView({
                   testState={record?.testState}
                   starting={sending?.started === true}
                   editing={editingOf(loaded, at)}
+                  sheet={
+                    sheets && (
+                      <AreaSheet
+                        projectId={projectId}
+                        releaseId={releaseId}
+                        areaId={area.areaId}
+                        part={part}
+                        label={
+                          partNumbers(loaded, area.areaId).length > 1
+                            ? `${area.name}, part ${part}`
+                            : area.name
+                        }
+                        written={record?.sheetWritten ?? 0}
+                        total={record?.sheetTotal ?? 0}
+                        closed={loaded.status !== 'CUT'}
+                        ai={ai}
+                        jobs={writing.jobs.data}
+                        asking={writing.asking}
+                        onWrite={writing.write}
+                      />
+                    )
+                  }
                 />
               );
             }),
@@ -265,6 +297,9 @@ export function ReleaseContentsView({
           return (
             <div className="flex flex-col gap-3">
               {summary}
+              {ai && sheets && loaded.status === 'CUT' && (
+                <WriteAll writing={writing} fallback={page} />
+              )}
               {issuesOf(loaded)}
               <CarriedList projectId={projectId} carried={loaded.carried} />
             </div>
