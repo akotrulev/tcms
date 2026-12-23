@@ -8,7 +8,7 @@ namespace Tcms.Repository.UnitTests.Proposals;
 public sealed class ProposalPayloadTests
 {
     private static AiProposal Stored(string payload) =>
-        AiProposal.File(Guid.Empty, Guid.Empty, Guid.Empty, null, payload, "T", null, null, null, Guid.Empty, null, null, DateTimeOffset.UnixEpoch);
+        AiProposal.File(Guid.Empty, Guid.Empty, Guid.Empty, null, payload, "T", null, null, null, Guid.Empty, null, null, null, null, DateTimeOffset.UnixEpoch);
 
     [Test]
     public void Should_ReadTheCaseAsFiled() =>

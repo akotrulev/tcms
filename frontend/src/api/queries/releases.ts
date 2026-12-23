@@ -48,6 +48,7 @@ import type {
   ReleaseAreaInput,
   ReleaseContents,
   ReleaseIssue,
+  ReleaseIssueCases,
   ReleasePartInput,
   ReleaseReadiness,
   ReleaseStepInput,
@@ -325,9 +326,32 @@ function releaseContentsQuery(releaseId: string) {
   });
 }
 
-/** A release's issues with their areas, parts and owners (plan 041) — `project:contribute`. */
+/**
+ * A release's issues with their areas, parts and owners (plan 041) — `project:contribute`. Read again
+ * on every visit: the case counts move in runs, which invalidate nothing here (plan 047).
+ */
 export function useReleaseContents(releaseId: string): UseQueryResult<ReleaseContents> {
-  return useQuery({ ...releaseContentsQuery(releaseId), enabled: releaseId !== '' });
+  return useQuery({
+    ...releaseContentsQuery(releaseId),
+    enabled: releaseId !== '',
+    refetchOnMount: 'always',
+  });
+}
+
+/** One issue's linked cases, their results for this release and the run that holds them (plan 047). */
+export function useReleaseIssueCases(
+  releaseId: string,
+  key: string,
+): UseQueryResult<ReleaseIssueCases> {
+  return useQuery({
+    queryKey: keys.releaseIssueCases(releaseId, key),
+    queryFn: ({ signal }) =>
+      api.get<ReleaseIssueCases>(`/releases/${releaseId}/issues/${encodeURIComponent(key)}/cases`, {
+        signal,
+        timeoutMs: TIMEOUTS.interactive,
+      }),
+    refetchOnMount: 'always',
+  });
 }
 
 /**
@@ -620,7 +644,10 @@ function useVerdictWrite(projectId: string, releaseId: string) {
  * pass for the version we are shipping*. The two are different questions and this is the one a
  * story's own panel is about.
  */
-export function useIssueTestCases(key: string): UseQueryResult<IssueTestCase[]> {
+export function useIssueTestCases(
+  key: string,
+  { enabled = true }: { enabled?: boolean } = {},
+): UseQueryResult<IssueTestCase[]> {
   return useQuery({
     queryKey: keys.issueTestCases(key),
     queryFn: ({ signal }) =>
@@ -628,7 +655,7 @@ export function useIssueTestCases(key: string): UseQueryResult<IssueTestCase[]> 
         signal,
         timeoutMs: TIMEOUTS.interactive,
       }),
-    enabled: key !== '',
+    enabled: enabled && key !== '',
   });
 }
 
@@ -652,6 +679,8 @@ export function usePutIssueTestCases(projectId: string) {
       }),
     onSuccess: (_cases, { key }) => {
       void client.invalidateQueries({ queryKey: keys.issueTestCases(key) });
+      /* A case linked by hand is no longer a suggestion (plan 047). */
+      void client.invalidateQueries({ queryKey: keys.caseSuggestions(key) });
       void client.invalidateQueries({ queryKey: keys.caseVerifications(projectId) });
       invalidateReleaseReaders(client, projectId);
       void client.invalidateQueries({ queryKey: keys.releaseRoot });

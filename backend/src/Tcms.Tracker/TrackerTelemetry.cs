@@ -151,6 +151,12 @@ internal static class TrackerTelemetry
     /// <summary>One save of a sheet entry or a tester note, from the body check to the commit; tagged with its operation and outcome.</summary>
     public const string PackSaveSpan = "tracker.release.pack.save";
 
+    /// <summary>One batch of cases suggested for an issue, from the gate's yes to the commit.</summary>
+    public const string CaseSuggestSpan = "tracker.cases.suggest";
+
+    /// <summary>One release issue's linked cases and results read, from the gate's yes to the answer; tagged with its outcome.</summary>
+    public const string CaseReleaseReadSpan = "tracker.cases.release_read";
+
     public const string WriterTag = "writer";
 
     public const string PersonWriter = "person";
@@ -180,6 +186,13 @@ internal static class TrackerTelemetry
     /// </summary>
     public static readonly Counter<long> ReleaseChecks = Module.Meter.CreateCounter<long>(
         "tcms.tracker.releases.checks", "{check}", "Verdicts and smoke tests recorded on cut releases.");
+
+    /// <summary>
+    /// Case suggestions filed and decided, by <c>outcome</c> (<c>added</c>, <c>skipped</c>, <c>accepted</c>, <c>rejected</c>),
+    /// counted when the write commits.
+    /// </summary>
+    public static readonly Counter<long> CaseSuggestions = Module.Meter.CreateCounter<long>(
+        "tcms.tracker.case_suggestions", "{suggestion}", "Existing test cases suggested for issues, and decided.");
 
     /// <summary>
     /// What finished runs made of each issue, by <c>disposition</c> (<c>recorded</c>, <c>waiting</c>, <c>unchanged</c>) and

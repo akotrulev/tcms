@@ -24,6 +24,18 @@ export function requireStr(input: Record<string, unknown>, name: string): string
   return value;
 }
 
+/**
+ * An issue's key is a path segment, so it must have a key's shape: `..` would turn a request about
+ * one issue into a request to some other resource.
+ */
+export function issueKeyOf(input: Record<string, unknown>, name: 'issue' | 'needs'): string {
+  const value = requireStr(input, name);
+  if (!/^[A-Za-z0-9]{1,10}-\d+$/.test(value)) {
+    throw new InputError(`'${name}' takes an issue key such as ACME-124, not '${value}'.`);
+  }
+  return value;
+}
+
 export function num(input: Record<string, unknown>, name: string): number | undefined {
   const value = input[name];
   if (value === undefined || value === null) return undefined;

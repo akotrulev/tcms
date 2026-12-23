@@ -3,6 +3,10 @@
 
 **Last verified:** 2026-12-23 (046 Q3: build, list and `dotnet format` only)
 **Baseline commit:** `41f73439` (045 merged; 046's tasks sit uncommitted on top).
+**Last verified:** 2026-12-23 (047 Q4: build and list only)
+**Baseline commit:** `fc683af9` (044 merged; 047's tasks sit uncommitted on top).
+**Last verified:** 2026-12-23 (048 Q1: build, list and `dotnet format` only)
+**Baseline commit:** `19fdb2af` (043 merged; 044's tasks sit uncommitted on top).
 **Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c ·
 `backend/Directory.Build.props` dcd495929003 · `backend/Directory.Packages.props` 771abf07523b (041 B1: `YamlDotNet` 18.1.2; test packages unchanged) ·
 `backend/tests/Tcms.IntegrationTests/Tcms.IntegrationTests.csproj` 5e4716291258 (030 Q1 links `src/**/*.cs` under `repo/`)
@@ -540,6 +544,28 @@ superseded 2026-12-19: the Java is deleted.
   `PackWriteBodies`, `PackWriteText`. 8 tests, never run. Filing issues with AI on queues `issues.sort` jobs that the
   gateway claim also hands out: the drain deletes every other kind before a claim. `Host.Time.Advance` is safe on an
   `AssistTest` host; take sessions after advancing.
+- 047 Q2 proposals for an issue (2026-12-23, build and list only): `tests/Tcms.Acceptance.047Q2/` (temporary, G1 folds it
+  into `Acceptance/CaseMapping/`): `IssueProposalTests` on `Acceptance/Stacks/StacksTest`, `IssueProposalFlow`,
+  `IssueProposalClient` (`?issueKey=`, accept with a body, suggestion material, `POST /issues/{key}/test-cases`). 7 tests,
+  never run. The harness `AiProposalDto` reads no `issueKey`/`reason`. `Acceptance/Cut/AreaRefusal.AssertProblem/AssertInvalid`
+  are public and reusable; the CI token holds `case:create` (V16).
+- 047 Q1 case suggestions (2026-12-23, build and list only): `tests/Tcms.Acceptance.047Q1/` (temporary, G1 folds it into
+  `Acceptance/CaseMapping/`): `SuggestTest` (a base on `Acceptance/Testing/VerdictTest`: W-1's cases by SQL, suggestions by
+  the Member's assistant), `SuggestClient`, `SuggestShop`. 10 tests, never run. `PackEntryClient`/`PackEntryBodies` are
+  reusable to write a sheet. The harness clock stands still: stage `issue_comment.created_at` and `test_case.updated_at`
+  by SQL. The CI token holds `issue:write`, not `project:contribute`.
+- 047 Q4 suggestion request and job (2026-12-23, build and list only): `tests/Tcms.Acceptance.047Q4/` (temporary, G1 folds it
+  into `Acceptance/CaseMapping/`): `CaseSuggestionRequestTests` (5) on `Acceptance/Assist/AssistTest`, `SuggestRequestTest`,
+  `SuggestRequestClient`. With AI off `ai-jobs` is `404`: count jobs through `Rows`. The `issue` key column is `issue_key`.
+  `AiJobQueue` dedupes over `PENDING` and `RUNNING`. Identity's `RequireSession()` answers `forbidden`, not
+  `person-required` (`ProblemResults.PersonRequired()`).
+- 047 Q3 case results in a release (2026-12-23, build and list only): `tests/Tcms.Acceptance.047Q3/` (temporary, G1 folds it
+  into `Acceptance/CaseMapping/`): `ReleaseCaseTest` (a base on `Acceptance/Testing/VerdictTest`: cases, links, runs and
+  recorded results through the API), `ReleaseCaseClient`, `ReleaseCaseTests` + `RunFromReleaseTests` (9), never run.
+  `StackFlow.CaseAsync` + `Cases.GetAsync` gives a runnable case with its key; a SQL-seeded case cannot be run. Move
+  `test_execution.executed_at` by SQL to stage "before the last done". `Acceptance/Testing/{StepClient,StepBodies}` mark,
+  smoke-test and close a release from any base. One `case_status` per kind (`RunRows.StatusIdAsync`); a run with no result
+  cannot be completed.
 - 045 Q1 runbooks: `tests/Tcms.Acceptance.045Q1/` (temporary, G1 folds it into `Acceptance/Runbooks/`): `RunbookAcceptanceTest`
   (a base on `Acceptance/Packs/PackEntryTest`), `RunbookClient`, `RunbookBodies`, `RunbookCheck` (W-CL's K1 and K2),
   `RunbookSweep` (six operations as one caller), `RunbookRepositoryProbe` (a SQL-seeded case and test run, and the reads over

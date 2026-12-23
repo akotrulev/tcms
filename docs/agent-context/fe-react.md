@@ -13,6 +13,23 @@
 - Test ids: `Findings.*` (list), `Finding.*` (one and new), `ReleaseContents.{FindingsLink,OpenFindingCount,IssueFindings}`. A test mounting `FindingPage` needs `SessionRecoveryContext`, `AnnouncerProvider`, `TooltipProvider`.
 - Red before this task, not FE1's: `ModulesJourneys` "AC7 TP-007" (the palette's `Search all test cases for “…”` row contains the typed word) and `RunbookJourneys` "J2 TP-002 AC6" (`unmocked read: /issues/DPT-5/refinement`).
 
+**047 FE2 seams (2026-12-23, DELTA, no version-lane change):** linked cases on the release page and in the verdict drawer.
+`features/releases/ReleaseCases.tsx` (`ReleaseCases`, the drawer's section; `AreaCaseActions`, per area or part) and
+`useRunCases.ts`. `useReleaseIssueCases` (`keys.releaseIssueCases`, under `releases/<id>`); `useReleaseContents` and it
+reread on every visit. `VerdictDrawer` takes `release: {version, stackName, status}` and is also the pack page's.
+`LinkCasesDialog` is exported from `LinkedCasesPanel.tsx`. **So a test opening the verdict drawer answers
+`/releases/<id>/issues/<key>/cases` and `/assist`**, with AI on `/projects/<id>/ai-jobs`, and, when the row counts
+something to review, `/issues/<key>/case-suggestions` and `/projects/<id>/ai-proposals?issueKey=…`.
+
+**047 FE1 seams (2026-12-23, DELTA, no version-lane change):** case suggestions and proposals on the story page.
+`api/queries/caseSuggestions.ts` (suggestions, decide, `useAddIssueTestCases` = POST adds, the `PUT` replaces; the
+request; `case.suggest` jobs matched by `subjectKey` = issue key, and a follow hook that rereads suggestions, proposals
+and `releaseRoot`). `useIssueProposals` in `proposals.ts`; `useAcceptProposal` now takes `{ proposalId, testCase? }`.
+`features/tracker/`: `useSuggestCases` (`suggest(keys)`, `runOf(key)`), `CasesToReview`, `SuggestCasesNotices`.
+`…/cases/new?proposal=<id>` is the case editor filled from a proposal (no draft buffers; `location.state.from` is where
+it returns). **So a test drawing a story page answers `/issues/<key>/case-suggestions`,
+`/projects/<id>/ai-proposals?issueKey=…` and `/assist`, and with AI on `/projects/<id>/ai-jobs`.** A test mounting the
+case editor wraps `SessionRecoveryContext`. A `Condition.body` in a double is an array.
 **045 FE2 seams (2026-12-23, DELTA, no version-lane change):** routes `…/releases/:releaseId/runs/:runId`
 (`features/releases/RunPage.tsx` + `RunResults`, `RunAssumptions`; `RunResultView` is also the issue page's run evidence),
 `/projects/:projectId/runbooks` and `…/runbooks/:areaId` (`none` = No area; `?test=`, `?retired=1`) in

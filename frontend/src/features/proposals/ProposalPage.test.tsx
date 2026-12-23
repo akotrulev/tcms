@@ -32,6 +32,8 @@ const PENDING: AiProposal = {
   id: 'prop-1',
   projectId: 'p1',
   suiteId: null,
+  issueKey: null,
+  reason: null,
   title: 'Refund a settled payment',
   testCase: {
     title: 'Refund a settled payment',
@@ -327,5 +329,41 @@ describe('ProposalPage', () => {
     expect(await screen.findByTestId('Proposal.Unreadable')).toBeInTheDocument()
     // Still decidable: an unreadable payload is precisely the proposal that has to be rejectable.
     await enabled('Proposal.Reject')
+  })
+
+  it('names the issue a generated case is for, with why', async () => {
+    mockApi({ ...PENDING, issueKey: 'PAY-12', reason: 'No case covers a refund.' })
+    renderPage()
+
+    expect(await screen.findByTestId('Proposal.Issue')).toHaveTextContent(
+      'Proposed for PAY-12: No case covers a refund.',
+    )
+    expect(screen.getByRole('link', { name: 'PAY-12' })).toHaveAttribute('href', '/issues/PAY-12')
+  })
+
+  it('names no issue for a case generated for none', async () => {
+    mockApi()
+    renderPage()
+
+    await screen.findByTestId('Proposal.Steps')
+
+    expect(screen.queryByTestId('Proposal.Issue')).not.toBeInTheDocument()
+  })
+
+  it('links the accepted case to the issue it was proposed for', async () => {
+    mockApi({ ...PENDING, issueKey: 'PAY-12' })
+    const post = vi.spyOn(api, 'post').mockImplementation((async (path: string) =>
+      path === '/issues/PAY-12/test-cases' ? [] : aCase({ id: 'case-9', key: 'TC-9' })) as never)
+    renderPage()
+
+    await userEvent.click(await enabled('Proposal.Accept'))
+
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        '/issues/PAY-12/test-cases',
+        { caseIds: ['case-9'] },
+        expect.anything(),
+      ),
+    )
   })
 })

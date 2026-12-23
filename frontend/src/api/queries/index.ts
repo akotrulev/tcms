@@ -233,9 +233,18 @@ export {
   useAcceptProposal,
   useAiProposal,
   useAiProposals,
+  useIssueProposals,
   usePendingProposalCounts,
   useRejectProposal,
 } from './proposals';
+export {
+  useAddIssueTestCases,
+  useCaseSuggestionJobs,
+  useCaseSuggestions,
+  useDecideCaseSuggestion,
+  useFollowCaseSuggestionJobs,
+  useRequestCaseSuggestions,
+} from './caseSuggestions';
 export {
   isJobFinished,
   TERMINAL_JOB_STATES,
@@ -333,6 +342,7 @@ export {
   useRecordVerdict,
   useRelease,
   useReleaseContents,
+  useReleaseIssueCases,
   useReleaseIssues,
   useReleases,
   useRoadmap,

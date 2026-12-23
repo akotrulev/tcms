@@ -508,6 +508,27 @@ export function proposal(overrides: Partial<Schemas['AiProposal']> = {}): Schema
     status: 'PENDING',
     createdAt: NOW,
     filedByAgent: true,
+    issueKey: null,
+    reason: null,
+    ...overrides,
+  };
+}
+
+/** A proposal's row in the review queue (`GET …/ai-proposals`), for no issue. */
+export function proposalSummary(
+  overrides: Partial<Schemas['AiProposalSummary']> = {},
+): Schemas['AiProposalSummary'] {
+  return {
+    id: 'ap-1',
+    title: 'Login works',
+    verdict: 'UNVERIFIED',
+    verdictSource: 'NONE',
+    status: 'PENDING',
+    createdAt: NOW,
+    filedByAgent: true,
+    stepCount: 0,
+    issueKey: null,
+    reason: null,
     ...overrides,
   };
 }
@@ -1346,6 +1367,7 @@ export function releaseIssue(
     testState: 'TO_TEST',
     verdict: null,
     mergeWaiting: null,
+    cases: caseCounts(),
     run: null,
     findings: [],
     ...rest,
@@ -1725,6 +1747,104 @@ export function issueTestCase(
     lastResultKind: null,
     lastExecutedAt: null,
     lastReleaseVersion: null,
+    ...overrides,
+  };
+}
+
+/* --------------------------------------------- case suggestions (plan 047) ---- */
+
+/** A waiting suggestion of an existing case. */
+export function caseSuggestion(
+  overrides: Partial<Schemas['CaseSuggestion']> = {},
+): Schemas['CaseSuggestion'] {
+  return {
+    id: 'sg-1',
+    caseId: IDS.case,
+    caseKey: 'TC-42',
+    caseTitle: 'Login works',
+    reason: 'It checks the behaviour the issue changes.',
+    createdAt: NOW,
+    createdBy: userRef(),
+    ...overrides,
+  };
+}
+
+export function caseSuggestionsOutcome(
+  overrides: Partial<Schemas['CaseSuggestionsOutcome']> = {},
+): Schemas['CaseSuggestionsOutcome'] {
+  return { items: [{ caseKey: 'TC-42', added: true, skipped: null }], ...overrides };
+}
+
+/** An issue with no area, no sheet and nothing linked, decided or proposed. */
+export function caseSuggestionMaterial(
+  overrides: Partial<Schemas['CaseSuggestionMaterial']> = {},
+): Schemas['CaseSuggestionMaterial'] {
+  return {
+    key: 'ACME-124',
+    title: 'Keep me signed in',
+    type: issueType(),
+    summary: null,
+    description: null,
+    acceptanceCriteria: [],
+    comments: [],
+    parent: null,
+    tasks: [],
+    sheet: null,
+    areaId: null,
+    areaName: null,
+    candidates: [],
+    candidatesTruncated: false,
+    linked: [],
+    decided: [],
+    proposedTitles: [],
+    ...overrides,
+  };
+}
+
+export function caseSuggestionRequest(
+  overrides: Partial<Schemas['CaseSuggestionRequest']> = {},
+): Schemas['CaseSuggestionRequest'] {
+  return { jobId: 'job-1', ...overrides };
+}
+
+/** A linked case with no result for the release: the five result members are null together. */
+export function releaseCase(
+  overrides: Partial<Schemas['ReleaseCase']> = {},
+): Schemas['ReleaseCase'] {
+  return {
+    caseId: IDS.case,
+    caseKey: 'TC-42',
+    title: 'Login works',
+    lifecycleStatus: 'APPROVED',
+    outcome: 'NOT_RUN',
+    statusKind: null,
+    runId: null,
+    runKey: null,
+    executedBy: null,
+    executedAt: null,
+    ...overrides,
+  };
+}
+
+export function releaseIssueCases(
+  overrides: Partial<Schemas['ReleaseIssueCases']> = {},
+): Schemas['ReleaseIssueCases'] {
+  return { cases: [], suggestedResult: null, openRun: null, ...overrides };
+}
+
+/** Nothing linked and nothing to review. */
+export function caseCounts(
+  overrides: Partial<Schemas['CaseCounts']> = {},
+): Schemas['CaseCounts'] {
+  return {
+    linked: 0,
+    passed: 0,
+    failed: 0,
+    blockedOrSkipped: 0,
+    notRun: 0,
+    stale: 0,
+    toReview: 0,
+    caseIds: [],
     ...overrides,
   };
 }

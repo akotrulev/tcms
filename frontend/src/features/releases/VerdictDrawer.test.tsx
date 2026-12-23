@@ -4,17 +4,20 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, api } from '../../api/client'
 import type { ReleaseIssue, RunbookRun, TestVerdict } from '../../api/types'
 import {
-  aCarriedCheck,
+  anAssistStatus,
+  aReleaseContents,
   aReleaseIssue,
+  aReleaseIssueCases,
+  aTestVerdict,
+  aTestVerdictSummary,
+  aUserRef,
+  anAttachment,
+  aCarriedCheck,
   aRunIssue,
   aRunMark,
   aRunRef,
   aRunResult,
   aRunbookRun,
-  aTestVerdict,
-  aTestVerdictSummary,
-  aUserRef,
-  anAttachment,
   anIssueType,
 } from '../../test/fixtures'
 import { aFile, holdUploads, pasteFiles } from '../../test/files'
@@ -37,6 +40,7 @@ function open(props: Partial<VerdictDrawerProps> = {}) {
   const all: VerdictDrawerProps = {
     projectId: 'p1',
     releaseId: 'rel1',
+    release: aReleaseContents({ status: 'CUT' }),
     issue: ISSUE,
     saving: false,
     onRecord: vi.fn().mockResolvedValue(undefined),
@@ -72,6 +76,8 @@ beforeEach(() => {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) return heldPermissions(MEMBER_KEYS, {}, 'p1')
     if (path === '/releases/rel1/issues/SHP-1/verdicts') return history
+    if (path === '/releases/rel1/issues/SHP-1/cases') return aReleaseIssueCases()
+    if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
     const run = runs[/^\/releases\/rel1\/runbook-runs\/(rr\d)$/.exec(path)?.[1] ?? '']
     if (run) return run
     throw new Error(`unmocked read: ${path}`)
@@ -213,6 +219,18 @@ describe('clearing', () => {
   })
 })
 
+describe('a closed release (047 with 045’s run panel)', () => {
+  it('draws neither the run panel nor the form for an issue a run reported on', () => {
+    open({
+      release: aReleaseContents({ status: 'CLOSED' }),
+      issue: aReleaseIssue({ key: 'SHP-1', run: aRunMark() }),
+    })
+
+    expect(screen.queryByTestId('Verdict.RunPanel')).not.toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: 'Passed' })).not.toBeInTheDocument()
+  })
+})
+
 describe('history and closing', () => {
   it('says when nothing was recorded', async () => {
     open()
@@ -256,6 +274,7 @@ describe('history and closing', () => {
         <VerdictDrawer
           projectId="p1"
           releaseId="rel1"
+          release={aReleaseContents({ status: 'CUT' })}
           issue={ISSUE}
           saving={false}
           onRecord={vi.fn()}

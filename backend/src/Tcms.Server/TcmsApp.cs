@@ -56,6 +56,7 @@ using Tcms.Tracker.Imports;
 using Tcms.Tracker.Issues;
 using Tcms.Tracker.Refinement;
 using Tcms.Tracker.Releases;
+using Tcms.Tracker.Releases.Cases;
 using Tcms.Tracker.Releases.Findings;
 using Tcms.Tracker.Releases.Packs;
 using Tcms.Tracker.Releases.Runbooks;
@@ -197,6 +198,7 @@ public static class TcmsApp
             .MapRankEndpoints()
             .MapReleaseEndpoints()
             .MapReleaseCutEndpoints()
+            .MapReleaseCaseEndpoints()
             .MapReleaseAreaEndpoints()
             .MapTestVerdictEndpoints()
             .MapPackEndpoints()
@@ -206,6 +208,7 @@ public static class TcmsApp
             .MapStackEndpoints()
             .MapReadinessEndpoints()
             .MapVerificationEndpoints()
+            .MapCaseSuggestionEndpoints()
             .MapImportEndpoints()
             .MapBoardEndpoints()
             .MapAnnotationEndpoints()

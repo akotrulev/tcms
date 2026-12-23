@@ -105,6 +105,11 @@
     "deletes": false
   },
   {
+    "name": "tcms_read_case_suggestions",
+    "write": false,
+    "deletes": false
+  },
+  {
     "name": "tcms_read_client",
     "write": false,
     "deletes": false
@@ -228,6 +233,11 @@
     "name": "tcms_write_case",
     "write": true,
     "deletes": true
+  },
+  {
+    "name": "tcms_write_case_suggestions",
+    "write": true,
+    "deletes": false
   },
   {
     "name": "tcms_write_client",

@@ -348,6 +348,7 @@ function PackBody({
           key={recordingRow.key}
           projectId={projectId}
           releaseId={releaseId}
+          release={contents}
           issue={recordingRow}
           saving={verdictSaving.includes(recordingRow.key)}
           onRecord={(input) => recordVerdict.mutateAsync({ key: recordingRow.key, input })}

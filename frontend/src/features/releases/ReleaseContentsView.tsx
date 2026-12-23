@@ -24,9 +24,12 @@ import { areaTestStateLabels, runWaitingFilterLabels, testStateLabels } from '..
 import { refusalText } from '../../lib/refusalText';
 import { runbookPath } from '../../lib/runbookPaths';
 import { toast } from '../../notifications/toast';
+import { SuggestKeyNotices } from '../tracker/SuggestCasesNotices';
+import { useSuggestCases } from '../tracker/useSuggestCases';
 import { CarriedList } from './CarriedList';
 import { packPath } from './packView';
 import { ReleaseAreaGroup, type AreaEditing } from './ReleaseAreaGroup';
+import { AreaCaseActions } from './ReleaseCases';
 import {
   FILTER_PARAMS,
   MINE,
@@ -89,6 +92,10 @@ export function ReleaseContentsView({
   const writing = useWritePacks(projectId, releaseId, {
     enabled: ai && sheets && data?.status === 'CUT',
   });
+  const suggesting = useSuggestCases(projectId, {
+    enabled: ai && sheets && data?.status === 'CUT',
+  });
+  const looking = (key: string) => suggesting.runOf(key)?.state === 'looking';
   const filters = readFilters(params, data);
   const people = peopleOf(members.data ?? [], data?.releaseAreas ?? []);
   const shown = data ? filterIssues(data, filters, me) : [];
@@ -204,6 +211,8 @@ export function ReleaseContentsView({
               const at = `${audienceKey}:${area.areaId ?? NONE}:${part}`;
               const record = releaseAreaAt(loaded, area.areaId, part);
               const sending = writes.sendingTo(area.areaId, part);
+              const label =
+                partNumbers(loaded, area.areaId).length > 1 ? `${area.name}, part ${part}` : area.name;
               return (
                 <ReleaseAreaGroup
                   key={at}
@@ -222,6 +231,24 @@ export function ReleaseContentsView({
                   testState={record?.testState}
                   starting={sending?.started === true}
                   editing={editingOf(loaded, at)}
+                  looking={looking}
+                  onShowCases={(key, opener) => setRecording({ key, opener })}
+                  caseActions={
+                    sheets && loaded.status === 'CUT' && (
+                      <AreaCaseActions
+                        projectId={projectId}
+                        release={loaded}
+                        label={label}
+                        audienceName={audience.name}
+                        issues={loaded.issues.filter(
+                          (issue) =>
+                            listedId(loaded.areas, issue.areaId) === area.areaId
+                            && issue.part === part,
+                        )}
+                        suggest={ai ? { looking, onSuggest: suggesting.suggest } : undefined}
+                      />
+                    )
+                  }
                   runCount={record?.runCount}
                   running={record?.running}
                   links={{
@@ -235,11 +262,7 @@ export function ReleaseContentsView({
                         releaseId={releaseId}
                         areaId={area.areaId}
                         part={part}
-                        label={
-                          partNumbers(loaded, area.areaId).length > 1
-                            ? `${area.name}, part ${part}`
-                            : area.name
-                        }
+                        label={label}
                         written={record?.sheetWritten ?? 0}
                         total={record?.sheetTotal ?? 0}
                         closed={loaded.status !== 'CUT'}
@@ -322,18 +345,24 @@ export function ReleaseContentsView({
               {ai && sheets && loaded.status === 'CUT' && (
                 <WriteAll writing={writing} fallback={page} />
               )}
+              <SuggestKeyNotices
+                needsKey={suggesting.needsKey}
+                onClose={suggesting.closeKeyPrompt}
+                problem={suggesting.problem}
+              />
               {issuesOf(loaded)}
               <CarriedList projectId={projectId} carried={loaded.carried} />
             </div>
           );
         }}
       </DataRegion>
-      {recording && recordingIssue && (
+      {data && recording && recordingIssue && (
         <VerdictDrawer
           key={recordingIssue.key}
           projectId={projectId}
           releaseId={releaseId}
           issue={recordingIssue}
+          release={data}
           saving={savingKeys.includes(recordingIssue.key)}
           onRecord={(input) => recordVerdict.mutateAsync({ key: recordingIssue.key, input })}
           onClear={(replaces) => clearVerdict.mutateAsync({ key: recordingIssue.key, replaces })}

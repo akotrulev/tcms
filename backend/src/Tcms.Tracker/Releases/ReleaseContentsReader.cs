@@ -5,6 +5,7 @@ using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 using Tcms.Tracker.Attachments;
 using Tcms.Tracker.Issues;
+using Tcms.Tracker.Releases.Cases;
 using Tcms.Tracker.Releases.Findings;
 using Tcms.Tracker.Releases.Runs;
 using Tcms.Tracker.Sorting;
@@ -34,6 +35,7 @@ internal sealed class ReleaseContentsReader(
     IssueNeedReader needReader,
     CheckFiles checkFiles,
     ReleaseCheckViews checkViews,
+    ReleaseCaseReader caseReader,
     ICompanyContext companyContext)
 {
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
@@ -84,6 +86,10 @@ internal sealed class ReleaseContentsReader(
             .ThenBy(issue => issue.Part)
             .ThenBy(issue => issue.Row.KeySeq)
             .ToList();
+        var stackName = await db.Set<StackRow>().AsNoTracking()
+            .Where(stack => stack.Id == release.StackId)
+            .Select(stack => stack.Name)
+            .SingleAsync(cancellationToken);
         var runs = await db.Set<RunbookRunRow>().AsNoTracking()
             .Where(run => run.ReleaseId == release.Id)
             .Select(run => new { run.Id, run.AreaId, run.Part, run.Number, run.Status })
@@ -98,6 +104,7 @@ internal sealed class ReleaseContentsReader(
             id => RunMarkRules.Of([.. reports[id]], answeredAt.TryGetValue(id, out var at) ? at : null));
         var tested = held.ForTesting(verdicts, catalogue);
         var states = tested.ToDictionary(issue => issue.Id, issue => issue.State);
+        var cases = await caseReader.CountsAsync(release, stackName, held, catalogue, cancellationToken);
         var issuesByArea = issues.ToLookup(issue => (issue.Area, issue.Part), issue => issue.Row.Id);
         var written = (await db.Set<ReleasePackEntryRow>().AsNoTracking()
                 .Where(entry => entry.ReleaseId == release.Id)
@@ -108,10 +115,6 @@ internal sealed class ReleaseContentsReader(
         var foundIn = findings.ToLookup(finding => finding.FoundInIssueId);
         var findingNumbers = findings.ToDictionary(finding => finding.Mark.Id, finding => finding.Mark.Number);
         var rowsByArea = rows.ToDictionary(row => (Area: row.AreaId, Part: (int)row.Part));
-        var stackName = await db.Set<StackRow>().AsNoTracking()
-            .Where(stack => stack.Id == release.StackId)
-            .Select(stack => stack.Name)
-            .SingleAsync(cancellationToken);
 
         var contents = new ReleaseContents(
             areaLimit: await limits.OfAsync(release.ProjectId, cancellationToken),
@@ -134,7 +137,7 @@ internal sealed class ReleaseContentsReader(
                             : SummaryOf(
                                 check, release, stackName, attached[check.Id].Count(), RunNumberOf(check, runNumbers),
                                 FindingNumberOf(check, findingNumbers), everyone),
-                        FindingsUnder(issue.Row.Id, tasks[issue.Row.Id], foundIn),
+                        cases[issue.Row.Id], FindingsUnder(issue.Row.Id, tasks[issue.Row.Id], foundIn),
                         marks[issue.Row.Id], catalogue, vocabulary, everyone, needs);
                 })
                 .ToList(),
@@ -169,6 +172,7 @@ internal sealed class ReleaseContentsReader(
         IEnumerable<IssueRow> tasks,
         IssueTestState testState,
         TestVerdictSummary? verdict,
+        CaseCounts cases,
         IReadOnlyList<FindingMark> findings,
         RunMark? run,
         IssueCatalogue catalogue,
@@ -179,6 +183,7 @@ internal sealed class ReleaseContentsReader(
             areaId: area,
             assignee: PersonOf(everyone, issue.AssigneeId),
             audienceId: audience,
+            cases: cases,
             findings: findings,
             key: issue.IssueKey,
             mergeWaiting: IssueViews.MergeWaitingOf(issue),

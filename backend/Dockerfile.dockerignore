@@ -16,6 +16,7 @@ backend/.config/
 backend/**/*.md
 !backend/src/Tcms.Assist/Jobs/RefineStory.md
 !backend/src/Tcms.Assist/Jobs/SortIssues.md
+!backend/src/Tcms.Assist/Jobs/SuggestCases.md
 !backend/src/Tcms.Assist/Jobs/WritePack.md
 !backend/src/Tcms.Tracker/Releases/Packs/DefaultTestProcedure.md
 backend/Dockerfile*

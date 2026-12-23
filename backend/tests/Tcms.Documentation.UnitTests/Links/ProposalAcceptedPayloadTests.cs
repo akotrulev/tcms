@@ -28,4 +28,22 @@ public sealed class ProposalAcceptedPayloadTests
             Assert.That(payload.Verifies.Select(target => target.Relationship), Is.EqualTo(new[] { null, "REFERENCES" }));
         });
     }
+
+    [Test]
+    public void Should_ReadTheDocument_When_ItAlsoNamesTheIssueTheCaseWasProposedFor()
+    {
+        const string written = """
+            {"proposalId":"00000000-0000-0000-0000-000000000001","projectId":"00000000-0000-0000-0000-000000000002",
+             "caseId":"00000000-0000-0000-0000-000000000003","acceptedBy":"00000000-0000-0000-0000-000000000004",
+             "verifies":[],"issueId":"00000000-0000-0000-0000-000000000008"}
+            """;
+
+        var payload = JsonSerializer.Deserialize<ProposalAcceptedPayload>(written, TcmsJson.Options)!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(payload.CaseId.ToString(), Does.EndWith("3"));
+            Assert.That(payload.Verifies, Is.Empty);
+        });
+    }
 }

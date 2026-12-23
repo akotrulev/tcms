@@ -46,7 +46,7 @@ For each issue you test, while the release is cut, in production included.
 
 **Where:** **Releases** › a cut release › an issue › **Record**
 
-1. Under *Result*, choose **Passed**, **Failed** or **Not tested**, or take a run's with [**Use this result**](release-runs.md#settle-what-waits-for-your-check).
+1. Under *Result*, choose **Passed**, **Failed** or **Not tested**, or take a run's with [**Use this result**](release-runs.md#settle-what-waits-for-your-check). On a done issue, the linked test cases can fill it with [**Use these results**](release-cases.md#fill-the-result-from-the-cases).
 2. For passed or failed, choose **Screen checked**, **API only** or **Evidence only**. None is chosen for you.
 3. Write a *Note*; failed and not tested need one. Paste, drop or pick screenshots, recordings or files into it.
 4. Choose **Save**.
@@ -320,4 +320,4 @@ These are questions for the product owner that the code cannot answer. Write the
 **Describes:** the product as it was on 2026-12-23
 **Screenshots:** pending — no running installation holds these screens yet
 
-<!-- guide · id: AREA-018 · owner: product:doc-business-model · source: documenter @ 4f341750 · models: ENT-007, DEC-007 · spec: 2026-12-20-test-and-close-a-release-design, 2026-12-20-area-packs-design, 2026-12-20-runbooks-and-runs-design · audience: shareable -->
+<!-- guide · id: AREA-018 · owner: product:doc-business-model · source: documenter @ e12dc2f2 · models: ENT-007, DEC-007 · spec: 2026-12-20-test-and-close-a-release-design, 2026-12-20-area-packs-design, 2026-12-20-runbooks-and-runs-design, 2026-12-20-test-cases-by-area-design · audience: shareable -->

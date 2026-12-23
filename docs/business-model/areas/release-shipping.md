@@ -148,7 +148,7 @@ Closed 2.4.0 then counts 1 passed, 0 failed and 2 left, and lists STK-2 and STK-
 **Where:** **Releases** › a closed release
 
 1. Read the header, for example “closed by Milo Tester” with the date, then who cut it.
-2. Read the counts, the smoke test and the issues. There are no action buttons.
+2. Read the counts, the smoke test and the issues. There are no action buttons, but a row's case count opens its [test cases](release-cases.md#see-how-the-cases-did-in-a-release).
 3. Under **Carried to the next release · 2**, read each issue's key, its result and, for example, “now in 2.5.0”.
 
 **What happens next**
@@ -256,4 +256,4 @@ These are questions for the product owner that the code cannot answer. Write the
 **Describes:** the product as it was on 2026-12-23
 **Screenshots:** pending — no running installation holds these screens yet
 
-<!-- guide · id: AREA-019 · owner: product:doc-business-model · source: documenter @ 4f341750 · models: ENT-006 · spec: 2026-12-20-test-and-close-a-release-design, 2026-12-20-runbooks-and-runs-design · audience: shareable -->
+<!-- guide · id: AREA-019 · owner: product:doc-business-model · source: documenter @ e12dc2f2 · models: ENT-006 · spec: 2026-12-20-test-and-close-a-release-design, 2026-12-20-runbooks-and-runs-design, 2026-12-20-test-cases-by-area-design · audience: shareable -->

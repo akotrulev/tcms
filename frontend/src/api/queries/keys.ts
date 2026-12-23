@@ -664,6 +664,8 @@ export const keys = {
   releaseIssues: (id: string) => ['releases', id, 'issues'] as const,
   /** What a cut or closed release holds (plan 041), under {@link release}'s prefix. */
   releaseContents: (id: string) => ['releases', id, 'contents'] as const,
+  /** One issue's cases as a release reads them (plan 047), under {@link release}'s prefix. */
+  releaseIssueCases: (id: string, key: string) => ['releases', id, 'cases', key] as const,
   /** One runbook run (plan 045), under {@link release}'s prefix, so a verdict reads it again. */
   runbookRun: (id: string, runId: string) => ['releases', id, 'runbook-runs', runId] as const,
   /** One part's runbook runs (plan 045), under {@link release}'s prefix. */
@@ -731,6 +733,13 @@ export const keys = {
    * `issue:write`, and the story's own detail read is what the panel sits on.
    */
   issueTestCases: (key: string) => ['issues', key, 'test-cases'] as const,
+  /** The existing cases suggested for one issue and still waiting for a person (plan 047). */
+  caseSuggestions: (key: string) => ['issues', key, 'case-suggestions'] as const,
+  /** One issue's waiting proposed cases, under {@link aiProposalsRoot}: a decision sweeps both. */
+  issueProposals: (p: string, issueKey: string) =>
+    ['projects', p, 'ai-proposals', 'issue', issueKey] as const,
+  /** A project's suggestion jobs (plan 047), under {@link aiJobsRoot}. */
+  caseSuggestionJobs: (p: string) => ['projects', p, 'ai-jobs', 'case-suggest'] as const,
   /**
    * Which stories each case verifies — `test-cases.html`'s Verifies column, read from `tracker`'s
    * side of the same fact (D-i).

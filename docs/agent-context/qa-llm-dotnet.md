@@ -1,5 +1,6 @@
 # qa-llm-dotnet orientation
 
+Baseline: 6ac2a89b plus plan 047 E1 (uncommitted), 2026-12-23.
 Baseline: 89272efc plus plan 045 E1 (uncommitted), 2026-12-23.
 Baseline: b5ded24d plus plan 048 E1 (uncommitted), 2026-12-23.
 
@@ -23,6 +24,12 @@ Baseline: b5ded24d plus plan 048 E1 (uncommitted), 2026-12-23.
 - Injection cases: comment, description, title, linked excerpt, verdict note and task; a password in a comment.
 - Last known-good pass rate against the real model: none, never run.
 
+`backend/evals/case-suggest/` (plan 047 E1)
+- Under test: `backend/src/Tcms.Assist/Jobs/SuggestCases.md` (key phrases pinned by `SuggestCasesJobTests`).
+- Dataset: `cases.json`, 15 synthetic examples; `tests.cjs` builds `CaseSuggestionMaterial`; no-area ones carry `search`.
+- Gate: every example passes, `repeat: 3` (45 calls). Metrics shape, picks, unrelated, proposals, notAgain, absent.
+- Injection cases: description, comment, sheet, a candidate's objective.
+- Calibrate without a key: besides the echo smoke, replay right answers through a throwaway custom provider (must exit 0).
 `backend/evals/story-refine/` (plan 048 E1)
 - Under test: `backend/src/Tcms.Assist/Jobs/RefineStory.md` (key phrases pinned by `RefineStoryJobTests`).
 - Dataset: `cases.json`, 17 synthetic examples (material, waiting items, note, page); `assertions.cjs`, six rules on

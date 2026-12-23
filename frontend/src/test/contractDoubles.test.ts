@@ -26,7 +26,7 @@ import {
   violationsOf,
 } from '../api/contractBodies'
 import { drainServedViolations, servingADriftedBody } from './contractDoubles'
-import { aCase, aProject, aRun } from './fixtures'
+import { aCase, anAiJob, aProject, aRun } from './fixtures'
 
 /**
  * Every test file, as source, read through Vite rather than `node:fs` — the same reason
@@ -230,17 +230,16 @@ describe('the payload the caller sends', () => {
 
   /**
    * `{}` and no argument at all are the same request — `JSON.stringify(body ?? {})` — so the empty
-   * one is silence by decision rather than by oversight. `useAcceptProposal` posts `{}` to an
-   * operation that declares no body, and telling it to send nothing would name a difference that
-   * does not reach the wire.
+   * one is silence by decision rather than by oversight: a hook that posts `{}` to an operation
+   * declaring no body would otherwise be told of a difference that does not reach the wire.
    */
   it('reports a body sent where the operation declares none, and ignores an empty one', async () => {
-    vi.spyOn(api, 'post').mockResolvedValue(aCase())
+    vi.spyOn(api, 'post').mockResolvedValue(anAiJob())
 
-    await api.post('/projects/p1/ai-proposals/ap1/accept', {})
+    await api.post('/projects/p1/ai-jobs/j1/cancel', {})
     expect(drainServedViolations()).toEqual([])
 
-    await api.post('/projects/p1/ai-proposals/ap1/accept', { note: 'why' })
+    await api.post('/projects/p1/ai-jobs/j1/cancel', { note: 'why' })
     expect(drainServedViolations().map((violation) => violation.message)).toEqual([
       'the contract declares no request body for that operation, and this call sent one. The '
       + 'server reads none of it.',

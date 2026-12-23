@@ -8,7 +8,7 @@ namespace Tcms.Repository.UnitTests.Proposals;
 public sealed class AiProposalServiceTests
 {
     private static AiProposal WithVerifies(string? verifies) =>
-        AiProposal.File(Guid.Empty, Guid.Empty, Guid.Empty, null, "{}", "T", null, null, verifies, Guid.Empty, null, null, DateTimeOffset.UnixEpoch);
+        AiProposal.File(Guid.Empty, Guid.Empty, Guid.Empty, null, "{}", "T", null, null, verifies, Guid.Empty, null, null, null, null, DateTimeOffset.UnixEpoch);
 
     [Test]
     public void Should_BeEmpty_When_NoClaimsWereFiled() =>

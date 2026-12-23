@@ -131,6 +131,11 @@ public static class ProblemResults
         409, "That job cannot be claimed", "It is already running or has ended. Reload the list to see where it stands.",
         type: "job-not-claimable");
 
+    /// <summary>Plan 047: AI work was asked for on an instance with AI switched off.</summary>
+    public static ProblemResult CaseSuggestionAssistDisabled() =>
+        Create(409, "AI is switched off", "This instance runs no AI work. Cases can still be linked by hand.",
+            type: "assist-disabled");
+
     /// <summary>Another release of the same stack has this version, in any case (plan 036).</summary>
     public static ProblemResult ReleaseVersionTaken(string version) =>
         Create(409, "That release already exists",
@@ -238,6 +243,24 @@ public static class ProblemResults
         Create(403, "A person has to do this",
             "This is recorded by a signed-in person, never with an API token. Sign in and do it in the web app.",
             type: "person-required");
+
+    /// <summary>Plan 047: a case suggestion was accepted where it had been rejected, or the other way round.</summary>
+    public static ProblemResult SuggestionAlreadyDecided() =>
+        Create(409, "That suggestion was already decided",
+            "It was decided the other way, so nothing changed. Reload the issue to see its linked cases.",
+            type: "already-decided");
+
+    /// <summary>Plan 047: the issue already has a waiting or a rejected proposal of that title.</summary>
+    public static ProblemResult AlreadyProposed() =>
+        Create(409, "That case was already proposed",
+            "The issue has a proposal of this title waiting or rejected. Do not file it again.",
+            type: "already-proposed");
+
+    /// <summary>Plan 047: the issue has as many waiting proposals as it may.</summary>
+    public static ProblemResult TooManyProposals() =>
+        Create(409, "Too many proposals are waiting",
+            "The issue has its limit of proposed cases waiting for a decision. Decide some of them first.",
+            type: "too-many-proposals");
 
     /// <summary>Plan 044: an assistant or a job wrote over an entry a person holds. Nothing is written.</summary>
     public static ProblemResult EntryHeld() =>

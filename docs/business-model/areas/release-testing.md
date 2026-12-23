@@ -147,7 +147,7 @@ tcms release list --stack Backend --state cut
 **Where:** **Releases** › a cut release
 
 1. Read the header: the state, who cut it and when.
-2. Work down the list. It is grouped by audience, then by area or part, each issue with its plain summary where it has one.
+2. Work down the list, grouped by audience, then area or part, with plain summaries and [test case](release-cases.md) counts.
 3. To see a story's tasks, choose “2 tasks” under it.
 4. To find your own work, choose *Mine* in *Owner*.
 5. Narrow the list with *Audience*, *Area*, *Owner* or the search over key, title and summary.
@@ -307,4 +307,4 @@ These are questions for the product owner that the code cannot answer. Write the
 **Describes:** the product as it was on 2026-12-23
 **Screenshots:** pending — no running installation holds these screens yet
 
-<!-- guide · id: AREA-016 · owner: product:doc-business-model · source: documenter @ 643e40f7 · models: ENT-006 · spec: 2026-12-20-cut-a-release-design, 2026-12-20-issues-that-ship-together-design, 2026-12-20-test-and-close-a-release-design, 2026-12-20-area-packs-design · audience: shareable -->
+<!-- guide · id: AREA-016 · owner: product:doc-business-model · source: documenter @ e12dc2f2 · models: ENT-006 · spec: 2026-12-20-cut-a-release-design, 2026-12-20-issues-that-ship-together-design, 2026-12-20-test-and-close-a-release-design, 2026-12-20-area-packs-design, 2026-12-20-test-cases-by-area-design · audience: shareable -->

@@ -14,7 +14,7 @@ public sealed class ProposalFilingTests
     private static readonly Guid Block = Guid.Parse("0193f000-0000-7000-8000-00000000f302");
 
     private static AiProposalBody Body(string? title = "Pay by card", params ProposalClaimBody?[] claims) =>
-        new(Request() with { Title = title }, null, claims, null);
+        new(Request() with { Title = title }, null, claims, null, null, null);
 
     [Test]
     public void Should_AskForTheCase_When_TheBodyIsMissing() =>
@@ -22,11 +22,11 @@ public sealed class ProposalFilingTests
 
     [Test]
     public void Should_AskForTheCase_When_TheCaseIsMissing() =>
-        Assert.That(ProposalFiling.Validate(new AiProposalBody(null, null, null, null)).Keys, Is.EqualTo(new[] { "testCase" }));
+        Assert.That(ProposalFiling.Validate(new AiProposalBody(null, null, null, null, null, null)).Keys, Is.EqualTo(new[] { "testCase" }));
 
     [Test]
     public void Should_AcceptAProposalWithATitleAndNoClaims() =>
-        Assert.That(ProposalFiling.Validate(new AiProposalBody(Request() with { Title = "Pay by card" }, null, null, null)), Is.Empty);
+        Assert.That(ProposalFiling.Validate(new AiProposalBody(Request() with { Title = "Pay by card" }, null, null, null, null, null)), Is.Empty);
 
     [TestCase(null)]
     [TestCase("")]
@@ -67,7 +67,7 @@ public sealed class ProposalFilingTests
 
     [Test]
     public void Should_StoreNoClaims_When_NoneWereMade() =>
-        Assert.That(ProposalFiling.ClaimsOf(new AiProposalBody(Request() with { Title = "T" }, null, null, null)), Is.Empty);
+        Assert.That(ProposalFiling.ClaimsOf(new AiProposalBody(Request() with { Title = "T" }, null, null, null, null, null)), Is.Empty);
 
     [Test]
     public void Should_IgnoreACallersVerdictSource_When_TheBodyIsRead()

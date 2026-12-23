@@ -104,6 +104,12 @@ const UNOFFERED: Readonly<Record<string, string>> = {
   'AiProposalInput.testCase':
     'The wrapper itself. The catalogue flattens it — every field of the case is a field of the '
     + 'proposal here, which is the shape both adapters already accept.',
+  // Plan 047 C1. Not the catalogue's `case propose`: a case proposed for an issue is filed through
+  // `tcms_write_case_suggestions`, which is plan 047 T1's to build.
+  'AiProposalInput.issueKey':
+    'The issue a case is proposed for. A proposal for an issue has its own tool arm, not the catalogue.',
+  'AiProposalInput.reason':
+    'Why a case is proposed for an issue. Offered beside `issueKey`, not by the catalogue.',
   // ~~'AiProposalInput.verifies' — landed by 022 T1 with the contract and no client.~~ → CLOSED by
   // T3a: it is `case.verifies` in the catalogue, scoped to `propose` and wrapper-level like
   // `verdict`, so both adapters spell it.

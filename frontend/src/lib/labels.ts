@@ -40,6 +40,7 @@ import type {
   HealthSignal,
   ImportAction,
   IngestedOutcome,
+  ReleaseCase,
   IngestionFormat,
   IngestionStatus,
   LifecycleStatus,
@@ -393,6 +394,15 @@ export const testStateLabels = {
   RETEST: 'Ready to re-test',
   NOT_TESTED: 'Not tested',
 } as const satisfies Record<IssueTestState, string>;
+
+/** A linked case's result for one release (plan 047). `STALE` follows the result it qualifies. */
+export const releaseCaseOutcomeLabels = {
+  PASSED: 'Passed',
+  FAILED: 'Failed',
+  BLOCKED_OR_SKIPPED: 'Blocked or skipped',
+  NOT_RUN: 'Not run',
+  STALE: 'Before the last change',
+} as const satisfies Record<ReleaseCase['outcome'], string>;
 
 export const areaTestStateLabels = {
   TO_DO: 'To do',

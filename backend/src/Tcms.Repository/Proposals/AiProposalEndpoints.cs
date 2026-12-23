@@ -29,8 +29,9 @@ public static class AiProposalEndpoints
 
     /// <summary>The queue, defaulting to <c>PENDING</c>: a queue is a list of things waiting, and a first page mixing in every decided proposal is one nobody can work from.</summary>
     internal static async Task<IResult> ListAsync(
-        Guid projectId, ProposalStatus? status, HttpContext http, AiProposalService proposals, CancellationToken cancellationToken, int page = 0, int size = 25) =>
-        await proposals.ListAsync(http.User.UserId(), projectId, status?.ToString(), page, size, cancellationToken) switch
+        Guid projectId, ProposalStatus? status, string? issueKey, HttpContext http, AiProposalService proposals,
+        CancellationToken cancellationToken, int page = 0, int size = 25) =>
+        await proposals.ListAsync(http.User.UserId(), projectId, status?.ToString(), issueKey, page, size, cancellationToken) switch
         {
             ProposalWrite.Listed listed => Results.Ok(listed.Page),
             _ => Results.NotFound(),
@@ -52,14 +53,17 @@ public static class AiProposalEndpoints
             ProposalWrite.Filed filed => Results.Created($"/api/v1/projects/{projectId:D}/ai-proposals/{filed.View.Id:D}", filed.View),
             ProposalWrite.Replayed replayed => Results.Ok(replayed.View),
             ProposalWrite.Forbidden => ProblemResults.Forbidden("You do not have permission to propose test cases in this project."),
+            ProposalWrite.AlreadyProposed => ProblemResults.AlreadyProposed(),
+            ProposalWrite.TooMany => ProblemResults.TooManyProposals(),
             ProposalWrite.Invalid invalid => ProblemResults.BadRequest(invalid.Errors),
             _ => Results.NotFound(),
         };
 
     /// <summary>201 with a <c>Location</c> naming the case, not the proposal: what this request created is a case, and that is where the reviewer goes next.</summary>
     internal static async Task<IResult> AcceptAsync(
-        Guid projectId, Guid proposalId, HttpContext http, AiProposalDecisionService decisions, CancellationToken cancellationToken) =>
-        await decisions.AcceptAsync(http.User.UserId(), projectId, proposalId, cancellationToken) switch
+        Guid projectId, Guid proposalId, ProposalAcceptBody? body, HttpContext http, AiProposalDecisionService decisions,
+        CancellationToken cancellationToken) =>
+        await decisions.AcceptAsync(http.User.UserId(), projectId, proposalId, body?.TestCase, cancellationToken) switch
         {
             ProposalWrite.Accepted accepted => Results.Created($"/api/v1/projects/{projectId:D}/cases/{accepted.Case.Id:D}", accepted.Case),
             ProposalWrite.AlreadyAccepted already => Results.Ok(already.Case),
@@ -68,8 +72,7 @@ public static class AiProposalEndpoints
                 decided.Status == "REJECTED"
                     ? "This proposal was rejected. Reload the queue."
                     : "This proposal was accepted into a case that has since been deleted."),
-            ProposalWrite.CredentialRefused => ProblemResults.Forbidden(
-                "Accepting a generated case is a person's decision, so it cannot be done with an API token. Sign in and review it."),
+            ProposalWrite.CredentialRefused => ProblemResults.PersonRequired(),
             ProposalWrite.Forbidden => ProblemResults.Forbidden("You do not have permission to create test cases in this project."),
             ProposalWrite.Invalid invalid => ProblemResults.BadRequest(invalid.Errors),
             _ => Results.NotFound(),
@@ -81,8 +84,7 @@ public static class AiProposalEndpoints
         {
             ProposalWrite.Rejected rejected => Results.Ok(rejected.View),
             ProposalWrite.AlreadyDecided => ProblemResults.Conflict("Already accepted", "This proposal has already become a case. Reload the queue."),
-            ProposalWrite.CredentialRefused => ProblemResults.Forbidden(
-                "Rejecting a generated case is a person's decision, so it cannot be done with an API token. Sign in and review it."),
+            ProposalWrite.CredentialRefused => ProblemResults.PersonRequired(),
             ProposalWrite.Forbidden => ProblemResults.Forbidden("You do not have permission to decide proposals in this project."),
             ProposalWrite.Invalid invalid => ProblemResults.BadRequest(invalid.Errors),
             _ => Results.NotFound(),

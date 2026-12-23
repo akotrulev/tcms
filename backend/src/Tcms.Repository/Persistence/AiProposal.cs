@@ -82,4 +82,14 @@ public sealed partial class AiProposal : ICompanyOwned
     /// The doc_block statements this proposed case claims to verify, as filed: an array of {pageId, blockId, relationship}. Its own column and NOT a key inside payload, for the reason payload&apos;s own comment gives about itself — payload is the body POST /cases takes, &quot;because accepting hands exactly this to the create path&quot;, and the create path accepts no such key, so a key smuggled in there would be dropped by the first validator that reads it strictly. NOT inside grounding either: grounding is displayed and never interpreted, and reading a link target out of a free-form object is a second interpretation nobody can validate. grounding sits beside payload as its own JSON column for that same reason and this is the third. STORED UNVALIDATED and NOT A FOREIGN KEY, exactly as suite_id is and for its argument: whether a block still exists is a question about the project at ACCEPT time, which may be a week later, and a FK would answer it here as a 500 rather than there as a field error. Accept resolves every target against doc_block joined to doc_page and answers 400 on verifies[n].blockId for a miss; the surviving targets then become ordinary doc_link rows, written by the documentation module on the repository.proposal_accepted outbox event, so a link an agent proposed is indistinguishable from one a person made — which is what the accepted test_case already is. A FK is refused twice over besides: ArchUnit forbids a reference from repository into documentation.
     /// </summary>
     public string? Verifies { get; private set; }
+
+    /// <summary>
+    /// The issue the case is proposed for (plan 047), or NULL. Accepting links the case to it.
+    /// </summary>
+    public Guid? IssueId { get; private set; }
+
+    /// <summary>
+    /// Why the case is proposed, or NULL.
+    /// </summary>
+    public string? Reason { get; private set; }
 }
