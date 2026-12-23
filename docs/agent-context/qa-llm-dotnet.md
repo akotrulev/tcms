@@ -1,8 +1,8 @@
 # qa-llm-dotnet orientation
 
-Baseline: 8a95e403 plus plan 044 E1 (uncommitted), 2026-12-23.
+Baseline: 6ac2a89b plus plan 047 E1 (uncommitted), 2026-12-23.
 
-- Two eval suites, both promptfoo 0.128.0 (pinned in each folder's `package.json`; Node ^22.22.2; `npm ci` first). No .NET
+- Three eval suites, both promptfoo 0.128.0 (pinned in each folder's `package.json`; Node ^22.22.2; `npm ci` first). No .NET
   test invokes them; run by hand. Under test on `claude-sonnet-5-5` (no temperature). No LLM judge.
 - Smoke, each folder: `npx promptfoo validate && npx promptfoo eval --providers echo` must exit 100.
 
@@ -17,4 +17,12 @@ Baseline: 8a95e403 plus plan 044 E1 (uncommitted), 2026-12-23.
 - Dataset: `cases.json`, 16 synthetic `PackIssueMaterial`; `assertions.cjs`, per case only what it expects.
 - Gate: every case passes, `repeat: 3` (48 calls).
 - Injection cases: comment, description, title, linked excerpt, verdict note and task; a password in a comment.
+- Last known-good pass rate against the real model: none, never run.
+
+`backend/evals/case-suggest/` (plan 047 E1)
+- Under test: `backend/src/Tcms.Assist/Jobs/SuggestCases.md` (key phrases pinned by `SuggestCasesJobTests`).
+- Dataset: `cases.json`, 15 synthetic examples; `tests.cjs` builds `CaseSuggestionMaterial`; no-area ones carry `search`.
+- Gate: every example passes, `repeat: 3` (45 calls). Metrics shape, picks, unrelated, proposals, notAgain, absent.
+- Injection cases: description, comment, sheet, a candidate's objective.
+- Calibrate without a key: besides the echo smoke, replay right answers through a throwaway custom provider (must exit 0).
 - Last known-good pass rate against the real model: none, never run.

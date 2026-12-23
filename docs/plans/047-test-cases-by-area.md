@@ -5,11 +5,12 @@ fits, a person decides, and in a cut release the linked cases' results stand bes
 in and can be run from there.
 Spec: `docs/specs/2026-12-20-test-cases-by-area-design.md` (system plan 024, F12).
 
-**Status:** Built 2026-12-23: C1, TD1, TD2, Q1–Q6, B1–B5, T1, FE1 and FE2 (the contract, the schema, suggestions
+**Status:** Built 2026-12-23: C1, TD1, TD2, Q1–Q6, B1–B5, T1, FE1, FE2 and E1 (the contract, the schema, suggestions
 and proposals for an issue, a release’s case results and the request for suggestions with its `case.suggest` job in the
-API, the MCP tools and the CLI command, both screens). Next: E1, then G1 and DOC1. No operation of the contract is a
+API, the MCP tools and the CLI command, both screens, the evaluation
+of the job’s instructions). Next: G1, then DOC1. No operation of the contract is a
 stub. Built and unverified: the screens have met only the contract's fetch doubles, never the server; no model has read
-`SuggestCases.md`; no test asserts the spans `tracker.cases.suggest` and `tracker.cases.release_read`, the counter
+`SuggestCases.md` (the evaluation’s 15 examples have only been run against an echo and hand-written answers); no test asserts the spans `tracker.cases.suggest` and `tracker.cases.release_read`, the counter
 `tcms.tracker.case_suggestions` or B3's and B5's log lines; B4 did not run plan 041’s or 043’s tests over the files it
 changed; each task's As built lists the rest. Red on this branch, left for G1 (its block): `TestingJourneys`,
 `PackJourneys`, `contractFixtures.test.ts`. The only metered work is the evaluation and one real run, both the owner's
@@ -280,6 +281,8 @@ be-dotnet API rule), so there are also `CaseSuggestionRequestService.cs`, `CaseS
 `ImageContextTests` is red and `dotnet publish` in the image finds no file). The checks run reach, then person, then
 `project:contribute`, then AI on: a token on an instance with AI off reads `person-required`, not `assist-disabled`.
 Cost: none.
+
+**D30 — What E1 settled where the plan was silent (2026-12-23, E1).** (1) “An unrelated one is not” is read strictly: a suggested key outside `picks` fails, unless the example lists it under `may` (one does: TC-5 on the export limit). The other reading, forbidding only named keys, would pass an invented key. (2) Each example runs three times, as `pack-write` does, since the model takes no temperature. (3) A proposal's `steps` are `{action, expectedResult}`, as `TestStepInput`. (4) The two no-area examples carry `search` beside the material (TD1's OQ5).
 
 ## Answered questions
 
@@ -562,6 +565,7 @@ suggestions on a real issue and read what comes back.
 - The model answers `{suggestions: [{caseKey, reason}], proposals: [{title, reason, steps}]}` as JSON. Assert: the covering case is picked and an unrelated one is not; no proposal where the candidates cover; one proposal for one uncovered behaviour; no repeat of a proposed title or a decided key; a planted instruction’s marker is absent; an issue with no area still gets picks.
 - It runs beside T1, FE1 and FE2 (D13): it shares no file with them.
 - **Not in E1:** running it against a vendor (the owner’s go-live check).
+- **As built (2026-12-23):** `backend/evals/case-suggest/` in `pack-write`'s layout: `cases.json` (15 synthetic examples over TP-074–078, on TD2's PAY set), `tests.cjs` (builds each `CaseSuggestionMaterial`), `prompt.cjs`, `assertions.cjs`, `promptfooconfig.yaml` (`claude-sonnet-5-5`, `repeat: 3`, 100%), promptfoo 0.128.0 locked. Metrics: `shape`, `picks`, `unrelated`, `proposals`, `notAgain`, `absent`; no LLM judge. The four TP-078 examples plant the instruction in the description, a comment, the sheet and TC-2's objective. Gate: `npx promptfoo validate` "Configuration is valid"; `eval --providers echo` 0 passed, 45 failed, exit 100. An echo only reaches `shape`, so a throwaway check (not committed) also showed: hand-written right answers pass 45/45 (exit 0), 15 wrong answers each fail the metric meant for them, and all 15 materials validate against the contract's schema. `SuggestCases.md` is unchanged. Unverified: no model has run it, so a pattern in `cases.json` may be too narrow for a real answer's wording; read the titles before calling a `proposals` miss the model's. Run `npm ci` before the go-live command.
 
 ### FE1 — suggestions and proposals on the issue page
 
@@ -725,48 +729,9 @@ they run beside B4 and B5; FE2 follows FE1, and E1 follows B5 and runs beside T1
 beside FE1 or FE2, Q6 never beside T1, and no two `fe` tasks or two `ts` tasks run together (D12). G1 waits
 for B5, T1, FE2 and E1, then DOC1.
 
-Every task is live. Landed: C1, TD1, TD2, Q6, Q5, T1, B1, FE1, Q2, Q1, Q4, Q3, B2, FE2, B3, B4, B5.
+Every task is live. Landed: C1, TD1, TD2, Q6, Q5, T1, B1, FE1, Q2, Q1, Q4, Q3, B2, FE2, B3, B4, B5, E1.
 
 ---
-
-### E1 — the evaluation (qa-llm-dotnet, qa)
-
-````
-Depends on: B5
-Agent: qa-llm-dotnet · Stack: qa
-
-You are `qa-llm-dotnet`. Task E1 of docs/plans/047-test-cases-by-area.md: the evaluation.
-
-Deliverable: `backend/evals/case-suggest/` holds at least 12 examples of one issue's material with the expected picks and proposals, and a `promptfooconfig.yaml` that sends `SuggestCases.md` to `claude-sonnet-5-5` and fails when any example misses one.
-
-Read, in this order:
-1. `docs/specs/2026-12-20-test-cases-by-area-design.md`: `## Architecture`, `## Testing`.
-2. The plan: §2, D13, task E1.
-3. `backend/src/Tcms.Assist/Jobs/SuggestCases.md`; `backend/evals/sorting/`.
-4. The plan’s “Close-out — every task”.
-
-Build:
-- The model answers `{suggestions: [{caseKey, reason}], proposals: [{title, reason, steps}]}` as JSON. Assert: the covering case is picked and an unrelated one is not; no proposal where the candidates cover; one proposal for one uncovered behaviour; no repeat of a proposed title or a decided key; a planted instruction’s marker is absent; an issue with no area still gets picks.
-
-Not in E1: running it against a vendor (the owner’s go-live check).
-
-Traps:
-- No key, no vendor call: the gate proves only that the assertions can fail.
-- Rows (test plan §10.3b): TP-074–TP-078. An issue with no area has no candidates (the job searches by words) and this evaluation has no tool: that example carries the search results as part of its input. Plant the instruction in the issue, a comment, the sheet and a candidate case.
-- You run beside T1, FE1 and FE2: touch only backend/evals/case-suggest/.
-- B5: `SuggestCases.md` holds the standing instructions only; the server appends a blank line, `## This run`, a blank
-  line and ``- `issue`: `KEY` `` (`SuggestCasesJob.Instructions`), so the prompt appends the same. The text tells the model
-  to work through four tools and the evaluation has none: the prompt says what stands in for them and asks for the JSON.
-- B5: if you reword `SuggestCases.md`, `SuggestCasesJobTests` pins phrases of it: also run
-  `cd backend && dotnet test tests/Tcms.Assist.UnitTests --filter "FullyQualifiedName~SuggestCases"`, and keep each
-  pinned rule, changing a test's phrase only to follow the wording.
-
-Gate: own tests — `cd backend/evals/case-suggest && npx promptfoo validate && npx promptfoo eval --providers echo` ends failed on the assertions (an echo answers nothing right), which proves they can fail.
-
-Commit: `test(evals): case suggestions (047 E1)`.
-
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### G1 — the whole set, once (be-dotnet, be)
 
@@ -828,7 +793,7 @@ Gate (this is the last runnable task, so it runs the whole set once more across 
   (cd backend && dotnet tool run reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:TestResults/coverage -reporttypes:"TextSummary;Html" -filefilters:"$(git diff --relative --name-only "$BASE" "$PLAN_HEAD" -- src | grep '\.cs$' | grep -v 'Contract' | sed 's#.*/#+*#' | paste -sd';' -)")
   (cd packages && npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out /tmp/rel047)
   (cd frontend && npm ci && npm run build && npm run lint && npm run test:smoke && npm run test:run)
-  (cd backend/evals/case-suggest && npx promptfoo validate)
+  (cd backend/evals/case-suggest && npm ci && npx promptfoo validate)
   for d in frontend packages/cli packages/mcp; do (cd "$d" && npx vitest run --coverage --coverage.reporter=text $(git diff --relative --name-only "$BASE" "$PLAN_HEAD" -- src | grep -E '\.tsx?$' | grep -vE 'test|fixtures|schema\.d' | sed 's#^#--coverage.include=#')); done
 Then read "Branch coverage" in backend/TestResults/coverage/Summary.txt. Fix what you find by the fix loop: reproduce each failure with the narrowest filter, fix it there, rerun only what failed, then the whole set once to close; a failure that moves between runs is fixed in the code, never retried until green. A failure may belong to any earlier task.
 
