@@ -5,17 +5,16 @@ fits, a person decides, and in a cut release the linked cases' results stand bes
 in and can be run from there.
 Spec: `docs/specs/2026-12-20-test-cases-by-area-design.md` (system plan 024, F12).
 
-**Status:** Built and gated 2026-12-23: C1, TD1, TD2, Q1–Q6, B1–B5, T1, FE1, FE2, E1 and G1. The whole set is green on
-the tree that holds `master` at `fc683af9`, bar 14 integration reds and one web red that earlier plans recorded (G1’s As
-built). No operation of the contract is a stub. **Not integrated with plan 048**, merged to `master` at `7f6fbcf3` while
-G1 ran (D33): that second integration comes next, then DOC1. Built and unverified: J1–J4 are proven only by fetch-double
-RTL tests, never driven against the server; no model has read `SuggestCases.md` (the evaluation’s 15 examples have run
-only against an echo and hand-written answers); no test asserts the spans `tracker.cases.suggest` and
+**Status:** Built and gated 2026-12-23: every task but DOC1, which is next. `master` is integrated at `41f73439`, plans
+048 and 045 included (D33), and the whole set is green on that tree bar 18 integration reds and one web red that earlier
+plans recorded (G1’s As built). No operation of the contract is a stub. Built and unverified: J1–J4 are proven only by
+fetch-double RTL tests, never driven against the server; no model has read `SuggestCases.md` (the evaluation’s 15
+examples have run only against an echo and hand-written answers); no test asserts the spans `tracker.cases.suggest` and
 `tracker.cases.release_read`, the counter `tcms.tracker.case_suggestions` or B3’s and B5’s log lines; the caps of 20 and
 10 under concurrent writes (the issue’s row is locked, no test holds it); the contents read’s fixed number of queries;
-`packages/gateway`’s tests (no `NODE_AUTH_TOKEN` here). Accepted minor: D28’s edge, where an edited accept that fails
-half way drops the edit. The only metered work is the evaluation and one real run, both the owner’s (`## Go-live checks`).
-Re-planned 2026-12-22 to plan format v7 (D11); runs after plan 044 (D8).
+`packages/gateway`’s tests (no `NODE_AUTH_TOKEN` here); the image build. Accepted minor: D28’s edge, where an edited
+accept that fails half way drops the edit. The only metered work is the evaluation and one real run, both the owner’s
+(`## Go-live checks`). Re-planned 2026-12-22 to plan format v7 (D11); runs after plan 044 (D8).
 
 **Runs after:** 044
 
@@ -291,19 +290,22 @@ failed on it: the name suggests credential material. Both readings: drop the col
 attribution and not a secret, as `ai_proposal.created_token_id` is already kept. Cost: one row in that list.
 
 **D32 — The TypeScript floor is read over the plan’s changed lines (2026-12-23, G1), as plan 044’s D26.** Over whole
-changed files: `frontend` 87.6% of branches (1083/1236), `packages/mcp` 84.3% (719/853), `packages/cli` 55.1% (346/628),
-so `packages` as one stack 71.9%. `cli/src/reads.ts` is an old file of every read command, of which this plan changed one
-(12 of its 12 branches covered). Both readings: hold the whole changed file to 80%, which means tests for commands this
-plan did not touch, or hold the lines the plan changed (taken): `frontend` 93.1% (392/421), `packages` 97.8% (89/91).
-`.NET` needs neither reading: 87.7% over its 45 whole files (633/721). Cost: `cli`’s older commands stay under the floor.
+changed files: `frontend` 87.8% of branches (1115/1270), `packages/mcp` 84.2% (706/838), `packages/cli` 54.6% (484/887),
+so `packages` as one stack 69.0%. `cli/src/reads.ts` is an old file of every read command, and the 12 branches on the
+lines this plan changed in it are all covered. Both readings: hold the whole changed file to 80%, which means tests for
+commands this plan did not touch, or hold the lines the plan changed (taken): `frontend` 93.2% (396/425), `packages`
+94.9% (94/99). `.NET` needs neither reading: 87.8% over its 45 whole files (660/751). Cost: `cli`’s older commands stay
+under the floor.
 
-**D33 — Plan 048 merged while G1 ran (2026-12-23, G1).** G1 integrated `master` at `fc683af9` first, as D9 says. 048
-reached `master` at 04:49 (`7f6fbcf3`) with `V40__refinement.sql`, the number this plan’s migration had just been given.
-This plan’s moved on to `V41__case_suggestions.sql`, so that no tree holds two scripts of one number.
-A merge conflicts in 23 files: module registrations and `Tcms.Assist.csproj`, four test files that pin counts, seven role
-caches, the MCP surface spec, `frontend/src/api/schema.d.ts`, `help/sections.tsx`, and the CLI’s and MCP’s reads and
-writes with their tests. Close-out step 6 merges it here, but Plan Queue forbids this session to commit, and a merge
-cannot start over uncommitted changes to the same files. Not settled: the second integration and its whole set.
+**D33 — Plans 048 and 045 merged while G1 ran (2026-12-23, G1).** G1 integrated `master` at `fc683af9` first (D9).
+048 reached `master` at 04:49 with `V40__refinement.sql`, 045 at 09:50 with `V41__runbooks.sql`. A merge needs a
+commit, which Plan Queue forbids a session, so G1 asked; the owner answered “yes, commit, merge master and finish G1”.
+Both plans are integrated, keeping both sides’ rows, and the whole set ran again on that tree. This plan’s migration is
+`V42__case_suggestions.sql`. Where two plans took one name or number, the one already on `master` keeps it: this
+plan’s problem factories are `CaseSuggestionAssistDisabled` and `SuggestionAlreadyDecided` (the answers on the wire
+are unchanged), its surface section is §3.23 (rows 60–61) and its ERD point 11. The verdict drawer draws 045’s run
+panel on a cut release only, where 045 had it: this plan also opens the drawer on a closed release, which has no form
+for a run to fill.
 
 ## Answered questions
 
@@ -665,38 +667,30 @@ done
 
 - **Not in G1:** feature work, product documentation (DOC1), the vendor evaluation, any hand check: nothing here starts the app, a browser or a stack.
 - **First (D9):** `scripts/plan-integrate.sh 047 start` — records this plan's own diff, merges `master` (contract resolved, the three copies regenerated), renumbers this plan's migration past `master`'s and lists the references to fix; exit 3 means conflicts wait. The coverage filters diff `refs/plan-queue/047/base` against `refs/plan-queue/047/head`. **Then the fold:** each Q project's tests and helpers move to `Tcms.IntegrationTests/Acceptance/CaseMapping/` with no assertion changes (a helper-name clash is a rename, never a merge of two bodies), the `QSuiteSetup` shims and all four projects are deleted, and `grep -rn "Acceptance.047Q" backend` finds nothing. **Last:** `scripts/plan-integrate.sh 047 done`, also before stopping BLOCKED.
-- **As built (2026-12-23):** `scripts/plan-integrate.sh 047 start`: `master` (`fc683af9`) was already in; `V32` →
-  `V40__case_suggestions.sql`, later `V41` (D33), with the references moved in the header, `TcmsMigratorTests`, `SchemaConventionTests`, the
-  ERD and the design spec, and `COMMENT ON COLUMN release_check.moved_at` added to it for D29 (ERD point 8 too). The four
-  Q projects are folded into `Tcms.IntegrationTests/Acceptance/CaseMapping/` (19 files, renamed unchanged; no helper
-  clash); `grep -rn "Acceptance.047Q" backend` finds nothing outside build output.
-  **Fixed:** `CaseEditorPage.tsx` annotates `TestCaseInput` instead of casting; six older test files gained arms for the
-  new reads (no assertion, data or timeout changed): `IssueDetailPage`, `IssueStackRelease`, `moduleSurfaces`,
-  `ModulesJourneys`, `PackJourneys`, `TestingJourneys`; `ExportCoverage` (D31).
-  **Gate:** build 0 warnings, format clean; the 23 test projects beside the integration one, 6,418 green
-  (`Tcms.Storage.UnitTests` with `TMPDIR` on an `hdiutil` volume, the disk being under its 5% floor); integration
-  (`Storage__MinFreePercent=1`, `TESTCONTAINERS_RYUK_DISABLED=true`) 6,128 tests, 15 red on the first run, one of them
-  D31’s; packages build, lint, 1,256 tests and `pack:release`; frontend build, lint, smoke 1,843, full 4,547 of 4,548;
-  `promptfoo validate` valid. Coverage, branches: `.NET` 87.7%, `frontend` 93.1% and `packages` 97.8% of changed lines
-  (D32).
-  **Closing run of the integration set** after D31’s fix: five complementary `--filter` chunks, since one run is longer
-  than a foreground call may be; not one whole run. 4,201 outside `Acceptance` green; 1,700 in `Acceptance` beside
-  `Assist` with the 14 reds below and no other; 227 in `Acceptance.Assist`, 221 green. The other six were one fixture’s
-  `OneTimeSetUp` (`AssistMigrationTests`): the migrator timed out connecting to the container the fixture had just
-  started, before any script (load average about 21, plan 045’s tests beside). Alone it passed 6 of 6, as it had in the
-  first run. **Not fixed:** the harness is older than this plan and the cause is not proven. The move to `V41` (D33) came
-  after these chunks: build, format, `Tenancy`, `Server` and `Architecture` tests, and 192 `.Schema.`, export-sweep and
-  `CaseMapping` integration tests were rerun green.
-  **Red, recorded by earlier plans:** integration 038 D17 (6) and D20 (2), 040 D26 (2), D27 (1), D29 (2), 043 D27 (1);
-  web `ModulesJourneys` `AC7 TP-007`, 050 D17 (its command-palette line; with that line relaxed on a throwaway copy the
-  test passes).
+- **As built (2026-12-23):** The four Q projects are folded into `Tcms.IntegrationTests/Acceptance/CaseMapping/` (19
+  files, renamed unchanged; no helper clash); `grep -rn "Acceptance.047Q" backend` finds nothing outside build output.
+  `master` is integrated at `41f73439` (D33) and the migration is `V42__case_suggestions.sql`, with `COMMENT ON COLUMN
+  release_check.moved_at` added to it for D29 (ERD point 8 too). A run’s verdict is written by the same
+  `TestVerdictService.AddAsync`, so it stamps `moved_at` as a person’s does.
+  **Fixed:** `CaseEditorPage.tsx` annotates `TestCaseInput` instead of casting; `ExportCoverage` (D31). Fetch doubles
+  gained arms for reads they lacked, with no assertion, data or timeout changed: `IssueDetailPage`,
+  `IssueStackRelease`, `moduleSurfaces`, `ModulesJourneys`, `PackJourneys`, `TestingJourneys`, and the journeys of this
+  plan, 045 (`RunbookJourneys`) and 048 (`RefinementJourneys`), none of which knew the others’ reads.
+  `SuggestCasesRequestTests` passes the token purpose 045 made required.
+  **Gate, on the integrated tree:** build 0 warnings, format clean; the 23 test projects beside the integration one,
+  6,898 green (`Tcms.Storage.UnitTests` with `TMPDIR` on an `hdiutil` volume, the disk being under its 5% floor);
+  integration (`Storage__MinFreePercent=1`, `TESTCONTAINERS_RYUK_DISABLED=true`) 6,374 tests in one run, 6,356 green; packages build, lint,
+  1,418 tests and `pack:release`; frontend build, lint, smoke 1,879, full 4,770 of 4,771, after which one test was added for the drawer on a closed release (D33) and its file run; `promptfoo validate` valid.
+  Coverage, branches: `.NET` 87.8% over the plan’s files, `frontend` 93.2% and `packages` 94.9% of the lines it changes over `master` (D32).
+  **Red, recorded by earlier plans:** integration 038 D17 (6) and D20 (2), 040 D26 (2), D27 (1), D29 (2), 043 D27 (1), 048 D26 (4, TP-045); web `ModulesJourneys` `AC7 TP-007`, 050 D17 (its command-palette block;
+  without that block, on a throwaway copy, the test passes).
   **TD1’s Definition of Done:** the counts of §10.2 are present and green; TP-045–063 have unit cases
-  (`SuggestionRulesTests`, `CaseResultRulesTests`; a never-recorded execution is excluded by SQL,
-  `ReleaseCaseReader.cs:211`, proven by TP-028 and not by a unit case); TP-064–073 are in their tasks’ files, except
-  TP-067 (another issue’s suggestion id is `404`), proven by Q1’s TP-016 and not by a unit case; TP-025 is green with its
-  cleared-verdict assertion; no `Ignore`, `skip` or `only`, and the folded files are unchanged. §12: OQ1 (D14, D29), OQ2,
-  OQ5, OQ8 (D29), OQ9 (the CLI refuses one flag without the other) and OQ10 (D29) are answered; OQ3, OQ4, OQ6 and OQ7
-  go into DOC1’s delivery note. Nothing here started the app, a browser or a stack.
+  (`SuggestionRulesTests`, `CaseResultRulesTests`; a never-recorded execution is excluded by SQL in
+  `ReleaseCaseReader`, proven by TP-028 and not by a unit case); TP-064–073 are in their tasks’ files, except TP-067
+  (another issue’s suggestion id is `404`), proven by Q1’s TP-016 and not by a unit case; TP-025 is green with its
+  cleared-verdict assertion; no `Ignore`, `skip` or `only`, and the folded files are unchanged. §12: OQ1 (D14, D29),
+  OQ2, OQ5, OQ8 (D29), OQ9 (the CLI refuses one flag without the other) and OQ10 (D29) are answered; OQ3, OQ4, OQ6 and
+  OQ7 go into DOC1’s delivery note. Nothing here started the app, a browser or a stack.
 
 ### DOC1 — the documentation and the delivery note
 
@@ -782,80 +776,9 @@ they run beside B4 and B5; FE2 follows FE1, and E1 follows B5 and runs beside T1
 beside FE1 or FE2, Q6 never beside T1, and no two `fe` tasks or two `ts` tasks run together (D12). G1 waits
 for B5, T1, FE2 and E1, then DOC1.
 
-Every task is live. Landed: C1, TD1, TD2, Q6, Q5, T1, B1, FE1, Q2, Q1, Q4, Q3, B2, FE2, B3, B4, B5, E1.
+Every task is live. Landed: C1, TD1, TD2, Q6, Q5, T1, B1, FE1, Q2, Q1, Q4, Q3, B2, FE2, B3, B4, B5, E1, G1.
 
 ---
-
-### G1 — the whole set, once (be-dotnet, be)
-
-````
-Depends on: B5, T1, FE2, E1
-Agent: be-dotnet · Stack: be
-Picking up from: the whole set is green and recorded (As built), nothing committed. Left: the person’s answer on D33’s
-second integration; then this block’s deletion and `scripts/plan-integrate.sh 047 done`.
-
-You are `be-dotnet`. Task G1 of docs/plans/047-test-cases-by-area.md: the whole set, once.
-
-Deliverable: after `scripts/plan-integrate.sh 047 start` and the fold of Tcms.Acceptance.047Q1 to …Q4 into backend/tests/Tcms.IntegrationTests/Acceptance/CaseMapping/, locally these are green: the .NET build with warnings as errors and every test project (the folded acceptance tests included), the frontend build, lint, smoke suite and full Vitest run, the packages build, lint, tests and release pack, and the evaluation's validate. Branch coverage ≥ 80% over the plan's changed files in each stack. TD1's Definition of Done is checked line by line. Status records what is built but unverified: J1–J4 proven only by fetch-double RTL tests, never driven against the server, and each telemetry signal (the spans tracker.cases.suggest and tracker.cases.release_read, the counter tcms.tracker.case_suggestions) that no test asserts.
-
-First (D9): `scripts/plan-integrate.sh 047 start`. It records this plan's own diff as refs/plan-queue/047/base..head, merges `master` into this branch and renumbers this plan's migration past `master`'s highest, listing the references to fix. Exit 3 means conflicts wait: resolve them as it prints — the contract by hand keeping both sides, then regenerate the three copies (never hand-merge a generated file); code keeps both sides' behaviour — and run it again. A conflict you cannot resolve keeping both: run `scripts/plan-integrate.sh 047 done`, then stop with `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
-Every coverage filter diffs refs/plan-queue/047/base against refs/plan-queue/047/head, never against HEAD: after the merge HEAD holds other plans' files.
-Then the fold, before any test runs: each Q project's tests and helpers move to backend/tests/Tcms.IntegrationTests/Acceptance/CaseMapping/ — a move, no assertion changes — and the QSuiteSetup shims and all four projects are deleted. A helper-name clash is a rename, never a merge of two bodies. `grep -rn "Acceptance.047Q" backend` finds nothing afterwards.
-Last, after your commit: `scripts/plan-integrate.sh 047 done`.
-
-Read, in this order:
-1. CLAUDE.md.
-2. docs/specs/parallel-work-rules.md: "Plans in parallel", "Tests one task ahead of the code".
-3. The plan: §2, §3, §4, D3–D6, D11, task G1 (its gate commands), every task’s As built.
-4. TD1’s Definition of Done in docs/test-plans/047-test-cases-by-area.md.
-5. The plan: "Close-out — every task".
-
-Not in G1: feature work, product documentation (DOC1), the vendor evaluation, any hand check.
-
-Traps:
-- `ModulesJourneys.test.tsx` "AC7 TP-007 … Time while it is off" was red on `fc683af9`, before this plan changed anything (C1's As built): your full frontend run meets it.
-- The frontend gate is `npm run build` (tsc -b), never `tsc --noEmit`; lint is 0 warnings; a render that trips an error boundary fails a test unless it says why.
-- `citedFiles.test.ts` reddens the packages job for a stale path in a `frontend/` or `backend/` comment.
-- The packages build order is client → cli → mcp (`npm run build`).
-- FE1 added reads to the story page, and these other plans' tests draw it without answering them (found by search, not run): `features/tracker/IssueDetailPage.test.tsx` and `IssueStackRelease.test.tsx` (need `/issues/<key>/case-suggestions` → `[]`, `/projects/<id>/ai-proposals?issueKey=…` → an empty page, `/assist`), `SortingJourneys`, `NeedsJourneys`, `releases/TestingJourneys` (the first two arms), `app/moduleSurfaces.test.tsx` and `modules/ModulesJourneys.test.tsx` (the first arm). With AI on, `/projects/<id>/ai-jobs` too. Add the double's arm only: no assertion, data or timeout changes.
-- FE2 fixed the help guide (D18): `guideCopies` is green. `issue cases --json` changed shape (D19).
-- FE2: the verdict drawer now reads `/releases/<id>/issues/<key>/cases`, so `releases/TestingJourneys` (J1, J2 row) and
-  `releases/PackJourneys` (J2) are red until their doubles answer it with `{ cases: [], suggestedResult: null,
-  openRun: null }`. With that arm on throwaway copies both files passed, 16 of 16, so neither needs FE1’s arms;
-  `SortingJourneys` and `NeedsJourneys` pass as they are.
-- `src/api/contractFixtures.test.ts` is red on FE1’s `features/cases/CaseEditorPage.tsx:1023`, an object literal asserted
-  to `TestCaseInput`: annotate it instead (found by FE2, not its file).
-- Renumbering V32 also moves: the version list and comment in `TcmsMigratorTests.cs`, the message in `SchemaConventionTests.cs`, the migration's header comment and the ERD's `V32` (B1).
-- B4 (D29): every verdict's own card move now writes `release_check.moved_at`. Once V32 is renumbered past `V38`, add a
-  `COMMENT ON COLUMN release_check.moved_at` to it saying so (never edit `V38`), and fix the same sentence in the ERD's
-  point 8. B4 changed `TestVerdictService.cs` and `ReleaseContentsReader.cs` without running plan 041's or 043's tests:
-  your whole set is their first run.
-- On a disk under 5% free, B1 met a red `Tcms.Storage.UnitTests` (`DiskNearlyFullException`): run that project with `TMPDIR` on an `hdiutil` volume, and the integration tests with `Storage__MinFreePercent=1`.
-- B3 changed `Tcms.Repository`'s proposals: a token's accept and reject answer `person-required` (D28), and most of the
-  new code there (`ProposalIssues.cs`, the service) is covered only by the integration run, so measure it from there.
-- Never run the whole set to check one fix.
-- In a Q test you repair wiring only, named in As built; a test you believe wrong stays red as a dated D<n> with both readings.
-- Check nothing by hand: no app, browser or stack is started; what no test proves goes in Status as built but unverified.
-
-Gate (this is the last runnable task, so it runs the whole set once more across the plan, in run order):
-  export BASE=refs/plan-queue/047/base PLAN_HEAD=refs/plan-queue/047/head
-  (cd backend && mkdir -p tests/Tcms.IntegrationTests/Acceptance/CaseMapping && for n in 1 2 3 4; do
-    for f in $(find tests/Tcms.Acceptance.047Q$n -name '*.cs' ! -name QSuiteSetup.cs ! -path '*/obj/*' ! -path '*/bin/*'); do
-      git mv "$f" tests/Tcms.IntegrationTests/Acceptance/CaseMapping/; done
-    git rm -rf -q tests/Tcms.Acceptance.047Q$n && rm -rf tests/Tcms.Acceptance.047Q$n; done)
-  (cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes)
-  (cd backend && for p in tests/*/; do dotnet test "$p" --collect:"XPlat Code Coverage" --results-directory TestResults || break; done)
-  (cd backend && dotnet tool run reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:TestResults/coverage -reporttypes:"TextSummary;Html" -filefilters:"$(git diff --relative --name-only "$BASE" "$PLAN_HEAD" -- src | grep '\.cs$' | grep -v 'Contract' | sed 's#.*/#+*#' | paste -sd';' -)")
-  (cd packages && npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out /tmp/rel047)
-  (cd frontend && npm ci && npm run build && npm run lint && npm run test:smoke && npm run test:run)
-  (cd backend/evals/case-suggest && npm ci && npx promptfoo validate)
-  for d in frontend packages/cli packages/mcp; do (cd "$d" && npx vitest run --coverage --coverage.reporter=text $(git diff --relative --name-only "$BASE" "$PLAN_HEAD" -- src | grep -E '\.tsx?$' | grep -vE 'test|fixtures|schema\.d' | sed 's#^#--coverage.include=#')); done
-Then read "Branch coverage" in backend/TestResults/coverage/Summary.txt. Fix what you find by the fix loop: reproduce each failure with the narrowest filter, fix it there, rerun only what failed, then the whole set once to close; a failure that moves between runs is fixed in the code, never retried until green. A failure may belong to any earlier task.
-
-Commit: `test: test cases by area, whole set green (047 G1)`.
-
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### DOC1 — the documentation and the delivery note (documenter, docs)
 
@@ -884,7 +807,7 @@ Not in DOC1: code.
 Traps:
 - Document what the code does, not what this plan intended.
 - Which result counts, and what a verdict's own card move cuts off, is D29 as built.
-- The migration is `V41__case_suggestions.sql` (D33): `ls` before naming it.
+- The migration is `V42__case_suggestions.sql` (D33): `ls` before naming it.
 - The delivery note names what `Status:` lists as unverified, the one break of `issue cases --json` (D19), and
   test plan §12’s open OQ3 (a suggestion whose case was deprecated after filing), OQ4 (the caps under concurrent
   writes), OQ6 (AC15 rests on the job’s tool list) and OQ7 (no role can be refused the writes).

@@ -1,13 +1,14 @@
 <!-- orientation-cache v1 -->
 # be-dotnet — orientation cache
 
-**Last verified:** 2026-12-23 (047 G1; uncommitted at the time, the queue commits). Delta over 047 B5: the "047 whole-set gate" section at the end.
+**Last verified:** 2026-12-23 (047 G1, after integrating 048 and 045; baseline `48bebe79` plus G1’s close-out commit). Delta over 047 B5 and 045 G1: the "047 whole-set gate" section.
+**Before that:** 2026-12-23 (047 G1; uncommitted at the time, the queue commits). Delta over 047 B5: the "047 whole-set gate" section at the end.
 **Before that:** 2026-12-23 (047 B5; uncommitted at the time, the queue commits). Delta over 047 B4: the "Case suggestion request" section at the end.
 **Before that:** 2026-12-23 (047 B4; uncommitted at the time, the queue commits). Delta over 047 B3: the "Release case results" section at the end.
 **Before that:** 2026-12-23 (047 B3; uncommitted at the time, the queue commits). Delta over 047 B2: the "Proposals for an issue" section at the end.
 **Before that:** 2026-12-23 (047 B2; uncommitted at the time, the queue commits). Delta over 047 B1: the "Case suggestions" section at the end.
 **Before that:** 2026-12-23 (047 B1; uncommitted at the time, the queue commits). Delta over 044 G1: the "Case suggestions schema" section at the end.
-**Last verified:** 2026-12-23 (045 G1; uncommitted at the time, the queue commits). Delta over 045 B5: the "045 whole-set gate" section at the end.
+**Before that:** 2026-12-23 (045 G1; uncommitted at the time, the queue commits). Delta over 045 B5: the "045 whole-set gate" section at the end.
 **Before that:** 2026-12-23 (045 B5; uncommitted at the time, the queue commits). Delta over 045 B4: the "Runs on the reads" section at the end.
 **Before that:** 2026-12-23 (045 B3; uncommitted at the time, the queue commits). Delta over 045 B2: the "Runbook runs" section at the end.
 **Before that:** 2026-12-23 (045 B2; uncommitted at the time, the queue commits). Delta over 045 B1: the "Runbooks" section at the end.
@@ -1357,12 +1358,17 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   their first run, 47 contract, 158 architecture green; no wiring repair.
 
 ## 047 whole-set gate (G1, 2026-12-23)
-- 047's API acceptance tests are `Tcms.IntegrationTests/Acceptance/CaseMapping/`; the four Q projects are gone. Its
-  migration is `V41__case_suggestions.sql` (`V40` is 048's, on `master`; plan 047 D33).
+- 047's API acceptance tests are `Tcms.IntegrationTests/Acceptance/CaseMapping/`; the four Q projects are gone.
+  Migrations on the integrated tree: `V1`–`V25`, `V35`–`V42` (`V42` is 047's); `ls` before naming one.
+- Policies 129, scripts 33, MCP tools 61: tests pin each, and two plans that both add one merge silently to the same
+  wrong number (`MigrateVerbTests`) or duplicate a factory (`ProblemResults`). Recount after any merge.
+- After renaming a migration, delete its old copy from every `bin/*/db/migrations/`: an incremental build keeps it and
+  the migrator then sees two scripts of one number.
 - A new column whose name holds `token`, `hash`, `secret`… needs `ExportRedactions` or a row in the harness's
   `ExportCoverage.KeptOnPurpose`: only the whole integration run (`ExportRedactionSweepTests`) notices.
-- `Tcms.IntegrationTests`: 6,128 tests, about 22 min alone here (~~over an hour~~); 14 standing reds (038 D17/D20, 040
-  D26/D27/D29, 043 D27). Web: `AC7 TP-007` (050 D17).
+- `Tcms.IntegrationTests`: 6,374 tests, 35 min in one run at load 25 (~~22 min~~); 18 standing reds (038 D17/D20, 040
+  D26/D27/D29, 043 D27, 048 D26). Under load `AssistMigrationTests`' fixture can time out connecting. Web: `AC7 TP-007`
+  (050 D17).
 - Merge `.NET` coverage from OpenCover (`-- DataCollectionRunSettings…Format=cobertura,opencover`); Cobertura merges lose
   branches.
 

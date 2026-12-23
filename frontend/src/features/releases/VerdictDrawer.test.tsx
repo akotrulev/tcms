@@ -219,6 +219,18 @@ describe('clearing', () => {
   })
 })
 
+describe('a closed release (047 with 045’s run panel)', () => {
+  it('draws neither the run panel nor the form for an issue a run reported on', () => {
+    open({
+      release: aReleaseContents({ status: 'CLOSED' }),
+      issue: aReleaseIssue({ key: 'SHP-1', run: aRunMark() }),
+    })
+
+    expect(screen.queryByTestId('Verdict.RunPanel')).not.toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: 'Passed' })).not.toBeInTheDocument()
+  })
+})
+
 describe('history and closing', () => {
   it('says when nothing was recorded', async () => {
     open()

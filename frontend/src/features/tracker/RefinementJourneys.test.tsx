@@ -254,7 +254,8 @@ function read(path: string): unknown {
   if (bare === '/issues') return []
   if (bare === `/issues/${KEY}`) return world.issue
   if (bare === `/issues/${KEY}/refinement`) return world.refinement
-  if (/^\/issues\/[^/]+\/(comments|doc-links|test-cases)$/.test(bare)) return []
+  if (/^\/issues\/[^/]+\/(comments|doc-links|test-cases|case-suggestions)$/.test(bare)) return []
+  if (bare === '/projects/p1/ai-proposals') return { items: [], page: 0, size: 20, total: 0 }
   if (bare === '/boards/b2') {
     return aBoardConfig({ id: 'b2', name: 'Refinement', kind: 'REFINEMENT', columns: COLUMNS })
   }

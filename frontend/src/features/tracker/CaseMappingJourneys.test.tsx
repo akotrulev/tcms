@@ -56,6 +56,7 @@ import {
   aConfiguration,
   aProject,
   aProjectWorkflow,
+  aRefinement,
   aRelease,
   aReleaseArea,
   aReleaseCase,
@@ -207,6 +208,7 @@ function issueRead(bare: string): unknown {
   if (rest === '/test-cases') return world.linked[key] ?? []
   if (rest === '/case-suggestions') return world.suggestions[key] ?? []
   if (rest === '/comments' || rest === '/doc-links') return []
+  if (rest === '/refinement') return aRefinement()
   return undefined
 }
 
