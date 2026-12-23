@@ -32,7 +32,8 @@ public sealed class PackPromptBuilderTests
         new(false, surface, 0, Guid.Empty, note, default, PackViews.Nora, Guid.Empty, TestVerdictResult.FAIL, null, null, "Backend", "2.4.0");
 
     private static string Build(ReleasePack pack, string? procedure = null, string address = "https://tcms.example.test") =>
-        PackPromptBuilder.Build(new PackPromptData(new Uri(address), new Guid(ProjectId), "Parcel", procedure, pack));
+        PackPromptBuilder.Build(new PackPromptData(
+            new Uri(address), new Guid(ProjectId), "Parcel", procedure, pack, new RunbookSoFar(0, null)));
 
     private static IReadOnlyList<string> Lines(string prompt) => prompt.Split('\n');
 

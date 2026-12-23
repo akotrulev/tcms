@@ -1,7 +1,8 @@
 <!-- orientation-cache v1 -->
 # be-dotnet — orientation cache
 
-**Last verified:** 2026-12-23 (045 B3; uncommitted at the time, the queue commits). Delta over 045 B2: the "Runbook runs" section at the end.
+**Last verified:** 2026-12-23 (045 B5; uncommitted at the time, the queue commits). Delta over 045 B4: the "Runs on the reads" section at the end.
+**Before that:** 2026-12-23 (045 B3; uncommitted at the time, the queue commits). Delta over 045 B2: the "Runbook runs" section at the end.
 **Before that:** 2026-12-23 (045 B2; uncommitted at the time, the queue commits). Delta over 045 B1: the "Runbooks" section at the end.
 **Before that:** 2026-12-23 (045 B1; uncommitted at the time, the queue commits). Delta over 044 G1: the "Runbooks schema" section at the end.
 **Before that:** 2026-12-23 (044 G1; uncommitted at the time, the queue commits). Delta over 044 B4: the "044 whole-set gate" section at the end.
@@ -1026,7 +1027,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 
 ## Run prompt and test procedure (044 B3, 2026-12-23)
 - `Releases/Packs/PackPromptBuilder` (pure, over `PackPromptData`) + embedded `DefaultTestProcedure.md`; its web twin is
-  `frontend/src/features/settings/defaultTestProcedure.ts` and nothing compares them.
+  `frontend/src/features/settings/defaultTestProcedure.ts` and nothing compares them (they differ since 045 B5, D34).
 - The web app's public address in Tracker is `IOptions<InvitationOptions>.Value.BaseUrl` (`Tcms.Identity`).
 - `PATCH /stacks/{id}` binds a `JsonElement` through `PatchBody` (`StackEndpoints.UpdateAsync`), so presence of
   `testProcedure` is known; `Stack.Edit` writes name and procedure in one `lock_version` step.
@@ -1053,7 +1054,16 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   run it in a `git archive` copy (with the changed migration; `dotnet restore tools/Tcms.Scaffold` first), name every
   Tracker table, and copy back only that entity's two files, BOM stripped.
 
+## Runs on the reads (045 B5, 2026-12-23)
+- `Releases/Runs/`: pure `RunMarkRules` (the mark and what waits now, over `RunRecordingRules.IsResolved`),
+  `RunQueries.RunReportsAsync`/`RunNumbersAsync`, `RunReader.WithEvidenceAsync` (`runEvidence`; only `IssueViews` calls it,
+  so `listTestVerdicts` answers null).
+- `ReleaseContentsReader` fills `run`, `waitingCount`, `runCount`/`running` for every reader of the release page; a part's
+  checks are `PackRules.ChecksOf` over `RunbookReader.LiveTestsAsync`.
+- The prompt's `## Report` and fixed rules are in `PackPromptBuilder`, not in `DefaultTestProcedure.md`.
+
 ## Session log
+- 2026-12-23 · BUILD (045 B5) · Cache verdict DELTA (045 B4 committed; fingerprints unchanged). Run marks, pack checks, run evidence, reporting prompt, `noScreen` in `WritePack.md`; build + format clean, 61 filtered tracker unit (5 044 reds, D33), 30 `WritePack`, 9 045Q4, 157 architecture.
 - 2026-12-23 · BUILD (045 B4) · finish, confirm, verdict `runId`; `not_run` added to V40 (D29); 160 run unit, 24 Q3, 157 architecture; D29–D32.
 - 2026-12-23 · BUILD (044 B4) · Cache verdict DELTA (044 B3; fingerprints unchanged). Writing requests, `pack.write`; build + format clean, 27 `PackWriteRequests`, 29 `WritePack`, 8 044Q3, 157 architecture, 47 contract.
 - 2026-12-23 · BUILD (044 B3) · Cache verdict DELTA (044 B1–B2 uncommitted; fingerprints unchanged). Prompt and stack procedure; build + format clean, 31 `PackPrompt` unit, 8 044Q2, 156 architecture, 47 contract.

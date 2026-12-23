@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Tcms.Http.Contract;
+using Tcms.Tracker.Releases.Runbooks;
 
 namespace Tcms.Tracker.Releases.Packs;
 
@@ -121,6 +122,32 @@ internal static class PackRules
         ArgumentNullException.ThrowIfNull(issue);
         return issue.MustTest || issue.Tasks.Any(task => task.MustTest);
     }
+
+    /// <summary>
+    /// Each check line of an entry, in the entry's order, with the tests that carry it for the issue or a task under it and each
+    /// one's newest result of the release. A line no test carries has none.
+    /// </summary>
+    /// <param name="issueKeys">The issue's key and its listed tasks'.</param>
+    /// <param name="tests">The tests a run of the part takes, by number.</param>
+    /// <param name="latest">The newest result of each test some run of the release reported, by test.</param>
+    public static IReadOnlyList<PackCheck> ChecksOf(
+        IReadOnlyList<CheckLine> lines,
+        IReadOnlySet<string> issueKeys,
+        IReadOnlyList<LiveRunbookTest> tests,
+        IReadOnlyDictionary<Guid, LatestTestResult> latest) =>
+        lines
+            .Select(line => new PackCheck(
+                line.CheckId,
+                tests
+                    .Where(test => test.Carries.Any(
+                        carry => carry.CheckId == line.CheckId && issueKeys.Contains(carry.IssueKey)))
+                    .Select(test => CheckTestOf(test, latest.GetValueOrDefault(test.Id)))
+                    .ToList(),
+                line.Text))
+            .ToList();
+
+    private static PackCheckTest CheckTestOf(LiveRunbookTest test, LatestTestResult? run) =>
+        new(test.Key, run?.Outcome, run?.RunId, run?.RunNumber, test.Id, test.Title);
 
     /// <summary>Close by evidence: every issue of the part has an entry and every entry is evidence only.</summary>
     public static bool ClosedByEvidence(IReadOnlyCollection<PackIssue> issues)

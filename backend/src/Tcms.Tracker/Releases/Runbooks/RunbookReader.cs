@@ -136,22 +136,21 @@ internal sealed class RunbookReader(TcmsDbContext db, ReleaseFacts facts, IPeopl
         }
 
         var notes = await RevisionAsync(runbook.NotesRevisionId, cancellationToken);
-        var tests = await db.Set<RunbookTestRow>().AsNoTracking()
-            .Where(test => test.RunbookId == runbook.Id && test.RetiredAt == null
-                && (test.StackId == null || test.StackId == stackId))
-            .OrderBy(test => test.Number)
-            .ToListAsync(cancellationToken);
-        var texts = await TextsAsync(tests, cancellationToken);
-        var keys = await IssueKeysAsync(texts.Values, cancellationToken);
+        var tests = await LiveTestsOfAsync(runbook.Id, stackId, cancellationToken);
         return new RunbookExcerpt(
             notes?.Body,
-            tests.Select(test =>
-                {
-                    var text = texts[test.RevisionId];
-                    return new RunbookExcerptTest(text.Body, CarriesOf(text, keys), test.Key, text.Title!);
-                })
-                .ToList());
+            tests.Select(test => new RunbookExcerptTest(test.Body, test.Carries, test.Key, test.Title)).ToList());
     }
+
+    /// <summary>
+    /// The tests of the area's runbook that a run of the stack takes, by number: the retired and other stacks' left out. None
+    /// when the area has no runbook.
+    /// </summary>
+    public async Task<IReadOnlyList<LiveRunbookTest>> LiveTestsAsync(
+        Guid projectId, Guid? areaId, Guid stackId, CancellationToken cancellationToken) =>
+        await FindAsync(projectId, areaId, cancellationToken) is { } runbook
+            ? await LiveTestsOfAsync(runbook.Id, stackId, cancellationToken)
+            : [];
 
     /// <summary>The notes as just saved.</summary>
     public async Task<RunbookNotes> SavedNotesAsync(RunbookRevisionRow revision, CancellationToken cancellationToken) =>
@@ -232,6 +231,25 @@ internal sealed class RunbookReader(TcmsDbContext db, ReleaseFacts facts, IPeopl
             })
             .Where(test => test.Outcome != null)
             .ToDictionaryAsync(test => test.Id, test => test.Outcome!, cancellationToken);
+
+    private async Task<IReadOnlyList<LiveRunbookTest>> LiveTestsOfAsync(
+        Guid runbookId, Guid stackId, CancellationToken cancellationToken)
+    {
+        var tests = await db.Set<RunbookTestRow>().AsNoTracking()
+            .Where(test => test.RunbookId == runbookId && test.RetiredAt == null
+                && (test.StackId == null || test.StackId == stackId))
+            .OrderBy(test => test.Number)
+            .ToListAsync(cancellationToken);
+        var texts = await TextsAsync(tests, cancellationToken);
+        var keys = await IssueKeysAsync(texts.Values, cancellationToken);
+        return tests
+            .Select(test =>
+            {
+                var text = texts[test.RevisionId];
+                return new LiveRunbookTest(test.Id, test.Key, text.Title!, text.Body, CarriesOf(text, keys));
+            })
+            .ToList();
+    }
 
     private Task<RunbookRow?> FindAsync(Guid projectId, Guid? areaId, CancellationToken cancellationToken) =>
         db.Set<RunbookRow>().AsNoTracking()

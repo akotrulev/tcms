@@ -203,8 +203,9 @@ internal sealed partial class PackService(
             .Select(stack => stack.TestProcedure)
             .SingleAsync(cancellationToken);
         var pack = await reader.PackAsync(release, part, cancellationToken);
+        var soFar = await reader.SoFarAsync(release, part, cancellationToken);
         return new PackPrompt(PackPromptBuilder.Build(
-            new PackPromptData(web.Value.BaseUrl, project.Id, project.Name, procedure, pack)));
+            new PackPromptData(web.Value.BaseUrl, project.Id, project.Name, procedure, pack, soFar)));
     }
 
     private async Task<PackOutcome> SaveEntryAsync(

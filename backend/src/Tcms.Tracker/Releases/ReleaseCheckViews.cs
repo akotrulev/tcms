@@ -4,11 +4,11 @@ using Tcms.Project;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 using Tcms.Tracker.Attachments;
+using Tcms.Tracker.Releases.Runs;
 using AttachmentRow = Tcms.Storage.Persistence.Attachment;
 using AttachmentView = Tcms.Http.Contract.Attachment;
 using ReleaseCheckRow = Tcms.Tracker.Persistence.ReleaseCheck;
 using ReleaseRow = Tcms.Tracker.Persistence.Release;
-using RunbookRunRow = Tcms.Tracker.Persistence.RunbookRun;
 using StackRow = Tcms.Tracker.Persistence.Stack;
 
 namespace Tcms.Tracker.Releases;
@@ -26,7 +26,10 @@ internal sealed class ReleaseCheckViews(
     public static string SmokeTestFileUrl(Guid releaseId, Guid checkId, Guid attachmentId) =>
         $"/api/v1/releases/{releaseId:D}/smoke-tests/{checkId:D}/attachments/{attachmentId:D}/content";
 
-    /// <summary>The verdicts of one issue, of one release or of several, in the order given.</summary>
+    /// <summary>
+    /// The verdicts of one issue, of one release or of several, in the order given. None carries run evidence:
+    /// <see cref="RunReader.WithEvidenceAsync"/> adds it where a read owes it.
+    /// </summary>
     public async Task<IReadOnlyList<TestVerdict>> VerdictsAsync(
         string issueKey, IReadOnlyList<ReleaseCheckRow> checks, CancellationToken cancellationToken)
     {
@@ -43,9 +46,7 @@ internal sealed class ReleaseCheckViews(
                 (release, stack) => new { release.Id, release.Version, StackName = stack.Name })
             .ToDictionaryAsync(release => release.Id, cancellationToken);
         var runIds = checks.Select(check => check.RunId).OfType<Guid>().Distinct().ToList();
-        var runNumbers = await db.Set<RunbookRunRow>().AsNoTracking()
-            .Where(run => runIds.Contains(run.Id))
-            .ToDictionaryAsync(run => run.Id, run => run.Number, cancellationToken);
+        var runNumbers = await db.RunNumbersAsync(runIds, cancellationToken);
         var everyone = await RecordersAsync(checks, cancellationToken);
         var attached = await AttachedAsync(checks, file => IssueFiles.Url(issueKey, file.Id), cancellationToken);
         return checks

@@ -3,9 +3,13 @@ using Tcms.Http.Contract;
 using Tcms.Project;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
+using Tcms.Tracker.Releases.Runbooks;
 using ReleaseAreaRow = Tcms.Tracker.Persistence.ReleaseArea;
 using ReleasePackEntryRow = Tcms.Tracker.Persistence.ReleasePackEntry;
 using ReleaseRow = Tcms.Tracker.Persistence.Release;
+using RunbookRunIssueRow = Tcms.Tracker.Persistence.RunbookRunIssue;
+using RunbookRunResultRow = Tcms.Tracker.Persistence.RunbookRunResult;
+using RunbookRunRow = Tcms.Tracker.Persistence.RunbookRun;
 
 namespace Tcms.Tracker.Releases.Packs;
 
@@ -17,6 +21,7 @@ internal sealed class PackReader(
     TcmsDbContext db,
     ReleaseContentsReader contents,
     PackMaterialReader materials,
+    RunbookReader runbooks,
     IPeopleDirectory people,
     ICompanyContext companyContext)
 {
@@ -54,7 +59,31 @@ internal sealed class PackReader(
             version: release.Version);
     }
 
-    /// <summary>Each of the listed issues with its entry, in the order given.</summary>
+    /// <summary>How many tests the part's area has for the release's stack, and the last finished run of the part.</summary>
+    public async Task<RunbookSoFar> SoFarAsync(ReleaseRow release, PackPart part, CancellationToken cancellationToken)
+    {
+        var areaId = part.Area.AreaId;
+        var number = part.Area.Part;
+        var tests = await runbooks.LiveTestsAsync(release.ProjectId, areaId, release.StackId, cancellationToken);
+        var last = await db.Set<RunbookRunRow>().AsNoTracking()
+            .Where(run => run.ReleaseId == release.Id && run.AreaId == areaId && run.Part == number
+                && run.Status == nameof(RunbookRunStatus.FINISHED))
+            .OrderByDescending(run => run.Number)
+            .Select(run => new { run.Id, run.Number })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (last is null)
+        {
+            return new RunbookSoFar(tests.Count, null);
+        }
+
+        var outcomes = await db.Set<RunbookRunIssueRow>().AsNoTracking()
+            .Where(row => row.RunId == last.Id)
+            .Select(row => row.Result)
+            .ToListAsync(cancellationToken);
+        return new RunbookSoFar(tests.Count, new LastRun(last.Number, outcomes.Select(Enum.Parse<RunIssueResult>).ToList()));
+    }
+
+    /// <summary>Each of the listed issues with its entry and the entry's checks, in the order given.</summary>
     public async Task<IReadOnlyList<PackIssue>> IssuesAsync(
         ReleaseRow release, IReadOnlyList<ReleaseIssue> listed, CancellationToken cancellationToken)
     {
@@ -68,12 +97,24 @@ internal sealed class PackReader(
                 .OfType<Guid>()
                 .ToHashSet(),
             cancellationToken);
+        var lines = listed.ToDictionary(
+            issue => issue.Key,
+            issue => entries.GetValueOrDefault(rows[issue.Key].Id) is { } written ? CheckLines.Read(written.Body) : [],
+            StringComparer.Ordinal);
+        var tests = await TestsAsync(
+            release, listed.Where(issue => lines[issue.Key].Count > 0).Select(issue => issue.AreaId), cancellationToken);
+        var latest = await LatestResultsAsync(
+            release.Id, tests.SelectMany(area => area).Select(test => test.Id).ToList(), cancellationToken);
         return listed
             .Select(issue =>
             {
                 var row = rows[issue.Key];
                 return new PackIssue(
-                    checks: [],
+                    checks: PackRules.ChecksOf(
+                        lines[issue.Key],
+                        issue.Tasks.Select(task => task.Key).Append(issue.Key).ToHashSet(StringComparer.Ordinal),
+                        [.. tests[issue.AreaId ?? Guid.Empty]],
+                        latest),
                     entry: entries.GetValueOrDefault(row.Id) is { } entry
                         ? EntryOf(entry, row.StatusEnteredAt, issue.TestState, sources[row.Id].Version(), everyone)
                         : null,
@@ -81,11 +122,52 @@ internal sealed class PackReader(
                     key: issue.Key,
                     mustTest: PackRules.MustTest(issue),
                     needs: issue.Needs,
-                    run: null,
+                    run: issue.Run,
                     testState: issue.TestState,
                     title: issue.Title);
             })
             .ToList();
+    }
+
+    /// <summary>The tests of each area's runbook, by area id with "No area" under the empty one; one read an area.</summary>
+    private async Task<ILookup<Guid, LiveRunbookTest>> TestsAsync(
+        ReleaseRow release, IEnumerable<Guid?> areaIds, CancellationToken cancellationToken)
+    {
+        var found = new List<(Guid Area, LiveRunbookTest Test)>();
+        foreach (var areaId in areaIds.Distinct())
+        {
+            var tests = await runbooks.LiveTestsAsync(release.ProjectId, areaId, release.StackId, cancellationToken);
+            found.AddRange(tests.Select(test => (areaId ?? Guid.Empty, test)));
+        }
+
+        return found.ToLookup(each => each.Area, each => each.Test);
+    }
+
+    /// <summary>Each test's newest result in the release, whichever run reported it, by test.</summary>
+    private async Task<IReadOnlyDictionary<Guid, LatestTestResult>> LatestResultsAsync(
+        Guid releaseId, IReadOnlyCollection<Guid> testIds, CancellationToken cancellationToken)
+    {
+        if (testIds.Count == 0)
+        {
+            return new Dictionary<Guid, LatestTestResult>();
+        }
+
+        var results = await db.Set<RunbookRunResultRow>().AsNoTracking()
+            .Where(result => testIds.Contains(result.TestId))
+            .Join(
+                db.Set<RunbookRunRow>().Where(run => run.ReleaseId == releaseId),
+                result => result.RunId,
+                run => run.Id,
+                (result, run) => new { result.Id, result.TestId, result.Outcome, result.RecordedAt, RunId = run.Id, run.Number })
+            .ToListAsync(cancellationToken);
+        return results
+            .GroupBy(result => result.TestId)
+            .ToDictionary(
+                test => test.Key,
+                test => test.OrderByDescending(result => result.RecordedAt).ThenByDescending(result => result.Id)
+                    .Select(result => new LatestTestResult(
+                        Enum.Parse<RunResultOutcome>(result.Outcome), result.RunId, result.Number))
+                    .First());
     }
 
     /// <summary>One entry on the wire.</summary>

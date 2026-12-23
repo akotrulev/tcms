@@ -7,6 +7,7 @@ using Tcms.Tenancy.Persistence;
 using Tcms.Tracker.Attachments;
 using Tcms.Tracker.PullRequests;
 using Tcms.Tracker.Releases;
+using Tcms.Tracker.Releases.Runs;
 using Tcms.Tracker.Sorting;
 using IssueRow = Tcms.Tracker.Persistence.Issue;
 using PullRequestRow = Tcms.Tracker.Persistence.IssuePullRequest;
@@ -28,6 +29,7 @@ internal sealed class IssueViews(
     TcmsDbContext db, IssueFiles files,
     IssueNeedReader needReader,
     ReleaseCheckViews checkViews,
+    RunReader runs,
     IPeopleDirectory people,
     IProjectClassification classification,
     ICompanyContext companyContext,
@@ -118,8 +120,11 @@ internal sealed class IssueViews(
             title: issue.Title,
             type: IssueCatalogue.Ref(type),
             updatedAt: Instant.Of(issue.UpdatedAt),
-            verdicts: await checkViews.VerdictsAsync(
-                issue.IssueKey, await db.VerdictsOn(issue.Id).ToListAsync(cancellationToken), cancellationToken),
+            verdicts: await runs.WithEvidenceAsync(
+                children.Select(child => child.Id).Append(issue.Id).ToList(),
+                await checkViews.VerdictsAsync(
+                    issue.IssueKey, await db.VerdictsOn(issue.Id).ToListAsync(cancellationToken), cancellationToken),
+                cancellationToken),
             watchers: await WatchersOfAsync(issue.Id, cancellationToken));
     }
 

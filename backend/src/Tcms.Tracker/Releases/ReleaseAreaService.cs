@@ -177,7 +177,7 @@ internal sealed partial class ReleaseAreaService(
             .SingleOrDefault(each => each.AreaId == row.AreaId && each.Part == row.Part);
         return new ReleaseAreaOutcome.Set(new ReleaseAreaView(
             row.AreaId, row.Name, row.OwnerId is { } id ? everyone.GetValueOrDefault(id) : null, row.Part,
-            runCount: 0, running: false,
+            runCount: read?.RunCount ?? 0, running: read?.Running ?? false,
             sheetTotal: read?.SheetTotal ?? 0, sheetWritten: read?.SheetWritten ?? 0,
             Instant.Of(row.TestingStartedAt),
             read?.TestState ?? TestStateRules.AreaStateOf([], row.TestingStartedAt is not null)));

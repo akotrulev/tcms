@@ -7,6 +7,7 @@ using Tcms.Tracker.Attachments;
 using Tcms.Tracker.DocLinks;
 using Tcms.Tracker.Issues;
 using Tcms.Tracker.Releases.Runbooks;
+using Tcms.Tracker.Releases.Runs;
 using CommentRow = Tcms.Tracker.Persistence.IssueComment;
 using CommentView = Tcms.Http.Contract.Comments;
 using DocLinkRow = Tcms.Tracker.Persistence.IssueDocLink;
@@ -181,10 +182,12 @@ internal sealed class PackMaterialReader(
         var attached = await checkFiles.OfChecksAsync(checks.Select(check => check.Id).ToList(), cancellationToken);
         var everyone = await people.ResolveAsync(
             CompanyId, checks.Select(check => check.CreatedBy).ToHashSet(), cancellationToken);
+        var runNumbers = await db.RunNumbersAsync(
+            checks.Select(check => check.RunId).OfType<Guid>().Distinct().ToList(), cancellationToken);
         return checks.ToDictionary(
             check => check.Id,
             check => ReleaseContentsReader.SummaryOf(
                 check, releases[check.ReleaseId].Release, releases[check.ReleaseId].StackName, attached[check.Id].Count(),
-                everyone));
+                check.RunId is { } run ? runNumbers[run] : null, everyone));
     }
 }

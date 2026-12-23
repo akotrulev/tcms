@@ -5,7 +5,7 @@ back, and the release shows per issue what was run, the result, the evidence and
 failures and must-test screens waiting for the tester. Spec:
 `docs/specs/2026-12-20-runbooks-and-runs-design.md` (system plan 024, F16).
 
-**Status:** Built: the contract and schema (C1, B1), test design and the six test tasks (TD1, TD2, Q1–Q6), runbooks (B2), starting a run, its results and files (B3; Q2's 19 tests green), finishing a run, what it records and holds, and confirming its assumptions (B4; Q3's 24 tests green), the CLI and MCP tools (T1) and the screens (FE1, FE2). Next: B5 (the reads and the prompt), then E1, G1, DOC1. Built and unverified: the spans `tracker.runbook.save`, `tracker.release.run.start` and `tracker.release.run.finish`, which no test asserts; that a finish counts `tcms.tracker.releases.run_outcomes` once per issue; the second try of a start that meets a unique index (the release lock leaves no way to provoke it); the web app and the CLI and MCP against the real server (D12); Q4's tests are not run yet. Re-planned 2026-12-22 to plan format v7 (D10).
+**Status:** Built: the contract and schema (C1, B1), test design and the six test tasks (TD1, TD2, Q1–Q6), runbooks (B2), starting a run, its results and files (B3; Q2's 19 tests green), finishing a run, what it records and holds, and confirming its assumptions (B4; Q3's 24 tests green), what every read shows of a run (marks, waiting, run counts, a sheet's checks and tests, run evidence) and the prompt that reports through the product (B5; Q4's 9 tests green), the CLI and MCP tools (T1) and the screens (FE1, FE2). Next: E1, then G1, DOC1. Red on purpose until G1: the plan 044 prompt tests of D33. The web app still shows the old default procedure (D34). Built and unverified: the spans `tracker.runbook.save`, `tracker.release.run.start` and `tracker.release.run.finish`, which no test asserts; that a finish counts `tcms.tracker.releases.run_outcomes` once per issue; the second try of a start that meets a unique index (the release lock leaves no way to provoke it); the web app and the CLI and MCP against the real server (D12); that Q1 to Q3 still pass after B5 changed readers they go through (G1 runs them). Re-planned 2026-12-22 to plan format v7 (D10).
 **Runs after plan 044** (D7): Plan Queue starts it when that plan merges, beside plans 047 and 048 (and 050, if it is still going). Next after that: C1 and B1, with TD1 and TD2 beside them, then Q1. Every acceptance test is unwritten. The only metered work is the evaluation and one real run, both the owner's (`## Go-live checks`).
 
 **Runs after:** 044
@@ -234,6 +234,12 @@ session.
 **D31 — A later pass does not end a held failure (2026-12-23, B4).** The contract's `RunIssue.resolved` says "a newer finished run passed or failed the issue"; the spec says "A failure that waits is not answered by a later run: the later pass waits beside it". Built: the spec for a held failure (ended by a person's verdict or clear, or by a newer failure), the contract for every other wait. B5 reads waiting by the same rule. Cost: if the contract's wording should win, one condition in `RunRecordingRules.IsResolved`.
 
 **D32 — An assumption's `issueKey` is a named issue (2026-12-23, B4).** The contract refuses "a named issue that is not counted in this part" with `422 not-a-release-issue`. Built: an assumption naming such a key is refused too. The other reading checks `issues` only and keeps the assumption against any issue. Cost: an assumption about another part's issue is sent without its key.
+
+**D33 — Plan 044's prompt tests that the new prompt contradicts stay red (2026-12-23, B5).** The spec's "The prompt" replaces the default procedure and the report part, and says starting a run takes the part; 044's tests assert the seven steps, "Report back" and a `tcms_write_release` `set-area … started` step. Built: the spec. Red in `tests/Tcms.Tracker.UnitTests/Releases/Packs/PackPromptBuilderTests.cs` (run): `Should_CarryTheSpecsDefaultProcedure_When_TheStackHasNone`, `Should_CarryTheStacksOwnProcedureInstead_When_ItHasOne`, `Should_EndWithWhatToReportAndTheFixedRules_When_Built` and, beyond test plan §7, `Should_TellHowToReadWriteAndTakeThePart_When_ThePartIsOfAnArea` and `Should_AskForNoAreaByNoneAndNull_When_ThePartHasNoArea` (the take step). The only change to that file is its `Build` helper passing the new argument. Red by reading, not run: `Acceptance/Packs/PromptTests.cs` (`DefaultProcedure`; `Setup`'s `tcms_write_release`, `set-area`, `started`; `ReportAndRules`' "not tested" and "API only") and, beyond §7, `Acceptance/Packs/ProcedureAndNoteTests.cs:57` (`DefaultProcedure` after the stack's own is removed). Cost: G1 rewrites these to the spec or deletes them.
+
+**D34 — The web app's copy of the default procedure is not updated (2026-12-23, B5).** `frontend/src/features/settings/defaultTestProcedure.ts` says it and the server's copy "must say the same"; no task of this plan lists it, B5 is a backend task and nothing compares the two. Built: the server's nine steps; the settings screen still shows 044's seven. `frontend/src/features/releases/PackJourneys.test.tsx:112` holds the old first step, so a change there meets that 044 test. Cost: a manager reads an outdated default until G1 makes the two agree.
+
+**D35 — Three readings of what the reads show (2026-12-23, B5).** (1) The spec's "the last run of this part: its number, its outcomes and what waits": built, the number and outcomes are the newest finished run's, and "what waits" is every issue of the part that waits now, whichever run left it so (D15). The other reading lists only what that run held. (2) `RunEvidence` is "the results whose test carries the issue": built, a result counts when its test carries the issue or a task under it, as finishing counts it; the other reading leaves a story's verdict without the task's result that decided it. (3) `PackCheck.tests`: built, the tests a run of the release's stack takes, so a retired or another stack's test carries no line. Cost: each is one filter.
 
 ## Answered questions (2026-12-20)
 
@@ -613,6 +619,7 @@ and `DefaultTestProcedure.md` are the spec's; `WritePack.md` sets `noScreen`. Q4
   procedure keeps them. The plan 044 prompt tests that assert the old report step are read-only: a test
   this change contradicts is a dated `D<n>` and stays red for G1 (that decision is the spec's "The prompt").
 - **Not in B5:** tools (T1), the evaluation (E1), screens.
+- **As built (2026-12-23):** paths under `backend/src/Tcms.Tracker/`. Marks: `Releases/Runs/RunMarkRules.cs:14` (pure), from one `RunReportsAsync` and one `AnsweredAtAsync` query per release (`Releases/ReleaseContentsReader.cs:93`), `waitingCount` `:149`, `runCount`/`running` `:202` and `Releases/ReleaseAreaService.cs:180`; verdict summaries carry `byRun`, `runId`, `runNumber`. Pack: `checks` `Releases/Packs/PackRules.cs:133` over `RunbookReader.LiveTestsAsync`, `run` `Releases/Packs/PackReader.cs:125`. Run evidence: `Releases/Runs/RunReader.cs:104` (`WithEvidenceAsync`), called by `Issues/IssueViews.cs:123`; the agent context takes it with the verdict and `listTestVerdicts` answers null. Prompt: Setup reads the runbook and starts a run (the `tcms_write_release` take step is gone), `## Runbook so far` (`Releases/Packs/PackPromptBuilder.cs:154`, data from `PackReader.SoFarAsync`), `## Report` `:193`, fixed rules `:206`, `DefaultTestProcedure.md` nine steps. `Tcms.Assist/Jobs/WritePack.md`: step 3 names `noScreen`, and a `## No screen` section. Unit tests: `PackPromptBuilderRunbookTests`, `ReleaseContentsRunTests`, `IssueViewsRunEvidenceTests`, one in `WritePackJobTests`, each seen failing against broken code. Gate: build with 0 warnings and format clean; Tracker filtered 61 passed, 5 failed (D33); Assist `WritePack` 30 passed; Q4 9 passed with no wiring repair (`Storage__MinFreePercent=1`, disk 97 % full); architecture 157 passed. No new log, span or metric (reads only). Unverified: Q1 to Q3 were not rerun, though `ReportedRunsAsync`, `SummaryOf` and `ExcerptAsync` changed under them.
 
 ### T1 — the CLI and the MCP server
 
@@ -834,54 +841,9 @@ to the contract, not to the server (D12), so they run beside B4 and B5; FE2 foll
 FE1 and FE2. Q5 never runs beside FE1 or FE2, Q6 never beside T1, and no two `fe` tasks or two `ts` tasks run
 together (D11). E1 follows B5 and runs beside the client tasks. G1 waits for B5, T1, E1 and FE2, then DOC1.
 
-Landed: C1 (2026-12-23), TD1 (2026-12-23), TD2 (2026-12-23), Q6 (2026-12-23), Q5 (2026-12-23), B1 (2026-12-23), FE1 (2026-12-23), T1 (2026-12-23), Q1 (2026-12-23), Q2 (2026-12-23), Q3 (2026-12-23), Q4 (2026-12-23), B2 (2026-12-23), FE2 (2026-12-23), B3 (2026-12-23), B4 (2026-12-23). Every other task is live.
+Landed: C1 (2026-12-23), TD1 (2026-12-23), TD2 (2026-12-23), Q6 (2026-12-23), Q5 (2026-12-23), B1 (2026-12-23), FE1 (2026-12-23), T1 (2026-12-23), Q1 (2026-12-23), Q2 (2026-12-23), Q3 (2026-12-23), Q4 (2026-12-23), B2 (2026-12-23), FE2 (2026-12-23), B3 (2026-12-23), B4 (2026-12-23), B5 (2026-12-23). Every other task is live.
 
 ---
-
-### B5 — what every read shows, and the prompt that reports (be-dotnet, be)
-
-````
-Depends on: Q4, B4
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B5 of docs/plans/045-runbooks-and-runs.md: reads and the prompt.
-
-Deliverable: `getReleaseContents` carries run marks, waiting and run counts; `getReleasePack` carries checks with their tests and results; issue detail and agent context carry `runEvidence`; `getPackPrompt` and `DefaultTestProcedure.md` are the spec's; `WritePack.md` sets `noScreen`. Q4's tests pass.
-
-Read, in this order:
-1. `docs/specs/2026-12-20-runbooks-and-runs-design.md`: "The trace", "The runbook is written by assistants and run by assistants", "The prompt", `## API surface`.
-2. The plan: §2 (waiting), D10, task B5.
-3. `backend/src/Tcms.Tracker/Releases/ReleaseContentsReader.cs`, `Packs/PackService.cs`, `Packs/PackPromptBuilder.cs`, `Issues/IssueViews.cs`, `Agent/AgentContextService.cs`; `backend/src/Tcms.Assist/Jobs/WritePack.md`.
-4. Q4's `RunReadTests` in `backend/tests/Tcms.Acceptance.045Q4/`.
-5. The plan's "Close-out — every task".
-
-Build:
-- The **Report** part and the runbook rules are in the builder's fixed text, so a stack's own procedure keeps them.
-- One unit test per prompt shape: no runbook yet, a runbook with a last run, a stack with its own procedure (AC4). Design the unit tests branch by branch; the floor is measured once, in G1.
-- Waiting is one query per release, never one per row.
-- From C1: `ReleaseArea.running` is a boolean. `runEvidence` is on `TestVerdict` (D16): fill it on `Issue.verdicts` and `failedVerdict` when the verdict names a run, with the results carrying that issue; `listTestVerdicts` answers null. `RunMark.waiting` is null once resolved.
-- D15: "waiting now" is ended by a person's answer or a newer finished run that passes or fails the issue, never by a newer not-tested one.
-- From Q4 (`RunReadTests`): under the line saying `Runbook so far`, up to the next line starting `#`, the prompt holds `9 tests`, `run 1`, the waiting issues' keys and `wait`; with no runbook it holds no `Run 1` anywhere; it names `tcms_write_runbook` by itself besides `tcms_write_runbook_run`. A `PackCheckTest` reads the test's newest result in the release (a later run that did not report it leaves the earlier one; none reads null, null, null). `RunEvidence.results` are only those whose test carries the issue. `releaseAreas[].runCount`/`running` are per part, and a part never run reads `0`/`false`.
-- Not in B5: tools (T1), the evaluation (E1), screens.
-- From T1: `tcms_write_pack` takes `noScreen` (optional boolean; absent keeps the mark), so `WritePack.md` can name it.
-- From B2: `checks` come from `Releases/Runbooks/CheckLines.Read(body)`; `RunbookReader.CarriesOf` maps a revision's carries to issue keys. `PackMaterial.runbook` and `noScreen` are filled, so in the pack read `PackReader.cs:76` (`checks`) and `:84` (`run`) are what is left.
-- From B1: replace the placeholders, two of them in files the task list does not name: `ReleaseContentsReader.cs:133`, `:160`, `:183`, `:227` and `:236` (the summary's `byRun`, `runId`, `runNumber`), `ReleaseAreaService.cs:180` (read `RunCount`/`Running` from the contents read), `ReleaseCheckViews.VerdictsAsync` (`runEvidence: null` only: B4 filled `byRun`, `runId`, `runNumber`), `Packs/PackReader.cs:76`, `:84`.
-- From B4: `Releases/Runs/RunQueries` reads each issue's finished-run reports (`ReportedRunsAsync`) and newest verdict or clear (`AnsweredAtAsync`), one query each for a whole release; `RunRecordingRules.IsResolved` and `EarlierFailureWaits` are the only reading of "waits" (D31: a later pass never ends a held failure). `runbook_run_issue.not_run` holds a row's `notRun` (`RunColumns.NotRun`), and `check_id` set means recorded.
-- From B3: `Releases/Runs/RunReader.ResultsAsync(run, results)` makes `RunResult` views with their files; `Attachments/RunFiles.OfResultsAsync` and `RunFiles.Url` read and address a result's files. On a Mac over 95 % full, run Q4 with `Storage__MinFreePercent=1`, or every upload is `507`.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Traps:
-- Plan 044's prompt tests assert its old "Report back" step, which this spec replaces: where one now contradicts the spec, record a dated `D<n>` naming it and leave it red for G1.
-- The prompt still carries the issue list, never the sheet's or runbook's text.
-
-Known red (test plan §7): `Acceptance/Packs/PromptTests.cs:33`, `:75`, `:121` (through `PackPromptLiterals.cs:32`) and `tests/Tcms.Tracker.UnitTests/Releases/Packs/PackPromptBuilderTests.cs:176`–`:211` assert the old procedure and report part.
-
-Gate: own tests — `cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes`, `dotnet test tests/Tcms.Tracker.UnitTests --filter "FullyQualifiedName~PackPromptBuilder|FullyQualifiedName~ReleaseContents|FullyQualifiedName~IssueViews|FullyQualifiedName~AgentContext"`, `dotnet test tests/Tcms.Assist.UnitTests --filter "FullyQualifiedName~WritePack"`, `dotnet test tests/Tcms.Acceptance.045Q4`, `dotnet test tests/Tcms.ArchitectureTests`. Nothing else: no coverage, no other plan's tests, no unfiltered suite.
-
-Commit: `feat(releases): run results on the release, pack and issue; the reporting prompt (045 B5)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### E1 — the evaluation gains "No screen shows it" (qa-llm-dotnet, qa)
 
@@ -903,6 +865,7 @@ Build:
 - Add cases where the suite has too few of either kind.
 - Not in E1: running it against a vendor.
 - From T1: `tcms_write_pack` takes `noScreen`; `assertions.cjs:4` (`ARGUMENTS`) does not list it yet.
+- From B5: `WritePack.md` step 3 now names `noScreen` among the arguments, and its `## No screen` section says `true` when no screen shows the change, as "Where to see it" then says, and `false` otherwise.
 
 Traps:
 - Never call a vendor: the gate uses the echo provider.
@@ -940,7 +903,9 @@ Traps:
 - The frontend gate is `npm run build`, never `tsc --noEmit`; lint is 0 warnings.
 - A render that trips an error boundary fails a Vitest test unless it says why; never build a QueryClient.
 - The packages build order is client → cli → mcp (`npm run build`).
-- A test from plan 044 that asserts the old report step may be red on purpose (B5's `D<n>`): resolve it as the spec says and record it.
+- Plan 044's prompt tests named in D33 are red on purpose (`PackPromptBuilderTests`, `Acceptance/Packs/PromptTests.cs`, `ProcedureAndNoteTests.cs:57`): resolve them as the spec says and record it.
+- From B5 (D34): `frontend/src/features/settings/defaultTestProcedure.ts` still holds 044's seven steps; make it say what `backend/src/Tcms.Tracker/Releases/Packs/DefaultTestProcedure.md` says. `frontend/src/features/releases/PackJourneys.test.tsx:112` holds the old first step: record what you change there.
+- From B5: the pack prompt reads are in `Releases/Packs/PackReader.cs` (`SoFarAsync`); `ReportedRunsAsync`, `ReleaseContentsReader.SummaryOf` and `RunbookReader.ExcerptAsync` changed after Q1 to Q3 last ran.
 - One `dotnet test` project per call (MSB1008). Never run the whole set to check one fix.
 - From B3: `ApiTokenPrincipal` now takes a required `Purpose`, so a `new ApiTokenPrincipal(...)` that `master` brings no longer compiles until it says one. On a Mac over 95 % full, run the backend tests with `Storage__MinFreePercent=1`, or uploads are `507`.
 - From T1 (D20): both `guideCopies.test.ts` are red until `frontend/src/features/help/sections.tsx` lists the commands `tcms release runbook`, `runbook-save`, `run-start`, `run-result`, `run-finish`, `runs` and the tools `tcms_read_runbook` (the reading list), `tcms_write_runbook` and `tcms_write_runbook_run` (the writing list), and says 57 tools, not 54 (two places).

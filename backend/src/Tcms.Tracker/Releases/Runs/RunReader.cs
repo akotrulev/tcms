@@ -99,6 +99,46 @@ internal sealed class RunReader(
             .ToList();
     }
 
+    /// <summary>The verdicts, each that names a run with what that run saw of the issue (<c>runEvidence</c>).</summary>
+    /// <param name="issueIds">The issue the verdicts are of, and the tasks under it: a run of a task's test counts for it.</param>
+    public async Task<IReadOnlyList<TestVerdict>> WithEvidenceAsync(
+        IReadOnlyCollection<Guid> issueIds, IReadOnlyList<TestVerdict> verdicts, CancellationToken cancellationToken)
+    {
+        var runIds = verdicts.Select(verdict => verdict.RunId).OfType<Guid>().Distinct().ToList();
+        if (runIds.Count == 0)
+        {
+            return verdicts;
+        }
+
+        var runs = await db.Set<RunbookRunRow>().AsNoTracking()
+            .Where(run => runIds.Contains(run.Id))
+            .ToListAsync(cancellationToken);
+        var results = await db.Set<RunbookRunResultRow>().AsNoTracking()
+            .Where(result => runIds.Contains(result.RunId))
+            .ToListAsync(cancellationToken);
+        var revisionIds = results.Select(result => result.RevisionId).ToList();
+        var texts = await db.Set<RunbookRevisionRow>().AsNoTracking()
+            .Where(revision => revisionIds.Contains(revision.Id))
+            .ToDictionaryAsync(revision => revision.Id, cancellationToken);
+        var carrying = results
+            .Where(result => CarriesAny(texts[result.RevisionId], issueIds))
+            .ToLookup(result => result.RunId);
+        var evidence = new Dictionary<Guid, RunEvidence>();
+        foreach (var run in runs)
+        {
+            evidence[run.Id] = new RunEvidence(
+                run.Number, await ResultsAsync(run, [.. carrying[run.Id]], cancellationToken), run.Id);
+        }
+
+        return verdicts
+            .Select(verdict => verdict.RunId is { } run ? verdict with { RunEvidence = evidence[run] } : verdict)
+            .ToList();
+    }
+
+    /// <summary>Whether the text of a test, as it ran, carries one of the issues.</summary>
+    internal static bool CarriesAny(RunbookRevisionRow text, IReadOnlyCollection<Guid> issueIds) =>
+        RevisionColumns.Carries(text.Carries).Any(carry => issueIds.Contains(carry.IssueId));
+
     /// <summary>In the order given.</summary>
     public async Task<IReadOnlyList<RunAssumptionView>> AssumptionsAsync(
         IReadOnlyList<RunbookRunAssumptionRow> assumptions, CancellationToken cancellationToken)
