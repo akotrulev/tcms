@@ -4,9 +4,9 @@
 job, by a person or by the tester's assistant, and a prompt that sets that assistant to work on the area.
 Spec: `docs/specs/2026-12-20-area-packs-design.md` (system plan 024, F11).
 
-**Status:** Built and gated: C1, B1, TD1, TD2, Q1–Q5, B2–B4, T1, FE1, FE2, E1, G1. A part's sheet, its prompt, the stack's procedure, the CLI and MCP surfaces, the screens, asking for writing, the `pack.write` job and its evaluation are written, and the whole set has run once on `master` as of `19fdb2af`; no operation of this plan answers `501`. Next: DOC1. Red, none of them this plan's (D28): 14 tests of `Tcms.IntegrationTests` (038 D17, D20; 040 D26, D27, D29; 043 D27) and web `AC7 TP-007` (050 D17). Built but unverified: J1–J5 are proven only by RTL tests over fetch doubles and were never driven against the server, nor was any screen (in a browser, Safari's clipboard included), CLI command or MCP tool; no real model has read `WritePack.md`, so no sheet was written by one and the evaluation has no score (the owner's, `## Go-live checks`); no test asserts the spans `tracker.release.pack.read` and `tracker.release.pack.save`, the counter `tcms.tracker.releases.pack_entries`, or the audit row, event and counter of a procedure change; no test asserts that the pull-request handler's move, `updateIssue`'s area change or an accepted proposal asks for writing; two first writes racing, the 10-entry cap (OQ5), a redraft asked during a run (OQ6) and the follow-up run against the server (OQ8, unit only); the image build and `packages/gateway`'s own tests. Re-planned 2026-12-22 to plan format v7 (D11).
-**Runs after plan 043** (D8): Plan Queue starts it when that plan merges, beside plan 050. Next after that:
-C1 and B1, with TD1 and TD2 beside them, then Q1. Every acceptance test is unwritten. The one metered
+**Status:** Delivered (2026-12-23): C1, B1, TD1, TD2, Q1–Q5, B2–B4, T1, FE1, FE2, E1, G1, DOC1. A part's sheet, its prompt, the stack's procedure, the CLI and MCP surfaces, the screens, asking for writing, the `pack.write` job and its evaluation are written, and the whole set has run once on `master` as of `19fdb2af`; no operation of this plan answers `501`. Documented in `docs/business-model/areas/release-packs.md` and `docs/deliveries/044-area-packs.md`; AC8 and AC10 are delivered in part (DOC1 As built). Screenshots are pending. Red, none of them this plan's (D28): 14 tests of `Tcms.IntegrationTests` (038 D17, D20; 040 D26, D27, D29; 043 D27) and web `AC7 TP-007` (050 D17). Built but unverified: J1–J5 are proven only by RTL tests over fetch doubles and were never driven against the server, nor was any screen (in a browser, Safari's clipboard included), CLI command or MCP tool; no real model has read `WritePack.md`, so no sheet was written by one and the evaluation has no score (the owner's, `## Go-live checks`); no test asserts the spans `tracker.release.pack.read` and `tracker.release.pack.save`, the counter `tcms.tracker.releases.pack_entries`, or the audit row, event and counter of a procedure change; no test asserts that the pull-request handler's move, `updateIssue`'s area change or an accepted proposal asks for writing; two first writes racing, the 10-entry cap (OQ5), a redraft asked during a run (OQ6) and the follow-up run against the server (OQ8, unit only); the image build and `packages/gateway`'s own tests. Re-planned 2026-12-22 to plan format v7 (D11).
+**Runs after plan 043** (D8): Plan Queue starts it when that plan merges, beside plan 050. ~~Next after that:
+C1 and B1, with TD1 and TD2 beside them, then Q1. Every acceptance test is unwritten.~~ → done. The one metered
 piece of work is the evaluation, the owner's (`## Go-live checks`).
 
 **Runs after:** 043
@@ -801,6 +801,8 @@ now, what works differently (verdicts gain Evidence only) and which acceptance c
 - Runbooks and results reported by an assistant are F16's: listed as not delivered here.
 - **Not in DOC1:** code.
 - **First (D9):** `git merge --no-edit master`; a conflict in `docs/` keeps both sides, one outside it stops `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
+- **As built (2026-12-23):** `git merge --no-edit master`: already up to date. The release guides are at or near their length limit, so sheets have a guide of their own, `docs/business-model/areas/release-packs.md` (AREA-020), and the procedure task is in `areas/stacks-setup.md`. Also written: `release-verdicts.md` (**Evidence only**, and the drawer's changed message), one-line changes in `release-testing.md`, `release-shipping.md` and `connect-ai.md`, `decisions/sheet-write-rules.md` (DEC-004), ENT-005 and ENT-006, the seven glossary rows, `INDEX.md`, `system-overview.md`, `active-context.md`, `docs/features.md`, `docs/agent-context/documenter.md` and `docs/deliveries/044-area-packs.md`. Delivered in part: AC8 (only the first 200 characters of a linked page's excerpt are compared, D21) and AC10 (removing an area from the project's list asks for nothing, D23); runbooks and assistant-reported results are F16's. Read from the code and said in the guide: a redraft asked on the pack view runs only when somebody presses **Write** on the release page or runs it from AI work; a waiting request for a person holds back the next automatic one for that part; switching **Close by evidence** holds the entry and clears its change mark. Gate: `doc-lint.py --dir docs/deliveries` exit 0; `--dir docs/business-model` 0 errors, its warnings the pending screenshots and names already there; `--kept-from 643e40f7` reports one quoted message gone from `release-verdicts.md`, changed by FE1 (`VerdictDrawer.tsx`). **Built but unverified:** nothing was built, run or opened in a browser; screenshots are pending; `docs/features.md`'s CLI count of 112 is T1's figure. Not committed: the queue commits.
+
 ## Close-out — every task
 
 Before you stop, in this order, in this file. Another task may be running in this working tree:
@@ -869,40 +871,6 @@ landed, and both bind to the contract, not to B4 (D13), so they run beside B4; F
 starts once B4 has landed, beside T1, FE1 and FE2. Q4 never runs beside FE1 or FE2, Q5 never beside T1, and
 no two `fe` tasks or two `ts` tasks run together (D12). G1 waits for B4, T1, FE2 and E1, then DOC1.
 
-Landed: C1, B1, TD1, TD2, Q1, Q2, Q4, Q5, FE1, Q3, T1, B2, FE2, B3, B4, E1, G1. The other prompt is live.
+Landed: C1, B1, TD1, TD2, Q1, Q2, Q4, Q5, FE1, Q3, T1, B2, FE2, B3, B4, E1, G1, DOC1. No prompt is left.
 
 ---
-
-### DOC1 — the documentation and the delivery note (documenter, docs)
-
-````
-Depends on: G1
-Agent: documenter · Stack: docs
-
-You are `documenter`. Task DOC1 of docs/plans/044-area-packs.md: the documentation and the delivery note.
-
-Deliverable: `docs/features.md` and the release guide in `docs/business-model/` describe sheets, when they are written, the hold rule, the prompt, the stack's procedure, the tester note and evidence only, and the CLI and MCP commands, as the code at HEAD does; `docs/deliveries/044-area-packs.md` states what people can do now, what works differently (verdicts gain Evidence only) and which acceptance criteria were not delivered.
-
-First (D9): `git merge --no-edit master`. Resolve a conflict in `docs/` keeping both sides; a conflict outside `docs/` → `PLAN_QUEUE: BLOCKED integration conflict in <files>`. Document only this plan's feature, as HEAD holds it after the merge.
-
-Read, in this order:
-1. `docs/business-model/INDEX.md` and the release guide; `docs/features.md`, release sections.
-2. The plan: every task's As built, D1–D7, D23.
-3. The spec, as the source of purpose only: `## Goal`, `## Acceptance criteria`.
-4. The code those tasks wrote.
-5. The plan's "Close-out — every task".
-
-Build:
-- Glossary rows *Pack*, *Sheet*, *Open question*, *Held entry*, *Evidence only*, *Tester note* and *Test procedure* gain their "Called in code".
-- Runbooks and results reported by an assistant are F16's: listed as not delivered here.
-- From G1 (test plan §11, "Every row of §12 is answered or carried into DOC1's delivery note"): OQ1 is answered by D14 and OQ4 by D15. Carry the others into the delivery note's open points, each as the code at HEAD behaves: OQ2 (AC19 rests on the job's tool list, not on a server refusal), OQ3 (Redraft with AI off), OQ5 (no server cap of 10 entries), OQ6 (a redraft asked while a run works), OQ7 (Close by evidence is a person's save, so it holds the entry), OQ8 (no acceptance test of the follow-up job). The plan's `Status:` lists what is built but unverified; its reds (D28) are older plans' and no criterion of this one is among them.
-- Not in DOC1: code.
-
-Traps:
-- Document what the code does, not what this plan intended.
-
-Gate: own tests — the documenter's doc lint over the documents it touched and over `docs/deliveries/`.
-
-Commit: `docs: area packs (044 DOC1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````

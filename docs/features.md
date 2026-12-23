@@ -586,8 +586,8 @@ Planned and Released~~ → superseded: nobody creates, deletes or publishes a re
 **Open**, **Cut** or **Closed**. ~~Only Open is reachable today; the cut and the close are features not
 built yet.~~ → A Manager cuts a release (2026-12-22, plan 041); ~~closing one is not built, so only an import
 makes a Closed release~~ → a Member closes it once it has been in production (2026-12-22, plan 043). Guides:
-`docs/business-model/areas/releases.md`, `release-testing.md`, `release-verdicts.md`, `release-shipping.md`
-and `stacks-setup.md`.
+`docs/business-model/areas/releases.md`, `release-testing.md`, `release-verdicts.md`, `release-shipping.md`,
+`release-packs.md` and `stacks-setup.md`.
 
 - **Stacks** (Settings → Stacks, a Manager's). A new project starts with one, **Main**, with an open
   release 1.0.0, and it is an ordinary stack. A Manager adds one (a name of up to 40 characters, unique
@@ -687,7 +687,8 @@ same warning when a release is marked in production or closed.~~ → built by pl
 (2026-12-22, plan 043. Guides: `docs/business-model/areas/release-verdicts.md` and `release-shipping.md`.)
 
 - **Verdicts.** On a cut release a signed-in Member records **passed**, **failed** or **not tested** on each tested
-  issue (a story with its tasks as one), with **Screen checked** or **API only** for passed and failed, a note (needed
+  issue (a story with its tasks as one), with **Screen checked** or **API only** (~~only those two~~ → also
+  **Evidence only**, 2026-12-23, plan 044) for passed and failed, a note (needed
   for failed and not tested, at most 20,000 characters) and files (up to 100 MB each). Recording again or clearing
   keeps every earlier one with its note and files. Saving over somebody else's newer verdict warns first and keeps what
   was typed. No assistant, command line or CI credential records one
@@ -717,6 +718,43 @@ same warning when a release is marked in production or closed.~~ → built by pl
 proven against stand-ins. Known gaps: a to-test issue failed by somebody between the close window and the
 confirmation is carried although the window said it stays; a closed release counts no failed issues (they are listed
 as carried); a closed release lists its issues by audience and area, not by key.
+
+### What to check in each area
+
+(2026-12-23, plan 044. Guides: `docs/business-model/areas/release-packs.md`; the procedure is in `stacks-setup.md`.)
+
+- **Sheets.** Each area or part of a cut release has one entry per issue under **Was**, **Now**, **Example**,
+  **Check** and **Where to see it**, with **open questions** (each with the assumption to test against) listed
+  together. The release page says per part *Written n of m*, *Writing*, *Waiting* (with why), *Failed* (with
+  **Retry**) or *Not written*, and opens the sheet with **What to check**
+- **When it is written.** With AI on, at the cut, one job per part; a project's server agent writes it, else the
+  part waits and a Member runs it on their own key (**Write**, **Write all on my key**, page kept open). Also when
+  a failed issue's fix is done again (an entry no person edited is redrafted), and when an issue with no entry moves
+  to another part or area. A run is told to write at most 10, then another follows. Closing cancels what waits. It
+  reads the issue, its comments, parent, tasks, linked pages' excerpts, earlier results, needs and file names, never code
+- **A person's edit is kept.** An entry saved by a signed-in person is held: AI and assistants cannot replace it
+  until a person chooses **Redraft** (asks first; no earlier version is kept). **Redraft all** takes only entries
+  nobody edited. A redraft is asked for on the sheet and runs when somebody presses **Write** on the release page,
+  unless that part's writing is already queued. What is saved from the command line or by an assistant is not held
+- **Stale marks.** *The issue changed since this was written*, *Written before the fix* and *Redraft asked for*
+- **Copy prompt** gives, without AI, the release, part, issues (state, must-test, what each needs first, the failed
+  result of a re-test, close-by-evidence apart), the tester note, how to connect and read the sheet, the procedure,
+  what to report and the fixed rules. It tells the assistant to take an unowned part; results are still recorded
+  by a person
+- **Tester note** (2,000 characters) per part, and **test procedure** (10,000 characters) per stack in Settings →
+  Stacks, a Manager's; with none, a default seven-step procedure. No token can set either or ask for writing
+- **Evidence only.** An entry can be marked **Close by evidence** (the writer, or a Member); a part where all are
+  reads so on its sheet. A result can be recorded as **Evidence only** and shows as *Evidence*
+- **Command line:** `release pack STACK VERSION --area NAME|none [--part n] [--prompt]`, `release pack-save` (body
+  file, `--question "question::assumption"`, `--evidence-only`). **Assistants:** `tcms_read_pack` (`sheet`,
+  `material`, `prompt`) and `tcms_write_pack` (`save`). Build pipelines cannot read or write sheets
+- **AI off:** nothing is queued and no writing state, **Write** or **Redraft** shows; hand writing, assistants and
+  the prompt work. Releases cut with AI off, or before this, are asked part by part with **Write**
+
+**Built but unverified:** nothing has been run against a running server or looked at in a browser; no real model has
+written a sheet, and the writing instructions have no score. Known gaps: an edit past the first 200 characters of a
+linked page's excerpt marks nothing; a carried issue starts the next release with no entry. Runbooks and results
+reported by an assistant are not part of this.
 
 ## Delivery analytics
 
@@ -1102,6 +1140,7 @@ re-deriving it, and the in-app guide is compared to the registry by a test in bo
 `stack unarchive` · `stack delete` · `issue move` · **`issue block`** · **`issue unblock`** ·
 `issue comment` · `issue attach` · `issue file-remove` · `comment edit` · `comment delete` ·
 **`release cut`** · **`release area`** · **`release move-part`** (2026-12-22, plan 041) ·
+`release pack` · `release pack-save` (2026-12-23, plan 044; 112 commands in all) ·
 **`issue need`** · **`issue unneed`** (2026-12-22, plan 042; `release cut` gained `--with` and `--accept-unmet`) ·
 **`board move`** · **`rank`** · **`label add`** · **`label set`** · `review comment`
 
@@ -1168,6 +1207,11 @@ and failed keys of the whole release, and each issue's state, verdict (note cut 
 `tcms_read_issue` serves every verdict with its files. `tcms_write_release` `set-area` takes `started`, and
 `tcms_write_issue` takes `mustTest`. No tool records a verdict, marks production, records a smoke test or closes. No
 tool was added: 51.
+
+**Sheets over MCP** (2026-12-23, plan 044). Two tools were added, 54 in all: `tcms_read_pack` reads one part of a cut
+or closed release as its `sheet`, the `material` an entry is written from, or the `prompt`; `tcms_write_pack` saves
+one issue's entry and is refused on an entry a person holds. No tool sets the tester note or a procedure, or asks for
+writing.
 
 **Files over MCP** (2026-12-20). Running on the person's own machine, the server attaches a file by its
 path. Over the hosted connection it cannot read that machine, so it hands out an **upload link** — one

@@ -181,7 +181,7 @@ tcms release list --stack Backend --state cut
 **What happens next**
 
 - You see, for example, “ACME-12 moved to part 2”.
-- A part left with no issue is removed, with its name and owner. The other parts keep their numbers.
+- A part left with no issue is removed, with its name, owner and tester note. The other parts keep their numbers.
 - A story's tasks have no part of their own: they go where the story goes.
 
 > [!NOTE]
@@ -285,6 +285,7 @@ Where: an area later removed from the project's list shows its issues under “N
 - [Stacks: set up and retire](stacks-setup.md) — the stacks each release belongs to.
 - [Releases: issues that ship together](release-needs.md) — needs and joint cuts.
 - [Releases: test a cut release](release-verdicts.md) — recording results.
+- [Releases: what to check in each area](release-packs.md) — sheets.
 - [Releases: put a release into production and close it](release-shipping.md) — after testing.
 
 ## Open questions
@@ -302,8 +303,8 @@ These are questions for the product owner that the code cannot answer. Write the
 ## About this document
 
 **Created:** 2026-12-22
-**Last updated:** 2026-12-22
-**Describes:** the product as it was on 2026-12-22
+**Last updated:** 2026-12-23
+**Describes:** the product as it was on 2026-12-23
 **Screenshots:** pending — no running installation holds these screens yet
 
-<!-- guide · id: AREA-016 · owner: product:doc-business-model · source: documenter @ 1dc1f4e7 · models: ENT-006 · spec: 2026-12-20-cut-a-release-design, 2026-12-20-issues-that-ship-together-design, 2026-12-20-test-and-close-a-release-design · audience: shareable -->
+<!-- guide · id: AREA-016 · owner: product:doc-business-model · source: documenter @ 643e40f7 · models: ENT-006 · spec: 2026-12-20-cut-a-release-design, 2026-12-20-issues-that-ship-together-design, 2026-12-20-test-and-close-a-release-design, 2026-12-20-area-packs-design · audience: shareable -->

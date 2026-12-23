@@ -258,22 +258,22 @@ question was asked. ~~Not built yet~~ → built by plan 043 and read in code on 
 ## Settled 2026-12-20 — plan 024 F11 (what to check and a run prompt for each area)
 
 Settled in the `/product:plan-feature` session for F11 on 2026-12-20, run in the queue: no direction
-question was asked. Not built yet; spec `docs/specs/2026-12-20-area-packs-design.md`.
+question was asked. ~~Not built yet~~ → built by plan 044; spec `docs/specs/2026-12-20-area-packs-design.md`.
 
 - **Pack** (sharpened) — what a tester takes for one release area, or one part of a split one: its sheet,
-  the tester note and the prompt. Avoid: handoff, test plan (a saved set of cases).
+  the tester note and the prompt. Avoid: handoff, test plan (a saved set of cases). Called in code a *pack* (`ReleasePack`, `getReleasePack`; a part is addressed by `areaId` and `part`). `backend/src/Tcms.Tracker/Releases/Packs/PackReader.cs`. #observed
 - **Sheet** — the pack's entries, one per issue: was, now, example, check, where to see it, and the open
-  questions. Avoid: spec (a feature's design), checklist.
+  questions. Avoid: spec (a feature's design), checklist. Called in code the `release_pack_entry` rows of a part (`PackEntry`, `savePackEntry`; `tcms_read_pack` `view: sheet`; web *What to check*). `backend/src/Tcms.Tracker/Releases/Packs/PackService.cs`. #observed
 - **Open question** (of a sheet entry) — what nothing written decides, with the assumption to test
-  against. Avoid: blocker, clarification.
+  against. Avoid: blocker, clarification. Called in code `questions`, each `{question, assume}` (`release_pack_entry.questions`, `PackQuestion`). `backend/src/Tcms.Tracker/Releases/Packs/PackRules.cs:10`. #observed
 - **Held entry** — a sheet entry a signed-in person edited; no job or assistant changes it unless a person
-  asks to redraft it. Avoid: locked.
+  asks to redraft it. Avoid: locked. Called in code `held` (`release_pack_entry.edited_by_id` is set; the refusal `entry-held`). `backend/src/Tcms.Tracker/Releases/Packs/PackRules.cs:43`. #observed
 - **Evidence only** — an issue with nothing to run, such as tooling or tests; also how a verdict on it was
   reached, beside screen checked and API only. A part whose issues are all evidence only is **Close by
-  evidence**. Avoid: skipped, not applicable.
-- **Tester note** — what a Member writes to whoever tests an area. Avoid: comment (an issue's), verdict note.
+  evidence**. Avoid: skipped, not applicable. Called in code `evidenceOnly` (an entry's flag, `ReleasePack.evidenceOnly`) and `CheckedSurface` `EVIDENCE` (a verdict's). `backend/src/Tcms.Tracker/Releases/Packs/PackRules.cs:125`. #observed
+- **Tester note** — what a Member writes to whoever tests an area. Avoid: comment (an issue's), verdict note. Called in code `note` (`release_area.note`, `setPackNote`). `backend/src/Tcms.Tracker/Releases/Packs/PackService.cs:97`. #observed
 - **Test procedure** — a stack's standing instructions that every prompt of that stack carries. Avoid:
-  runbook (an area's test script), skill.
+  runbook (an area's test script), skill. Called in code `testProcedure` (`stack.test_procedure`, `updateStack`; the default is `Releases/Packs/DefaultTestProcedure.md`). `backend/src/Tcms.Tracker/Releases/StackService.cs:61`. #observed
 
 ## Settled 2026-12-20 — plan 024 F16 (runbooks run by an assistant)
 

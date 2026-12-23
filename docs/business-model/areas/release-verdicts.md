@@ -47,13 +47,13 @@ For each issue you test, while the release is cut, in production included.
 **Where:** **Releases** › a cut release › an issue › **Record**
 
 1. Under *Result*, choose **Passed**, **Failed** or **Not tested**.
-2. For passed or failed, choose **Screen checked** or **API only**. Neither is chosen for you.
+2. For passed or failed, choose **Screen checked**, **API only** or **Evidence only**. None is chosen for you.
 3. Write a *Note*; failed and not tested need one. Paste, drop or pick screenshots, recordings or files into it.
 4. Choose **Save**.
 
 **What happens next**
 
-- The row shows the result, what was checked, your name and the time, and the counts and area state follow.
+- The row shows the result, what was checked (“Evidence” for evidence only), your name and the time, and the counts follow.
 - **Failed** on a done issue moves it back to Working. It stays in this release, and its board card reads, for example, “Failed in Backend 2.4.0”.
 - **Passed** on an issue that is not done moves it to Done, in this release.
 - **Not tested** after a failure that moved the issue returns it to Done, if nothing changed its status since.
@@ -63,7 +63,7 @@ For each issue you test, while the release is cut, in production included.
 
 | Situation | What you see | What to do |
 |---|---|---|
-| Something is missing | **Save** is greyed out, with “Choose a result.”, “Choose Screen checked or API only.” or “Say why in the note.” | Fill it in |
+| Something is missing | **Save** is greyed out, with “Choose a result.”, “Choose Screen checked, API only or Evidence only.” or “Say why in the note.” | Fill it in |
 | A file is still going up | “Waiting for the files.” | Wait for it |
 | The note is too long | “The note is over 20,000 characters.” | Shorten it |
 | Somebody else recorded while the panel was open | For example “Milo Tester recorded Failed while you were here.” and “What you typed is kept. Saving now replaces theirs.” | Read theirs, then save or close |
@@ -247,7 +247,7 @@ tcms issue context ACME-12
 | Which issues get a result | Every issue the release tests: a story with its tasks as one; a task whose story is not in the release on its own | *Record a result* | no — fixed in the system |
 | Who records and clears | A signed-in Member, Manager or Company Admin, on any issue, whoever owns its area | *Record a result* | no — fixed in the system |
 | When | While the release is cut, in production included; never while it is open or closed | *Record a result* | no — fixed in the system |
-| What was checked | Screen or API, for passed and failed only | *Record a result* | no — fixed in the system |
+| What was checked | Screen, API only or evidence only, for passed and failed; evidence only closes tooling or test work without saying an API was called | *Record a result* | no — fixed in the system |
 | Note | Needed for failed and not tested; at most 20,000 characters | *Record a result* | no — fixed in the system |
 | Largest file | 100 MB | *Record a result* | by a deployment setting |
 | Removing a file | Whoever attached it, or a Manager, until the release closes | *Remove a file from a result* | no — fixed in the system |
@@ -293,6 +293,7 @@ Not tested or cleared = back to Done, when a failure moved it and nothing has si
 
 - [Releases: put a release into production and close it](release-shipping.md) — what follows testing.
 - [Releases: cut a release and share out its testing](release-testing.md) — cutting, owners and parts.
+- [Releases: what to check in each area](release-packs.md) — the sheet and the prompt for testers.
 - [Releases: issues that ship together](release-needs.md) — needs between stacks.
 - [Pull requests: cards follow the code](pull-requests.md) — how a merged fix finishes an issue.
 
@@ -311,7 +312,8 @@ These are questions for the product owner that the code cannot answer. Write the
 ## About this document
 
 **Created:** 2026-12-22
-**Describes:** the product as it was on 2026-12-22
+**Last updated:** 2026-12-23
+**Describes:** the product as it was on 2026-12-23
 **Screenshots:** pending — no running installation holds these screens yet
 
-<!-- guide · id: AREA-018 · owner: product:doc-business-model · source: documenter @ 1dc1f4e7 · models: ENT-007 · spec: 2026-12-20-test-and-close-a-release-design · audience: shareable -->
+<!-- guide · id: AREA-018 · owner: product:doc-business-model · source: documenter @ 643e40f7 · models: ENT-007 · spec: 2026-12-20-test-and-close-a-release-design, 2026-12-20-area-packs-design · audience: shareable -->

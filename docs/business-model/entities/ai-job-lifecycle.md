@@ -2,6 +2,7 @@
 
 **Created:** 2026-12-22 · **Owned by:** `product:state-grid`
 **Derived from:** code by documenter @ d4cacd93 on 2026-12-22
+**Last updated:** 2026-12-23 by documenter (plan 044, code @ 643e40f7: the release writing job, R5 and R6)
 **Area:** AREA-013 (Connect AI)
 
 ## States
@@ -37,3 +38,9 @@ Transitions: `backend/src/Tcms.Assist/Persistence/AiJob.Behaviour.cs` `#observed
 - **R3** A person's run that is retried or whose key is refused returns to Pending still unattended, so the server agent
   may claim it. `ServerAgentClaim.cs`, `AiJobReporting.cs` `#observed` (open: AREA-013 Q2)
 - **R4** One open job per project, kind and key; the check's key is its kind (`AssistEndpoints.cs`). `#observed`
+- **R5** A release writing job's key is release, area and part (`Jobs/WritePackJob.cs`). A request joins the open one and
+  does not change whether it is unattended (`AiJobQueue.cs`), so while one waits for a person, a later automatic request
+  for that part waits with it. `#observed`
+- **R6** A writing run that ends Done, wrote an entry and leaves some missing or marked asks for another
+  (`backend/src/Tcms.Tracker/Releases/Packs/PackWriteContinuation.cs`). A close cancels the Pending ones
+  (`Jobs/WritePackCancelledHandler.cs`). `#observed`

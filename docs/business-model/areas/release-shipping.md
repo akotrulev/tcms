@@ -187,7 +187,7 @@ Closed 2.4.0 then counts 1 passed, 0 failed and 2 left, and lists STK-2 and STK-
 | A changed list | The step is refused when the set of issues not passed differs; a change within that set does not refuse it | *Close the release* | no — fixed in the system |
 | Needs | Each one named must be accepted before the step | *Mark a release in production* | no — fixed in the system |
 | Several releases | All take the step or none; same project, each once | *Close the release* | no — fixed in the system |
-| A closed release | No result, smoke test, mark, file or area change | *Read a closed release* | no — fixed in the system |
+| A closed release | No result, smoke test, mark, file, area or [sheet](release-packs.md) change | *Read a closed release* | no — fixed in the system |
 | Notices | Nobody is told | everywhere | no — fixed in the system |
 
 ## How it is calculated
@@ -252,7 +252,8 @@ These are questions for the product owner that the code cannot answer. Write the
 ## About this document
 
 **Created:** 2026-12-22
-**Describes:** the product as it was on 2026-12-22
+**Last updated:** 2026-12-23
+**Describes:** the product as it was on 2026-12-23
 **Screenshots:** pending — no running installation holds these screens yet
 
-<!-- guide · id: AREA-019 · owner: product:doc-business-model · source: documenter @ 1dc1f4e7 · models: ENT-006 · spec: 2026-12-20-test-and-close-a-release-design · audience: shareable -->
+<!-- guide · id: AREA-019 · owner: product:doc-business-model · source: documenter @ 643e40f7 · models: ENT-006 · spec: 2026-12-20-test-and-close-a-release-design · audience: shareable -->

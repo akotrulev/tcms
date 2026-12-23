@@ -9,7 +9,7 @@ Set up the stacks of a project, such as Backend, Frontend and Mobile, and retire
 
 - A new project starts with one stack, Main, with an open release 1.0.0, and a Manager can rename, archive or delete it.
 - A Manager adds a stack with a name of up to 40 characters, and the stack brings its first open release.
-- A stack can be renamed and reordered at any time; the release list follows its order.
+- A stack can be renamed, reordered and given its own test procedure for testers' AI assistants.
 - A stack is archived when it is no longer released, and deleted only if no issue ever carried it.
 - Released versions imported from Jira arrive as Closed releases in an archived stack named Imported.
 
@@ -17,7 +17,7 @@ Set up the stacks of a project, such as Backend, Frontend and Mobile, and retire
 
 | Who | What they do here |
 |---|---|
-| Managers | Add, rename, reorder, archive, unarchive and delete stacks, and set the stack of a code repository. A Company Admin does the same on every project. |
+| Managers | Add, rename, reorder, archive, unarchive and delete stacks, set each stack's test procedure and the stack of a code repository. A Company Admin does the same on every project. |
 
 ## How it fits together
 
@@ -69,6 +69,26 @@ A Member who opens the page sees “Only a Manager can change the stacks.”
 - The stack keeps its releases, issues and repositories under the new name.
 - The release list, the timeline and the issue pickers follow the new order.
 - The dialog warns that CI results naming the old name stop matching until CI sends the new one.
+
+### Set a stack's test procedure
+
+For a team with its own way of testing a stack.
+
+**Where:** **Settings** › **Stacks** › *Test procedure*
+
+1. Under, for example, *Test procedure for Backend*, write what a tester's assistant is to do.
+2. Choose **Save**.
+3. To remove your text later, choose **Use the default**.
+
+**What happens next**
+
+- You see “Procedure saved”, or “The default procedure is back”.
+- Every [prompt](release-packs.md#give-your-assistant-the-area) copied for that stack from then on carries the procedure.
+- With none set, the page shows the default under “Default procedure, in use now”.
+- A team that keeps its procedure in a repository can write one line that points to it.
+
+> [!NOTE]
+> Only a signed-in person sets a procedure, because other people's assistants follow it. An assistant or a pipeline cannot.
 
 ### Archive a stack
 
@@ -181,6 +201,7 @@ tcms stack delete Platform --yes
 | Archiving | Refused while the open release holds an issue or a release is Cut | *Archive a stack* | no — fixed in the system |
 | Deleting | Refused once any issue, deleted ones included, has carried the stack | *Delete a stack* | no — fixed in the system |
 | Order | Set by dragging or arrows; a stack that returns from the archive goes last | *Rename or reorder stacks* | on the **Stacks** screen |
+| Test procedure | Up to 10,000 characters; the default while none is set; archived stacks are not listed | *Set a stack's test procedure* | on **Settings** › **Stacks** |
 | Imported releases | Closed, in the archived stack Imported | *An import files released versions* | no — fixed in the system |
 
 ## How it is calculated
@@ -206,6 +227,7 @@ Where: while the result is already taken in the stack, it is advanced again. The
 ## See also
 
 - [Releases: planning work into each stack's open release](releases.md) — tagging issues and editing the open release.
+- [Releases: what to check in each area](release-packs.md) — the prompt that carries the procedure.
 - [Cut a release](release-testing.md) — cutting, and the *Large areas* limit on the Stacks screen.
 - [Releases: put a release into production and close it](release-shipping.md) — closing a cut release.
 - [Company & Project Administration](company-project-administration.md) — project settings and creation.
@@ -224,8 +246,8 @@ These are questions for the product owner that the code cannot answer. Write the
 ## About this document
 
 **Created:** 2026-12-20
-**Last updated:** 2026-12-22
-**Describes:** the product as it was on 2026-12-22
+**Last updated:** 2026-12-23
+**Describes:** the product as it was on 2026-12-23
 **Screenshots:** pending — the lab runs the main line, which does not yet hold these screens
 
-<!-- guide · id: AREA-010 · owner: product:doc-business-model · source: documenter @ efbc4415 · spec: 2026-12-20-stacks-and-open-releases-design · audience: shareable -->
+<!-- guide · id: AREA-010 · owner: product:doc-business-model · source: documenter @ 643e40f7 · spec: 2026-12-20-stacks-and-open-releases-design, 2026-12-20-area-packs-design · audience: shareable -->
