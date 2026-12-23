@@ -4,12 +4,17 @@
 turns it, with one confirmation, into a linked bug, a failed verdict or a link to the issue that already
 describes it. Spec: `docs/specs/2026-12-20-findings-design.md` (system plan 024, F17).
 
-**Status:** Built: the contract and schema (C1, B1), the test design (TD1, TD2), the acceptance tests (Q1–Q5), recording,
-completing, listing, noting and filing findings (B2), verifying, closing, reopening and similar (B3), findings on the other
-reads and in the prompt (B4), the client, CLI and MCP (T1) and the screens (FE1, FE2). Next: G1, then DOC1. Built but
-unverified: the screens, CLI and MCP against the server (only fetch doubles), the telemetry signals of B2 and B3, and
-whatever a task's `As built` names. Red: one Q2 test, TP-036 on the returned verdict's run (D28); earlier plans' prompt
-tests (D31, not run). Re-planned 2026-12-22 to plan format v7 (D10).
+**Status:** Built and gated whole (G1, 2026-12-23): findings in the API, the web app, the CLI and the MCP server,
+on `master` at `d0d9db1e`, migration `V43` (D35). Next: DOC1. **Red, the user's to settle:** eleven tests that assert
+what this plan's spec changed or what D28 describes (D28, D31, D33), of which four run in `ci.yml` (three
+`Tracker.UnitTests`, one `packages/cli`): **as they stand a push to `master` fails `backend` and `packages`, and nothing
+is delivered to the lab.** Also red: 18 integration tests of plans 038, 040, 043 and 048, as on `master`. **Built and
+unverified:** J1–J4 are proven only by fetch-double RTL tests, never driven against the server, nor was any screen (in a
+browser), command or tool; no real assistant has read the prompt or called the tools; no test asserts the spans
+`tracker.release.finding.create` and `tracker.release.finding.log`, their log lines or the counter
+`tcms.tracker.releases.findings`; two findings returned to one issue at once; two writes of one finding at once beyond
+TP-040's pair of logs, and a log beside a run file's removal (the row locks). **Open minor:** the issue page offers
+**Remove** on a logged finding's file and the press is refused (D26 c). Re-planned 2026-12-22 to plan format v7 (D10).
 **Runs after plan 045** (D7): Plan Queue starts it when that plan merges, beside plans 047 and 048. No task calls a model
 vendor; the one real run is the owner's (`## Go-live checks`).
 
@@ -340,6 +345,31 @@ assert the old text. Found by reading, not run. Acceptance: `PromptTests` (`Shou
 `RunRdPrompt.DefaultProcedure`. Unit: `PackPromptBuilderRunbookTests` (the report-and-rules text, twice, and
 `Should_CarryTheNineSteps…`). Left as they are; G1 settles them with the user. Dropping the ninth literal from the two
 lists would leave Q3's `TP-058` (first eight) and `TP-059` green.
+
+**D32 — One request body binds `FindingInput` and `FindingUpdate` (2026-12-23, G1).** `ContractConventionTests` reports
+`FindingInput.rowVersion` and `FindingUpdate.runId` as server-only: B2 bound both schemas to `FindingReportBody`, and no
+task before G1 ran that test. Readings: split the record in two, or record the two members as divergences by decision,
+as `WorkflowBody`'s bound-and-ignored members are. Recorded (`ContractConventionTests.Pairing.cs`); a create ignores
+`rowVersion`, a replacement ignores `runId`. Cost: the contract does not say the server ignores them.
+
+**D33 — Three more earlier-plan tests this plan turns red (2026-12-23, G1), left as they are.** Beside D31's eight:
+(a) `packages/cli/src/releasePack.test.ts` `TP-081` (044 T1) lists the commands matching `pack|procedure|note` to prove
+no command sets a procedure or note; `release finding-note`, the spec's own name, matches. The other reading of the test:
+leave `release finding-note` out of the filter. (b) `frontend/src/features/releases/PackJourneys.test.tsx` `J5` (044's
+journeys) and (c) `frontend/src/features/settings/StacksSettingsPage.test.tsx` "gives each active stack its own editor…"
+(044) expect `Log nothing yourself.` in the default procedure, the step D14 removed. Readings for (b), (c) and D31: the
+spec's "The prompt" removes the step, so the literals move (test plan §7 expects G1 to move them), or the earlier
+plans' assertions stand until the user says. The user decides (G1's prompt). Moving them is: drop the ninth line from
+`PackPromptLiterals.DefaultProcedure` and `RunRdPrompt.DefaultProcedure`; re-point `PackPromptBuilderRunbookTests` to
+the new report text and eight steps; end the two web tests on the eighth step; exclude `release finding-note` in (a).
+
+**D34 — The palette's search row has its own test id (2026-12-23, G1).** `ModulesJourneys.test.tsx` `AC7 TP-007`, red on
+`master` since plan 050 (its D17), is green: the row `Search all test cases for “…”` is `Palette.SearchRow`, not
+`Palette.Row`, one of D17's two readings. It is a search action, not a result. No test was changed. Cost: none.
+
+**D35 — What integrating `master` changed (2026-12-23, G1).** Plan 047 had landed with its own `V42`. This plan's
+migration is `V43__findings.sql` (D13 said `V42`), the ERD point is §7c 12, the surface spec section is §3.24, the MCP
+server holds 63 tools (D20 said 61) and the policy count is 131. Cost: earlier notes of this plan say `V42` and §3.23.
 
 ## Answered questions (2026-12-20)
 
@@ -978,6 +1008,27 @@ wrong stays red as a dated `D<n>` with both readings, and the user resolves it.
   starts the app, a browser or a stack.
 - **First (D8):** `scripts/plan-integrate.sh 046 start` — records this plan's own diff, merges `master` (contract resolved, the three copies regenerated), renumbers this plan's migration past `master`'s and lists the references to fix; exit 3 means conflicts wait. The coverage filters diff `refs/plan-queue/046/base` against `refs/plan-queue/046/head`. **Then the fold:** each Q project's tests and helpers move to `Tcms.IntegrationTests/Acceptance/Findings/` with no assertion changes (a helper-name clash is a rename, never a merge of two bodies), the `QSuiteSetup` shims and the three projects are deleted, and `grep -rn "Acceptance.046Q" backend` finds nothing. **Last:** `scripts/plan-integrate.sh 046 done`, also before stopping BLOCKED.
 
+- **As built (2026-12-23):** `scripts/plan-integrate.sh 046 start` merged `master` (`196644b5`); 19 files conflicted and
+  were resolved keeping both sides, the three contract copies regenerated; the migration renumbered (D35). The merge also
+  broke one thing silently: 047's `VerdictDrawer` requires `release`, which `FindingPage.tsx` now passes, and FE2's
+  `VerifyFindingDialog.test.tsx` needed doubles for the drawer's two new reads. The three Q projects are folded into
+  `Tcms.IntegrationTests/Acceptance/Findings/` (18 files moved, no assertion changed, no helper clash);
+  `grep -rn "Acceptance.046Q" backend` finds nothing. Fixed besides: the guide's commands and tools (D20); the pinned
+  script, policy and tool counts; `packages/cli/src/findings.test.ts` built its own `fetch`, so `test/harness.ts` routes
+  may now be a function of the address; D32; D34.
+  Results: build 0 warnings, `dotnet format --verify-no-changes` clean; 23 non-integration .NET projects green but
+  `Tracker.UnitTests` 2237 of 2240 (D31); `Tcms.IntegrationTests` 6411 of 6435 in 31 min (18 of 038, 040, 043, 048;
+  D31's five; TP-036, D28); packages build, lint, `pack:release` green, tests 1501 of 1502 (D33 a); frontend build,
+  lint, smoke 1903 of 1903 green, Vitest 4911 of 4913 (D33 b, c).
+  Branch coverage: .NET 87.8 % (1102 of 1254) over the changed files, 88.8 % on the lines this plan wrote
+  (`FindingLogService.cs` alone 71.6 %); web 93.1 % and packages 96.3 % on the lines this plan wrote (packages' whole
+  files read 77.9 %: `reads.ts` is mostly earlier plans' commands).
+  Definition of Done (test plan §11): Q1 22, Q3 9, Q4 6, Q5 4 + 5 green, Q2 23 of 24; no acceptance test skipped or
+  edited; every AC1–AC18 has a passing test. **Not met:** every test project green (the reds above); §10.3's `RETURNED`
+  outcome has no passing API row (TP-036, red on `runId` only, D28); no earlier plan's literal is changed (D33);
+  `Status:` names the minor of D26 (c) as open, nobody having accepted it; §12's OQ1, OQ3, OQ5, OQ7 and OQ11 go to DOC1.
+  Not committed beyond the merge: the queue commits.
+
 ### DOC1 — the documentation and the delivery note
 
 **Stack:** `docs` · **Agent:** `documenter`
@@ -1063,78 +1114,10 @@ landed, and both bind to the contract, not to B3 or B4 (D12), so they run beside
 runs beside FE1 and FE2. Q4 never runs beside FE1 or FE2, Q5 never beside T1, and no two `fe` tasks or two
 `ts` tasks run together (D11). G1 waits for B4, T1 and FE2, then DOC1.
 
-TD1, TD2, C1, B1, Q1, B2, Q2, B3, Q3, B4, Q5, Q4, T1, FE1 and FE2 have landed (2026-12-23); the other two prompts are live.
+TD1, TD2, C1, B1, Q1, B2, Q2, B3, Q3, B4, Q5, Q4, T1, FE1, FE2 and G1 have landed (2026-12-23); DOC1's prompt is live.
 
 ---
 
-
-### G1 — the whole set, once (be-dotnet, be)
-
-````
-Depends on: B4, T1, FE2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task G1 of docs/plans/046-findings.md: the plan's one run of the whole set; fix what it
-finds. No feature work.
-
-Deliverable: after `scripts/plan-integrate.sh 046 start` and the fold of Tcms.Acceptance.046Q1, …Q2 and …Q3
-into backend/tests/Tcms.IntegrationTests/Acceptance/Findings/, locally these are green: the .NET build with
-warnings as errors and every test project (the folded acceptance tests included), the frontend build, lint,
-smoke suite and full Vitest run, and the packages build, lint, tests and release pack. Branch coverage ≥ 80%
-over the plan's changed files in each stack. TD1's Definition of Done is checked line by line. Status records
-what is built but unverified: J1–J4 proven only by fetch-double RTL tests, never driven against the server,
-and each telemetry signal (the spans tracker.release.finding.create and tracker.release.finding.log, their
-log lines, the counter tcms.tracker.releases.findings) that no test asserts.
-
-First (D8): `scripts/plan-integrate.sh 046 start`. It records this plan's own diff as refs/plan-queue/046/base..head, merges `master` into this branch and renumbers this plan's migration past `master`'s highest, listing the references to fix. Exit 3 means conflicts wait: resolve them as it prints — the contract by hand keeping both sides, then regenerate the three copies (never hand-merge a generated file); code keeps both sides' behaviour — and run it again. A conflict you cannot resolve keeping both: run `scripts/plan-integrate.sh 046 done`, then stop with `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
-Every coverage filter diffs refs/plan-queue/046/base against refs/plan-queue/046/head, never against HEAD: after the merge HEAD holds other plans' files.
-Then the fold, before any test runs: each Q project's tests and helpers move to
-backend/tests/Tcms.IntegrationTests/Acceptance/Findings/ — a move, no assertion changes — and the QSuiteSetup
-shims and the three projects are deleted. A helper-name clash is a rename, never a merge of two bodies.
-`grep -rn "Acceptance.046Q" backend` finds nothing afterwards.
-Last, after your commit: `scripts/plan-integrate.sh 046 done`.
-
-Read, in this order:
-1. CLAUDE.md, "Commands".
-2. docs/specs/parallel-work-rules.md: "Plans in parallel", "Tests one task ahead of the code".
-3. The plan: §2, §3, §4, D3–D5, D10, task G1 (its gate commands), every "As built".
-4. TD1's Definition of Done in docs/test-plans/046-findings.md.
-5. The plan: "Close-out — every task".
-
-Traps:
-- The frontend gate is `npm run build`, never `tsc --noEmit`; lint is 0 warnings.
-- A render that trips an error boundary fails a Vitest test unless it says why; never build a QueryClient.
-- The packages build order is client → cli → mcp (`npm run build`).
-- BASE's diff also lists later plans' files: hold the floor to this plan's (§3).
-- Red before this plan's C1: `RunbookJourneys.test.tsx` "J2 TP-002 AC6 …" has no double for
-  `/issues/{key}/refinement` (plan 045's journey, plan 048's read). Check `master` after the merge.
-- Never run the whole set to check one fix.
-- In a Q test you repair wiring only, named in As built; a test you believe wrong stays red as a dated
-  D<n> with both readings.
-- D31 lists the plan 044 and 045 prompt tests B4's change contradicts (5 acceptance methods, 3 unit tests): they
-  are expected red; settle them with the user, and record any other such test there is as a dated D<n>.
-- `Tcms.Acceptance.046Q2` `Should_FailTheFoundInBugAndSendItBack_When_ItStillFails` is red on `verdict.RunId`
-  (D28): move it unchanged, it stays red; settle it with the user.
-- `packages/cli` and `packages/mcp` `guideCopies.test.ts` are red since T1 (D20):
-  `frontend/src/features/help/sections.tsx` needs `release findings`, `release finding`, `release
-  finding-save`, `release finding-note`, `tcms_read_findings`, `tcms_write_finding` and `61 tools` (it says
-  59 twice). Add them.
-- Check nothing by hand: no app, browser or stack is started; what no test proves goes in Status as built
-  but unverified.
-
-Gate (this is the last runnable task, so it runs the whole set once more across the plan, in run order):
-run the commands in task G1's block, then the coverage figures it names. Fix what you find by the fix
-loop: reproduce each failure with the narrowest filter, fix it there, rerun only what failed, then the
-whole set once to close; a failure that moves between runs is fixed in the code, never retried until
-green. A failure may belong to any earlier task.
-
-Known red on 2026-12-23 in the full Vitest run, from before FE1 (its As built), to be settled here:
-RunbookJourneys "J2 TP-002 AC6" (`unmocked read: /issues/DPT-5/refinement`) and ModulesJourneys "AC7 TP-007"
-(the palette's search row contains "Timesheet").
-
-Commit: `chore: findings, gated whole (046 G1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### DOC1 — the documentation and the delivery note (documenter, docs)
 
@@ -1162,6 +1145,9 @@ Read, in this order:
 
 Also: the glossary rows Finding, Question (of a run), Verify and log, Returned and Already known gain their
 "Called in code".
+
+The delivery note carries the open rows of `docs/test-plans/046-findings.md` §12 (OQ1, OQ3, OQ5, OQ7, OQ11), the minor
+of D26 (c) and, unless the user has settled them by then, the red tests of D28, D31 and D33. The migration is `V43` (D35).
 
 Gate (own tests): the documenter's doc lint over the documents you touched and over docs/deliveries/.
 

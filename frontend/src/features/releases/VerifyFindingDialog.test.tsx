@@ -20,6 +20,7 @@ import {
   aFindingSummary,
   aReleaseContents,
   aReleaseIssue,
+  aReleaseIssueCases,
   aRunbookRun,
   aSimilarIssue,
   aSimilarToFinding,
@@ -28,6 +29,7 @@ import {
   aStatusRef,
   aTestVerdictSummary,
   aUserRef,
+  anAssistStatus,
   anIssue,
   anIssueSearchHit,
 } from '../../test/fixtures'
@@ -111,6 +113,8 @@ function read(path: string): unknown {
   if (path === '/releases/rel1/runbook-runs/rr1') return aRunbookRun({ areaId: null })
   if (url.pathname === '/releases/rel1/runbook-runs') return []
   if (path === '/releases/rel1/issues/DPT-1/verdicts') return []
+  if (path === '/releases/rel1/issues/DPT-1/cases') return aReleaseIssueCases()
+  if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
   if (path === '/issues/DPT-1') return answer(world.foundIn)
   if (url.pathname === '/issues/search') return answer(world.hits)
   if (path === '/projects/p1/members') return [MILO]

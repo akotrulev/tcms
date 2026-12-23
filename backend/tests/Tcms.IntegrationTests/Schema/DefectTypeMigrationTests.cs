@@ -3,7 +3,7 @@ using Tcms.IntegrationTests.Harness;
 namespace Tcms.IntegrationTests.Schema;
 
 /// <summary>
-/// <c>issue_type.is_defect</c> (plan 046 B1, TP-072): V42 marks the Bug type of every project that exists, in every
+/// <c>issue_type.is_defect</c> (plan 046 B1, TP-072): V43 marks the Bug type of every project that exists, in every
 /// company, and the restated seed marks a new project's. The migrator is <c>tcms_owner</c> under forced row-level
 /// security, so only a database that already holds companies says anything about the back-fill.
 /// </summary>
@@ -24,10 +24,10 @@ public sealed class DefectTypeMigrationTests : InProcessTest
     private ScratchDatabase Database => database ?? throw new InvalidOperationException("OneTimeSetUp has not created the database.");
 
     [OneTimeSetUp]
-    public async Task SeedTwoCompaniesBeforeV42AndAProjectAfterIt()
+    public async Task SeedTwoCompaniesBeforeV43AndAProjectAfterIt()
     {
         database = await Postgres.CreateScratchDatabaseAsync($"tcms_v42_{Ids.NewId():N}", Cancellation);
-        Database.MigrateTo(41, Cancellation);
+        Database.MigrateTo(42, Cancellation);
         await using var seed = await SqlSession.SuperuserAsync(Database, Cancellation);
         await seed.ExecuteAsync(
             $"""

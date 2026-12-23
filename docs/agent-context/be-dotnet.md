@@ -1,6 +1,7 @@
 <!-- orientation-cache v1 -->
 # be-dotnet — orientation cache
 
+**Last verified:** 2026-12-23 (046 G1, after integrating 047; baseline the merge `196644b5` plus G1’s uncommitted changes, the queue commits them). Delta over 046 B4 and 047 G1: the "046 whole-set gate" section at the end.
 **Last verified:** 2026-12-23 (046 B4; uncommitted at the time, the queue commits). Delta over 046 B3: the "Findings on the reads" section at the end.
 **Before that:** 2026-12-23 (046 B3; uncommitted at the time, the queue commits). Delta over 046 B2: the "Findings log" section at the end.
 **Before that:** 2026-12-23 (046 B2; uncommitted at the time, the queue commits). Delta over 046 B1: the "Findings service" section at the end.
@@ -1502,3 +1503,14 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - The prompt's report part is `PackPromptBuilder.Report`; `DefaultTestProcedure.md` has eight steps.
 - `Storage__MinFreePercent=1 dotnet test tests/Tcms.Acceptance.046Q3`, 9 tests. Red until G1: the earlier prompt
   tests (046 D31).
+
+## 046 whole-set gate (G1, 2026-12-23)
+- 046's API acceptance tests are `Tcms.IntegrationTests/Acceptance/Findings/`; the three Q projects are gone.
+  Migrations on the integrated tree: `V1`–`V25`, `V35`–`V43` (`V43` is 046's findings). Policies 131, scripts 34, MCP
+  tools 63, CLI commands 123.
+- `Tcms.IntegrationTests`: 6,435 tests, 31 min; the 18 standing reds (038, 040, 043, 048) plus 046 D31's five prompt
+  tests and D28's `TP-036`. Also red until the user decides: three `Tracker.UnitTests` (D31), `packages/cli`
+  `releasePack.test.ts` `TP-081` and two web tests of 044 (046 D33). ~~Web `AC7 TP-007`~~ is green (046 D34).
+- Run `Tcms.ContractTests` when a body record changes: no task's gate ran it, and a record bound to two schemas needs
+  `DivergenceByDecision` rows.
+

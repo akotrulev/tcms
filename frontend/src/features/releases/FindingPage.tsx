@@ -264,6 +264,7 @@ function FindingRecord({
         <FoundInVerdict
           projectId={projectId}
           releaseId={releaseId}
+          release={contents}
           issue={foundIn}
           fallback={page}
           onClose={() => setAsked(null)}
@@ -281,12 +282,14 @@ function FindingRecord({
 function FoundInVerdict({
   projectId,
   releaseId,
+  release,
   issue,
   fallback,
   onClose,
 }: {
   projectId: string;
   releaseId: string;
+  release: ReleaseContents;
   issue: ReleaseIssue;
   fallback: RefObject<HTMLDivElement | null>;
   onClose: () => void;
@@ -298,6 +301,7 @@ function FoundInVerdict({
     <VerdictDrawer
       projectId={projectId}
       releaseId={releaseId}
+      release={release}
       issue={issue}
       saving={record.isPending || clear.isPending}
       onRecord={(input) => record.mutateAsync({ key: issue.key, input })}

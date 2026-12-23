@@ -23,7 +23,7 @@ import {
   userRef,
 } from '../../client/src/test/fixtures.js';
 import { EXIT } from './main.js';
-import { PROJECT, api, mainWith, recorder, type Answer, type Api } from './test/harness.js';
+import { PROJECT, api, mainWith, recorder, type Answer, type Api, type Route } from './test/harness.js';
 
 const FINDING = 'f4600000-0000-4000-8000-000000000001';
 const RUN = 'd4600000-0000-4000-8000-000000000001';
@@ -33,7 +33,7 @@ const ONE = `${RECORDS}/${FINDING}`;
 
 const REPORT = { title: 'Total is wrong', kind: 'BUG' };
 
-function backend(extra: Record<string, Answer> = {}): Api {
+function backend(extra: Record<string, Route> = {}): Api {
   return api({
     'GET /projects': { status: 200, body: [PROJECT] },
     'GET /stacks': { status: 200, body: [stack({ openRelease: releaseRef({ id: 'rl-2', version: '2.5' }) })] },
@@ -154,19 +154,14 @@ describe('release finding', () => {
     const page = (number: number) => findingSummaryPage({
       items: [findingSummary({ id: FINDING, number })], page: 0, size: 1, total: 2,
     });
-    const stub = backend({ [`GET ${ONE}`]: { status: 200, body: finding() } });
-    const original = stub.fetch;
-    let lists = 0;
-    const paged: typeof globalThis.fetch = async (input, init) => {
-      const url = String(input instanceof Request ? input.url : input);
-      if (!url.includes('/findings?')) return original(input, init);
-      lists += 1;
-      return new Response(JSON.stringify(page(lists)), { headers: { 'content-type': 'application/json' } });
-    };
+    const stub = backend({
+      'GET /findings': (url) => ({ status: 200, body: page(Number(url.searchParams.get('page') ?? 0) + 1) }),
+      [`GET ${ONE}`]: { status: 200, body: finding() },
+    });
 
-    await mainWith(read('2'), recorder(), paged);
+    await mainWith(read('2'), recorder(), stub.fetch);
 
-    expect(lists).toBe(2);
+    expect(stub.urls.filter((url) => url.includes('/findings?'))).toHaveLength(2);
   });
 
   it('prints every part and decision a finding holds, without control characters', async () => {

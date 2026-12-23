@@ -782,6 +782,8 @@ tcms release show Backend 1.4  # can we ship it — and the stories that stand i
 tcms release pack Backend 1.4 --area Checkout [--part 2] [--prompt]   # a cut release's sheet for one part, or its prompt
 tcms release runbook Backend 1.4 --area Checkout   # the area's runbook: its notes and tests, with their ids
 tcms release runs Backend 1.4 --area Checkout [--part 2]   # a part's runs, what each ran on and who started it
+tcms release findings Backend 1.4 [--status open]   # what testing found, by number; open is still to verify
+tcms release finding Backend 1.4 3             # one finding, what it is still missing, and what looks like it
 tcms roadmap           # releases on a timeline, with the epics targeting each
 tcms issue cases ACME-1# the test cases a story is proven by, and their latest result
 tcms issue refinement ACME-1 # the proposed criteria and tasks that wait, and what was decided
@@ -838,6 +840,8 @@ tcms release runbook-save Backend 1.4 --area Checkout --test-file test.json   # 
 tcms release run-start Backend 1.4 --area Checkout --build 1.4.0-rc1 --environment staging
 tcms release run-result Backend 1.4 <runId> <testId> --outcome PASSED --checked SCREEN --observed TEXT --file shot.png
 tcms release run-finish Backend 1.4 <runId> --file finish.json   # passes are recorded; failures wait for you
+tcms release finding-save Backend 1.4 --run <runId> --report-file report.json --file shot.png   # record; a number replaces
+tcms release finding-note Backend 1.4 3 --body TEXT   # a person verifies and logs it on screen, never a command
 tcms issue edit ACME-1 --stack Backend --release target   # --release target | in | none; --stack none clears it
 tcms issue cases set ACME-1 --case TC-311    # the cases that prove it; a replacement, not an addition
 tcms issue attach-pr ACME-1 --pr-url <URL>   # report the pull request the work went into
@@ -943,7 +947,7 @@ tcms review comment    # a remark on an open review`}</Terminal>
     id: 'mcp',
     title: 'AI agent access (MCP)',
     summary:
-      'Connecting an AI assistant, the 61 tools, the five processes, and the limits that make it safe.',
+      'Connecting an AI assistant, the 63 tools, the five processes, and the limits that make it safe.',
     body: (
       <>
         <P>
@@ -978,19 +982,19 @@ tcms review comment    # a remark on an open review`}</Terminal>
                 'tcms_whoami reports who the credential acts as and what it can reach. tcms_orient returns the project with its classification dimensions, execution statuses, suites, tags and case counts in one call — the vocabulary is per-project, so an agent that skips this guesses values that get refused. tcms_shape answers what a payload of a given kind must look like, and reaches no instance at all, so it is safe to call before anything is configured. tcms_process answers the other half — the ordered steps of a job, which tool at each one and what to read before the next — and reaches no instance either.',
             },
             {
-              term: 'Reading — 27',
+              term: 'Reading — 28',
               detail:
-                'tcms_search_cases · tcms_open_case · tcms_list_suites · tcms_list_library · tcms_list_artifacts · tcms_doc_tree · tcms_open_doc_page · tcms_list_plans · tcms_open_run · tcms_read_issue · tcms_read_case_suggestions · tcms_read_refinement · tcms_issue_files · tcms_issue_file_read · tcms_read_board · tcms_read_release · tcms_read_pack · tcms_read_runbook · tcms_read_timesheet · tcms_read_time_rollup · tcms_read_staffing · tcms_read_client · tcms_read_billing · tcms_read_rate_card · tcms_read_analytics · tcms_list_proposals · tcms_triage',
+                'tcms_search_cases · tcms_open_case · tcms_list_suites · tcms_list_library · tcms_list_artifacts · tcms_doc_tree · tcms_open_doc_page · tcms_list_plans · tcms_open_run · tcms_read_issue · tcms_read_case_suggestions · tcms_read_refinement · tcms_issue_files · tcms_issue_file_read · tcms_read_board · tcms_read_release · tcms_read_pack · tcms_read_runbook · tcms_read_findings · tcms_read_timesheet · tcms_read_time_rollup · tcms_read_staffing · tcms_read_client · tcms_read_billing · tcms_read_rate_card · tcms_read_analytics · tcms_list_proposals · tcms_triage',
             },
             {
-              term: 'Writing — 30',
+              term: 'Writing — 31',
               detail:
-                'tcms_write_case · tcms_write_suite · tcms_write_doc_page · tcms_write_plan · tcms_write_run · tcms_record_result · tcms_review_comment · tcms_review_verdict · tcms_write_issue · tcms_write_case_suggestions · tcms_write_refinement · tcms_issue_attach · tcms_issue_file_remove · tcms_comment_edit · tcms_comment_delete · tcms_write_backlog · tcms_write_release · tcms_write_pack · tcms_write_runbook · tcms_write_runbook_run · tcms_write_artifact · tcms_write_timesheet · tcms_approve_timesheet · tcms_write_allocation · tcms_write_absence · tcms_write_client · tcms_write_billing · tcms_write_rate_card · tcms_write_sorting · tcms_report',
+                'tcms_write_case · tcms_write_suite · tcms_write_doc_page · tcms_write_plan · tcms_write_run · tcms_record_result · tcms_review_comment · tcms_review_verdict · tcms_write_issue · tcms_write_case_suggestions · tcms_write_refinement · tcms_issue_attach · tcms_issue_file_remove · tcms_comment_edit · tcms_comment_delete · tcms_write_backlog · tcms_write_release · tcms_write_pack · tcms_write_runbook · tcms_write_runbook_run · tcms_write_finding · tcms_write_artifact · tcms_write_timesheet · tcms_approve_timesheet · tcms_write_allocation · tcms_write_absence · tcms_write_client · tcms_write_billing · tcms_write_rate_card · tcms_write_sorting · tcms_report',
             },
           ]}
         />
         <P>
-          The list is workflow-shaped rather than one tool per endpoint: 61 tools over roughly 110 API
+          The list is workflow-shaped rather than one tool per endpoint: 63 tools over roughly 110 API
           paths. Tool definitions cost the model context, so a mirror of the API would be a surface
           only the largest hosts could afford to load.
         </P>

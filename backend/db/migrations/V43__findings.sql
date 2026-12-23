@@ -1,5 +1,5 @@
 -- =============================================================================
--- V42 — findings verified before they are logged (plan 046 B1)
+-- V43 — findings verified before they are logged (plan 046 B1)
 --
 -- Additive: no finding exists before this feature. The one back-fill is issue_type.is_defect. It alters release_check
 -- and restates the attachment owners, so it has to run after the testing and the runbooks migrations.
