@@ -2,6 +2,7 @@
 
 **Created:** 2026-12-22 · **Owned by:** `product:state-grid`
 **Derived from:** code by documenter @ 81092f46 on 2026-12-22
+**Last updated:** 2026-12-23 by documenter (plan 045, code @ 4f341750: the runbook runs of a cut release)
 **Last updated:** 2026-12-23 by documenter (plan 044, code @ 643e40f7: the sheets of a cut release)
 **Last updated:** 2026-12-22 by documenter (plan 042: the needs check on a cut; plan 043, code @ 1dc1f4e7: production mark, smoke test, close)
 **Areas:** AREA-009 (Releases), AREA-010 (Stacks), AREA-016 (Cut a release), AREA-017 (Issues that ship together), AREA-018 (Test a cut release), AREA-019 (Production and closing) · **Sources:**
@@ -53,6 +54,12 @@ in it when done, targeting it when not.
 the tester note are written while the release is Cut, in production or not, and read once it is Cut or Closed
 (`PackRules.cs`). A close cancels the release's waiting writing jobs (`ReleaseStepService.cs`). Who may replace an entry:
 DEC-004.
+
+## Runbook runs of a release `#observed`
+
+A run is started, reported and finished only while the release is Cut, in production or not; its record is read once it
+is Cut or Closed. A close abandons the running runs (`ReleaseStepService.cs`). A held outcome of a run is no verdict, so
+the close neither waits for it nor carries the issue. States: ENT-009. `Releases/Runs/RunRules.cs`
 
 ## Guards of the cut `#observed`
 

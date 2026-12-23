@@ -31,11 +31,11 @@ public sealed class PromptTests : PackPromptTest
             Assert.That(
                 PackPromptText.Flat(prompt),
                 Does.Match(PackPromptText.InOrder(PackPromptLiterals.DefaultProcedure)),
-                "the default procedure, its seven steps in order");
+                "the default procedure, its nine steps in order");
             Assert.That(
                 PackPromptText.Missing(prompt, [.. PackPromptLiterals.ReportAndRules, PackPromptLiterals.ReleasePage(World.Project, Release)]),
                 Is.Empty,
-                $"report back and the fixed rules\n{prompt}");
+                $"the report and the fixed rules\n{prompt}");
             Assert.That(PackPromptText.Found(prompt, ["Ready to re-test", "Refund endpoint"]), Is.Empty, $"nothing failed, no task\n{prompt}");
             Assert.That(PackPromptText.Named(prompt, shop.StaffList, shop.Endpoint), Is.Empty, $"only this part's issues\n{prompt}");
         });
@@ -73,7 +73,7 @@ public sealed class PromptTests : PackPromptTest
             Assert.That(
                 PackPromptText.Flat(second),
                 Does.Match(PackPromptText.InOrder(PackPromptLiterals.DefaultProcedure)),
-                "part 2: the default procedure, its seven steps in order");
+                "part 2: the default procedure, its nine steps in order");
             Assert.That(PackPromptText.Listed(second, shop.Cache, "evidence only"), Is.True, $"listed as evidence only\n{second}");
             Assert.That(PackPromptText.Listed(second, shop.StaffList, "evidence only"), Is.False, $"not evidence only\n{second}");
             Assert.That(
@@ -119,7 +119,7 @@ public sealed class PromptTests : PackPromptTest
             Assert.That(
                 PackPromptText.Flat(prompt),
                 Does.Match(PackPromptText.InOrder(PackPromptLiterals.DefaultProcedure)),
-                "the default procedure, its seven steps in order");
+                "the default procedure, its nine steps in order");
             Assert.That(
                 PackPromptText.Found(prompt, ["Payments", "Accounts", PackPromptLiterals.Note]),
                 Is.Empty,

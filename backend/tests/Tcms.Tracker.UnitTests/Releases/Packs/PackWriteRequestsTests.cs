@@ -203,6 +203,6 @@ public sealed class PackWriteRequestsTests
         [PackViews.Area(PackViews.Payments, 1), PackViews.Area(PackViews.Payments, 2), PackViews.Area(null, 1)]);
 
     private static ReleasePackEntryRow Written(int minutes = 1, bool held = false) => ReleasePackEntryRow.Write(
-        Guid.Empty, Guid.Empty, Project, Release, Guid.Empty, "Check it.", "[]", false, "v1", Milo, held,
+        Guid.Empty, Guid.Empty, Project, Release, Guid.Empty, "Check it.", "[]", false, null, "v1", Milo, held,
         Started.AddMinutes(minutes));
 }

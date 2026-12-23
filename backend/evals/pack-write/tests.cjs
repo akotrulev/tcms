@@ -51,7 +51,11 @@ const WHEN_EXPECTED = ['check', 'asks', 'undecided', 'evidenceOnly', 'screen', '
 module.exports = () => cases.map(({ name, issue, expected }) => ({
   description: `${issue.key} ${name}`,
   vars: { issue: material(issue), expected },
-  assert: [...ALWAYS, ...WHEN_EXPECTED.filter((key) => key in expected)].map((key) => ({
+  assert: [
+    ...ALWAYS,
+    ...WHEN_EXPECTED.filter((key) => key in expected),
+    ...('screen' in expected ? ['noScreen'] : []),
+  ].map((key) => ({
     type: 'javascript',
     metric: key,
     value: `file://assertions.cjs:${key}`,

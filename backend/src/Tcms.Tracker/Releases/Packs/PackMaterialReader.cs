@@ -6,6 +6,8 @@ using Tcms.Tenancy.Persistence;
 using Tcms.Tracker.Attachments;
 using Tcms.Tracker.DocLinks;
 using Tcms.Tracker.Issues;
+using Tcms.Tracker.Releases.Runbooks;
+using Tcms.Tracker.Releases.Runs;
 using CommentRow = Tcms.Tracker.Persistence.IssueComment;
 using CommentView = Tcms.Http.Contract.Comments;
 using DocLinkRow = Tcms.Tracker.Persistence.IssueDocLink;
@@ -22,7 +24,12 @@ namespace Tcms.Tracker.Releases.Packs;
 /// caller has passed the project gate.
 /// </summary>
 internal sealed class PackMaterialReader(
-    TcmsDbContext db, IssueFiles files, CheckFiles checkFiles, IPeopleDirectory people, ICompanyContext companyContext)
+    TcmsDbContext db,
+    IssueFiles files,
+    CheckFiles checkFiles,
+    RunbookReader runbooks,
+    IPeopleDirectory people,
+    ICompanyContext companyContext)
 {
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
 
@@ -79,6 +86,7 @@ internal sealed class PackMaterialReader(
                 .OfType<Guid>()
                 .ToHashSet(),
             cancellationToken);
+        var runbook = await runbooks.ExcerptAsync(release.ProjectId, part.Area.AreaId, release.StackId, cancellationToken);
         return new PackMaterial(part.Issues
             .Select(listed =>
             {
@@ -93,6 +101,7 @@ internal sealed class PackMaterialReader(
                     key: issue.IssueKey,
                     materialVersion: source.Version(),
                     needs: listed.Needs,
+                    noScreen: entry?.NoScreen ?? false,
                     parent: issue.ParentId is { } parentId && parents.GetValueOrDefault(parentId) is { } parent
                         ? ParentOf(parent)
                         : null,
@@ -108,7 +117,8 @@ internal sealed class PackMaterialReader(
                     verdicts: shown[issue.Id].Select(check => summaries[check.Id]).ToList(),
                     write: PackRules.ShouldWrite(entry is not null, entry?.RedraftRequestedAt is not null));
             })
-            .ToList());
+            .ToList(),
+            runbook: runbook);
     }
 
     /// <summary>The newest comments, the oldest of them first, each cut.</summary>
@@ -172,10 +182,12 @@ internal sealed class PackMaterialReader(
         var attached = await checkFiles.OfChecksAsync(checks.Select(check => check.Id).ToList(), cancellationToken);
         var everyone = await people.ResolveAsync(
             CompanyId, checks.Select(check => check.CreatedBy).ToHashSet(), cancellationToken);
+        var runNumbers = await db.RunNumbersAsync(
+            checks.Select(check => check.RunId).OfType<Guid>().Distinct().ToList(), cancellationToken);
         return checks.ToDictionary(
             check => check.Id,
             check => ReleaseContentsReader.SummaryOf(
                 check, releases[check.ReleaseId].Release, releases[check.ReleaseId].StackName, attached[check.Id].Count(),
-                everyone));
+                check.RunId is { } run ? runNumbers[run] : null, everyone));
     }
 }

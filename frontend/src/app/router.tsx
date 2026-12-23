@@ -277,6 +277,15 @@ const CutReleasePage = lazy(() =>
 const PackViewPage = lazy(() =>
   import('../features/releases/PackViewPage').then((m) => ({ default: m.PackViewPage })),
 );
+const RunPage = lazy(() =>
+  import('../features/releases/RunPage').then((m) => ({ default: m.RunPage })),
+);
+const RunbooksPage = lazy(() =>
+  import('../features/runbooks/RunbooksPage').then((m) => ({ default: m.RunbooksPage })),
+);
+const RunbookPage = lazy(() =>
+  import('../features/runbooks/RunbookPage').then((m) => ({ default: m.RunbookPage })),
+);
 const ImportWizardPage = lazy(() =>
   import('../features/imports/ImportWizardPage').then((m) => ({ default: m.ImportWizardPage })),
 );
@@ -949,6 +958,31 @@ function AppRoutes() {
             element={
               <Suspense fallback={<RouteFallback />}>
                 <PackViewPage />
+              </Suspense>
+            }
+          />
+          {/* Plan 045: one runbook run's record, and each area's runbook (`none` for No area). */}
+          <Route
+            path="/projects/:projectId/releases/:releaseId/runs/:runId"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <RunPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/projects/:projectId/runbooks"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <RunbooksPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/projects/:projectId/runbooks/:areaId"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <RunbookPage />
               </Suspense>
             }
           />

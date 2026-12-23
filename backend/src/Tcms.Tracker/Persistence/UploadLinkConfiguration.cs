@@ -43,6 +43,7 @@ internal sealed class UploadLinkConfiguration : IEntityTypeConfiguration<UploadL
 
         builder.HasOne<Issue>().WithMany()
             .HasForeignKey(d => d.IssueId)
+            .OnDelete(DeleteBehavior.Cascade)
             .HasConstraintName("upload_link_issue_id_fkey");
     }
 }

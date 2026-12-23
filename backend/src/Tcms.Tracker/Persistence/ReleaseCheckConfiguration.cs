@@ -49,6 +49,12 @@ internal sealed class ReleaseCheckConfiguration : IEntityTypeConfiguration<Relea
         builder.Property(e => e.CreatedBy)
             .HasColumnName("created_by");
 
+        builder.Property(e => e.RunId)
+            .HasColumnName("run_id");
+
+        builder.Property(e => e.ByRun)
+            .HasColumnName("by_run");
+
         builder.HasOne<Issue>().WithMany()
             .HasForeignKey(d => d.IssueId)
             .OnDelete(DeleteBehavior.Cascade)
@@ -57,5 +63,9 @@ internal sealed class ReleaseCheckConfiguration : IEntityTypeConfiguration<Relea
         builder.HasOne<Release>().WithMany()
             .HasForeignKey(d => d.ReleaseId)
             .HasConstraintName("release_check_release_id_fkey");
+
+        builder.HasOne<RunbookRun>().WithMany()
+            .HasForeignKey(d => d.RunId)
+            .HasConstraintName("release_check_run_id_fkey");
     }
 }

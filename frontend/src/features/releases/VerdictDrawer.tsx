@@ -1,6 +1,7 @@
 /**
  * Plan 043, S2 — record or clear one issue's verdict, over the release page, with its history below.
  * What was typed stays on a refusal, and somebody else's verdict is shown before it can be replaced.
+ * A runbook run's result fills the result and the note (plan 045), never what was looked at.
  */
 import { useState, type RefObject } from 'react';
 import { ApiError } from '../../api/client';
@@ -26,6 +27,9 @@ import {
   Refusal,
 } from './checkDrawerParts';
 import { NOTE_LIMIT } from './releaseSteps';
+import { RunPanel, type FromRun } from './RunPanel';
+import { filledNote } from './runReport';
+import { verdictAuthor } from './testingSummary';
 
 const TEST_ID = 'Verdict';
 const RESULTS = ['PASS', 'FAIL', 'NOT_TESTED'] as const;
@@ -62,6 +66,7 @@ export function VerdictDrawer({
   const [result, setResult] = useState<Result | null>(null);
   const [checked, setChecked] = useState<CheckedSurface | null>(null);
   const [note, setNote] = useState('');
+  const [linked, setLinked] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [openedWith] = useState(issue.verdict);
@@ -82,6 +87,18 @@ export function VerdictDrawer({
     }
   };
 
+  const fillFromRun = (from: FromRun) => {
+    setResult(from.result);
+    setNote((typed) => filledNote(typed, from.note));
+    setLinked(from.runId);
+  };
+  const linkedNumber =
+    linked === null
+      ? null
+      : linked === issue.run?.runId
+        ? issue.run.number
+        : issue.run?.failedRun?.number;
+
   const save = () => {
     if (result === null) return;
     void send(() =>
@@ -90,6 +107,7 @@ export function VerdictDrawer({
         checked: tried ? checked : null,
         note: note.trim() || null,
         replaces: seen?.id ?? null,
+        ...(linked !== null && { runId: linked }),
       }),
     );
   };
@@ -108,6 +126,7 @@ export function VerdictDrawer({
       fallback={fallback}
     >
       {changed && <Theirs verdict={issue.verdict} />}
+      <RunPanel projectId={projectId} releaseId={releaseId} issue={issue} onUse={fillFromRun} />
 
       <Choices legend="Result">
         {RESULTS.map((value) => (
@@ -143,6 +162,11 @@ export function VerdictDrawer({
         placeholder="What happened? Needed for Failed and Not tested."
       />
 
+      {linkedNumber != null && (
+        <p role="status" className="m-0 text-[11.5px] text-ink-3">
+          {`Saving records this from run ${linkedNumber}.`}
+        </p>
+      )}
       <Refusal text={refusal} />
       <div className="flex flex-wrap items-center gap-2">
         <Button
@@ -219,7 +243,7 @@ function History({
         <CheckEntry
           result={verdictResultLabels[row.result]}
           checked={row.checked ? checkedSurfaceLabels[row.checked] : undefined}
-          by={row.recordedBy.displayName}
+          by={verdictAuthor(row)}
           at={row.recordedAt}
           note={row.note}
           attachments={row.attachments}

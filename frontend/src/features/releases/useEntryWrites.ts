@@ -11,6 +11,9 @@ import { draftInput, draftOf, type EntryDraft, type PartAddress } from './packVi
 
 type Refused = (text: string, theirs: PackEntry | null) => void;
 
+/** The two marks an entry carries that are set without the editor. */
+export type EntryFlag = 'evidenceOnly' | 'noScreen';
+
 const without = <T>(record: Readonly<Record<string, T>>, key: string): Record<string, T> =>
   Object.fromEntries(Object.entries(record).filter(([of]) => of !== key));
 
@@ -22,7 +25,8 @@ export function useEntryWrites(
   const save = useSavePackEntry(releaseId, areaId, part);
   const [drafts, setDrafts] = useState<Readonly<Record<string, EntryDraft>>>({});
   const [refusals, setRefusals] = useState<Readonly<Record<string, string>>>({});
-  const [saving, setSaving] = useState<ReadonlySet<string>>(new Set());
+  /* The entries on their way, each with the mark its switch is setting; null for an editor's save. */
+  const [saving, setSaving] = useState<ReadonlyMap<string, EntryFlag | null>>(new Map());
 
   const patch = (key: string, change: Partial<EntryDraft>) =>
     setDrafts((current) =>
@@ -30,9 +34,15 @@ export function useEntryWrites(
     );
   const close = (key: string) => setDrafts((current) => without(current, key));
 
-  const send = async (key: string, input: PackEntryInput, saved: () => void, refused: Refused) => {
+  const send = async (
+    key: string,
+    input: PackEntryInput,
+    saved: () => void,
+    refused: Refused,
+    flag: EntryFlag | null = null,
+  ) => {
     setRefusals((current) => without(current, key));
-    setSaving((current) => new Set(current).add(key));
+    setSaving((current) => new Map(current).set(key, flag));
     try {
       await save.mutateAsync({ key, input });
       saved();
@@ -45,7 +55,7 @@ export function useEntryWrites(
       const theirs = read.data?.issues.find((issue) => issue.key === key)?.entry;
       refused(refusalText(error), read.isError ? null : (theirs ?? null));
     } finally {
-      setSaving((current) => new Set([...current].filter((of) => of !== key)));
+      setSaving((current) => new Map([...current].filter(([of]) => of !== key)));
     }
   };
 
@@ -70,12 +80,14 @@ export function useEntryWrites(
           patch(key, theirs ? { theirs, lockVersion: theirs.lockVersion } : { refusal: text }),
       );
     },
-    toggleEvidence: (key: string, entry: PackEntry) =>
+    /* `noScreen` is left out unless it is what changes: the server keeps what the entry has. */
+    toggle: (key: string, entry: PackEntry, flag: EntryFlag) =>
       void send(
         key,
-        draftInput({ ...draftOf(entry), evidenceOnly: !entry.evidenceOnly }),
+        { ...draftInput(draftOf(entry)), [flag]: !entry[flag] },
         () => {},
         (text) => setRefusals((current) => ({ ...current, [key]: text })),
+        flag,
       ),
   };
 }

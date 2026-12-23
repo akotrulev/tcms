@@ -110,7 +110,6 @@ import {
   caseInputFrom,
   claimDrafts,
   clearsStack,
-  contentTypeOf,
   createIntent,
   deleteComment,
   editComment,
@@ -157,6 +156,8 @@ import { boardIn, commentRow, fileRow, labelIdsIn, memberIdIn, releaseIn, stacks
 import type { Session } from './session.js';
 import { writeRefinement } from './refinement.js';
 import { writePack } from './releasePack.js';
+import { writeRunbook, writeRunbookRun } from './runbook.js';
+import { curlLine, linkArguments } from './uploadLink.js';
 import { writeSorting } from './sorting.js';
 import type { ToolDefinition } from './tool.js';
 
@@ -2063,29 +2064,6 @@ const writeIssue: ToolDefinition = {
 /** The file id and the comment id are path segments, so the schema and the handler both pin them. */
 const FILE_ID = (description: string) => ({ type: 'string', format: 'uuid', description });
 
-/** One shell word, whatever it holds. */
-function quoted(value: string): string {
-  return `'${value.replace(/'/g, `'\\''`)}'`;
-}
-
-/** `X-Filename`: percent-encoded UTF-8 (plan 035 D15). The quote is encoded too — it is in a shell. */
-function headerName(filename: string): string {
-  return encodeURIComponent(filename).replace(/'/g, '%27');
-}
-
-/**
- * The `curl` line for an upload link. `Content-Type` is not optional: without it `--data-binary`
- * declares `application/x-www-form-urlencoded` and the file is stored under that type.
- */
-function curlLine(url: string, filename: string | undefined, contentType: string | undefined): string {
-  const path = filename === undefined ? '<path to the file>' : quoted(filename);
-  const name = filename === undefined ? '<percent-encoded file name>' : headerName(filename);
-  const type = contentType
-    ?? (filename === undefined ? '<its content type>' : contentTypeOf(filename));
-  return `curl -X PUT --data-binary @${path} -H 'X-Filename: ${name}' `
-    + `-H 'Content-Type: ${type}' ${quoted(url)}`;
-}
-
 async function attachThroughLink(
   session: Session,
   input: Record<string, unknown>,
@@ -2098,11 +2076,9 @@ async function attachThroughLink(
   }
   const key = requireStr(input, 'issue');
   const draftIds = strings(input, 'draftIds');
-  const filename = str(input, 'filename');
-  const contentType = str(input, 'contentType');
 
   if (draftIds !== undefined) {
-    if (filename !== undefined || contentType !== undefined) {
+    if (str(input, 'filename') !== undefined || str(input, 'contentType') !== undefined) {
       throw new InputError('Give `draftIds` to attach, or `filename` to get a link — not both.');
     }
     const issue = await claimDrafts(session.client, key, draftIds, session.request);
@@ -2110,14 +2086,7 @@ async function attachThroughLink(
     return { issue: key, attached: issue.attachments.filter((file) => sent.has(file.id)).map(fileRow) };
   }
 
-  // A control character would put a second line into the curl command.
-  // eslint-disable-next-line no-control-regex
-  if (filename !== undefined && (/[/\\\u0000-\u001f]/.test(filename) || filename === '')) {
-    throw new InputError('`filename` is the file\'s name alone, not a path.');
-  }
-  if (contentType !== undefined && !/^[\w.+-]+\/[\w.+-]+$/.test(contentType)) {
-    throw new InputError('`contentType` is a media type, such as image/png.');
-  }
+  const { filename, contentType } = linkArguments(input);
 
   const link = await session.client.POST('/issues/{key}/upload-links', {
     params: { path: { key } }, tcms: session.request,
@@ -3821,6 +3790,8 @@ export const WRITE_TOOLS: readonly ToolDefinition[] = [
   writeBacklog,
   writeRelease,
   writePack,
+  writeRunbook,
+  writeRunbookRun,
   writeArtifact,
   report,
   writeTimesheet,

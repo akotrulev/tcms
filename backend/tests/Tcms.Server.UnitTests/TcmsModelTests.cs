@@ -50,6 +50,7 @@ public sealed class TcmsModelTests
             "invoice_line", "invoice_line_entry", "upload_link", "upload_link_lookup",
             "github_connection", "github_hook_lookup", "issue_pull_request",
             "server_agent", "ai_job", "ai_job_lease",
+            "runbook", "runbook_test", "runbook_revision", "runbook_run", "runbook_run_result", "runbook_run_issue", "runbook_run_assumption",
         }));
     }
 
@@ -88,6 +89,7 @@ public sealed class TcmsModelTests
             "invoice_line", "invoice_line_entry", "upload_link",
             "github_connection", "issue_pull_request",
             "server_agent", "ai_job",
+            "runbook", "runbook_test", "runbook_revision", "runbook_run", "runbook_run_result", "runbook_run_issue", "runbook_run_assumption",
         }));
     }
 }

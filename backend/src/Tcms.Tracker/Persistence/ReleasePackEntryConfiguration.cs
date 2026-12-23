@@ -63,6 +63,9 @@ internal sealed class ReleasePackEntryConfiguration : IEntityTypeConfiguration<R
             .HasColumnName("lock_version")
             .IsConcurrencyToken();
 
+        builder.Property(e => e.NoScreen)
+            .HasColumnName("no_screen");
+
         builder.HasOne<Issue>().WithMany()
             .HasForeignKey(d => d.IssueId)
             .HasConstraintName("release_pack_entry_issue_id_fkey");

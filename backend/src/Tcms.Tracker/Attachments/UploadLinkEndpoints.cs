@@ -8,7 +8,7 @@ using UploadLinkView = Tcms.Http.Contract.UploadLink;
 namespace Tcms.Tracker.Attachments;
 
 /// <summary>
-/// <c>POST /issues/{key}/upload-links</c> issues a link; <c>PUT /upload-links/{token}</c> takes its one file with no session
+/// <c>POST /issues/{key}/upload-links</c> and <c>POST /projects/{projectId}/upload-links</c> issue a link; <c>PUT /upload-links/{token}</c> takes its one file with no session
 /// (plan 035 §2). The token is a credential: <c>Tcms.Auth</c> lets the <c>PUT</c> through and keeps the path out of its
 /// logs and spans.
 /// </summary>
@@ -20,6 +20,7 @@ public static class UploadLinkEndpoints
     {
         ArgumentNullException.ThrowIfNull(api);
         api.MapPost("/issues/{key}/upload-links", IssueAsync);
+        api.MapPost("/projects/{projectId}/upload-links", IssueForProjectAsync);
         api.MapPut("/upload-links/{token}", RedeemAsync).AllowAnonymous().WithUploadLimits(limits);
         return api;
     }
@@ -27,6 +28,10 @@ public static class UploadLinkEndpoints
     internal static async Task<IResult> IssueAsync(
         string key, HttpContext http, UploadLinkService links, CancellationToken cancellationToken) =>
         Answer(await links.IssueAsync(http.User.UserId(), key, cancellationToken));
+
+    internal static async Task<IResult> IssueForProjectAsync(
+        Guid projectId, HttpContext http, UploadLinkService links, CancellationToken cancellationToken) =>
+        Answer(await links.IssueForProjectAsync(http.User.UserId(), projectId, cancellationToken));
 
     internal static async Task<IResult> RedeemAsync(
         string token, HttpContext http, UploadLinkRedeemer links, CancellationToken cancellationToken)

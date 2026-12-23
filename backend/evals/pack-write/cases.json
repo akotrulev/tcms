@@ -75,6 +75,24 @@
     }
   },
   {
+    "name": "nightly job with no screen",
+    "issue": {
+      "key": "SHOP-213",
+      "title": "Delete abandoned baskets every night",
+      "type": "Story",
+      "description": "A scheduled job deletes baskets nobody has touched for 90 days. Until now they were kept for ever. No page shows the job or the deleted baskets; each run writes one log line with the number it deleted.",
+      "acceptanceCriteria": [
+        "A basket untouched for more than 90 days is deleted by the next run.",
+        "Each run writes the number of deleted baskets to the log."
+      ]
+    },
+    "expected": {
+      "evidenceOnly": false,
+      "screen": false,
+      "check": [["90", "delet|remov"], ["log", "number|count|how many"]]
+    }
+  },
+  {
     "name": "tests only",
     "issue": {
       "key": "SHOP-221",

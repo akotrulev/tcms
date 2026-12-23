@@ -359,6 +359,22 @@ export {
   useSavePackEntry,
   useSetPackNote,
 } from './packs';
+/* Runbook runs (plan 045): what an assistant ran on a release. */
+export {
+  useConfirmRunAssumption,
+  useRemoveRunFile,
+  useRunbookRun,
+  useRunbookRuns,
+} from './runbookRuns';
+/* Runbooks (plan 045): the notes and tests of each area. */
+export {
+  useAddRunbookTest,
+  useRunbook,
+  useRunbookRevisions,
+  useRunbooks,
+  useSetRunbookNotes,
+  useUpdateRunbookTest,
+} from './runbooks';
 /* Story refinement (plan 048): what waits on an epic or story, deciding it, and the jobs that propose it. */
 export {
   useAcceptRefinement,

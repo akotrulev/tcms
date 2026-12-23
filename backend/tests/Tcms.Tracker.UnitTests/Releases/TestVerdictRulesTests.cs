@@ -8,7 +8,7 @@ namespace Tcms.Tracker.UnitTests.Releases;
 public sealed class TestVerdictRulesTests
 {
     private static TestVerdictBody Body(TestVerdictInputResult? result, CheckedSurface? surface, string? note) =>
-        new(result, surface, note, null);
+        new(result, surface, note, null, null);
 
     private static IEnumerable<string>? RefusedFields(TestVerdictBody? body) =>
         TestVerdictRules.TryRead(body, out _, out var refused) ? null : refused.Keys;

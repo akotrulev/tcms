@@ -5,7 +5,7 @@ import { Badge } from '../../components/kit';
 import { Button, Checkbox } from '../../components/ui';
 import { formatDateTime } from '../../lib/format';
 import { checkedSurfaceLabels, testStateLabels } from '../../lib/labels';
-import { followUpOf } from './testingSummary';
+import { followUpOf, verdictAuthor } from './testingSummary';
 
 const TEST_ID = 'ReleaseContents';
 
@@ -42,7 +42,7 @@ export function RowResult({ issue, saving }: { issue: ReleaseIssue; saving: bool
       {verdict && (
         <>
           {verdict.checked && <span>{checkedSurfaceLabels[verdict.checked]}</span>}
-          <span>{`by ${verdict.recordedBy.displayName}`}</span>
+          <span>{`by ${verdictAuthor(verdict)}`}</span>
           <span>{formatDateTime(verdict.recordedAt)}</span>
         </>
       )}

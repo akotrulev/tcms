@@ -135,6 +135,11 @@
     "deletes": false
   },
   {
+    "name": "tcms_read_runbook",
+    "write": false,
+    "deletes": false
+  },
+  {
     "name": "tcms_read_staffing",
     "write": false,
     "deletes": false
@@ -261,6 +266,16 @@
   },
   {
     "name": "tcms_write_run",
+    "write": true,
+    "deletes": false
+  },
+  {
+    "name": "tcms_write_runbook",
+    "write": true,
+    "deletes": false
+  },
+  {
+    "name": "tcms_write_runbook_run",
     "write": true,
     "deletes": false
   },

@@ -1,7 +1,12 @@
 <!-- orientation-cache v1 -->
 # be-dotnet — orientation cache
 
-**Last verified:** 2026-12-23 (048 G1; uncommitted at the time, the queue commits). Delta over 048 B4: the "048 whole-set gate" section at the end.
+**Last verified:** 2026-12-23 (045 G1; uncommitted at the time, the queue commits). Delta over 045 B5: the "045 whole-set gate" section at the end.
+**Before that:** 2026-12-23 (045 B5; uncommitted at the time, the queue commits). Delta over 045 B4: the "Runs on the reads" section at the end.
+**Before that:** 2026-12-23 (045 B3; uncommitted at the time, the queue commits). Delta over 045 B2: the "Runbook runs" section at the end.
+**Before that:** 2026-12-23 (045 B2; uncommitted at the time, the queue commits). Delta over 045 B1: the "Runbooks" section at the end.
+**Before that:** 2026-12-23 (045 B1; uncommitted at the time, the queue commits). Delta over 044 G1: the "Runbooks schema" section at the end.
+**Before that:** 2026-12-23 (048 G1; uncommitted at the time, the queue commits). Delta over 048 B4: the "048 whole-set gate" section at the end.
 **Before that:** 2026-12-23 (048 B4; uncommitted at the time, the queue commits). Delta over 048 B3: the "Refinement request" section at the end.
 **Before that:** 2026-12-23 (048 B3; uncommitted at the time, the queue commits). Delta over 048 B2: the "Refinement accept" section at the end.
 **Before that:** 2026-12-23 (048 B2; uncommitted at the time, the queue commits). Delta over 048 B1: the "Refinement service" section at the end.
@@ -12,7 +17,7 @@
 **Before that:** 2026-12-22 (044 B1; uncommitted at the time, the queue commits). Delta over 043 G1: the 044 section at the end.
 **Before that:** 2026-12-22 (043 G1; uncommitted at the time, the queue commits). Delta over 042 G1: the 043 sections at the end.
 **Before that:** 2026-12-22 (042 G1; uncommitted at the time, the queue commits). Delta over 041 G1 (`5c58242a`): 042's migration is `V37__issue_dependency.sql` (not V27), its acceptance tests are `Tcms.IntegrationTests/Acceptance/Needs/`. `Tcms.IntegrationTests` takes about 57 min here and has 13 recorded reds from 038 and 040 (042 D23); web `AC7 TP-007` is 050's.
-**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change), + 033 Q1 (`c02569c3`) and B1 (`8f25c5a6`) and B2 (`50aa21a6`) and B3 and B4 (both queue-committed), + 033 O1 (`e92d449a`), C1 (`5863c6e0`) and C2 (queue-committed), + 033 P1, Q2, I1, S1, S2, I2, I3 (`4a9b5703`) and G1 (queue-committed after it), + 034 C1 (`0910397e`), S1 (`595164a4`) and B1 (queue-committed after it), + 034 TD1, TD2, Q1 (`0fbb0622`) and B2 (`06058464`) and B3 (`711117cc`) and B4 (queue-committed after it), + 035 C1 (`41c579f9`), I1 (`10fe48bd`) and B1 (queue-committed after it) and B2 (queue-committed after it) and B3 (queue-committed after it) and B4 (queue-committed after it), + 036 C1 (`df84cf22`), B1, B2 (`8a73ca55`), B3 (`ad13d594`) and B4 (queue-committed after it), + 037 C1 (`d573ad6b`), B1, Q1 (`c85bfbb3`) and B2 (`8cd152f5`) and B3 (`343b604b`) and B4 (queue-committed after it). Plans 025–032 are filed under `docs/plans/implemented/`.
+**Baseline commit:** `bedd3559` (merge of 029) + 030 B1, Q1–Q3, B2 (`37cc3e4a`), B3 (`fdc8c19a`), B4 (`1e0dcfc6`), B5 (`933b03a3`), B6 (`eeb8feec`), B7 (`f2330e0b`), B8 (`d7859b1c`) B9 (`85d4eca0`) and G1 (`f3a08ff4`; no code change), merged as `c6ae2ca9`, + 031 B1–Q3 (`bb04c626`), B2 (`6bc53613`), B3 (`e1efc752`), B4 (`7d4bf8fd`), B5 (`495945e1`), B6 (`246a0c5c`), B7 (`8dfbec6b`) and G1 (queue-committed after it; no `src/` change), merged as `b026a6d0`, + 032 B1–Q2 (`21d0123f`), B2 (`baeccd45`), B3 (`02bfcdd5`), B4 (`061ac20f`), B5 (`9f018410`), B6 (`1e27fb76`) and G1 (queue-committed after it; no `src/` or `tests/` change), + 033 Q1 (`c02569c3`) and B1 (`8f25c5a6`) and B2 (`50aa21a6`) and B3 and B4 (both queue-committed), + 033 O1 (`e92d449a`), C1 (`5863c6e0`) and C2 (queue-committed), + 033 P1, Q2, I1, S1, S2, I2, I3 (`4a9b5703`) and G1 (queue-committed after it), + 034 C1 (`0910397e`), S1 (`595164a4`) and B1 (queue-committed after it), + 034 TD1, TD2, Q1 (`0fbb0622`) and B2 (`06058464`) and B3 (`711117cc`) and B4 (queue-committed after it), + 035 C1 (`41c579f9`), I1 (`10fe48bd`) and B1 (queue-committed after it) and B2 (queue-committed after it) and B3 (queue-committed after it) and B4 (queue-committed after it), + 036 C1 (`df84cf22`), B1, B2 (`8a73ca55`), B3 (`ad13d594`) and B4 (queue-committed after it), + 037 C1 (`d573ad6b`), B1, Q1 (`c85bfbb3`) and B2 (`8cd152f5`) and B3 (`343b604b`) and B4 (queue-committed after it). + 045 B1–B4 (queue-committed). Plans 025–032 are filed under `docs/plans/implemented/`.
 **Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c ·
 `backend/Directory.Build.props` dcd495929003 · `backend/Directory.Packages.props` 771abf07523b
 
@@ -1028,7 +1033,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 
 ## Run prompt and test procedure (044 B3, 2026-12-23)
 - `Releases/Packs/PackPromptBuilder` (pure, over `PackPromptData`) + embedded `DefaultTestProcedure.md`; its web twin is
-  `frontend/src/features/settings/defaultTestProcedure.ts` and nothing compares them.
+  `frontend/src/features/settings/defaultTestProcedure.ts` and nothing compares them (they differ since 045 B5, D34).
 - The web app's public address in Tracker is `IOptions<InvitationOptions>.Value.BaseUrl` (`Tcms.Identity`).
 - `PATCH /stacks/{id}` binds a `JsonElement` through `PatchBody` (`StackEndpoints.UpdateAsync`), so presence of
   `testProcedure` is known; `Stack.Edit` writes name and procedure in one `lock_version` step.
@@ -1045,7 +1050,37 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `SELECT … FOR UPDATE` on issues. `MoveGatedAsync` (verdict, include) never counts as a fix (044 D23).
 - A new cause of an issue changing area or part in a cut release calls `ArrivedAsync` / `AreaChangedAsync`.
 
+## Finishing a run (045 B4, 2026-12-23)
+- `Tracker/Releases/Runs/`: `RunFinishService` (finish, confirm; gate = `RunService.OnReleaseAsync`), pure
+  `RunOutcomeRules` and `RunRecordingRules` (also "resolved" and "earlier failure waits"), `RunQueries` (finished-run
+  reports and newest verdict per issue of a release), `RunColumns` (`deviations`, `not_run`).
+- A run writes a verdict only through `TestVerdictService.RecordByRunAsync`, inside the caller's transaction.
+- Locks: finish takes the release row, then the run's row (a close holds the release and updates its runs).
+- `tools/scaffold.sh Tracker` relates only the tables named and copies every file back with a BOM: to change one entity,
+  run it in a `git archive` copy (with the changed migration; `dotnet restore tools/Tcms.Scaffold` first), name every
+  Tracker table, and copy back only that entity's two files, BOM stripped.
+
+## Runs on the reads (045 B5, 2026-12-23)
+- `Releases/Runs/`: pure `RunMarkRules` (the mark and what waits now, over `RunRecordingRules.IsResolved`),
+  `RunQueries.RunReportsAsync`/`RunNumbersAsync`, `RunReader.WithEvidenceAsync` (`runEvidence`; only `IssueViews` calls it,
+  so `listTestVerdicts` answers null).
+- `ReleaseContentsReader` fills `run`, `waitingCount`, `runCount`/`running` for every reader of the release page; a part's
+  checks are `PackRules.ChecksOf` over `RunbookReader.LiveTestsAsync`.
+- The prompt's `## Report` and fixed rules are in `PackPromptBuilder`, not in `DefaultTestProcedure.md`.
+
+## 045 whole-set gate (G1, 2026-12-23)
+- 045's API acceptance tests are `Tcms.IntegrationTests/Acceptance/Runbooks/`; the four Q projects are gone. Its migration is
+  `V41__runbooks.sql`; `master` (`7f6fbcf3`, plan 048) holds `V40__refinement.sql`, not merged into 045's branch at the time (its D39).
+- `Tcms.IntegrationTests`: 6166 tests, 17–21 min here even beside another plan's run; the same 14 standing reds (045 D37).
+- A new migration moves two counts outside the integration project: `MigrateVerbTests` (Server) and `TcmsMigratorTests` (Tenancy).
+- A new column named like a credential (`token`, `hash`, `secret`…) needs a line in `Harness/ExportCoverage.KeptOnPurpose`,
+  or a redaction, or an excluded table.
+
 ## Session log
+- 2026-12-23 · GATE · 045 G1: `master` with 048 merged (`0b98f069`), compiled and linted, no test run (045 D40). Merged tree: 32 migrations (`V40` refinement, `V41` runbooks), 128 company-owned tables, 59 MCP tools; a `new ApiTokenPrincipal(...)` needs `Purpose`.
+- 2026-12-23 · GATE (045 G1) · Cache verdict DELTA (045 B5 and E1 committed; fingerprints unchanged). Fold, whole set, 044 prompt tests re-bound, V40→V41; 87.1% .NET, 95.0% web, 97.2% of changed package lines; no product code changed in `backend/src`.
+- 2026-12-23 · BUILD (045 B5) · Cache verdict DELTA (045 B4 committed; fingerprints unchanged). Run marks, pack checks, run evidence, reporting prompt, `noScreen` in `WritePack.md`; build + format clean, 61 filtered tracker unit (5 044 reds, D33), 30 `WritePack`, 9 045Q4, 157 architecture.
+- 2026-12-23 · BUILD (045 B4) · finish, confirm, verdict `runId`; `not_run` added to V40 (D29); 160 run unit, 24 Q3, 157 architecture; D29–D32.
 - 2026-12-23 · GATE (048 G1) · Cache verdict DELTA (048 B4 committed; fingerprints unchanged). Fold, `V33`→`V40`, whole set;
   90.4% .NET, 91.6% web, packages 54/54 changed-line branches; the user guide gained T1's surface; no backend code changed.
 - 2026-12-23 · BUILD (048 B4) · Cache verdict DELTA (048 B1–B3; `Tcms.Assist.csproj` gained an embedded `.md`, no package or
@@ -1251,6 +1286,38 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - `packages/` coverage: one vitest run of the three suites with `@tcms/client` aliased to `client/src/index.ts`, counted on
   changed lines (044 D26); `@vitest/coverage-v8@4.1.12 --no-save`.
 
+## Runbooks schema (045 B1, 2026-12-23)
+- Migration head `V40__runbooks.sql` (41 to follow). Seven tables `runbook*` in `Tcms.Tracker/Persistence/`, scaffolded,
+  no behaviour partial yet; 126 isolation policies. `runbook.notes_revision_id` and `runbook_test.revision_id` have no FK.
+- `tools/scaffold.sh Tracker` takes the 25 tables of `TrackerRegistrationTests` plus the new ones (`issue_link`, not
+  `verification_link`). On a fresh checkout run `dotnet restore tools/Tcms.Scaffold` first (NETSDK1004: the tool is not in `Tcms.slnx`).
+- A new Tracker table moves four lists: `TcmsModelTests` (two), `TrackerRegistrationTests`, `ScaffoldedMappingTests`;
+  plus the policy count in `Schema/SchemaConventionTests` and ERD §7c.
+- `Tcms.Http.Contract.RunRef` now exists beside `Tcms.Tracker.Releases.RunRef`: alias one where both are imported.
+- A new member on a response model is a required constructor argument: `Releases/*` and the unit tests' `PackViews` construct them positionally.
+- Contract operations with no endpoint are stubbed automatically (`ContractStubEndpoints`); three `Tcms.ContractTests` stay
+  red until all of 045's fifteen are served (B2–B4).
+
+## Runbooks (045 B2, 2026-12-23)
+- `Tracker/Releases/Runbooks/`: `RunbookService` (gate `ProjectScope` + `project:contribute`; every save locks the `runbook`
+  row; the first inserts it `ON CONFLICT DO NOTHING`), `RunbookReader` (also the pack material's excerpt), `RunbookRules`,
+  `CheckLines.Read(body)` (the check lines and `checkId`s), `RevisionColumns` (`carries`/`case_keys` jsonb).
+- `ReleaseFacts` is still where Tracker reads another module's tables (`LiveCaseKeysAsync` added).
+- ~~`RunbookReader` answers `changedSinceYourRun` false, `lastResult` and `lastRunAt` null until 045 B3.~~ → filled by B3.
+- A new member of a sheet entry moves `ReleasePackEntry.Write`/`Rewrite`, `PackEntryBody`, `EntryContent` and the call
+  sites in three 044 unit-test files.
+- The terminal logger cuts `dotnet build` errors off: `dotnet build -tl:off | grep ": error"`.
+- A temporary acceptance project: `dotnet test tests/Tcms.Acceptance.045Q1`, ~10 s of tests.
+
+## Runbook runs (045 B3, 2026-12-23)
+- `Tracker/Releases/Runs/`: `RunService` (read `project:contribute`; start and report also a tester, `RunRules.IsTester`),
+  `RunReader` (~~answers `issues`, `assumptions`, `deviations` empty until B4 writes them~~ → filled by B4), `RunRules`, `RunEndpoints`
+  (`MapRunbookRunEndpoints`; Execution already has `MapRunEndpoints`). Files: `Attachments/RunFiles.cs`.
+- Locks: a start takes the release row (`NO KEY UPDATE`), a report takes its run's row; a close abandons running runs by
+  `RunService.AbandonRunningAsync` inside its own transaction.
+- `ReleaseAreaService.TakeAsync`/`HasPartAsync` are the seams for "take a part" and "does the release have it".
+- `ApiTokenPrincipal` carries `Purpose` (required); `ApiTokenAuthenticator.PrincipalOf(row)` is the one factory.
+- Uploads answer 507 on a Mac over 95 % full: run an acceptance project with `Storage__MinFreePercent=1`.
 ## Refinement schema (048 B1, 2026-12-23)
 - `V40__refinement.sql` (pre-assigned as V33; 048 G1 renumbered it past the head): `refinement_proposal`, `refinement_item` (both forced
   RLS), 31 scripts, 121 policies. `Tcms.Tracker` scaffolds 27 tables (entities `RefinementProposal`, `RefinementItem`, with

@@ -248,6 +248,34 @@ import type {
   ReleaseContents,
   ReleaseIssue,
   ReleasePartInput,
+  RunbookSummary,
+  Runbook,
+  RunbookNotes,
+  RunbookTest,
+  CarriedCheck,
+  CarriedCheckInput,
+  RunbookNotesInput,
+  RunbookTestInput,
+  RunbookRevision,
+  RunStart,
+  RunSummary,
+  RunbookRun,
+  RunResultInput,
+  RunResult,
+  RunFinish,
+  RunFinishIssue,
+  RunFinishAssumption,
+  RunDeviation,
+  RunIssue,
+  RunMark,
+  RunRef,
+  RunAssumption,
+  RunAssumptionInput,
+  PackCheck,
+  PackCheckTest,
+  RunbookExcerpt,
+  RunbookExcerptTest,
+  RunEvidence,
 } from '../api/types'
 
 /** A fixed instant, so a body carrying a timestamp does not carry a different one each run. */
@@ -990,6 +1018,8 @@ export function aReleaseArea(overrides: Partial<ReleaseArea> = {}): ReleaseArea 
     testState: 'TO_DO',
     sheetWritten: 0,
     sheetTotal: 0,
+    runCount: 0,
+    running: false,
     ...overrides,
   }
 }
@@ -1026,6 +1056,7 @@ export function aReleaseIssue(
     testState: 'TO_TEST',
     verdict: null,
     mergeWaiting: null,
+    run: null,
     ...rest,
     tasks: tasks.map((task) => ({ needs: [], mustTest: false, ...task })),
   }
@@ -1053,6 +1084,7 @@ export function aReleaseContents(overrides: Partial<ReleaseContents> = {}): Rele
     smokeTest: null,
     testing: aReleaseTesting(),
     carried: [],
+    waitingCount: 0,
     ...overrides,
   }
 }
@@ -1158,14 +1190,24 @@ export function aTestVerdict(overrides: Partial<TestVerdict> = {}): TestVerdict 
     recordedBy: aUserRef(),
     recordedAt: AT,
     attachments: [],
+    runId: null,
+    runNumber: null,
+    byRun: false,
+    runEvidence: null,
     ...overrides,
   }
 }
 
-/** {@link aTestVerdict} as a release's contents carry it: a count in place of the files. */
-export function aTestVerdictSummary(overrides: Partial<TestVerdictSummary> = {}): TestVerdictSummary {
-  const { attachments, ...verdict } = aTestVerdict()
-  return { ...verdict, fileCount: attachments.length, ...overrides }
+/**
+ * {@link aTestVerdict} as a release's contents carry it: a count in place of the files.
+ * A summary made by spreading a whole verdict drops `runEvidence`, which only a whole verdict carries.
+ */
+export function aTestVerdictSummary(
+  overrides: Partial<TestVerdictSummary> & { runEvidence?: unknown } = {},
+): TestVerdictSummary {
+  const { attachments, runEvidence: _, ...verdict } = aTestVerdict()
+  const { runEvidence: __, ...rest } = overrides
+  return { ...verdict, fileCount: attachments.length, ...rest }
 }
 
 export function aTestVerdictInput(overrides: Partial<TestVerdictInput> = {}): TestVerdictInput {
@@ -3018,6 +3060,8 @@ export function aPackIssue(overrides: Partial<PackIssue> = {}): PackIssue {
     needs: [],
     failed: null,
     entry: null,
+    checks: [],
+    run: null,
     ...overrides,
   }
 }
@@ -3036,6 +3080,7 @@ export function aPackEntry(overrides: Partial<PackEntry> = {}): PackEntry {
     beforeFix: false,
     redraftRequested: false,
     lockVersion: 0,
+    noScreen: false,
     ...overrides,
   }
 }
@@ -3063,6 +3108,7 @@ export function aPackEntryInput(overrides: Partial<PackEntryInput> = {}): PackEn
 export function aPackMaterial(overrides: Partial<PackMaterial> = {}): PackMaterial {
   return {
     issues: [],
+    runbook: null,
     ...overrides,
   }
 }
@@ -3086,6 +3132,7 @@ export function aPackIssueMaterial(overrides: Partial<PackIssueMaterial> = {}): 
     stackName: 'Backend',
     materialVersion: 'mv1',
     write: true,
+    noScreen: false,
     ...overrides,
   }
 }
@@ -3117,6 +3164,324 @@ export function aPackWriteInput(overrides: Partial<PackWriteInput> = {}): PackWr
 export function aPackWriteResult(overrides: Partial<PackWriteResult> = {}): PackWriteResult {
   return {
     parts: [],
+    ...overrides,
+  }
+}
+
+/* ------------------------------------------------- runbooks and runbook runs (045) ---- */
+
+/** The check line of {@link aPackEntry}. */
+export function aCarriedCheck(overrides: Partial<CarriedCheck> = {}): CarriedCheck {
+  return {
+    issueKey: 'ACME-1',
+    checkId: 'df393ac7efff68c1',
+    checkText: 'Stays signed in (criterion 1).',
+    ...overrides,
+  }
+}
+
+/** An issue carried as a whole. */
+export function aCarriedCheckInput(overrides: Partial<CarriedCheckInput> = {}): CarriedCheckInput {
+  return {
+    issueKey: 'ACME-1',
+    ...overrides,
+  }
+}
+
+/** "No area", with a runbook and nothing in it. */
+export function aRunbookSummary(overrides: Partial<RunbookSummary> = {}): RunbookSummary {
+  return {
+    areaId: null,
+    areaName: null,
+    testCount: 0,
+    lastRunAt: null,
+    ...overrides,
+  }
+}
+
+/** An area with no runbook yet: no notes and no tests. */
+export function aRunbook(overrides: Partial<Runbook> = {}): Runbook {
+  return {
+    areaId: null,
+    areaName: null,
+    notes: null,
+    tests: [],
+    ...overrides,
+  }
+}
+
+/** Notes a person wrote. */
+export function aRunbookNotes(overrides: Partial<RunbookNotes> = {}): RunbookNotes {
+  return {
+    revisionId: 'rv2',
+    body: 'Sign in with the seeded account.',
+    writtenBy: aUserRef(),
+    writtenAt: AT,
+    byAssistant: false,
+    ...overrides,
+  }
+}
+
+/** A test an assistant wrote, carrying one check and never run. */
+export function aRunbookTest(overrides: Partial<RunbookTest> = {}): RunbookTest {
+  return {
+    id: 'rt1',
+    key: 'T1',
+    revisionId: 'rv1',
+    title: 'Stays signed in after a restart',
+    body: 'Sign in, close the browser, open it again. Expect to be signed in.',
+    carries: [aCarriedCheck()],
+    caseKeys: [],
+    stackId: null,
+    everyRun: false,
+    retired: false,
+    writtenBy: aUserRef(),
+    writtenAt: AT,
+    byAssistant: true,
+    changedSinceYourRun: false,
+    lastResult: null,
+    ...overrides,
+  }
+}
+
+/** A first save of the notes: no `replaces`. */
+export function aRunbookNotesInput(overrides: Partial<RunbookNotesInput> = {}): RunbookNotesInput {
+  return {
+    body: 'Sign in with the seeded account.',
+    ...overrides,
+  }
+}
+
+/** A new test carrying nothing. */
+export function aRunbookTestInput(overrides: Partial<RunbookTestInput> = {}): RunbookTestInput {
+  return {
+    title: 'Stays signed in after a restart',
+    body: 'Sign in, close the browser, open it again. Expect to be signed in.',
+    ...overrides,
+  }
+}
+
+/** One earlier text of a test. */
+export function aRunbookRevision(overrides: Partial<RunbookRevision> = {}): RunbookRevision {
+  return {
+    id: 'rv1',
+    title: 'Stays signed in after a restart',
+    body: 'Sign in, close the browser, open it again. Expect to be signed in.',
+    carries: [aCarriedCheck()],
+    writtenBy: aUserRef(),
+    writtenAt: AT,
+    byAssistant: true,
+    ...overrides,
+  }
+}
+
+/** A start of "No area", part 1. */
+export function aRunStart(overrides: Partial<RunStart> = {}): RunStart {
+  return {
+    part: 1,
+    build: '2.4.0+118',
+    environment: 'staging',
+    ...overrides,
+  }
+}
+
+/** Run 1 of "No area", still running. */
+export function aRunSummary(overrides: Partial<RunSummary> = {}): RunSummary {
+  return {
+    id: 'rr1',
+    number: 1,
+    areaId: null,
+    part: 1,
+    status: 'RUNNING',
+    startedBy: aUserRef(),
+    assistant: null,
+    build: '2.4.0+118',
+    environment: 'staging',
+    startedAt: AT,
+    finishedAt: null,
+    ...overrides,
+  }
+}
+
+/** {@link aRunSummary} with nothing reported. */
+export function aRunbookRun(overrides: Partial<RunbookRun> = {}): RunbookRun {
+  return {
+    ...aRunSummary(),
+    releaseId: 'rel1',
+    results: [],
+    issues: [],
+    assumptions: [],
+    deviations: [],
+    leftBehind: null,
+    ...overrides,
+  }
+}
+
+/** A pass seen on screen. */
+export function aRunResultInput(overrides: Partial<RunResultInput> = {}): RunResultInput {
+  return {
+    outcome: 'PASSED',
+    checked: 'SCREEN',
+    observed: 'Still signed in after reopening the browser.',
+    ...overrides,
+  }
+}
+
+/** A pass seen on screen, with no file. */
+export function aRunResult(overrides: Partial<RunResult> = {}): RunResult {
+  return {
+    testId: 'rt1',
+    key: 'T1',
+    title: 'Stays signed in after a restart',
+    revisionId: 'rv1',
+    outcome: 'PASSED',
+    checked: 'SCREEN',
+    observed: 'Still signed in after reopening the browser.',
+    attachments: [],
+    recordedAt: AT,
+    carries: [aCarriedCheck()],
+    ...overrides,
+  }
+}
+
+/** A finish on the results alone. */
+export function aRunFinish(overrides: Partial<RunFinish> = {}): RunFinish {
+  return { ...overrides }
+}
+
+/** An issue named and nothing said about it. */
+export function aRunFinishIssue(overrides: Partial<RunFinishIssue> = {}): RunFinishIssue {
+  return {
+    key: 'ACME-1',
+    ...overrides,
+  }
+}
+
+/** An assumption the tester did not answer. */
+export function aRunFinishAssumption(overrides: Partial<RunFinishAssumption> = {}): RunFinishAssumption {
+  return {
+    question: 'How long is a session kept?',
+    assumed: 'Thirty days.',
+    ...overrides,
+  }
+}
+
+/** One step done differently. */
+export function aRunDeviation(overrides: Partial<RunDeviation> = {}): RunDeviation {
+  return {
+    what: 'Signed in as an administrator.',
+    why: 'The tester account was locked.',
+    ...overrides,
+  }
+}
+
+/** A pass the run recorded. */
+export function aRunIssue(overrides: Partial<RunIssue> = {}): RunIssue {
+  return {
+    key: 'ACME-1',
+    title: 'Keep me signed in',
+    result: 'PASS',
+    checked: 'SCREEN',
+    note: null,
+    notRun: [],
+    waiting: null,
+    recorded: true,
+    resolved: false,
+    ...overrides,
+  }
+}
+
+/** Run 1 passed the issue and nothing waits. */
+export function aRunMark(overrides: Partial<RunMark> = {}): RunMark {
+  return {
+    runId: 'rr1',
+    number: 1,
+    result: 'PASS',
+    checked: 'SCREEN',
+    waiting: null,
+    failedRun: null,
+    ...overrides,
+  }
+}
+
+/** Run 1. */
+export function aRunRef(overrides: Partial<RunRef> = {}): RunRef {
+  return {
+    runId: 'rr1',
+    number: 1,
+    ...overrides,
+  }
+}
+
+/** An unconfirmed assumption of no one issue. */
+export function aRunAssumption(overrides: Partial<RunAssumption> = {}): RunAssumption {
+  return {
+    id: 'as1',
+    issueKey: null,
+    question: 'How long is a session kept?',
+    assumed: 'Thirty days.',
+    answer: null,
+    confirmedBy: null,
+    confirmedAt: null,
+    correction: null,
+    ...overrides,
+  }
+}
+
+/** A confirmation as the assumption stands. */
+export function aRunAssumptionInput(overrides: Partial<RunAssumptionInput> = {}): RunAssumptionInput {
+  return { ...overrides }
+}
+
+/** The check line of the entry, carried by no test. */
+export function aPackCheck(overrides: Partial<PackCheck> = {}): PackCheck {
+  return {
+    checkId: 'df393ac7efff68c1',
+    text: 'Stays signed in (criterion 1).',
+    tests: [],
+    ...overrides,
+  }
+}
+
+/** A test that carries a check and has not run in this release. */
+export function aPackCheckTest(overrides: Partial<PackCheckTest> = {}): PackCheckTest {
+  return {
+    testId: 'rt1',
+    key: 'T1',
+    title: 'Stays signed in after a restart',
+    outcome: null,
+    runId: null,
+    runNumber: null,
+    ...overrides,
+  }
+}
+
+/** A runbook with no notes and no tests. */
+export function aRunbookExcerpt(overrides: Partial<RunbookExcerpt> = {}): RunbookExcerpt {
+  return {
+    notes: null,
+    tests: [],
+    ...overrides,
+  }
+}
+
+/** A test as the writing of entries reads it. */
+export function aRunbookExcerptTest(overrides: Partial<RunbookExcerptTest> = {}): RunbookExcerptTest {
+  return {
+    key: 'T1',
+    title: 'Stays signed in after a restart',
+    body: 'Sign in, close the browser, open it again. Expect to be signed in.',
+    carries: [aCarriedCheck()],
+    ...overrides,
+  }
+}
+
+/** What run 1 saw of the issue: one pass. */
+export function aRunEvidence(overrides: Partial<RunEvidence> = {}): RunEvidence {
+  return {
+    runId: 'rr1',
+    number: 1,
+    results: [aRunResult()],
     ...overrides,
   }
 }

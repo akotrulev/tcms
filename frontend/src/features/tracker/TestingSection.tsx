@@ -3,14 +3,18 @@
  * with its note and evidence, the earlier ones behind **History**. And the must-test mark.
  */
 import { useState } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
 import { useUpdateIssue } from '../../api/queries';
-import type { Issue, TestVerdict } from '../../api/types';
+import type { Issue, RunEvidence, TestVerdict } from '../../api/types';
 import { useCan } from '../../auth/useCan';
 import { MarkdownText } from '../../components/MarkdownText';
 import { Panel } from '../../components/PageHeader';
 import { Button } from '../../components/ui';
 import { formatDateTime } from '../../lib/format';
 import { checkedSurfaceLabels, verdictResultLabels } from '../../lib/labels';
+import { runPath } from '../../lib/runbookPaths';
+import { RunResultView } from '../releases/RunResultView';
+import { verdictAuthor } from '../releases/testingSummary';
 
 const TEST_ID = 'IssueDetail';
 
@@ -20,7 +24,11 @@ export function TestingSection({ issue }: { issue: Issue }) {
     <Panel title="Testing" testId={`${TEST_ID}.TestingSection`}>
       <div className="flex flex-col gap-4">
         {byRelease(issue.verdicts).map((verdicts) => (
-          <ReleaseVerdicts key={verdicts[0].releaseId} verdicts={verdicts} />
+          <ReleaseVerdicts
+            key={verdicts[0].releaseId}
+            projectId={issue.projectId}
+            verdicts={verdicts}
+          />
         ))}
       </div>
     </Panel>
@@ -38,7 +46,13 @@ function byRelease(verdicts: readonly TestVerdict[]): TestVerdict[][] {
   return [...releases.values()];
 }
 
-function ReleaseVerdicts({ verdicts }: { verdicts: TestVerdict[] }) {
+function ReleaseVerdicts({
+  projectId,
+  verdicts,
+}: {
+  projectId: string;
+  verdicts: TestVerdict[];
+}) {
   const [open, setOpen] = useState(false);
   const [latest, ...earlier] = verdicts;
 
@@ -50,7 +64,7 @@ function ReleaseVerdicts({ verdicts }: { verdicts: TestVerdict[] }) {
       <h3 className="m-0 text-[12.5px] font-semibold text-ink">
         {`${latest.stackName} ${latest.version}`}
       </h3>
-      <Verdict verdict={latest} />
+      <Verdict projectId={projectId} verdict={latest} />
       {earlier.length > 0 && (
         <>
           <Button
@@ -67,7 +81,7 @@ function ReleaseVerdicts({ verdicts }: { verdicts: TestVerdict[] }) {
             <ol className="m-0 flex list-none flex-col gap-3 border-l border-line p-0 pl-3">
               {earlier.map((verdict) => (
                 <li key={verdict.id}>
-                  <Verdict verdict={verdict} />
+                  <Verdict projectId={projectId} verdict={verdict} />
                 </li>
               ))}
             </ol>
@@ -78,16 +92,54 @@ function ReleaseVerdicts({ verdicts }: { verdicts: TestVerdict[] }) {
   );
 }
 
-function Verdict({ verdict }: { verdict: TestVerdict }) {
+function Verdict({ projectId, verdict }: { projectId: string; verdict: TestVerdict }) {
   return (
     <div className="flex flex-col gap-1">
       <p className="m-0 flex flex-wrap items-center gap-x-2 text-[12px] text-ink-3">
         <strong className="text-ink">{verdictResultLabels[verdict.result]}</strong>
         {verdict.checked && <span>{checkedSurfaceLabels[verdict.checked]}</span>}
-        <span>{`by ${verdict.recordedBy.displayName}`}</span>
+        <span>{`by ${verdictAuthor(verdict)}`}</span>
         <span>{formatDateTime(verdict.recordedAt)}</span>
       </p>
       {verdict.note && <MarkdownText text={verdict.note} attachments={verdict.attachments} />}
+      {verdict.runEvidence && (
+        <Evidence
+          projectId={projectId}
+          releaseId={verdict.releaseId}
+          evidence={verdict.runEvidence}
+        />
+      )}
+    </div>
+  );
+}
+
+/** What the run a verdict names saw of this issue (plan 045). */
+function Evidence({
+  projectId,
+  releaseId,
+  evidence,
+}: {
+  projectId: string;
+  releaseId: string;
+  evidence: RunEvidence;
+}) {
+  return (
+    <div className="flex flex-col gap-1 border-l border-line pl-3 text-[12.5px] text-ink-2">
+      <RouterLink
+        to={runPath(projectId, releaseId, evidence.runId)}
+        className="self-start text-steel underline"
+        data-testid={`${TEST_ID}.RunLink`}
+      >
+        {`Run ${evidence.number}`}
+      </RouterLink>
+      <ul
+        aria-label={`Results of run ${evidence.number}`}
+        className="m-0 flex list-none flex-col gap-2 p-0"
+      >
+        {evidence.results.map((result) => (
+          <RunResultView key={result.testId} result={result} testId={`${TEST_ID}.Run`} />
+        ))}
+      </ul>
     </div>
   );
 }

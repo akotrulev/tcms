@@ -57,6 +57,8 @@ using Tcms.Tracker.Issues;
 using Tcms.Tracker.Refinement;
 using Tcms.Tracker.Releases;
 using Tcms.Tracker.Releases.Packs;
+using Tcms.Tracker.Releases.Runbooks;
+using Tcms.Tracker.Releases.Runs;
 using Tcms.Tracker.Sorting;
 using Tcms.Tracker.Workflow;
 using Tcms.Work;
@@ -197,6 +199,7 @@ public static class TcmsApp
             .MapReleaseAreaEndpoints()
             .MapTestVerdictEndpoints()
             .MapPackEndpoints()
+            .MapRunbookEndpoints().MapRunbookRunEndpoints()
             .MapReleaseStepEndpoints()
             .MapStackEndpoints()
             .MapReadinessEndpoints()

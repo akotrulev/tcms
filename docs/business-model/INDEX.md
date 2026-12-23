@@ -6,7 +6,7 @@ first-pass documentation run covering 6 confirmed functional areas. `work` (kanb
 `/reports` are deliberately parked, not documented. ~~All of `work` parked~~ → its descriptions,
 comments and files are documented since 2026-12-20 (AREA-007, AREA-008); boards, statuses and Blocked since 2026-12-21 (AREA-011); the backlog
 and time are still not. Stacks and releases are documented since 2026-12-20 (AREA-009, AREA-010); pull requests since 2026-12-21 (AREA-012). Connecting AI is documented since 2026-12-22 (AREA-013). The switches for Time, Staffing, Clients and Billing are
-documented since 2026-12-22 (AREA-014); refinement proposals since 2026-12-23 (AREA-021); issue sorting since 2026-12-22 (AREA-015); cutting a release since 2026-12-22 (AREA-016); issues that need each other since 2026-12-22 (AREA-017); testing and closing a cut release since 2026-12-22 (AREA-018, AREA-019); what to check in each area of a cut release since 2026-12-23 (AREA-020); what those four modules do is in no guide (see `docs/features.md`).
+documented since 2026-12-22 (AREA-014); refinement proposals since 2026-12-23 (AREA-021); issue sorting since 2026-12-22 (AREA-015); cutting a release since 2026-12-22 (AREA-016); issues that need each other since 2026-12-22 (AREA-017); testing and closing a cut release since 2026-12-22 (AREA-018, AREA-019); what to check in each area of a cut release since 2026-12-23 (AREA-020); runbooks and runs since 2026-12-23 (AREA-022, AREA-023); what those four modules do is in no guide (see `docs/features.md`).
 
 ## Areas
 - [Identity & Access](areas/identity-access.md) — AREA-001 · Invited people, Everyone signed in, Members, Managers, Company Admins, Operators · Sign in, join a company, staff projects, connect assistants and pipelines · @ `b4ecdae7`
@@ -30,6 +30,8 @@ documented since 2026-12-22 (AREA-014); refinement proposals since 2026-12-23 (A
 - [Releases: put a release into production and close it](areas/release-shipping.md) — AREA-019 · Members, Managers · Mark production, record the smoke test and close, carrying failures to the next release · @ `1dc1f4e7`
 - [Releases: what to check in each area](areas/release-packs.md) — AREA-020 · Members · Read and write what to check, and copy a prompt for your assistant · @ `643e40f7`
 - [Story refinement](areas/story-refinement.md) — AREA-021 · Members, Managers, Build pipelines · Ask for criteria and tasks, review them, accept or reject · @ `32caa305`
+- [Releases: runs of a part, and what waits for you](areas/release-runs.md) — AREA-022 · Members, Managers · Have your assistant run a part, settle what waits and read runs · @ `4f341750`
+- [Runbooks: the tests kept for each area](areas/runbooks.md) — AREA-023 · Members · Read and correct the notes and tests an assistant runs · @ `4f341750`
 
 ## Entities
 - [Case/suite authoring lifecycle](entities/case-and-suite-lifecycle.md) — ENT-001; DRAFT→IN_REVIEW→APPROVED→DEPRECATED; owners: Test Repository, Review
@@ -41,6 +43,7 @@ documented since 2026-12-22 (AREA-014); refinement proposals since 2026-12-23 (A
 - [Release lifecycle](entities/release-lifecycle.md) — ENT-006; Open→Cut→(in production)→Closed, with the needs check on each step; owners: Releases, Stacks, Cut a release, Issues that ship together, Test a cut release, Production and closing
 - [An issue's test state in a release](entities/issue-test-state.md) — ENT-007; To test/Passed/Failed/Ready to re-test/Not tested, and area states; owner: Test a cut release
 - [Refinement item lifecycle](entities/refinement-item-lifecycle.md) — ENT-008; Waiting→Accepted/Rejected/Superseded; owner: Story refinement
+- [Runbook run lifecycle](entities/runbook-run-lifecycle.md) — ENT-009; Running→Finished/Abandoned; owner: Runs of a part
 
 ## Flows
 - [Onboarding and access](flows/onboarding-and-access.md) — FLOW-001; provision → invite → accept → get staffed
@@ -53,11 +56,13 @@ documented since 2026-12-22 (AREA-014); refinement proposals since 2026-12-23 (A
 - [What a sorting run may write](decisions/sorting-write-rules.md) — DEC-003; hit policy first-applicable; contributed by Issue sorting
 - [Who may replace a sheet entry](decisions/sheet-write-rules.md) — DEC-004; hit policy first-applicable; contributed by What to check in each area
 - [What becomes of one filed item](decisions/refinement-filing-rules.md) — DEC-005; hit policy first-applicable; contributed by Story refinement
+- [What a finished run found for one issue](decisions/run-outcome-rules.md) — DEC-006; hit policy first-applicable; contributed by Runs of a part
+- [What a finished run records, and what waits](decisions/run-recording-rules.md) — DEC-007; hit policy first-applicable; contributed by Runs of a part
 
 ## Cross-cutting
 - [Glossary](glossary.md) — canonical terms; "project" ≠ "feature," "company" not "tenant"
-- [System overview](system-overview.md) — 21 areas documented; parked: the backlog and time of `work`, and `/reports`
-- [Active context](active-context.md) — last touched 2026-12-23 (plan 048); open questions in one list, plus each guide's own
+- [System overview](system-overview.md) — 23 areas documented; parked: the backlog and time of `work`, and `/reports`
+- [Active context](active-context.md) — last touched 2026-12-23 (plan 045); open questions in one list, plus each guide's own
 
 No `interaction-map.md` yet — no cross-area conflict sweep has been run against this model
 (that is `business-analyst`'s job, not this documentation pass's).

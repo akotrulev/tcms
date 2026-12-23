@@ -12,7 +12,7 @@ public sealed class PackInputTests
         bool? evidenceOnly = false,
         string? version = null,
         long? lockVersion = null) =>
-        new(body, questions ?? [], evidenceOnly, version, lockVersion);
+        new(body, questions ?? [], evidenceOnly, null, version, lockVersion);
 
     private static IEnumerable<string>? RefusedFields(PackEntryBody? body) =>
         PackRules.TryReadEntry(body, out _, out var refused) ? null : refused.Keys;

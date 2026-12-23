@@ -237,11 +237,14 @@ describe('tcms_open_case', () => {
   });
 
   // ~~Two~~ → three with plan 044: a part's material is grounding the contract does not page.
-  // ~~Three~~ → four with plan 048: so is what a refinement proposal is written from.
-  it('is one of exactly four read tools allowed above the default result ceiling', () => {
+  // → four with plan 045: a runbook is one answer, and a cut one loses tests that then are not run.
+  // → five with plan 048: so is what a refinement proposal is written from.
+  it('is one of exactly five read tools allowed above the default result ceiling', () => {
     const raised = READ_TOOLS.filter((candidate) => candidate.meta?.['anthropic/maxResultSizeChars']);
     expect(raised.map((candidate) => candidate.name).sort())
-      .toEqual(['tcms_open_case', 'tcms_open_doc_page', 'tcms_read_pack', 'tcms_read_refinement']);
+      .toEqual([
+        'tcms_open_case', 'tcms_open_doc_page', 'tcms_read_pack', 'tcms_read_refinement', 'tcms_read_runbook',
+      ]);
   });
 });
 

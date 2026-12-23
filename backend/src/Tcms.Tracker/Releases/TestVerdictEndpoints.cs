@@ -53,6 +53,7 @@ public static class TestVerdictEndpoints
             TestVerdictOutcome.NotCut => ProblemResults.ReleaseNotCut(),
             TestVerdictOutcome.Frozen frozen => ProblemResults.ReleaseFrozen(frozen.Detail),
             TestVerdictOutcome.NotAReleaseIssue => ProblemResults.NotAReleaseIssue(),
+            TestVerdictOutcome.NotTheIssuesRun => ProblemResults.NotTheIssuesRun(),
             TestVerdictOutcome.CheckChanged => ProblemResults.CheckChanged(),
             TestVerdictOutcome.NotFound => Results.NotFound(),
             TestVerdictOutcome.Stale => ProblemResults.Stale("issue"),

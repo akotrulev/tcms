@@ -1,12 +1,26 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, api } from '../../api/client'
-import type { ReleaseIssue, TestVerdict } from '../../api/types'
-import { aReleaseIssue, aTestVerdict, aTestVerdictSummary, aUserRef, anAttachment } from '../../test/fixtures'
+import type { ReleaseIssue, RunbookRun, TestVerdict } from '../../api/types'
+import {
+  aCarriedCheck,
+  aReleaseIssue,
+  aRunIssue,
+  aRunMark,
+  aRunRef,
+  aRunResult,
+  aRunbookRun,
+  aTestVerdict,
+  aTestVerdictSummary,
+  aUserRef,
+  anAttachment,
+  anIssueType,
+} from '../../test/fixtures'
 import { aFile, holdUploads, pasteFiles } from '../../test/files'
 import { MEMBER_KEYS, heldPermissions } from '../../test/permissions'
 import { createTestQueryClient } from '../../test/queryClient'
+import { drivingAFailedRead } from '../../test/renderFailures'
 import { TestProviders } from '../../test/TestProviders'
 import { VerdictDrawer, type VerdictDrawerProps } from './VerdictDrawer'
 
@@ -17,6 +31,7 @@ const PASSED = aTestVerdictSummary({ id: 'ck1', result: 'PASS', recordedBy: MILO
 const ISSUE = aReleaseIssue({ key: 'SHP-1', title: 'Saved card' })
 
 let history: TestVerdict[]
+let runs: Record<string, RunbookRun>
 
 function open(props: Partial<VerdictDrawerProps> = {}) {
   const all: VerdictDrawerProps = {
@@ -53,9 +68,12 @@ const clear = () => screen.getByRole('button', { name: 'Clear' })
 beforeEach(() => {
   vi.restoreAllMocks()
   history = []
+  runs = {}
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) return heldPermissions(MEMBER_KEYS, {}, 'p1')
     if (path === '/releases/rel1/issues/SHP-1/verdicts') return history
+    const run = runs[/^\/releases\/rel1\/runbook-runs\/(rr\d)$/.exec(path)?.[1] ?? '']
+    if (run) return run
     throw new Error(`unmocked read: ${path}`)
   }) as never)
 })
@@ -254,5 +272,169 @@ describe('history and closing', () => {
 
     await vi.waitFor(() => expect(opener).toHaveFocus())
     opener.remove()
+  })
+})
+
+describe('from the run (plan 045)', () => {
+  const carried = (issueKey: string, checkText: string | null) =>
+    aCarriedCheck({ issueKey, checkText, checkId: checkText && `id-${checkText}` })
+  const TASKED = aReleaseIssue({
+    key: 'SHP-1',
+    title: 'Saved card',
+    tasks: [{ key: 'SHP-2', title: 'Encrypt it', type: anIssueType({ level: 'TASK' }) }],
+    run: aRunMark({ result: 'NOT_TESTED', waiting: 'MUST_TEST_SCREEN' }),
+  })
+  const first = () =>
+    aRunbookRun({
+      id: 'rr1',
+      number: 1,
+      status: 'FINISHED',
+      finishedAt: '2026-12-22T09:47:00Z',
+      build: '2.4.0+318',
+      environment: 'staging',
+      results: [
+        aRunResult({
+          testId: 'rt1',
+          key: 'T1',
+          title: 'Save a card',
+          observed: 'Card listed',
+          attachments: [anAttachment({ filename: 'card.log', contentType: 'text/plain' })],
+          carries: [carried('SHP-1', 'The card is kept.'), carried('SHP-1', 'Only the last four digits show.')],
+        }),
+        aRunResult({
+          testId: 'rt2',
+          key: 'T2',
+          title: 'Read the store',
+          outcome: 'NOT_RUN',
+          checked: null,
+          observed: 'No access',
+          carries: [carried('SHP-2', null)],
+        }),
+        aRunResult({ testId: 'rt3', key: 'T3', title: 'Another story', carries: [carried('SHP-9', 'x')] }),
+      ],
+      issues: [
+        aRunIssue({
+          key: 'SHP-1',
+          result: 'NOT_TESTED',
+          checked: null,
+          note: 'Half of it ran.',
+          notRun: ['T2'],
+        }),
+      ],
+    })
+
+  const panel = () => screen.getByTestId('Verdict.RunPanel')
+  const useIt = () => screen.findByTestId('Verdict.UseRunButton')
+
+  it('shows nothing of a run for an issue no run reported on', () => {
+    open()
+
+    expect(screen.queryByTestId('Verdict.RunPanel')).not.toBeInTheDocument()
+  })
+
+  it('shows the outcome, why it waits and each check’s tests, a task’s among them', async () => {
+    runs = { rr1: first() }
+    open({ issue: TASKED })
+
+    await useIt()
+
+    expect(panel()).toHaveTextContent('From run 1')
+    expect(panel()).toHaveTextContent('Waiting for your check: it is must-test and has a screen')
+    expect(panel()).toHaveTextContent('Half of it ran.')
+    expect(panel()).toHaveTextContent('Not run: T2')
+    expect(panel()).toHaveTextContent(/The card is kept\.\s*Only the last four digits show\.\s*T1\s*Save a card\s*Passed\s*Screen checked\s*Card listed/)
+    expect(panel()).toHaveTextContent(/SHP-2 as a whole\s*T2\s*Read the store\s*Not run\s*No access/)
+    expect(panel()).not.toHaveTextContent('Another story')
+    expect(within(panel()).getByRole('button', { name: 'Download card.log' })).toBeInTheDocument()
+  })
+
+  it('fills the result and the note, leaves what was checked, and links the run', async () => {
+    runs = { rr1: first() }
+    const { user, onRecord } = open({ issue: TASKED })
+
+    await user.click(await useIt())
+
+    expect(radio('Not tested')).toBeChecked()
+    expect(note()).toHaveValue(
+      'From run 1, build 2.4.0+318 on staging:\n- T1 Save a card: Passed. Card listed\n'
+        + '- T2 Read the store: Not run. No access\nNot run: T2\nHalf of it ran.',
+    )
+    expect(screen.getByText('Saving records this from run 1.')).toBeInTheDocument()
+
+    await user.click(save())
+    expect(onRecord).toHaveBeenCalledWith(expect.objectContaining({ result: 'NOT_TESTED', runId: 'rr1' }))
+  })
+
+  it('keeps what was typed, and adds the run’s words only once', async () => {
+    runs = { rr1: first() }
+    const { user } = open({ issue: TASKED })
+    await user.type(note(), 'Mine first.')
+
+    await user.click(await useIt())
+    const filled = (note() as HTMLTextAreaElement).value
+    await user.click(await useIt())
+
+    expect(filled).toMatch(/^Mine first\.\n\nFrom run 1/)
+    expect(note()).toHaveValue(filled)
+  })
+
+  it('shows the earlier failure beside the later pass, and links the one that was used', async () => {
+    runs = {
+      rr1: aRunbookRun({
+        id: 'rr1',
+        number: 1,
+        results: [aRunResult({ outcome: 'FAILED', carries: [carried('SHP-1', 'The card is kept.')] })],
+        issues: [aRunIssue({ key: 'SHP-1', result: 'FAIL' })],
+      }),
+      rr2: aRunbookRun({ id: 'rr2', number: 2, issues: [aRunIssue({ key: 'SHP-1' })] }),
+    }
+    const issue = aReleaseIssue({
+      key: 'SHP-1',
+      run: aRunMark({ runId: 'rr2', number: 2, failedRun: aRunRef({ runId: 'rr1', number: 1 }) }),
+    })
+    const { user, onRecord } = open({ issue })
+
+    await user.click(await screen.findByTestId('Verdict.UseFailedRunButton'))
+    await user.click(radio('API only'))
+    await user.click(save())
+
+    expect(panel()).toHaveTextContent('From run 2')
+    expect(screen.getByTestId('Verdict.RunLink')).toHaveAttribute(
+      'href',
+      '/projects/p1/releases/rel1/runs/rr2',
+    )
+    expect(screen.getByTestId('Verdict.FailedRunLink')).toHaveAttribute(
+      'href',
+      '/projects/p1/releases/rel1/runs/rr1',
+    )
+    expect(screen.getByText('Saving records this from run 1.')).toBeInTheDocument()
+    expect(onRecord).toHaveBeenCalledWith(expect.objectContaining({ result: 'FAIL', runId: 'rr1' }))
+  })
+
+  it('offers nothing to use from a run that does not report the issue', async () => {
+    runs = { rr1: aRunbookRun({ id: 'rr1' }) }
+    open({ issue: aReleaseIssue({ key: 'SHP-1', run: aRunMark() }) })
+
+    await within(panel()).findByText('2.4.0+118 on staging')
+
+    expect(screen.queryByTestId('Verdict.UseRunButton')).not.toBeInTheDocument()
+  })
+
+  it('says the run could not be read, and reads it again on a press', async () => {
+    drivingAFailedRead()
+    const { user } = open({ issue: TASKED })
+
+    const retry = await screen.findByTestId('Verdict.RunRegion.Retry')
+    runs = { rr1: first() }
+    await user.click(retry)
+
+    expect(await useIt()).toBeInTheDocument()
+  })
+
+  it('names a run’s verdict in the history as the assistant’s', async () => {
+    history = [aTestVerdict({ recordedBy: MILO, runId: 'rr1', runNumber: 3, byRun: true })]
+    open()
+
+    expect(await screen.findByText('by Milo’s assistant, run 3')).toBeInTheDocument()
   })
 })

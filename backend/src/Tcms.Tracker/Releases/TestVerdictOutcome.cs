@@ -30,6 +30,9 @@ internal abstract record TestVerdictOutcome
     /// <summary>A task listed under its story, an epic, or an issue that is not in the release.</summary>
     public sealed record NotAReleaseIssue : TestVerdictOutcome;
 
+    /// <summary>The <c>runId</c> sent is no run of this release that reports on the issue.</summary>
+    public sealed record NotTheIssuesRun : TestVerdictOutcome;
+
     /// <summary>The current verdict is not the one the caller read.</summary>
     public sealed record CheckChanged : TestVerdictOutcome;
 

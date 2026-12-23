@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
 import type { AreaTestState, ReleaseAreaInput, ReleaseIssue, UserRef } from '../../api/types';
 import { Badge } from '../../components/kit';
 import { Button, Input } from '../../components/ui';
@@ -44,6 +45,9 @@ export function ReleaseAreaGroup({
   starting,
   editing,
   sheet,
+  runCount = 0,
+  running = false,
+  links,
 }: {
   areaId: string | null;
   areaName: string;
@@ -63,6 +67,11 @@ export function ReleaseAreaGroup({
   editing?: AreaEditing;
   /** The part's sheet controls, under its heading. */
   sheet?: ReactNode;
+  /** The part's runbook runs (plan 045); a running one is number `runCount`. */
+  runCount?: number;
+  running?: boolean;
+  /** The area's runbook, and where the part's runs are listed. */
+  links: { runbook: string; runs: string };
 }) {
   const split = highestPart > 1;
   const label = split ? `${areaName}, part ${part}` : areaName;
@@ -97,6 +106,25 @@ export function ReleaseAreaGroup({
             <CountList counts={countStates(issues)} />
           </span>
         )}
+        <RouterLink
+          to={links.runbook}
+          aria-label={`Runbook of ${label} for ${audienceName}`}
+          className="text-[11.5px] text-steel no-underline hover:underline"
+          data-testid={`${TEST_ID}.RunbookLink`}
+        >
+          Runbook
+        </RouterLink>
+        {runCount > 0 && (
+          <RouterLink
+            to={links.runs}
+            aria-label={`Runs (${runCount}) of ${label} for ${audienceName}`}
+            className="text-[11.5px] text-steel no-underline hover:underline"
+            data-testid={`${TEST_ID}.RunsLink`}
+          >
+            {`Runs (${runCount})`}
+          </RouterLink>
+        )}
+        {running && <Badge tone="steel">{`Run ${runCount} running`}</Badge>}
         {editing && testState === 'TO_DO' && (
           <Button
             size="sm"

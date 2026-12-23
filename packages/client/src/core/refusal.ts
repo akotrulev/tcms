@@ -115,6 +115,17 @@ export function describeRefusal(error: unknown, operation: RefusedOperation): Re
           namesPermission: false,
         };
       }
+      /*
+        A runbook run is a tester's to report (plan 045): no role changes what kind of token this is.
+      */
+      if (error.type === 'assistant-not-allowed') {
+        return {
+          message: `Cannot ${operation.what}: only a tester's own assistant or a signed-in person `
+            + 'reports a runbook run, and this token is the in-app assistant\'s or the server '
+            + 'agent\'s. Use the tester\'s own API token.',
+          namesPermission: false,
+        };
+      }
       // Past the read gate. The caller can see the thing and may be told what was missing.
       if (operation.rule) {
         // No single key to report as missing: the rule names both arms of the decision.
@@ -198,6 +209,22 @@ export function describeRefusal(error: unknown, operation: RefusedOperation): Re
         return {
           message: `Could not ${operation.what}: the entry was written since it was read, so nothing `
             + 'was saved. Read the part again, then save.',
+          namesPermission: false,
+        };
+      }
+      // A runbook or its run (plan 045): each says what to read or do before the next call.
+      if (error.type === 'runbook-changed') {
+        return {
+          message: `Could not ${operation.what}: it was saved since you read it, so nothing was saved. `
+            + 'Read the runbook again, merge your change into the text there now, and save with its '
+            + 'new revision as `replaces`.',
+          namesPermission: false,
+        };
+      }
+      if (error.type === 'run-finished') {
+        return {
+          message: `Could not ${operation.what}: the run is finished or abandoned, and such a run `
+            + 'never changes. Read it to see what it holds, and start a new run to report more.',
           namesPermission: false,
         };
       }

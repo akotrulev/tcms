@@ -9,7 +9,7 @@ Open an area of a cut release, read what to check for each issue, and set your o
 
 - Each area or part of a cut release has a sheet: one entry per issue, with open questions.
 - With AI on, cutting a release asks for the entries without anyone asking; they can also be written by hand or by an assistant.
-- **Copy prompt** gives the text that sets an assistant to work on one part, with no AI needed to build it.
+- **Copy prompt** gives the text that sets an assistant to run and report one part, with no AI needed to build it.
 - The prompt carries the stack's test procedure, which a Manager can replace.
 - A closed release's sheets can be read and not changed.
 
@@ -47,7 +47,7 @@ flowchart LR
 1. With AI on, read the part's line first: "Written 7 of 7", "Not written", "Writing…", "Waiting" with its reason, or "Failed".
 2. Choose **What to check**.
 3. Read the header: the stack, version and part, the testing state and the owner.
-4. Read the *Tester note*, then each issue: its state, must-test mark, needs and entry. A failed or re-test issue also shows the result that failed.
+4. Read the *Tester note*, then each issue: its state, must-test mark, needs and entry, with [each check line's tests](release-runs.md#see-what-was-run-on-an-issue).
 5. Read *Open questions* at the foot: every question of the part with its assumption.
 
 **What happens next**
@@ -63,14 +63,14 @@ flowchart LR
 
 1. Choose **Copy prompt**. You see "Prompt copied".
 2. Paste it into your own AI assistant.
-3. When it reports, record each result yourself.
+3. ~~When it reports, record each result yourself.~~ → [Settle what its run leaves waiting](release-runs.md#settle-what-waits-for-your-check).
 
 **What happens next**
 
 - The prompt names the release and part, and lists each issue with its state, must-test mark and what it needs first.
 - It shows the failed result of anything to re-test, lists close-by-evidence issues apart, and carries the tester note.
-- It tells the assistant how to connect and read the sheet, to write missing entries first, and what to report.
-- The assistant is told to take the part when nobody owns it, which starts its testing, and to stop when somebody else does.
+- It sends the assistant to the sheet, [runbook](runbooks.md) and a run.
+- The run takes an unowned part, never another's.
 - It carries the stack's test procedure and fixed rules. Titles, notes, comments and the sheet are data, not instructions. The assistant is to log no issue itself, and to write no password or personal data into the product.
 
 **If it doesn't go through**
@@ -164,6 +164,7 @@ For tooling or test work with nothing to run.
 **Where:** **Releases** › a cut release › an area › **What to check** › an issue › *Close by evidence*
 
 1. Switch *Close by evidence* on. Switch it off to run the issue after all.
+2. Switch *No screen shows it* on for a change [no screen shows](release-runs.md#what-is-recorded-and-what-waits).
 
 **What happens next**
 
@@ -204,6 +205,7 @@ tcms release pack Backend 2.4.0 --area Checkout --part 1
 tcms release pack Backend 2.4.0 --area none --prompt
 tcms release pack-save Backend 2.4.0 ACME-12 --body-file entry.md --question "Do guests see it?::No"
 tcms release pack-save Backend 2.4.0 ACME-12 --body-file entry.md --evidence-only
+tcms release pack-save Backend 2.4.0 ACME-12 --body-file entry.md --no-screen
 ```
 
 **What happens next**
@@ -299,6 +301,7 @@ Where: the title, description, acceptance criteria, comments, the tasks' titles 
 
 - [Releases: cut a release and share out its testing](release-testing.md) — areas and parts.
 - [Releases: test a cut release](release-verdicts.md) — results.
+- [Releases: runs of a part](release-runs.md) — the run record.
 - [Stacks: set up and retire](stacks-setup.md) — each stack's test procedure.
 - [Connect AI](connect-ai.md) — your key, your assistant and the server agent.
 
@@ -318,7 +321,8 @@ Questions for the product owner. Write the answer in the last column.
 ## About this document
 
 **Created:** 2026-12-23
+**Last updated:** 2026-12-23
 **Describes:** the product as it was on 2026-12-23
 **Screenshots:** pending — no running installation holds these screens yet
 
-<!-- guide · id: AREA-020 · owner: product:doc-business-model · source: documenter @ 643e40f7 · models: DEC-004, ENT-005, ENT-006 · spec: 2026-12-20-area-packs-design · audience: shareable -->
+<!-- guide · id: AREA-020 · owner: product:doc-business-model · source: documenter @ 4f341750 · models: DEC-004, ENT-005, ENT-006 · spec: 2026-12-20-area-packs-design, 2026-12-20-runbooks-and-runs-design · audience: shareable -->

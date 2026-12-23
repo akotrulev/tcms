@@ -23,7 +23,7 @@ public sealed class PackShapeTests
     private static ReleasePackEntryRow Entry(bool hold) =>
         ReleasePackEntryRow.Write(
             Guid.Empty, Guid.Empty, Guid.Empty, Guid.Empty, Guid.Empty, "Open the list.",
-            """[{"question":"Which day?","assume":"The 31st."}]""", evidenceOnly: false, "v1", hold ? Editor : PackViews.Nora.Id,
+            """[{"question":"Which day?","assume":"The 31st."}]""", evidenceOnly: false, noScreen: null, "v1", hold ? Editor : PackViews.Nora.Id,
             hold, Written);
 
     private static PackEntry Read(ReleasePackEntryRow entry, string currentVersion) =>
@@ -90,7 +90,7 @@ public sealed class PackShapeTests
     {
         var entry = Entry(hold: true);
 
-        entry.Rewrite("Two.", "[]", evidenceOnly: true, "v2", PackViews.Nora.Id, hold: false, Written.AddMinutes(5));
+        entry.Rewrite("Two.", "[]", evidenceOnly: true, noScreen: null, "v2", PackViews.Nora.Id, hold: false, Written.AddMinutes(5));
 
         Assert.That(
             (entry.LockVersion, entry.Body, entry.EditedById, entry.RedraftRequestedAt, entry.EvidenceOnly),
