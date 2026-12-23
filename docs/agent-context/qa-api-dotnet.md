@@ -1,7 +1,7 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
-**Last verified:** 2026-12-23 (044 Q3: build and list only)
+**Last verified:** 2026-12-23 (048 Q1: build, list and `dotnet format` only)
 **Baseline commit:** `19fdb2af` (043 merged; 044's tasks sit uncommitted on top).
 **Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c ·
 `backend/Directory.Build.props` dcd495929003 · `backend/Directory.Packages.props` 771abf07523b (041 B1: `YamlDotNet` 18.1.2; test packages unchanged) ·
@@ -521,3 +521,19 @@ superseded 2026-12-19: the Java is deleted.
   `PackWriteBodies`, `PackWriteText`. 8 tests, never run. Filing issues with AI on queues `issues.sort` jobs that the
   gateway claim also hands out: the drain deletes every other kind before a claim. `Host.Time.Advance` is safe on an
   `AssistTest` host; take sessions after advancing.
+- 048 Q1 refinement read, material, filing, reject: `tests/Tcms.Acceptance.048Q1/` (temporary, G1 folds it into
+  `Acceptance/Refinement/`): `RefinementFilingTests` (on `ApiTest`), `FilingSeeder` (its own company; two active stacks and
+  an archived one, issues, comment and a linked doc page through the API), `FilingClient`, `FilingBodies`, `FilingCases`,
+  `FilingFlow` (done, cut-release and closed-release story through the API). 81 tests, never run. The default workflow holds
+  every status-to-status move. A closed release keeps its story: pass, mark, smoke, close, then move the story back. In a
+  `…Acceptance.Refinement` namespace the contract type `Refinement` needs an alias. `dotnet build` of a Q project takes
+  `--no-dependencies` once the harness has output.
+- 048 Q2 refinement accept: `tests/Tcms.Acceptance.048Q2/` (temporary, G1 folds it into `Acceptance/Refinement/`):
+  `RefinementAcceptTests` (on `ApiTest`), `AcceptSeeder`/`AcceptWorld` (project `PAY`, `PAY-1`…`PAY-4`, stacks renamed,
+  made and archived through the API), `AcceptClient`, `AcceptBodies`. 52 cases, never run. It reuses `Cut/CutClient` +
+  `CutBodies` and `Testing/StepVerdictClient` + `StepBodies` to freeze a story with no SQL (stack, include, cut, fail).
+  `RunRowLock` also holds an `issue` row; `AwaitWaitersAsync` counts transitive waiters.
+- 048 Q3 refinement request and job: `tests/Tcms.Acceptance.048Q3/` (temporary, G1 folds it into `Acceptance/Refinement/`):
+  `RefinementRequestTests` on `RequestTest : AssistTest`, `RequestClient`, `RequestBodies`. 25 cases, never run. A person's
+  job: `claimAiJob` as the asker, the run's `Credential.Token` for its calls, `Result(…)` on the gateway secret to end it;
+  the gateway claim never takes it. The AI-off cases use `ApiTest.Api` + `IssuedSessionAsync` over the same `AssistWorld`.

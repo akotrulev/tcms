@@ -114,6 +114,13 @@ public sealed partial class Issue
         LockVersion++;
     }
 
+    /// <summary>The checklist with accepted refinement criteria added at its end (plan 048). Nothing else changes.</summary>
+    internal void WriteCriteria(IReadOnlyList<AcceptanceCriteria> criteria, Guid actorId, DateTimeOffset now)
+    {
+        AcceptanceCriteria = CriteriaColumn.ToJson(criteria);
+        Touch(actorId, now);
+    }
+
     /// <summary>
     /// The must-test mark: the release the issue is in cannot close until it has passed. Part of the write it accompanies, so
     /// it bumps nothing of its own.

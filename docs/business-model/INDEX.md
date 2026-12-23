@@ -6,7 +6,7 @@ first-pass documentation run covering 6 confirmed functional areas. `work` (kanb
 `/reports` are deliberately parked, not documented. ~~All of `work` parked~~ → its descriptions,
 comments and files are documented since 2026-12-20 (AREA-007, AREA-008); boards, statuses and Blocked since 2026-12-21 (AREA-011); the backlog
 and time are still not. Stacks and releases are documented since 2026-12-20 (AREA-009, AREA-010); pull requests since 2026-12-21 (AREA-012). Connecting AI is documented since 2026-12-22 (AREA-013). The switches for Time, Staffing, Clients and Billing are
-documented since 2026-12-22 (AREA-014); issue sorting since 2026-12-22 (AREA-015); cutting a release since 2026-12-22 (AREA-016); issues that need each other since 2026-12-22 (AREA-017); testing and closing a cut release since 2026-12-22 (AREA-018, AREA-019); what to check in each area of a cut release since 2026-12-23 (AREA-020); what those four modules do is in no guide (see `docs/features.md`).
+documented since 2026-12-22 (AREA-014); refinement proposals since 2026-12-23 (AREA-021); issue sorting since 2026-12-22 (AREA-015); cutting a release since 2026-12-22 (AREA-016); issues that need each other since 2026-12-22 (AREA-017); testing and closing a cut release since 2026-12-22 (AREA-018, AREA-019); what to check in each area of a cut release since 2026-12-23 (AREA-020); what those four modules do is in no guide (see `docs/features.md`).
 
 ## Areas
 - [Identity & Access](areas/identity-access.md) — AREA-001 · Invited people, Everyone signed in, Members, Managers, Company Admins, Operators · Sign in, join a company, staff projects, connect assistants and pipelines · @ `b4ecdae7`
@@ -29,6 +29,7 @@ documented since 2026-12-22 (AREA-014); issue sorting since 2026-12-22 (AREA-015
 - [Releases: test a cut release](areas/release-verdicts.md) — AREA-018 · Members, Managers, Build pipelines · Record passed, failed or not tested, mark must-test and see where testing stands · @ `1dc1f4e7`
 - [Releases: put a release into production and close it](areas/release-shipping.md) — AREA-019 · Members, Managers · Mark production, record the smoke test and close, carrying failures to the next release · @ `1dc1f4e7`
 - [Releases: what to check in each area](areas/release-packs.md) — AREA-020 · Members · Read and write what to check, and copy a prompt for your assistant · @ `643e40f7`
+- [Story refinement](areas/story-refinement.md) — AREA-021 · Members, Managers, Build pipelines · Ask for criteria and tasks, review them, accept or reject · @ `32caa305`
 
 ## Entities
 - [Case/suite authoring lifecycle](entities/case-and-suite-lifecycle.md) — ENT-001; DRAFT→IN_REVIEW→APPROVED→DEPRECATED; owners: Test Repository, Review
@@ -39,6 +40,7 @@ documented since 2026-12-22 (AREA-014); issue sorting since 2026-12-22 (AREA-015
 - [AI job lifecycle](entities/ai-job-lifecycle.md) — ENT-005; Pending→Running→Done/Failed/Cancelled; owner: Connect AI
 - [Release lifecycle](entities/release-lifecycle.md) — ENT-006; Open→Cut→(in production)→Closed, with the needs check on each step; owners: Releases, Stacks, Cut a release, Issues that ship together, Test a cut release, Production and closing
 - [An issue's test state in a release](entities/issue-test-state.md) — ENT-007; To test/Passed/Failed/Ready to re-test/Not tested, and area states; owner: Test a cut release
+- [Refinement item lifecycle](entities/refinement-item-lifecycle.md) — ENT-008; Waiting→Accepted/Rejected/Superseded; owner: Story refinement
 
 ## Flows
 - [Onboarding and access](flows/onboarding-and-access.md) — FLOW-001; provision → invite → accept → get staffed
@@ -50,11 +52,12 @@ documented since 2026-12-22 (AREA-014); issue sorting since 2026-12-22 (AREA-015
 - [Review tier gate](decisions/review-tier-gate.md) — DEC-002; hit policy first-applicable; contributed by Review & Collaboration
 - [What a sorting run may write](decisions/sorting-write-rules.md) — DEC-003; hit policy first-applicable; contributed by Issue sorting
 - [Who may replace a sheet entry](decisions/sheet-write-rules.md) — DEC-004; hit policy first-applicable; contributed by What to check in each area
+- [What becomes of one filed item](decisions/refinement-filing-rules.md) — DEC-005; hit policy first-applicable; contributed by Story refinement
 
 ## Cross-cutting
 - [Glossary](glossary.md) — canonical terms; "project" ≠ "feature," "company" not "tenant"
-- [System overview](system-overview.md) — 20 areas documented; parked: the backlog and time of `work`, and `/reports`
-- [Active context](active-context.md) — last touched 2026-12-23 (plan 044); open questions in one list, plus each guide's own
+- [System overview](system-overview.md) — 21 areas documented; parked: the backlog and time of `work`, and `/reports`
+- [Active context](active-context.md) — last touched 2026-12-23 (plan 048); open questions in one list, plus each guide's own
 
 No `interaction-map.md` yet — no cross-area conflict sweep has been run against this model
 (that is `business-analyst`'s job, not this documentation pass's).

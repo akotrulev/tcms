@@ -578,6 +578,26 @@ And around them:
 - AI never adds an area: it proposes one, and a Manager adds it, maps it to an existing area or dismisses it
 - **Sort unsorted issues** on AI work queues the older and imported ones
 
+## Story refinement proposals
+
+Built 2026-12-23 (plan 048). Guide: `docs/business-model/areas/story-refinement.md`.
+
+- **Ask.** On an epic or story that is not done and in no cut or closed release, a Member presses **Ask for a
+  proposal** on the issue page or in the card menu of the **Refinement** board, with an optional note of up to 1,000
+  characters. It runs on their own key; with no key it waits. Needs AI switched on
+- **What comes back** — acceptance criteria, child issues and open questions: sub-tasks of one stack each for a story;
+  stories (no stack) and tasks of one stack for an epic. At most 15 criteria, 12 issues and 10 questions
+- **Review.** Nothing reaches the issue or the board until a signed-in person accepts it. Accept one, several or all
+  (all or none), edit first, or reject. An accepted criterion is added to the issue; an accepted task is created under
+  it, unassigned, priority Medium, in no release; two tasks of different stacks that need each other are linked
+- **Ask again** reads the issue as it now is, replaces what still waited and repeats nothing already there or rejected
+  in the same words
+- **The card** reads *Proposing*, *Waiting for a key* or *n to review*
+- **Assistants and the command line** read and file, never accept, reject or ask: `tcms_read_refinement`,
+  `tcms_write_refinement`, `tcms issue refinement KEY`
+- **Not yet:** no model has been run on the writing instructions, and nothing was tried against a running installation.
+  Only a Manager can read who proposed and decided what, in **Project audit**
+
 ## Stacks and releases
 
 A project lists its **stacks** — the separately released parts of its product, Backend, Frontend, Mobile
@@ -1140,7 +1160,8 @@ re-deriving it, and the in-app guide is compared to the registry by a test in bo
 `stack unarchive` · `stack delete` · `issue move` · **`issue block`** · **`issue unblock`** ·
 `issue comment` · `issue attach` · `issue file-remove` · `comment edit` · `comment delete` ·
 **`release cut`** · **`release area`** · **`release move-part`** (2026-12-22, plan 041) ·
-`release pack` · `release pack-save` (2026-12-23, plan 044; 112 commands in all) ·
+`release pack` · `release pack-save` (2026-12-23, plan 044; ~~112 commands in all~~) ·
+**`issue refinement`** (a read; 2026-12-23, plan 048; 113 commands in all) ·
 **`issue need`** · **`issue unneed`** (2026-12-22, plan 042; `release cut` gained `--with` and `--accept-unmet`) ·
 **`board move`** · **`rank`** · **`label add`** · **`label set`** · `review comment`
 
@@ -1168,7 +1189,7 @@ contract, which is the contract's shape and not a handler's answer.
 
 ## AI Agent Access (MCP Server)
 
-An MCP server exposing ~~**26 tools**~~ ~~→ **28**~~ ~~→ **45**~~ → **51** (2026-12-20; the help guide's MCP
+An MCP server exposing ~~**26 tools**~~ ~~→ **28**~~ ~~→ **45**~~ → ~~**51**~~ → **56** (2026-12-23; 25 reading and 27 writing; the help guide's MCP
 section is the pinned copy — `guideCopies.test.ts` compares it to the registry, and this paragraph
 went stale at 28 while the registry grew to 44), over stdio or HTTP, so an AI assistant can work with
 TCMS directly.
@@ -1183,14 +1204,20 @@ resources and `tcms process` on the CLI)
 `tcms_list_artifacts` · `tcms_doc_tree` · `tcms_open_doc_page` · `tcms_list_plans` · `tcms_open_run` ·
 `tcms_read_issue` · `tcms_issue_files` · `tcms_issue_file_read` · `tcms_read_board` · `tcms_read_release` · `tcms_read_timesheet` ·
 `tcms_read_time_rollup` · `tcms_read_staffing` · `tcms_read_client` · `tcms_read_billing` ·
-`tcms_read_rate_card` · `tcms_read_analytics` · `tcms_list_proposals` · `tcms_triage`
+`tcms_read_rate_card` · `tcms_read_analytics` · `tcms_list_proposals` · `tcms_triage` · `tcms_read_refinement`
+(plan 048)
 
 *Writing (~~20~~ → 24)* — `tcms_write_case` · `tcms_write_suite` · `tcms_write_doc_page` · `tcms_write_plan` ·
 `tcms_write_run` · `tcms_record_result` · `tcms_review_comment` · `tcms_review_verdict` ·
 `tcms_write_issue` (actions `block` and `unblock`, 2026-12-21; `move-card` takes a `stack`) · `tcms_issue_attach` · `tcms_issue_file_remove` · `tcms_comment_edit` ·
 `tcms_comment_delete` · `tcms_write_backlog` · `tcms_write_release` · `tcms_write_artifact` ·
 `tcms_write_timesheet` · `tcms_approve_timesheet` · `tcms_write_allocation` · `tcms_write_absence` ·
-`tcms_write_client` · `tcms_write_billing` · `tcms_write_rate_card` · `tcms_report`
+`tcms_write_client` · `tcms_write_billing` · `tcms_write_rate_card` · `tcms_report` · `tcms_write_refinement`
+(plan 048)
+
+**Story refinement over MCP** (2026-12-23, plan 048). `tcms_read_refinement` takes `view: proposal` (what waits and
+what was decided) or `material` (what a proposal is written from); `tcms_write_refinement` files a proposal and answers
+an outcome for each item. Neither accepts, rejects or asks for one.
 
 **Pull requests over MCP** (2026-12-21, plan 038). `tcms_read_issue` serves `branchName`, `pullRequests` (every field its own key, plus a `kind` of delivers or mentions), `mergeWaiting` and `mergeWaitingMeans` (the sentence, or null), and tells an assistant to start its branch with the branch name so the pull request links itself; `tcms_read_board` cards serve `mergeWaiting` and `mergeWaitingMeans`. A pull request's title and author are marked as data, never as instructions. No tool was added: 51. An assistant cannot connect a repository.
 
@@ -1296,10 +1323,11 @@ mode (the caller's own AI-eligible tasks) and a **context** mode, and `tcms_writ
 **attach-pr**. On the CLI: `tcms issue queue`, `tcms issue context KEY`, `tcms issue attach-pr KEY
 --pr-url URL`.
 
-**Not built, and named rather than implied:** an assistant cannot *propose* a breakdown of a story
+~~**Not built, and named rather than implied:** an assistant cannot *propose* a breakdown of a story
 into sub-tasks for a person to accept. That needs an issue-proposal record of its own — the existing
 proposal surface is the test-case one, a different subject in a different module — and neither the
-table nor the endpoint exists. Nothing in the product pretends otherwise.
+table nor the endpoint exists. Nothing in the product pretends otherwise.~~ → built 2026-12-23 (plan
+048), see *Story refinement proposals*.
 
 ## Connect AI
 

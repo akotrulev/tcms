@@ -2,6 +2,12 @@
 
 ## Session log (newest first)
 
+- **2026-12-23 · `documenter` · plan 048 DOC1 (story refinement proposals) @ `32caa305`.** New guide
+  [story-refinement](areas/story-refinement.md) (AREA-021), because boards and work are at the length limit; ENT-008,
+  DEC-005; boards gains the card's ask, work and connect-ai point at it; glossary F13 rows named in code; features.md;
+  delivery note 048. Screenshots pending. **Unverified:** nothing ran against a real server or in a browser, and no real
+  model has read the instructions. Red: plan 048 D26 (four cases) and D29. Open for the owner: the guide's Q1–Q6.
+
 - **2026-12-23 · `documenter` · plan 044 DOC1 (area packs) @ `643e40f7`.** New guide
   [release-packs](areas/release-packs.md) (AREA-020), because the older release guides are full or near it; DEC-004,
   ENT-005 R5 and R6, ENT-006; stacks-setup gains the test procedure task; release-verdicts gains *Evidence only*;
@@ -146,6 +152,10 @@
   an open question here.
 
 ## Open questions for the business (consolidated)
+
+### Story refinement (2026-12-23)
+Q1–Q6 of `areas/story-refinement.md` (a Member cannot read the record, who pays for another's waiting request, an edited
+item's old wording, the panel gone once done, sorting after an accepted criterion, a need dropped at filing) are held in the guide.
 
 ### Identity & Access
 2. Is there an intended self-service "forgot my password" flow? `areas/identity-access.md`

@@ -54,6 +54,7 @@ using Tcms.Tracker.Comments;
 using Tcms.Tracker.DocLinks;
 using Tcms.Tracker.Imports;
 using Tcms.Tracker.Issues;
+using Tcms.Tracker.Refinement;
 using Tcms.Tracker.Releases;
 using Tcms.Tracker.Releases.Packs;
 using Tcms.Tracker.Sorting;
@@ -174,6 +175,7 @@ public static class TcmsApp
             .MapNotificationChannelEndpoints()
             .MapIssueEndpoints()
             .MapIssueNeedEndpoints()
+            .MapRefinementEndpoints()
             .MapIssueSearchEndpoints()
             .MapSortingEndpoints()
             .MapWorkflowEndpoints()

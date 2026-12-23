@@ -21,6 +21,8 @@ import {
   projectSettings,
   aStack,
   anIssuePullRequest,
+  anAssistStatus,
+  aRefinement,
 } from '../../test/fixtures'
 import { BoardCardFace } from '../board/BoardCardFace'
 import { DndContext } from '@dnd-kit/core'
@@ -98,6 +100,9 @@ function mockReads(arms: Arms) {
       if (arms.failRollup) throw new Error('the rollup read failed')
       return arms.epicRollup ?? anEpicTimeRollup()
     }
+    // 048: the Refinement panel on an epic and a story asks whether AI is on and what waits.
+    if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
+    if (/^\/issues\/[^/]+\/refinement$/.test(path)) return aRefinement()
     if (/^\/issues\/[^/]+\/comments$/.test(path)) return arms.comments ?? []
     // 013 T6's `LinkedCasesPanel`, on every story. Anchored ahead of the detail arm like its
     // siblings, or `/issues/ACME-118/test-cases` would be served an `Issue`.

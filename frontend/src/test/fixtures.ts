@@ -223,6 +223,28 @@ import type {
   PackNoteInput,
   PackWriteInput,
   PackWriteResult,
+  Refinement,
+  RefinementRound,
+  RefinementItem,
+  RefinementNeed,
+  RefinementInput,
+  RefinementIssueInput,
+  RefinementOutcome,
+  RefinementOutcomeItem,
+  RefinementAcceptInput,
+  RefinementAcceptItem,
+  RefinementNeedInput,
+  RefinementAcceptResult,
+  RefinementCreated,
+  RefinementRejectInput,
+  RefinementMaterial,
+  RefinementMaterialComment,
+  RefinementMaterialParent,
+  RefinementMaterialChild,
+  RefinementAllowedType,
+  RefinementMaterialPage,
+  RefinementRequestInput,
+  RefinementRequest,
   ReleaseContents,
   ReleaseIssue,
   ReleasePartInput,
@@ -697,6 +719,7 @@ export function aBoardIssueCard(overrides: Partial<BoardIssueCard> = {}): BoardI
     needs: [],
     neededBy: [],
     failedIn: null,
+    refinementWaiting: 0,
     ...overrides,
   }
 }
@@ -3094,6 +3117,240 @@ export function aPackWriteInput(overrides: Partial<PackWriteInput> = {}): PackWr
 export function aPackWriteResult(overrides: Partial<PackWriteResult> = {}): PackWriteResult {
   return {
     parts: [],
+    ...overrides,
+  }
+}
+
+// --- story refinement (plan 048) ---
+
+/** An issue nobody has refined yet: refinable, no round, nothing waiting. */
+export function aRefinement(overrides: Partial<Refinement> = {}): Refinement {
+  return {
+    refinable: true,
+    blockedBy: null,
+    latest: null,
+    waiting: [],
+    acceptedCount: 0,
+    rejectedCount: 0,
+    rejected: [],
+    ...overrides,
+  }
+}
+
+/** A first round with no summary and no question, filed by a signed-in person. */
+export function aRefinementRound(overrides: Partial<RefinementRound> = {}): RefinementRound {
+  return {
+    proposalId: 'rp1',
+    round: 1,
+    summary: null,
+    questions: [],
+    createdAt: AT,
+    createdBy: aUserRef(),
+    byAssistant: false,
+    ...overrides,
+  }
+}
+
+/** A waiting proposed criterion. */
+export function aRefinementItem(overrides: Partial<RefinementItem> = {}): RefinementItem {
+  return {
+    id: 'ri1',
+    kind: 'CRITERION',
+    title: 'A signed-out session cannot be reused',
+    description: null,
+    type: null,
+    stack: null,
+    criteria: [],
+    needs: [],
+    ...overrides,
+  }
+}
+
+/** A need of another proposed issue. */
+export function aRefinementNeed(overrides: Partial<RefinementNeed> = {}): RefinementNeed {
+  return {
+    itemId: 'ri2',
+    issueKey: null,
+    title: 'Add the sign-out endpoint',
+    ...overrides,
+  }
+}
+
+/** A filing that proposes nothing. */
+export function aRefinementInput(overrides: Partial<RefinementInput> = {}): RefinementInput {
+  return {
+    ...overrides,
+  }
+}
+
+/** A proposed issue with its two required members. */
+export function aRefinementIssueInput(overrides: Partial<RefinementIssueInput> = {}): RefinementIssueInput {
+  return {
+    typeName: 'Sub-task',
+    title: 'Add the sign-out endpoint',
+    ...overrides,
+  }
+}
+
+/** What a filing that stored nothing answers. */
+export function aRefinementOutcome(overrides: Partial<RefinementOutcome> = {}): RefinementOutcome {
+  return {
+    proposalId: null,
+    round: null,
+    items: [],
+    ...overrides,
+  }
+}
+
+/** A criterion that was stored. */
+export function aRefinementOutcomeItem(overrides: Partial<RefinementOutcomeItem> = {}): RefinementOutcomeItem {
+  return {
+    kind: 'CRITERION',
+    title: 'A signed-out session cannot be reused',
+    added: true,
+    skipped: null,
+    ...overrides,
+  }
+}
+
+/** One item accepted as proposed. */
+export function aRefinementAcceptInput(overrides: Partial<RefinementAcceptInput> = {}): RefinementAcceptInput {
+  return {
+    items: [aRefinementAcceptItem()],
+    ...overrides,
+  }
+}
+
+/** Accepted as proposed: every other member is left out. */
+export function aRefinementAcceptItem(overrides: Partial<RefinementAcceptItem> = {}): RefinementAcceptItem {
+  return {
+    itemId: 'ri1',
+    ...overrides,
+  }
+}
+
+/** A need of another proposed issue, as an accept keeps it. */
+export function aRefinementNeedInput(overrides: Partial<RefinementNeedInput> = {}): RefinementNeedInput {
+  return {
+    itemId: 'ri2',
+    ...overrides,
+  }
+}
+
+/** An accept that added and created nothing: the items were accepted before. */
+export function aRefinementAcceptResult(overrides: Partial<RefinementAcceptResult> = {}): RefinementAcceptResult {
+  return {
+    refinement: aRefinement(),
+    created: [],
+    criteriaAdded: 0,
+    ...overrides,
+  }
+}
+
+/** The issue one accepted item became. */
+export function aRefinementCreated(overrides: Partial<RefinementCreated> = {}): RefinementCreated {
+  return {
+    itemId: 'ri2',
+    key: 'ACME-3',
+    ...overrides,
+  }
+}
+
+/** One item rejected. */
+export function aRefinementRejectInput(overrides: Partial<RefinementRejectInput> = {}): RefinementRejectInput {
+  return {
+    itemIds: ['ri1'],
+    ...overrides,
+  }
+}
+
+/** A story with nothing but its title, in a project with no active stack. */
+export function aRefinementMaterial(overrides: Partial<RefinementMaterial> = {}): RefinementMaterial {
+  return {
+    key: 'ACME-1',
+    title: 'Keep me signed in',
+    typeName: 'Story',
+    level: 'STORY',
+    description: null,
+    criteria: [],
+    comments: [],
+    parent: null,
+    children: [],
+    allowedTypes: [],
+    stacks: [],
+    pages: [],
+    accepted: [],
+    rejected: [],
+    waiting: [],
+    ...overrides,
+  }
+}
+
+/** One comment of the refined issue. */
+export function aRefinementMaterialComment(
+  overrides: Partial<RefinementMaterialComment> = {},
+): RefinementMaterialComment {
+  return {
+    author: aUserRef(),
+    at: AT,
+    body: 'Sign-out must end every session.',
+    ...overrides,
+  }
+}
+
+/** The epic of a refined story. */
+export function aRefinementMaterialParent(
+  overrides: Partial<RefinementMaterialParent> = {},
+): RefinementMaterialParent {
+  return {
+    key: 'ACME-9',
+    title: 'Accounts',
+    description: null,
+    ...overrides,
+  }
+}
+
+/** An existing child with no stack. */
+export function aRefinementMaterialChild(overrides: Partial<RefinementMaterialChild> = {}): RefinementMaterialChild {
+  return {
+    key: 'ACME-2',
+    title: 'Add the sign-out button',
+    typeName: 'Sub-task',
+    stackName: null,
+    status: 'To do',
+    ...overrides,
+  }
+}
+
+/** What a story breaks into. */
+export function aRefinementAllowedType(overrides: Partial<RefinementAllowedType> = {}): RefinementAllowedType {
+  return {
+    name: 'Sub-task',
+    needsStack: true,
+    ...overrides,
+  }
+}
+
+/** A linked documentation page. */
+export function aRefinementMaterialPage(overrides: Partial<RefinementMaterialPage> = {}): RefinementMaterialPage {
+  return {
+    id: 'dp1',
+    title: 'Sessions',
+    ...overrides,
+  }
+}
+
+/** Asking with no note. */
+export function aRefinementRequestInput(overrides: Partial<RefinementRequestInput> = {}): RefinementRequestInput {
+  return {
+    ...overrides,
+  }
+}
+
+/** The stored job. */
+export function aRefinementRequest(overrides: Partial<RefinementRequest> = {}): RefinementRequest {
+  return {
+    jobId: 'aj1',
     ...overrides,
   }
 }

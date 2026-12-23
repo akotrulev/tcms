@@ -16,6 +16,20 @@ public sealed class CardFaceTests
 
     private static IEnumerable<string> MovesOf(BoardIssueCard card) => card.AllowedTransitions.Select(status => status.Name);
 
+    [TestCase(true, 3)]
+    [TestCase(false, 0)]
+    public void Should_CountTheRefinementItemsThatWait(bool waits, int shown)
+    {
+        var world = new CardWorld();
+        var issue = world.Add(Story);
+        if (waits)
+        {
+            world.RefinementWaiting[issue.Id] = 3;
+        }
+
+        Assert.That(Card(world, issue).RefinementWaiting, Is.EqualTo(shown));
+    }
+
     [Test]
     public void Should_OfferEveryWorkflowMoveInStatusOrder_When_NoGuardBinds()
     {

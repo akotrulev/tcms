@@ -14,6 +14,7 @@ namespace Tcms.Tracker.Boards;
 /// <param name="Needs">The needs with an end among the project's live issues.</param>
 /// <param name="OpenReleases">Each active stack's open release in stack order, which a board that shows the DONE role offers as groups.</param>
 /// <param name="Verdicts">The newest test verdict of each issue that has one, in whichever release, by issue.</param>
+/// <param name="RefinementWaiting">How many proposed refinement items wait for review, by issue; an issue with none is absent.</param>
 internal sealed record ProjectRows(
     IReadOnlyList<IssueRow> Issues,
     IssueCatalogue Catalogue,
@@ -26,4 +27,5 @@ internal sealed record ProjectRows(
     IReadOnlyDictionary<Guid, StackRef> Stacks,
     IReadOnlyList<BoardOpenRelease> OpenReleases,
     IssueNeeds Needs,
-    IReadOnlyDictionary<Guid, CardVerdict> Verdicts);
+    IReadOnlyDictionary<Guid, CardVerdict> Verdicts,
+    IReadOnlyDictionary<Guid, int> RefinementWaiting);
