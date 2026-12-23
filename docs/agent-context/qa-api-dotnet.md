@@ -42,6 +42,9 @@ superseded 2026-12-19: the Java is deleted.
   `compose.yaml` names the project `tcms` whatever the directory, so a worktree shares volumes with the main checkout.
 
 ## Seams (tests/Tcms.IntegrationTests)
+- 045 Q4, `backend/tests/Tcms.Acceptance.045Q4/` (9, built and listed only): `RunRdAcceptanceTest : PackEntryTest` (`RunRdCutTheDepotAsync`, `RunRdWriteTheBookAsync`, `RunRdReferenceRunAsync`, `RunRdNineWaitsAsync`), `RunRdClient`, `RunRdViews` (run marks, release areas, pack carriers, run evidence), `RunRdPrompt` (literals, `Under(heading)`). Moving time back also moves `runbook_run_result.recorded_at`. `PackPromptText`/`PackPromptLiterals` read a prompt from any project.
+- 045 Q3, `backend/tests/Tcms.Acceptance.045Q3/` (24, built and listed only): `RunFinAcceptanceTest : PackEntryTest` seeds 12 issues, sheet and runbook per test (TD2's `CUT`+`BOOK`), `RunFinClient` (start, result, finish, read, list, confirm). Runs compare instants and the clock stands still: move `runbook_run.started_at`/`finished_at` back with `VerdictLetTimePassAsync`, checks and runs always together. A status's `IssueStatusRole` is `TO_DO`, `WORKING`, `IN_REVIEW`, `DONE`.
+- 045 Q2, `backend/tests/Tcms.Acceptance.045Q2/` (19, built and listed only): `RunStartClient` (runs, results, result files, the project upload link, the runbook calls a run needs), `RunStartTest : PackEntryTest` (a second Member `Nora`, session and assistant; `RunStartCutAsync`, `RunStartCloseAsync`), `RunStartAiTest : PackWriteTest` for the in-app, server-agent and CI credentials. A run's cut needs no more than `PackEntryCutAsync` + `savePackEntry`.
 - 040 Q2, a temporary `Q` project (`backend/tests/Tcms.Acceptance.040Q2/`, folded into `Acceptance/Sorting/` by G1): build with
   `--no-dependencies`, list with `--no-build --list-tests`; `Guid.NewGuid()` is banned there too (use `Ids`). `AssistTest` and
   `AssistProbe.ExecuteAsync/RowsAsync` (superuser SQL) are public and reusable from such a project.
@@ -521,3 +524,7 @@ superseded 2026-12-19: the Java is deleted.
   `PackWriteBodies`, `PackWriteText`. 8 tests, never run. Filing issues with AI on queues `issues.sort` jobs that the
   gateway claim also hands out: the drain deletes every other kind before a claim. `Host.Time.Advance` is safe on an
   `AssistTest` host; take sessions after advancing.
+- 045 Q1 runbooks: `tests/Tcms.Acceptance.045Q1/` (temporary, G1 folds it into `Acceptance/Runbooks/`): `RunbookAcceptanceTest`
+  (a base on `Acceptance/Packs/PackEntryTest`), `RunbookClient`, `RunbookBodies`, `RunbookCheck` (W-CL's K1 and K2),
+  `RunbookSweep` (six operations as one caller), `RunbookRepositoryProbe` (a SQL-seeded case and test run, and the reads over
+  them). 9 tests, never run.

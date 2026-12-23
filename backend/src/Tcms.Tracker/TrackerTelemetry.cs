@@ -87,6 +87,12 @@ internal static class TrackerTelemetry
     /// <summary>One close of a release, or of several, from the locks to the commit; tagged with its outcome.</summary>
     public const string ReleaseCloseSpan = "tracker.release.close";
 
+    /// <summary>One start of a runbook run, tagged with its outcome.</summary>
+    public const string ReleaseRunStartSpan = "tracker.release.run.start";
+
+    /// <summary>One save of a runbook's notes or of one of its tests, tagged with its operation and outcome.</summary>
+    public const string RunbookSaveSpan = "tracker.runbook.save";
+
     /// <summary>One part's sheet or material read, from the state check to the answer; tagged with its outcome.</summary>
     public const string PackReadSpan = "tracker.release.pack.read";
 

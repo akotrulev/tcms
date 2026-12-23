@@ -1,5 +1,6 @@
 using Tcms.Http.Contract;
 using Tcms.Tracker.Releases;
+using RunRef = Tcms.Tracker.Releases.RunRef;
 using static Tcms.Tracker.UnitTests.Workflow.WorkflowFixtures;
 
 namespace Tcms.Tracker.UnitTests.Releases;

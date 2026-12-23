@@ -6,7 +6,7 @@ import type {
   ReleaseIssue,
   UserRef,
 } from '../../api/types';
-import { areaTestStateLabels, testStateLabels } from '../../lib/labels';
+import { areaTestStateLabels, runWaitingFilterLabels, testStateLabels } from '../../lib/labels';
 import { listedId, releaseAreaAt } from './releaseGroups';
 import { isMustTest } from './testingSummary';
 
@@ -14,6 +14,11 @@ import { isMustTest } from './testingSummary';
 export const NONE = 'none';
 export const MINE = 'mine';
 export const NOBODY = 'nobody';
+/** The result filter's two choices about runbook runs (plan 045): in areas I own, and anywhere. */
+export const WAITING_MINE = 'waitingMine';
+export const WAITING = 'waiting';
+
+export type ResultFilter = IssueTestState | keyof typeof runWaitingFilterLabels;
 
 export const FILTER_PARAMS = [
   'audience',
@@ -31,7 +36,7 @@ export interface ReleaseFilters {
   /** {@link MINE}, {@link NOBODY} or a person's id. */
   owner: string | null;
   areaState: AreaTestState | null;
-  result: IssueTestState | null;
+  result: ResultFilter | null;
   mustTest: boolean;
   query: string;
 }
@@ -54,7 +59,10 @@ export function readFilters(
     area: listed(params.get('area'), contents?.areas),
     owner: params.get('owner') || null,
     areaState: memberOf(areaTestStateLabels, params.get('state')),
-    result: memberOf(testStateLabels, params.get('result')),
+    result: memberOf<ResultFilter>(
+      { ...testStateLabels, ...runWaitingFilterLabels },
+      params.get('result'),
+    ),
     mustTest: params.get('mustTest') === 'true',
     query: params.get('q') ?? '',
   };
@@ -83,13 +91,30 @@ export function filterIssues(
       && (filters.area === null || filters.area === (areaId ?? NONE))
       && ownedAs(filters.owner, ownerId, me)
       && (filters.areaState === null || filters.areaState === held?.testState)
-      && (filters.result === null || filters.result === issue.testState)
+      && resultMatches(filters.result, issue, ownerId, me)
       && (!filters.mustTest || isMustTest(issue))
       && [issue.key, issue.title, issue.summary ?? ''].some((text) =>
         text.toLowerCase().includes(wanted),
       )
     );
   });
+}
+
+/** A run's mark has a reason only while the issue waits for a person. */
+export function isWaiting({ run }: Pick<ReleaseIssue, 'run'>): boolean {
+  return run != null && run.waiting !== null;
+}
+
+function resultMatches(
+  wanted: ResultFilter | null,
+  issue: ReleaseIssue,
+  ownerId: string | null,
+  me: string | undefined,
+): boolean {
+  if (wanted === null) return true;
+  if (wanted === WAITING) return isWaiting(issue);
+  if (wanted === WAITING_MINE) return isWaiting(issue) && ownedAs(MINE, ownerId, me);
+  return wanted === issue.testState;
 }
 
 function ownedAs(wanted: string | null, ownerId: string | null, me: string | undefined): boolean {

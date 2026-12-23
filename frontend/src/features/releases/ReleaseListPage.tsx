@@ -21,6 +21,7 @@ import { Button } from '../../components/ui';
 import { NativeSelect } from '../../components/ui/native-select';
 import { formatDate, plural } from '../../lib/format';
 import { inProductionLabel, releaseStatusLabels } from '../../lib/labels';
+import { runbooksPath } from '../../lib/runbookPaths';
 import { AddStackHint } from './AddStackHint';
 import { releaseBadge } from './releaseBadge';
 import { leftOf } from './testingSummary';
@@ -113,14 +114,21 @@ export function ReleaseListPage() {
         documentTitle={project.data ? `Releases · ${project.data.name}` : 'Releases'}
         subtitle="Each stack has one open release — a cadence without inventing sprints, and no velocity to measure over them"
         actions={
-          <Button size="sm" asChild>
-            <RouterLink
-              to={`/projects/${projectId}/work?view=timeline`}
-              data-testid={`${TEST_ID}.Timeline`}
-            >
-              On the timeline
-            </RouterLink>
-          </Button>
+          <>
+            <Button size="sm" asChild>
+              <RouterLink to={runbooksPath(projectId)} data-testid={`${TEST_ID}.Runbooks`}>
+                Runbooks
+              </RouterLink>
+            </Button>
+            <Button size="sm" asChild>
+              <RouterLink
+                to={`/projects/${projectId}/work?view=timeline`}
+                data-testid={`${TEST_ID}.Timeline`}
+              >
+                On the timeline
+              </RouterLink>
+            </Button>
+          </>
         }
       />
 

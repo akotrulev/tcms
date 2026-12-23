@@ -1,5 +1,21 @@
 # fe-react — orientation cache
 
+**045 FE2 seams (2026-12-23, DELTA, no version-lane change):** routes `…/releases/:releaseId/runs/:runId`
+(`features/releases/RunPage.tsx` + `RunResults`, `RunAssumptions`; `RunResultView` is also the issue page's run evidence),
+`/projects/:projectId/runbooks` and `…/runbooks/:areaId` (`none` = No area; `?test=`, `?retired=1`) in
+`features/runbooks/`; `runbookDraft.ts` is pure. Addresses are spelled once in `lib/runbookPaths.ts`. Hooks
+`api/queries/runbooks.ts`, keys `runbooks`, `runbook`, `runbookRevisions`; a RUNNING run refetches every 10 s. The
+release page's area head and the pack now hold links, so a component drawing them needs a router. **`aRunbookRun()` is
+`RUNNING` with a null `areaId`** unless told otherwise. A file-remove confirmation takes `consequence`.
+
+**045 FE1 seams (2026-12-23, DELTA, no version-lane change):** runbook runs are read by `api/queries/runbookRuns.ts`
+(`useRunbookRun`, `useRunbookRuns`; **`runs.ts` is the test repository's runs**), keys `runbookRun` / `runbookRuns` under
+`['releases', id]`. In `features/releases/`: `RunMarks.tsx` (`RunMarks`, `OutcomeMark`), `RunPanel.tsx` + `runReport.ts`
+(the verdict drawer's **From run n**), `PackRuns.tsx`; the pack's checks are in `PackEntryCard.tsx`, and
+`useEntryWrites().saving` is a map of key to the flag being switched. `releaseFilters.ts` has `isWaiting` and
+`result=waiting|waitingMine`. A run is read only for a row with `run`, a part's runs only with `runCount > 0`: older
+pack and drawer tests throw on an unserved read.
+
 **044 FE2 seams (2026-12-23, DELTA, no version-lane change):** the release page draws each part's sheet
 (`features/releases/SheetStatus.tsx` = `AreaSheet` + `SheetStatus`, through `ReleaseAreaGroup`'s `sheet` slot) and
 **Write all on my key** (`WriteAll.tsx`). `useWritePacks.ts` owns the job list, the request and the gateway claims (one

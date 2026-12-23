@@ -5,7 +5,7 @@ using Tcms.Tenancy;
 namespace Tcms.Tracker.Persistence;
 
 /// <summary>
-/// One verdict on an issue of a cut release, or one smoke test of it, that a person recorded (plan 043). A row is added, never edited: the one with the newest id is the current one.
+/// One verdict on an issue of a cut release, or one smoke test of it, recorded by a person or by finishing a run (plans 043 and 045). A row is added, never edited: the one with the newest id is the current one.
 /// </summary>
 public sealed partial class ReleaseCheck : ICompanyOwned
 {
@@ -46,4 +46,14 @@ public sealed partial class ReleaseCheck : ICompanyOwned
     public DateTime CreatedAt { get; private set; }
 
     public Guid CreatedBy { get; private set; }
+
+    /// <summary>
+    /// The runbook_run the verdict names, or NULL.
+    /// </summary>
+    public Guid? RunId { get; private set; }
+
+    /// <summary>
+    /// Finishing that run recorded the verdict, rather than a person who named the run.
+    /// </summary>
+    public bool ByRun { get; private set; }
 }

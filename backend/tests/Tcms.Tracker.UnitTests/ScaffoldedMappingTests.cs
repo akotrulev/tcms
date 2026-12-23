@@ -21,6 +21,8 @@ public sealed class ScaffoldedMappingTests
         typeof(Issue), typeof(IssueComment), typeof(IssueDependency), typeof(IssueDocLink), typeof(IssueFact), typeof(IssueLabel), typeof(IssueLabelAssignment),
         typeof(IssueStatus), typeof(IssueTransition), typeof(IssueType), typeof(IssueWatcher), typeof(Release), typeof(ReleaseArea),
         typeof(ReleaseCheck), typeof(ReleasePackEntry), typeof(Stack), typeof(VerificationLink),
+        typeof(Runbook), typeof(RunbookTest), typeof(RunbookRevision), typeof(RunbookRun), typeof(RunbookRunResult),
+        typeof(RunbookRunIssue), typeof(RunbookRunAssumption),
     ];
 
     [TestCaseSource(nameof(Entities))]

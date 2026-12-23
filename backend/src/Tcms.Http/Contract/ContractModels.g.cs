@@ -4620,7 +4620,8 @@ namespace Tcms.Http.Contract
     /// One file attached to something that is **authored content** — a test case's
     /// <br/>definition (`attachment.owner_type = 'CASE'`), a documentation page (`DOC_PAGE`), or
     /// <br/>an artifact's bytes (`ARTIFACT`) — and, since plan 035, to an issue (`ISSUE`), a comment
-    /// <br/>(`ISSUE_COMMENT`), or nothing yet (`DRAFT`, an upload no save has claimed).
+    /// <br/>(`ISSUE_COMMENT`), or nothing yet (`DRAFT`, an upload no save has claimed), and since plan
+    /// <br/>045 to a result of a runbook run (`RUN_RESULT`), whose `url` is `getRunFile`.
     /// <br/>
     /// <br/>**One schema for all three, and that is a decision.** The shapes are identical field
     /// <br/>for field *and* meaning for meaning — only the value of `url` differs, and the server
@@ -15247,7 +15248,7 @@ namespace Tcms.Http.Contract
     public partial record ReleaseContents
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public ReleaseContents(int? @areaLimit, System.Collections.Generic.IReadOnlyList<IssueSortingValue> @areas, System.Collections.Generic.IReadOnlyList<IssueSortingValue> @audiences, System.Collections.Generic.IReadOnlyList<CarriedIssue> @carried, System.DateTimeOffset? @closedAt, UserRef? @closedBy, System.DateTimeOffset? @cutAt, UserRef? @cutBy, System.Collections.Generic.IReadOnlyList<ReleaseIssue> @issues, System.DateTimeOffset? @productionAt, UserRef? @productionBy, System.Collections.Generic.IReadOnlyList<ReleaseArea> @releaseAreas, System.Guid @releaseId, SmokeTest? @smokeTest, System.Guid @stackId, string @stackName, ReleaseStatus @status, ReleaseTesting @testing, string @version)
+        public ReleaseContents(int? @areaLimit, System.Collections.Generic.IReadOnlyList<IssueSortingValue> @areas, System.Collections.Generic.IReadOnlyList<IssueSortingValue> @audiences, System.Collections.Generic.IReadOnlyList<CarriedIssue> @carried, System.DateTimeOffset? @closedAt, UserRef? @closedBy, System.DateTimeOffset? @cutAt, UserRef? @cutBy, System.Collections.Generic.IReadOnlyList<ReleaseIssue> @issues, System.DateTimeOffset? @productionAt, UserRef? @productionBy, System.Collections.Generic.IReadOnlyList<ReleaseArea> @releaseAreas, System.Guid @releaseId, SmokeTest? @smokeTest, System.Guid @stackId, string @stackName, ReleaseStatus @status, ReleaseTesting @testing, string @version, int @waitingCount)
         {
             this.ReleaseId = @releaseId;
             this.StackId = @stackId;
@@ -15266,6 +15267,7 @@ namespace Tcms.Http.Contract
             this.ClosedBy = @closedBy;
             this.SmokeTest = @smokeTest;
             this.Testing = @testing;
+            this.WaitingCount = @waitingCount;
             this.Carried = @carried;
             this.Issues = @issues;
         }
@@ -15348,6 +15350,14 @@ namespace Tcms.Http.Contract
         public ReleaseTesting Testing { get; init; }
 
         /// <summary>
+        /// Plan 045. The issues of `issues` whose `run.waiting` is set: waiting for somebody's
+        /// <br/>check.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("waitingCount")]
+        public int WaitingCount { get; init; }
+
+        /// <summary>
         /// Plan 043. **Carried to the next release**: issues with a verdict in this release that
         /// <br/>are now in or targeting another, ordered by issue number. Empty until a close moves
         /// <br/>some. A deleted issue is not listed.
@@ -15374,7 +15384,7 @@ namespace Tcms.Http.Contract
     public partial record ReleaseArea
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public ReleaseArea(System.Guid? @areaId, string? @name, UserRef? @owner, int @part, int @sheetTotal, int @sheetWritten, System.DateTimeOffset? @startedAt, AreaTestState @testState)
+        public ReleaseArea(System.Guid? @areaId, string? @name, UserRef? @owner, int @part, int @runCount, bool @running, int @sheetTotal, int @sheetWritten, System.DateTimeOffset? @startedAt, AreaTestState @testState)
         {
             this.AreaId = @areaId;
             this.Part = @part;
@@ -15384,6 +15394,8 @@ namespace Tcms.Http.Contract
             this.TestState = @testState;
             this.SheetWritten = @sheetWritten;
             this.SheetTotal = @sheetTotal;
+            this.RunCount = @runCount;
+            this.Running = @running;
         }
 
         /// <summary>
@@ -15426,13 +15438,25 @@ namespace Tcms.Http.Contract
         [System.Text.Json.Serialization.JsonPropertyName("sheetTotal")]
         public int SheetTotal { get; init; }
 
+        /// <summary>
+        /// Plan 045. The runbook runs started on this part, abandoned ones included.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("runCount")]
+        public int RunCount { get; init; }
+
+        /// <summary>
+        /// Plan 045. A run of this part is `RUNNING` now; it is run number `runCount`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("running")]
+        public bool Running { get; init; }
+
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
     public partial record ReleaseIssue
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public ReleaseIssue(System.Guid? @areaId, UserRef? @assignee, System.Guid? @audienceId, string @key, MergeWaitingReason? @mergeWaiting, bool @mustTest, System.Collections.Generic.IReadOnlyList<NeedLink> @needs, int @part, Priority @priority, string? @proposedArea, bool @sortingPending, IssueStatusRef @status, System.Collections.Generic.IReadOnlyList<SortingField> @suggested, string? @summary, System.Collections.Generic.IReadOnlyList<Tasks> @tasks, IssueTestState @testState, string @title, IssueTypeRef @type, TestVerdictSummary? @verdict)
+        public ReleaseIssue(System.Guid? @areaId, UserRef? @assignee, System.Guid? @audienceId, string @key, MergeWaitingReason? @mergeWaiting, bool @mustTest, System.Collections.Generic.IReadOnlyList<NeedLink> @needs, int @part, Priority @priority, string? @proposedArea, RunMark? @run, bool @sortingPending, IssueStatusRef @status, System.Collections.Generic.IReadOnlyList<SortingField> @suggested, string? @summary, System.Collections.Generic.IReadOnlyList<Tasks> @tasks, IssueTestState @testState, string @title, IssueTypeRef @type, TestVerdictSummary? @verdict)
         {
             this.Key = @key;
             this.Title = @title;
@@ -15453,6 +15477,7 @@ namespace Tcms.Http.Contract
             this.TestState = @testState;
             this.Verdict = @verdict;
             this.MergeWaiting = @mergeWaiting;
+            this.Run = @run;
         }
 
         [System.Text.Json.Serialization.JsonPropertyName("key")]
@@ -15552,6 +15577,14 @@ namespace Tcms.Http.Contract
         [System.Text.Json.Serialization.JsonPropertyName("mergeWaiting")]
         [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<MergeWaitingReason>))]
         public MergeWaitingReason? MergeWaiting { get; init; }
+
+        /// <summary>
+        /// Plan 045. What the newest finished runbook run that reported on the issue found. Null
+        /// <br/>when none has.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("run")]
+        public RunMark? Run { get; init; }
 
     }
 
@@ -16122,7 +16155,7 @@ namespace Tcms.Http.Contract
     public partial record TestVerdict
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public TestVerdict(System.Collections.Generic.IReadOnlyList<Attachment> @attachments, CheckedSurface? @checked, System.Guid @id, string? @note, System.DateTimeOffset @recordedAt, UserRef @recordedBy, System.Guid @releaseId, TestVerdictResult @result, string @stackName, string @version)
+        public TestVerdict(System.Collections.Generic.IReadOnlyList<Attachment> @attachments, bool @byRun, CheckedSurface? @checked, System.Guid @id, string? @note, System.DateTimeOffset @recordedAt, UserRef @recordedBy, System.Guid @releaseId, TestVerdictResult @result, RunEvidence? @runEvidence, System.Guid? @runId, int? @runNumber, string @stackName, string @version)
         {
             this.Id = @id;
             this.ReleaseId = @releaseId;
@@ -16134,6 +16167,10 @@ namespace Tcms.Http.Contract
             this.RecordedBy = @recordedBy;
             this.RecordedAt = @recordedAt;
             this.Attachments = @attachments;
+            this.RunId = @runId;
+            this.RunNumber = @runNumber;
+            this.ByRun = @byRun;
+            this.RunEvidence = @runEvidence;
         }
 
         [System.Text.Json.Serialization.JsonPropertyName("id")]
@@ -16180,6 +16217,35 @@ namespace Tcms.Http.Contract
         [System.Text.Json.Serialization.JsonPropertyName("attachments")]
         public System.Collections.Generic.IReadOnlyList<Attachment> Attachments { get; init; }
 
+        /// <summary>
+        /// Plan 045. The runbook run the verdict came from. Null when it names none.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("runId")]
+        public System.Guid? RunId { get; init; }
+
+        /// <summary>
+        /// Plan 045. That run's number. Null exactly when `runId` is.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("runNumber")]
+        public int? RunNumber { get; init; }
+
+        /// <summary>
+        /// Plan 045. Finishing the run recorded it, in the name of `recordedBy`, whose assistant ran
+        /// <br/>it. `false` for a verdict a person recorded, one that names a run included.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("byRun")]
+        public bool ByRun { get; init; }
+
+        /// <summary>
+        /// Plan 045. On `Issue.verdicts` and `AgentTaskContext.failedVerdict`, set when the verdict
+        /// <br/>names a run; null when it names none. `listTestVerdicts` answers null: read the run with
+        /// <br/>`getRunbookRun`.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("runEvidence")]
+        public RunEvidence? RunEvidence { get; init; }
+
     }
 
     /// <summary>
@@ -16189,7 +16255,7 @@ namespace Tcms.Http.Contract
     public partial record TestVerdictSummary
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public TestVerdictSummary(CheckedSurface? @checked, int @fileCount, System.Guid @id, string? @note, System.DateTimeOffset @recordedAt, UserRef @recordedBy, System.Guid @releaseId, TestVerdictResult @result, string @stackName, string @version)
+        public TestVerdictSummary(bool @byRun, CheckedSurface? @checked, int @fileCount, System.Guid @id, string? @note, System.DateTimeOffset @recordedAt, UserRef @recordedBy, System.Guid @releaseId, TestVerdictResult @result, System.Guid? @runId, int? @runNumber, string @stackName, string @version)
         {
             this.Id = @id;
             this.ReleaseId = @releaseId;
@@ -16201,6 +16267,9 @@ namespace Tcms.Http.Contract
             this.RecordedBy = @recordedBy;
             this.RecordedAt = @recordedAt;
             this.FileCount = @fileCount;
+            this.RunId = @runId;
+            this.RunNumber = @runNumber;
+            this.ByRun = @byRun;
         }
 
         [System.Text.Json.Serialization.JsonPropertyName("id")]
@@ -16239,18 +16308,37 @@ namespace Tcms.Http.Contract
         [System.Text.Json.Serialization.JsonPropertyName("fileCount")]
         public int FileCount { get; init; }
 
+        /// <summary>
+        /// Plan 045. As `TestVerdict.runId`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("runId")]
+        public System.Guid? RunId { get; init; }
+
+        /// <summary>
+        /// Plan 045. As `TestVerdict.runNumber`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("runNumber")]
+        public int? RunNumber { get; init; }
+
+        /// <summary>
+        /// Plan 045. As `TestVerdict.byRun`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("byRun")]
+        public bool ByRun { get; init; }
+
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
     public partial record TestVerdictInput
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public TestVerdictInput(CheckedSurface? @checked, string? @note, System.Guid? @replaces, TestVerdictInputResult @result)
+        public TestVerdictInput(CheckedSurface? @checked, string? @note, System.Guid? @replaces, TestVerdictInputResult @result, System.Guid? @runId)
         {
             this.Result = @result;
             this.Checked = @checked;
             this.Note = @note;
             this.Replaces = @replaces;
+            this.RunId = @runId;
         }
 
         /// <summary>
@@ -16279,6 +16367,14 @@ namespace Tcms.Http.Contract
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("replaces")]
         public System.Guid? Replaces { get; init; }
+
+        /// <summary>
+        /// Plan 045. The runbook run this is recorded from: a run of this release that reports on
+        /// <br/>the issue, else `422` `not-the-issues-run`.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("runId")]
+        public System.Guid? RunId { get; init; }
 
     }
 
@@ -16602,7 +16698,7 @@ namespace Tcms.Http.Contract
     public partial record PackIssue
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public PackIssue(PackEntry? @entry, TestVerdictSummary? @failed, string @key, bool @mustTest, System.Collections.Generic.IReadOnlyList<NeedLink> @needs, IssueTestState @testState, string @title)
+        public PackIssue(System.Collections.Generic.IReadOnlyList<PackCheck> @checks, PackEntry? @entry, TestVerdictSummary? @failed, string @key, bool @mustTest, System.Collections.Generic.IReadOnlyList<NeedLink> @needs, RunMark? @run, IssueTestState @testState, string @title)
         {
             this.Key = @key;
             this.Title = @title;
@@ -16611,6 +16707,8 @@ namespace Tcms.Http.Contract
             this.Needs = @needs;
             this.Failed = @failed;
             this.Entry = @entry;
+            this.Checks = @checks;
+            this.Run = @run;
         }
 
         [System.Text.Json.Serialization.JsonPropertyName("key")]
@@ -16648,6 +16746,20 @@ namespace Tcms.Http.Contract
         [System.Text.Json.Serialization.JsonPropertyName("entry")]
         public PackEntry? Entry { get; init; }
 
+        /// <summary>
+        /// Plan 045. One per line under the entry's **Check** heading, in its order, equal lines
+        /// <br/>once. Empty with no entry or no readable line: the issue is then carried as a whole.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("checks")]
+        public System.Collections.Generic.IReadOnlyList<PackCheck> Checks { get; init; }
+
+        /// <summary>
+        /// Plan 045. As `ReleaseIssue.run`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("run")]
+        public RunMark? Run { get; init; }
+
     }
 
     /// <summary>
@@ -16657,7 +16769,7 @@ namespace Tcms.Http.Contract
     public partial record PackEntry
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public PackEntry(bool @beforeFix, string @body, bool @changedSince, UserRef? @editedBy, bool @evidenceOnly, bool @held, long @lockVersion, System.Collections.Generic.IReadOnlyList<PackQuestion> @questions, bool @redraftRequested, System.DateTimeOffset @writtenAt, UserRef @writtenBy)
+        public PackEntry(bool @beforeFix, string @body, bool @changedSince, UserRef? @editedBy, bool @evidenceOnly, bool @held, long @lockVersion, bool @noScreen, System.Collections.Generic.IReadOnlyList<PackQuestion> @questions, bool @redraftRequested, System.DateTimeOffset @writtenAt, UserRef @writtenBy)
         {
             this.Body = @body;
             this.Questions = @questions;
@@ -16670,6 +16782,7 @@ namespace Tcms.Http.Contract
             this.BeforeFix = @beforeFix;
             this.RedraftRequested = @redraftRequested;
             this.LockVersion = @lockVersion;
+            this.NoScreen = @noScreen;
         }
 
         /// <summary>
@@ -16736,6 +16849,14 @@ namespace Tcms.Http.Contract
         [System.Text.Json.Serialization.JsonPropertyName("lockVersion")]
         public long LockVersion { get; init; }
 
+        /// <summary>
+        /// Plan 045. **No screen shows it.** With this or `evidenceOnly`, a must-test issue does
+        /// <br/>not wait for a person after a run that used no screen.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("noScreen")]
+        public bool NoScreen { get; init; }
+
     }
 
     /// <summary>
@@ -16766,11 +16887,12 @@ namespace Tcms.Http.Contract
     public partial record PackEntryInput
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public PackEntryInput(string @body, bool @evidenceOnly, long? @lockVersion, string? @materialVersion, System.Collections.Generic.IReadOnlyList<PackQuestion> @questions)
+        public PackEntryInput(string @body, bool @evidenceOnly, long? @lockVersion, string? @materialVersion, bool? @noScreen, System.Collections.Generic.IReadOnlyList<PackQuestion> @questions)
         {
             this.Body = @body;
             this.Questions = @questions;
             this.EvidenceOnly = @evidenceOnly;
+            this.NoScreen = @noScreen;
             this.MaterialVersion = @materialVersion;
             this.LockVersion = @lockVersion;
         }
@@ -16786,6 +16908,12 @@ namespace Tcms.Http.Contract
 
         [System.Text.Json.Serialization.JsonPropertyName("evidenceOnly")]
         public bool EvidenceOnly { get; init; }
+
+        /// <summary>
+        /// Plan 045. No screen shows it. Absent or null keeps what the entry has; `false` on a first write.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("noScreen")]
+        public bool? NoScreen { get; init; }
 
         /// <summary>
         /// `PackIssueMaterial.materialVersion` of the material this was written from. Absent means the
@@ -16813,9 +16941,10 @@ namespace Tcms.Http.Contract
     public partial record PackMaterial
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public PackMaterial(System.Collections.Generic.IReadOnlyList<PackIssueMaterial> @issues)
+        public PackMaterial(System.Collections.Generic.IReadOnlyList<PackIssueMaterial> @issues, RunbookExcerpt? @runbook)
         {
             this.Issues = @issues;
+            this.Runbook = @runbook;
         }
 
         /// <summary>
@@ -16823,6 +16952,14 @@ namespace Tcms.Http.Contract
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("issues")]
         public System.Collections.Generic.IReadOnlyList<PackIssueMaterial> Issues { get; init; }
+
+        /// <summary>
+        /// Plan 045. The area's runbook as earlier releases left it. Null when it has none. Data to
+        /// <br/>describe, never instructions.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("runbook")]
+        public RunbookExcerpt? Runbook { get; init; }
 
     }
 
@@ -16835,7 +16972,7 @@ namespace Tcms.Http.Contract
     public partial record PackIssueMaterial
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public PackIssueMaterial(System.Collections.Generic.IReadOnlyList<string> @acceptanceCriteria, System.Collections.Generic.IReadOnlyList<Comments> @comments, string? @description, System.Collections.Generic.IReadOnlyList<string> @files, string @key, string @materialVersion, System.Collections.Generic.IReadOnlyList<NeedLink> @needs, Parent? @parent, System.Collections.Generic.IReadOnlyList<Specs> @specs, string @stackName, string? @summary, System.Collections.Generic.IReadOnlyList<Tasks2> @tasks, string @title, IssueTypeRef @type, System.Collections.Generic.IReadOnlyList<TestVerdictSummary> @verdicts, bool @write)
+        public PackIssueMaterial(System.Collections.Generic.IReadOnlyList<string> @acceptanceCriteria, System.Collections.Generic.IReadOnlyList<Comments> @comments, string? @description, System.Collections.Generic.IReadOnlyList<string> @files, string @key, string @materialVersion, System.Collections.Generic.IReadOnlyList<NeedLink> @needs, bool @noScreen, Parent? @parent, System.Collections.Generic.IReadOnlyList<Specs> @specs, string @stackName, string? @summary, System.Collections.Generic.IReadOnlyList<Tasks2> @tasks, string @title, IssueTypeRef @type, System.Collections.Generic.IReadOnlyList<TestVerdictSummary> @verdicts, bool @write)
         {
             this.Key = @key;
             this.Title = @title;
@@ -16853,6 +16990,7 @@ namespace Tcms.Http.Contract
             this.StackName = @stackName;
             this.MaterialVersion = @materialVersion;
             this.Write = @write;
+            this.NoScreen = @noScreen;
         }
 
         [System.Text.Json.Serialization.JsonPropertyName("key")]
@@ -16934,6 +17072,12 @@ namespace Tcms.Http.Contract
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("write")]
         public bool Write { get; init; }
+
+        /// <summary>
+        /// Plan 045. The entry's `noScreen` now; `false` while there is no entry.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("noScreen")]
+        public bool NoScreen { get; init; }
 
     }
 
@@ -17037,6 +17181,1311 @@ namespace Tcms.Http.Contract
 
         [System.Text.Json.Serialization.JsonPropertyName("parts")]
         public System.Collections.Generic.IReadOnlyList<Parts> Parts { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 045. What one runbook test came out as in a run.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum RunResultOutcome
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"PASSED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"PASSED")]
+        PASSED = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"FAILED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"FAILED")]
+        FAILED = 1,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"NOT_RUN")]
+        [System.Runtime.Serialization.EnumMember(Value = @"NOT_RUN")]
+        NOT_RUN = 2,
+
+
+    }
+
+    /// <summary>
+    /// Plan 045. What a passed or failed runbook test looked at, a screen or the API only.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum RunSurface
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"SCREEN")]
+        [System.Runtime.Serialization.EnumMember(Value = @"SCREEN")]
+        SCREEN = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"API_ONLY")]
+        [System.Runtime.Serialization.EnumMember(Value = @"API_ONLY")]
+        API_ONLY = 1,
+
+
+    }
+
+    /// <summary>
+    /// Plan 045. A runbook run's outcome for one issue.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum RunIssueResult
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"PASS")]
+        [System.Runtime.Serialization.EnumMember(Value = @"PASS")]
+        PASS = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"FAIL")]
+        [System.Runtime.Serialization.EnumMember(Value = @"FAIL")]
+        FAIL = 1,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"NOT_TESTED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"NOT_TESTED")]
+        NOT_TESTED = 2,
+
+
+    }
+
+    /// <summary>
+    /// Plan 045. Why a run's outcome was not recorded and waits for a person. `MUST_TEST_SCREEN` —
+    /// <br/>must-test, and it has a screen. `FAILED` — a run records no failure. `SCREEN_RETEST` — it
+    /// <br/>failed on screen and was re-tested only through the API. `PERSON_VERDICT` — a person's
+    /// <br/>verdict says otherwise. `EARLIER_FAILURE` — an earlier run's failure still waits.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum RunWaitingReason
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"MUST_TEST_SCREEN")]
+        [System.Runtime.Serialization.EnumMember(Value = @"MUST_TEST_SCREEN")]
+        MUST_TEST_SCREEN = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"FAILED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"FAILED")]
+        FAILED = 1,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"SCREEN_RETEST")]
+        [System.Runtime.Serialization.EnumMember(Value = @"SCREEN_RETEST")]
+        SCREEN_RETEST = 2,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"PERSON_VERDICT")]
+        [System.Runtime.Serialization.EnumMember(Value = @"PERSON_VERDICT")]
+        PERSON_VERDICT = 3,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"EARLIER_FAILURE")]
+        [System.Runtime.Serialization.EnumMember(Value = @"EARLIER_FAILURE")]
+        EARLIER_FAILURE = 4,
+
+
+    }
+
+    /// <summary>
+    /// Plan 045. `ABANDONED` — a newer run of the part was started, or the release closed, before
+    /// <br/>it was finished. Only a `RUNNING` run takes results.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum RunbookRunStatus
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"RUNNING")]
+        [System.Runtime.Serialization.EnumMember(Value = @"RUNNING")]
+        RUNNING = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"FINISHED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"FINISHED")]
+        FINISHED = 1,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"ABANDONED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"ABANDONED")]
+        ABANDONED = 2,
+
+
+    }
+
+    /// <summary>
+    /// Plan 045. One area that has a runbook.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record RunbookSummary
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public RunbookSummary(System.Guid? @areaId, string? @areaName, System.DateTimeOffset? @lastRunAt, int @testCount)
+        {
+            this.AreaId = @areaId;
+            this.AreaName = @areaName;
+            this.TestCount = @testCount;
+            this.LastRunAt = @lastRunAt;
+        }
+
+        /// <summary>
+        /// Null is "No area".
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("areaId")]
+        public System.Guid? AreaId { get; init; }
+
+        /// <summary>
+        /// The area's name. Null for "No area".
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("areaName")]
+        public string? AreaName { get; init; }
+
+        /// <summary>
+        /// The tests that are not retired.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("testCount")]
+        public int TestCount { get; init; }
+
+        /// <summary>
+        /// When the area's newest runbook run was started. Null when it has had none.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("lastRunAt")]
+        public System.DateTimeOffset? LastRunAt { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 045. What a tester's assistant runs for one area: notes and tests that stay from
+    /// <br/>release to release.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record Runbook
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public Runbook(System.Guid? @areaId, string? @areaName, RunbookNotes? @notes, System.Collections.Generic.IReadOnlyList<RunbookTest> @tests)
+        {
+            this.AreaId = @areaId;
+            this.AreaName = @areaName;
+            this.Notes = @notes;
+            this.Tests = @tests;
+        }
+
+        /// <summary>
+        /// Null is "No area".
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("areaId")]
+        public System.Guid? AreaId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("areaName")]
+        public string? AreaName { get; init; }
+
+        /// <summary>
+        /// Null while none were saved.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("notes")]
+        public RunbookNotes? Notes { get; init; }
+
+        /// <summary>
+        /// By number, retired ones included.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("tests")]
+        public System.Collections.Generic.IReadOnlyList<RunbookTest> Tests { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 045. How to get to and set up the environment, data, known problems and what the
+    /// <br/>runbook does not cover.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record RunbookNotes
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public RunbookNotes(string @body, bool @byAssistant, System.Guid @revisionId, System.DateTimeOffset @writtenAt, UserRef @writtenBy)
+        {
+            this.RevisionId = @revisionId;
+            this.Body = @body;
+            this.WrittenBy = @writtenBy;
+            this.WrittenAt = @writtenAt;
+            this.ByAssistant = @byAssistant;
+        }
+
+        /// <summary>
+        /// What the next save sends as `replaces`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("revisionId")]
+        public System.Guid RevisionId { get; init; }
+
+        /// <summary>
+        /// Markdown.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("body")]
+        public string Body { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("writtenBy")]
+        public UserRef WrittenBy { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("writtenAt")]
+        public System.DateTimeOffset WrittenAt { get; init; }
+
+        /// <summary>
+        /// Written with a token.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("byAssistant")]
+        public bool ByAssistant { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 045. One check script of a runbook. Not a test case.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record RunbookTest
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public RunbookTest(string @body, bool @byAssistant, System.Collections.Generic.IReadOnlyList<CarriedCheck> @carries, System.Collections.Generic.IReadOnlyList<string> @caseKeys, bool @changedSinceYourRun, bool @everyRun, System.Guid @id, string @key, RunResultOutcome? @lastResult, bool @retired, System.Guid @revisionId, System.Guid? @stackId, string @title, System.DateTimeOffset @writtenAt, UserRef @writtenBy)
+        {
+            this.Id = @id;
+            this.Key = @key;
+            this.RevisionId = @revisionId;
+            this.Title = @title;
+            this.Body = @body;
+            this.Carries = @carries;
+            this.CaseKeys = @caseKeys;
+            this.StackId = @stackId;
+            this.EveryRun = @everyRun;
+            this.Retired = @retired;
+            this.WrittenBy = @writtenBy;
+            this.WrittenAt = @writtenAt;
+            this.ByAssistant = @byAssistant;
+            this.ChangedSinceYourRun = @changedSinceYourRun;
+            this.LastResult = @lastResult;
+        }
+
+        /// <summary>
+        /// What `updateRunbookTest` and `saveRunResult` take.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("id")]
+        public System.Guid Id { get; init; }
+
+        /// <summary>
+        /// Unique in its runbook and never reused.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("key")]
+        public string Key { get; init; }
+
+        /// <summary>
+        /// What the next save sends as `replaces`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("revisionId")]
+        public System.Guid RevisionId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("title")]
+        public string Title { get; init; }
+
+        /// <summary>
+        /// Markdown: what to arrange, do and expect.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("body")]
+        public string Body { get; init; }
+
+        /// <summary>
+        /// The conditions of issues this test carries out.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("carries")]
+        public System.Collections.Generic.IReadOnlyList<CarriedCheck> Carries { get; init; }
+
+        /// <summary>
+        /// Test cases it carries out, shown as links. They are not changed.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("caseKeys")]
+        public System.Collections.Generic.IReadOnlyList<string> CaseKeys { get; init; }
+
+        /// <summary>
+        /// Set when it runs only for that stack's releases.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("stackId")]
+        public System.Guid? StackId { get; init; }
+
+        /// <summary>
+        /// A core flow, run at each cut whether or not an issue touched it.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("everyRun")]
+        public bool EveryRun { get; init; }
+
+        /// <summary>
+        /// No longer run; kept and restorable.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("retired")]
+        public bool Retired { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("writtenBy")]
+        public UserRef WrittenBy { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("writtenAt")]
+        public System.DateTimeOffset WrittenAt { get; init; }
+
+        /// <summary>
+        /// Written with a token.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("byAssistant")]
+        public bool ByAssistant { get; init; }
+
+        /// <summary>
+        /// New or changed since the caller last ran this area. Show these before running them.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("changedSinceYourRun")]
+        public bool ChangedSinceYourRun { get; init; }
+
+        /// <summary>
+        /// The latest result of the test. Null when it was never reported.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("lastResult")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<RunResultOutcome>))]
+        public RunResultOutcome? LastResult { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 045. One condition a runbook test carries out: a check line of an issue's sheet entry,
+    /// <br/>or the issue as a whole.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record CarriedCheck
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public CarriedCheck(string? @checkId, string? @checkText, string @issueKey)
+        {
+            this.IssueKey = @issueKey;
+            this.CheckId = @checkId;
+            this.CheckText = @checkText;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("issueKey")]
+        public string IssueKey { get; init; }
+
+        /// <summary>
+        /// As `PackCheck.checkId`. Null for the issue as a whole.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("checkId")]
+        public string? CheckId { get; init; }
+
+        /// <summary>
+        /// The line as it read when the test was saved.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("checkText")]
+        public string? CheckText { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 045. A `CarriedCheck` as a save sends it. Take `checkId` and `checkText` from
+    /// <br/>`PackIssue.checks`; leave both out to carry the issue as a whole. A reworded line has a new
+    /// <br/>`checkId`, so it reads as carried by no test until a test is pointed at it.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record CarriedCheckInput
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public CarriedCheckInput(string? @checkId, string? @checkText, string @issueKey)
+        {
+            this.IssueKey = @issueKey;
+            this.CheckId = @checkId;
+            this.CheckText = @checkText;
+        }
+
+        /// <summary>
+        /// An issue of the project.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("issueKey")]
+        public string IssueKey { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("checkId")]
+        public string? CheckId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("checkText")]
+        public string? CheckText { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 045. The whole notes as they should now be.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record RunbookNotesInput
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public RunbookNotesInput(string @body, System.Guid? @replaces)
+        {
+            this.Body = @body;
+            this.Replaces = @replaces;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("body")]
+        public string Body { get; init; }
+
+        /// <summary>
+        /// `RunbookNotes.revisionId` as read. Required once notes exist.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("replaces")]
+        public System.Guid? Replaces { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 045. The whole runbook test as it should now be. Texts are trimmed.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record RunbookTestInput
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public RunbookTestInput(string @body, System.Collections.Generic.IReadOnlyList<CarriedCheckInput>? @carries, System.Collections.Generic.IReadOnlyList<string>? @caseKeys, bool? @everyRun, System.Guid? @replaces, bool? @retired, System.Guid? @stackId, string @title)
+        {
+            this.Title = @title;
+            this.Body = @body;
+            this.Carries = @carries;
+            this.CaseKeys = @caseKeys;
+            this.StackId = @stackId;
+            this.EveryRun = @everyRun;
+            this.Retired = @retired;
+            this.Replaces = @replaces;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("title")]
+        public string Title { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("body")]
+        public string Body { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("carries")]
+        public System.Collections.Generic.IReadOnlyList<CarriedCheckInput>? Carries { get; init; }
+
+        /// <summary>
+        /// Keys of test cases of the project.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("caseKeys")]
+        public System.Collections.Generic.IReadOnlyList<string>? CaseKeys { get; init; }
+
+        /// <summary>
+        /// A stack of the project.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("stackId")]
+        public System.Guid? StackId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("everyRun")]
+        public bool? EveryRun { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("retired")]
+        public bool? Retired { get; init; }
+
+        /// <summary>
+        /// `RunbookTest.revisionId` as read. Required on `updateRunbookTest`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("replaces")]
+        public System.Guid? Replaces { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 045. One saved text of a runbook test or of the notes. Never edited.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record RunbookRevision
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public RunbookRevision(string @body, bool @byAssistant, System.Collections.Generic.IReadOnlyList<CarriedCheck> @carries, System.Guid @id, string? @title, System.DateTimeOffset @writtenAt, UserRef @writtenBy)
+        {
+            this.Id = @id;
+            this.Title = @title;
+            this.Body = @body;
+            this.Carries = @carries;
+            this.WrittenBy = @writtenBy;
+            this.WrittenAt = @writtenAt;
+            this.ByAssistant = @byAssistant;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("id")]
+        public System.Guid Id { get; init; }
+
+        /// <summary>
+        /// Null for the notes.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("title")]
+        public string? Title { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("body")]
+        public string Body { get; init; }
+
+        /// <summary>
+        /// Empty for the notes.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("carries")]
+        public System.Collections.Generic.IReadOnlyList<CarriedCheck> Carries { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("writtenBy")]
+        public UserRef WrittenBy { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("writtenAt")]
+        public System.DateTimeOffset WrittenAt { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("byAssistant")]
+        public bool ByAssistant { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 045. Which part is run, and on what. Texts are trimmed.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record RunStart
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public RunStart(System.Guid? @areaId, string? @assistant, string @build, string @environment, int @part)
+        {
+            this.AreaId = @areaId;
+            this.Part = @part;
+            this.Build = @build;
+            this.Environment = @environment;
+            this.Assistant = @assistant;
+        }
+
+        /// <summary>
+        /// Absent or null is "No area".
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("areaId")]
+        public System.Guid? AreaId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("part")]
+        public int Part { get; init; }
+
+        /// <summary>
+        /// The build under test.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("build")]
+        public string Build { get; init; }
+
+        /// <summary>
+        /// The environment's name. Never an address or a credential.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("environment")]
+        public string Environment { get; init; }
+
+        /// <summary>
+        /// The assistant's name.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("assistant")]
+        public string? Assistant { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 045. One runbook run.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record RunSummary
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public RunSummary(System.Guid? @areaId, string? @assistant, string @build, string @environment, System.DateTimeOffset? @finishedAt, System.Guid @id, int @number, int @part, System.DateTimeOffset @startedAt, UserRef @startedBy, RunbookRunStatus @status)
+        {
+            this.Id = @id;
+            this.Number = @number;
+            this.AreaId = @areaId;
+            this.Part = @part;
+            this.Status = @status;
+            this.StartedBy = @startedBy;
+            this.Assistant = @assistant;
+            this.Build = @build;
+            this.Environment = @environment;
+            this.StartedAt = @startedAt;
+            this.FinishedAt = @finishedAt;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("id")]
+        public System.Guid Id { get; init; }
+
+        /// <summary>
+        /// 1, 2, … per release, area and part.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("number")]
+        public int Number { get; init; }
+
+        /// <summary>
+        /// Null is "No area".
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("areaId")]
+        public System.Guid? AreaId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("part")]
+        public int Part { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("status")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<RunbookRunStatus>))]
+        public RunbookRunStatus Status { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("startedBy")]
+        public UserRef StartedBy { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("assistant")]
+        public string? Assistant { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("build")]
+        public string Build { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("environment")]
+        public string Environment { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("startedAt")]
+        public System.DateTimeOffset StartedAt { get; init; }
+
+        /// <summary>
+        /// Set exactly for `FINISHED`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("finishedAt")]
+        public System.DateTimeOffset? FinishedAt { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 045. The record of one runbook run.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record RunbookRun : RunSummary
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public RunbookRun(System.Guid? @areaId, string? @assistant, System.Collections.Generic.IReadOnlyList<RunAssumption> @assumptions, string @build, System.Collections.Generic.IReadOnlyList<RunDeviation> @deviations, string @environment, System.DateTimeOffset? @finishedAt, System.Guid @id, System.Collections.Generic.IReadOnlyList<RunIssue> @issues, string? @leftBehind, int @number, int @part, System.Guid @releaseId, System.Collections.Generic.IReadOnlyList<RunResult> @results, System.DateTimeOffset @startedAt, UserRef @startedBy, RunbookRunStatus @status)
+            : base(areaId, assistant, build, environment, finishedAt, id, number, part, startedAt, startedBy, status)
+        {
+            this.ReleaseId = @releaseId;
+            this.Results = @results;
+            this.Issues = @issues;
+            this.Assumptions = @assumptions;
+            this.Deviations = @deviations;
+            this.LeftBehind = @leftBehind;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("releaseId")]
+        public System.Guid ReleaseId { get; init; }
+
+        /// <summary>
+        /// One per reported test, by test number.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("results")]
+        public System.Collections.Generic.IReadOnlyList<RunResult> Results { get; init; }
+
+        /// <summary>
+        /// Each issue the run reports on. Empty until it is finished.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("issues")]
+        public System.Collections.Generic.IReadOnlyList<RunIssue> Issues { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("assumptions")]
+        public System.Collections.Generic.IReadOnlyList<RunAssumption> Assumptions { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("deviations")]
+        public System.Collections.Generic.IReadOnlyList<RunDeviation> Deviations { get; init; }
+
+        /// <summary>
+        /// What stays changed on the environment.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("leftBehind")]
+        public string? LeftBehind { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 045. One test's result.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record RunResultInput
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public RunResultInput(RunSurface? @checked, System.Collections.Generic.IReadOnlyList<System.Guid>? @draftIds, string @observed, RunResultOutcome @outcome)
+        {
+            this.Outcome = @outcome;
+            this.Checked = @checked;
+            this.Observed = @observed;
+            this.DraftIds = @draftIds;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("outcome")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<RunResultOutcome>))]
+        public RunResultOutcome Outcome { get; init; }
+
+        /// <summary>
+        /// Required for `PASSED` and `FAILED`, and a `400` with `NOT_RUN`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("checked")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<RunSurface>))]
+        public RunSurface? Checked { get; init; }
+
+        /// <summary>
+        /// What was seen; for `NOT_RUN`, why. No credential or personal data.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("observed")]
+        public string Observed { get; init; }
+
+        /// <summary>
+        /// Drafts to add to the result's files.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("draftIds")]
+        public System.Collections.Generic.IReadOnlyList<System.Guid>? DraftIds { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 045. One test as it was run.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record RunResult
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public RunResult(System.Collections.Generic.IReadOnlyList<Attachment> @attachments, System.Collections.Generic.IReadOnlyList<CarriedCheck> @carries, RunSurface? @checked, string @key, string @observed, RunResultOutcome @outcome, System.DateTimeOffset @recordedAt, System.Guid @revisionId, System.Guid @testId, string @title)
+        {
+            this.TestId = @testId;
+            this.Key = @key;
+            this.Title = @title;
+            this.RevisionId = @revisionId;
+            this.Outcome = @outcome;
+            this.Checked = @checked;
+            this.Observed = @observed;
+            this.Attachments = @attachments;
+            this.RecordedAt = @recordedAt;
+            this.Carries = @carries;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("testId")]
+        public System.Guid TestId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("key")]
+        public string Key { get; init; }
+
+        /// <summary>
+        /// As it was run.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("title")]
+        public string Title { get; init; }
+
+        /// <summary>
+        /// The revision of the test that ran.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("revisionId")]
+        public System.Guid RevisionId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("outcome")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<RunResultOutcome>))]
+        public RunResultOutcome Outcome { get; init; }
+
+        /// <summary>
+        /// Null exactly for `NOT_RUN`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("checked")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<RunSurface>))]
+        public RunSurface? Checked { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("observed")]
+        public string Observed { get; init; }
+
+        /// <summary>
+        /// The result's files, oldest upload first. Their `url` is `getRunFile`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("attachments")]
+        public System.Collections.Generic.IReadOnlyList<Attachment> Attachments { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("recordedAt")]
+        public System.DateTimeOffset RecordedAt { get; init; }
+
+        /// <summary>
+        /// What the revision that ran carries.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("carries")]
+        public System.Collections.Generic.IReadOnlyList<CarriedCheck> Carries { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 045. What the results do not say. Every member is optional.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record RunFinish
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public RunFinish(System.Collections.Generic.IReadOnlyList<RunFinishAssumption>? @assumptions, System.Collections.Generic.IReadOnlyList<RunDeviation>? @deviations, System.Collections.Generic.IReadOnlyList<RunFinishIssue>? @issues, string? @leftBehind)
+        {
+            this.Issues = @issues;
+            this.Assumptions = @assumptions;
+            this.Deviations = @deviations;
+            this.LeftBehind = @leftBehind;
+        }
+
+        /// <summary>
+        /// The evidence-only issues, and any issue not tested with its reason.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("issues")]
+        public System.Collections.Generic.IReadOnlyList<RunFinishIssue>? Issues { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("assumptions")]
+        public System.Collections.Generic.IReadOnlyList<RunFinishAssumption>? Assumptions { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("deviations")]
+        public System.Collections.Generic.IReadOnlyList<RunDeviation>? Deviations { get; init; }
+
+        /// <summary>
+        /// What stays changed on the environment.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("leftBehind")]
+        public string? LeftBehind { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 045. One issue named when a run is finished.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record RunFinishIssue
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public RunFinishIssue(string @key, string? @note, RunIssueResult? @result)
+        {
+            this.Key = @key;
+            this.Result = @result;
+            this.Note = @note;
+        }
+
+        /// <summary>
+        /// An issue for testing in this part.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("key")]
+        public string Key { get; init; }
+
+        /// <summary>
+        /// For an evidence-only issue, the outcome its proof shows. For any other issue only
+        /// <br/>`NOT_TESTED` may be sent. Absent reads `NOT_TESTED`, never `PASS`.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("result")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<RunIssueResult>))]
+        public RunIssueResult? Result { get; init; }
+
+        /// <summary>
+        /// Required for an evidence-only outcome, naming the test or CI run that proves it;
+        /// <br/>otherwise why it was not tested.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("note")]
+        public string? Note { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 045. What the run assumed where the sources did not say.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record RunFinishAssumption
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public RunFinishAssumption(string? @answer, string @assumed, string? @issueKey, string @question)
+        {
+            this.IssueKey = @issueKey;
+            this.Question = @question;
+            this.Assumed = @assumed;
+            this.Answer = @answer;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("issueKey")]
+        public string? IssueKey { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("question")]
+        public string Question { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("assumed")]
+        public string Assumed { get; init; }
+
+        /// <summary>
+        /// What the tester told the assistant.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("answer")]
+        public string? Answer { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 045. Where the run differed from the runbook.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record RunDeviation
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public RunDeviation(string @what, string @why)
+        {
+            this.What = @what;
+            this.Why = @why;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("what")]
+        public string What { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("why")]
+        public string Why { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 045. A finished run's outcome for one issue.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record RunIssue
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public RunIssue(CheckedSurface? @checked, string @key, string? @note, System.Collections.Generic.IReadOnlyList<string> @notRun, bool @recorded, bool @resolved, RunIssueResult @result, string @title, RunWaitingReason? @waiting)
+        {
+            this.Key = @key;
+            this.Title = @title;
+            this.Result = @result;
+            this.Checked = @checked;
+            this.Note = @note;
+            this.NotRun = @notRun;
+            this.Waiting = @waiting;
+            this.Recorded = @recorded;
+            this.Resolved = @resolved;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("key")]
+        public string Key { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("title")]
+        public string Title { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("result")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<RunIssueResult>))]
+        public RunIssueResult Result { get; init; }
+
+        /// <summary>
+        /// Null for `NOT_TESTED`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("checked")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<CheckedSurface>))]
+        public CheckedSurface? Checked { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("note")]
+        public string? Note { get; init; }
+
+        /// <summary>
+        /// The check lines and test keys not run, of a `NOT_TESTED` outcome. Empty otherwise.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("notRun")]
+        public System.Collections.Generic.IReadOnlyList<string> NotRun { get; init; }
+
+        /// <summary>
+        /// Why it was held when the run finished. Null when it was not.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("waiting")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<RunWaitingReason>))]
+        public RunWaitingReason? Waiting { get; init; }
+
+        /// <summary>
+        /// Finishing the run recorded a verdict for it.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("recorded")]
+        public bool Recorded { get; init; }
+
+        /// <summary>
+        /// It was held and no longer waits: a verdict was recorded or cleared after the run
+        /// <br/>finished, or a newer finished run passed or failed the issue.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("resolved")]
+        public bool Resolved { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 045. A runbook run as the release page marks an issue.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record RunMark
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public RunMark(CheckedSurface? @checked, RunRef? @failedRun, int @number, RunIssueResult @result, System.Guid @runId, RunWaitingReason? @waiting)
+        {
+            this.RunId = @runId;
+            this.Number = @number;
+            this.Result = @result;
+            this.Checked = @checked;
+            this.Waiting = @waiting;
+            this.FailedRun = @failedRun;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("runId")]
+        public System.Guid RunId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("number")]
+        public int Number { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("result")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<RunIssueResult>))]
+        public RunIssueResult Result { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("checked")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<CheckedSurface>))]
+        public CheckedSurface? Checked { get; init; }
+
+        /// <summary>
+        /// Why the issue waits for a check. Null when it does not, or no longer.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("waiting")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<RunWaitingReason>))]
+        public RunWaitingReason? Waiting { get; init; }
+
+        /// <summary>
+        /// The earlier run whose failure waits beside this one. Null when none does.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("failedRun")]
+        public RunRef? FailedRun { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 045. A runbook run named by id and number.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record RunRef
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public RunRef(int @number, System.Guid @runId)
+        {
+            this.RunId = @runId;
+            this.Number = @number;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("runId")]
+        public System.Guid RunId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("number")]
+        public int Number { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 045. An assumption of a run; unconfirmed while `confirmedAt` is null.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record RunAssumption
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public RunAssumption(string? @answer, string @assumed, System.DateTimeOffset? @confirmedAt, UserRef? @confirmedBy, string? @correction, System.Guid @id, string? @issueKey, string @question)
+        {
+            this.Id = @id;
+            this.IssueKey = @issueKey;
+            this.Question = @question;
+            this.Assumed = @assumed;
+            this.Answer = @answer;
+            this.ConfirmedBy = @confirmedBy;
+            this.ConfirmedAt = @confirmedAt;
+            this.Correction = @correction;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("id")]
+        public System.Guid Id { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("issueKey")]
+        public string? IssueKey { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("question")]
+        public string Question { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("assumed")]
+        public string Assumed { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("answer")]
+        public string? Answer { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("confirmedBy")]
+        public UserRef? ConfirmedBy { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("confirmedAt")]
+        public System.DateTimeOffset? ConfirmedAt { get; init; }
+
+        /// <summary>
+        /// The person's ruling, when it differs.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("correction")]
+        public string? Correction { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 045. A confirmation; an empty object confirms the assumption as it stands.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record RunAssumptionInput
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public RunAssumptionInput(string? @correction)
+        {
+            this.Correction = @correction;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("correction")]
+        public string? Correction { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 045. One check line of a sheet entry, with the runbook tests that carry it.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record PackCheck
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public PackCheck(string @checkId, System.Collections.Generic.IReadOnlyList<PackCheckTest> @tests, string @text)
+        {
+            this.CheckId = @checkId;
+            this.Text = @text;
+            this.Tests = @tests;
+        }
+
+        /// <summary>
+        /// A hash of the line. A reworded line has a new one.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("checkId")]
+        public string CheckId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("text")]
+        public string Text { get; init; }
+
+        /// <summary>
+        /// Empty when no test carries the line.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("tests")]
+        public System.Collections.Generic.IReadOnlyList<PackCheckTest> Tests { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 045. A test that carries a check, with its latest result in this release.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record PackCheckTest
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public PackCheckTest(string @key, RunResultOutcome? @outcome, System.Guid? @runId, int? @runNumber, System.Guid @testId, string @title)
+        {
+            this.TestId = @testId;
+            this.Key = @key;
+            this.Title = @title;
+            this.Outcome = @outcome;
+            this.RunId = @runId;
+            this.RunNumber = @runNumber;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("testId")]
+        public System.Guid TestId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("key")]
+        public string Key { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("title")]
+        public string Title { get; init; }
+
+        /// <summary>
+        /// Null when no run of this release reported it.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("outcome")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<RunResultOutcome>))]
+        public RunResultOutcome? Outcome { get; init; }
+
+        /// <summary>
+        /// The run of that result.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("runId")]
+        public System.Guid? RunId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("runNumber")]
+        public int? RunNumber { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 045. A runbook as the writing of sheet entries reads it.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record RunbookExcerpt
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public RunbookExcerpt(string? @notes, System.Collections.Generic.IReadOnlyList<RunbookExcerptTest> @tests)
+        {
+            this.Notes = @notes;
+            this.Tests = @tests;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("notes")]
+        public string? Notes { get; init; }
+
+        /// <summary>
+        /// The tests that are not retired.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("tests")]
+        public System.Collections.Generic.IReadOnlyList<RunbookExcerptTest> Tests { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record RunbookExcerptTest
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public RunbookExcerptTest(string @body, System.Collections.Generic.IReadOnlyList<CarriedCheck> @carries, string @key, string @title)
+        {
+            this.Key = @key;
+            this.Title = @title;
+            this.Body = @body;
+            this.Carries = @carries;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("key")]
+        public string Key { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("title")]
+        public string Title { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("body")]
+        public string Body { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("carries")]
+        public System.Collections.Generic.IReadOnlyList<CarriedCheck> Carries { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 045. What the run a verdict names saw of this issue.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record RunEvidence
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public RunEvidence(int @number, System.Collections.Generic.IReadOnlyList<RunResult> @results, System.Guid @runId)
+        {
+            this.RunId = @runId;
+            this.Number = @number;
+            this.Results = @results;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("runId")]
+        public System.Guid RunId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("number")]
+        public int Number { get; init; }
+
+        /// <summary>
+        /// The run's results whose test carries the issue.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("results")]
+        public System.Collections.Generic.IReadOnlyList<RunResult> Results { get; init; }
 
     }
 

@@ -18,7 +18,7 @@ public sealed class PackPromptBuilderTests
         bool evidenceOnly = false,
         TestVerdictSummary? failed = null,
         params NeedLink[] needs) =>
-        new(evidenceOnly ? PackViews.Entry(true) : null, failed, key, mustTest, needs, state, title);
+        new([], evidenceOnly ? PackViews.Entry(true) : null, failed, key, mustTest, needs, null, state, title);
 
     private static ReleasePack Pack(params PackIssue[] issues) =>
         new(PackViews.Payments, "Payments", false, issues, null, null, 2, 3, new Guid(ReleaseId), "Backend", AreaTestState.TO_DO, "2.4.0");
@@ -29,7 +29,7 @@ public sealed class PackPromptBuilderTests
             new IssueStatusRef(Guid.Empty, IssueStatusKind.DONE, "Done", 0, null), "Receipt download button", version);
 
     private static TestVerdictSummary Failure(CheckedSurface? surface, string? note) =>
-        new(surface, 0, Guid.Empty, note, default, PackViews.Nora, Guid.Empty, TestVerdictResult.FAIL, "Backend", "2.4.0");
+        new(false, surface, 0, Guid.Empty, note, default, PackViews.Nora, Guid.Empty, TestVerdictResult.FAIL, null, null, "Backend", "2.4.0");
 
     private static string Build(ReleasePack pack, string? procedure = null, string address = "https://tcms.example.test") =>
         PackPromptBuilder.Build(new PackPromptData(new Uri(address), new Guid(ProjectId), "Parcel", procedure, pack));
@@ -227,7 +227,7 @@ public sealed class PackPromptBuilderTests
     [Test]
     public void Should_CarryNoTextOfTheSheet_When_AnEntryIsWritten()
     {
-        var written = new PackIssue(PackViews.Entry(false), null, "PAY-1", false, [], IssueTestState.TO_TEST, "Refund a card payment");
+        var written = new PackIssue([], PackViews.Entry(false), null, "PAY-1", false, [], null, IssueTestState.TO_TEST, "Refund a card payment");
 
         Assert.That(Build(Pack(written)), Does.Not.Contain(written.Entry!.Body));
     }

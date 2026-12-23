@@ -9,4 +9,7 @@ namespace Tcms.Tenancy;
 /// <param name="OwnerId">The person answerable for it: the caller identity for the whole request.</param>
 /// <param name="RoleId">The role the token carries — the cap's first half.</param>
 /// <param name="ProjectId">The one project it may reach, or null — the cap's second half, a hard scope.</param>
-public sealed record ApiTokenPrincipal(Guid TokenId, Guid CompanyId, Guid OwnerId, Guid RoleId, Guid? ProjectId);
+/// <param name="Purpose">The row's <c>purpose</c>: <c>API</c>, or one of the two in-house assistants' (plan 039). Not
+/// defaulted, so no caller can turn an assistant's credential into a person's by leaving it out.</param>
+public sealed record ApiTokenPrincipal(
+    Guid TokenId, Guid CompanyId, Guid OwnerId, Guid RoleId, Guid? ProjectId, string Purpose);

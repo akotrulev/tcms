@@ -57,4 +57,9 @@ public sealed partial class ReleasePackEntry : ICompanyOwned
     public DateTime? RedraftRequestedAt { get; private set; }
 
     public long LockVersion { get; private set; }
+
+    /// <summary>
+    /// The issue has nothing a person can see on a screen.
+    /// </summary>
+    public bool NoScreen { get; private set; }
 }

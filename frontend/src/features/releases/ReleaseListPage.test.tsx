@@ -385,6 +385,7 @@ describe('a failed read', () => {
     // The timeline link and the filters are above the region, so a failed list does not take the
     // reader's exits with it — `DataRegion`'s scoping rule, asserted rather than assumed.
     expect(screen.getByTestId('Releases.Timeline')).toBeInTheDocument()
+    expect(screen.getByTestId('Releases.Runbooks')).toHaveAttribute('href', '/projects/p1/runbooks')
     expect(screen.getByTestId('Releases.Filters')).toBeInTheDocument()
   })
 

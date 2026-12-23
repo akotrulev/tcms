@@ -58,9 +58,13 @@ internal sealed class ApiTokenAuthenticator(IServiceScopeFactory scopes, TimePro
 
         var owner = await scope.ServiceProvider.GetRequiredService<IAppUserRepository>().FindByIdAsync(token.OwnerId, cancellationToken);
         return owner is { IsActive: true }
-            ? new ApiTokenPrincipal(token.Id, token.CompanyId, token.OwnerId, token.RoleId, token.ProjectId)
+            ? PrincipalOf(token)
             : null;
     }
+
+    /// <summary>A row as the request carries it, its <c>purpose</c> with it: what a token may run a runbook turns on (plan 045).</summary>
+    internal static ApiTokenPrincipal PrincipalOf(ApiToken token) =>
+        new(token.Id, token.CompanyId, token.OwnerId, token.RoleId, token.ProjectId, token.Purpose);
 
     private async Task<ApiTokenLookup?> LookUpAsync(string digest, CancellationToken cancellationToken)
     {
@@ -97,6 +101,6 @@ internal sealed class ApiTokenAuthenticator(IServiceScopeFactory scopes, TimePro
             await db.SaveChangesAsync(cancellationToken);
         }
 
-        return new ApiTokenPrincipal(token.Id, token.CompanyId, token.OwnerId, token.RoleId, token.ProjectId);
+        return PrincipalOf(token);
     }
 }

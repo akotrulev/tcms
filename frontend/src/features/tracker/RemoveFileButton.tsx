@@ -39,7 +39,12 @@ export function FileRemoveButton({
   testId,
   afterRemove,
   remove,
-}: RemoveFileProps & { remove: (attachmentId: string) => Promise<unknown> }) {
+  consequence = 'The file is deleted for everyone. Text that shows it will read “File removed”.',
+}: RemoveFileProps & {
+  remove: (attachmentId: string) => Promise<unknown>;
+  /** What the confirmation says goes with the file. */
+  consequence?: string;
+}) {
   const me = useCurrentUserId();
   const gate = useCan(projectId);
   const [open, setOpen] = useState(false);
@@ -82,9 +87,7 @@ export function FileRemoveButton({
       >
         <DialogHeader>
           <DialogTitle className="break-all">Remove {attachment.filename}?</DialogTitle>
-          <DialogDescription>
-            The file is deleted for everyone. Text that shows it will read “File removed”.
-          </DialogDescription>
+          <DialogDescription>{consequence}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="quiet" onClick={() => setOpen(false)}>

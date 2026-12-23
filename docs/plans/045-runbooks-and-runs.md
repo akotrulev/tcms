@@ -5,7 +5,7 @@ back, and the release shows per issue what was run, the result, the evidence and
 failures and must-test screens waiting for the tester. Spec:
 `docs/specs/2026-12-20-runbooks-and-runs-design.md` (system plan 024, F16).
 
-**Status:** Nothing built; nothing is built but unverified. Re-planned 2026-12-22 to plan format v7 (D10).
+**Status:** Built: the contract and schema (C1, B1), test design and the six test tasks (TD1, TD2, Q1–Q6), runbooks (B2), starting a run, its results and files (B3; Q2's 19 tests green), the CLI and MCP tools (T1) and the screens (FE1, FE2). Next: B4 (finishing), then B5, E1, G1, DOC1. Built and unverified: the spans `tracker.runbook.save` and `tracker.release.run.start`, which no test asserts; the second try of a start that meets a unique index (the release lock leaves no way to provoke it); the web app and the CLI and MCP against the real server (D12); Q3's and Q4's tests are not run yet. Re-planned 2026-12-22 to plan format v7 (D10).
 **Runs after plan 044** (D7): Plan Queue starts it when that plan merges, beside plans 047 and 048 (and 050, if it is still going). Next after that: C1 and B1, with TD1 and TD2 beside them, then Q1. Every acceptance test is unwritten. The only metered work is the evaluation and one real run, both the owner's (`## Go-live checks`).
 
 **Runs after:** 044
@@ -195,6 +195,38 @@ session.
 
 **D9 — TD1 and TD2 run beside C1 and B1 (2026-12-21).** They read the spec, the plan and the test harness, nothing C1 or B1 writes, so they start with the plan and write only their own documents. ~~Q1 still waits for TD2 and B1, and the implementation for Q1: the acceptance tests stay written before the code they prove.~~ → superseded 2026-12-22 by D10: TD2 blocks nothing, and a Q task waits for TD1 and the contract and stubs only. Cost: none.
 
+**D13 — The migration is `V40__runbooks.sql` (2026-12-23, TD1).** D2 and the spec say `V30`, after `V29`; `master` now holds `V36__release_cut.sql` (`release_area`), `V38__release_testing.sql` (`release_check`) and `V39__release_packs.sql` (`release_pack_entry`), and DbUp runs in number order, so on a fresh database `V30` would alter tables that do not exist yet. B1 takes `V40`. Cost: §2's name and the spec's `V30` are history.
+
+**D14 — Owners for what no task named (2026-12-23, TD1).** `RunbookTest.changedSinceYourRun` and `lastResult` and `RunbookSummary.lastRunAt` need runs, but B2 builds the runbook reads before runs exist and B3's deliverable lists none of them: B3 builds them, Q2 asserts them (`TP-033`). AC17 is bound to Q2, which runs before finish exists: Q3 also asserts that finish refuses CI, the in-app assistant, the server agent and another person (`TP-057`). Cost: B3 and Q3 are slightly larger.
+
+**D15 — A later "not tested" does not end a wait (2026-12-23, TD1).** §2's "Waiting now" reads the newest finished run that reported on the issue, so a newer not-tested run over an issue with a verdict (recording row 3, no `waiting`) would clear a `PERSON_VERDICT` or `SCREEN_RETEST` wait. The spec ("until somebody records or clears a verdict on it after the run finished, or a newer finished run passes or fails it") and the contract's `RunIssue.resolved` say it stands. Built to the spec: B4 and B5 keep such a wait (`TP-064`, `TP-086`). Cost: §2's one-row definition needs one more case.
+
+**D16 — `runEvidence` is a member of `TestVerdict` (2026-12-23, C1).** The spec gives it to issue detail `verdicts[]` and the agent context's `failedVerdict` only. Built: one schema, required and nullable, so `listTestVerdicts` has the member too and answers null there. A separate `IssueVerdict` schema would redden plan 043's read-only package tests, which serve `testVerdict()` as an issue's verdict. 043's `TestingJourneys.test.tsx` also builds a summary by spreading a whole verdict, so both `testVerdictSummary` factories drop `runEvidence`. Cost: the history rows carry one always-null member.
+
+**D17 — "Already reads this result" is the issue's test state (2026-12-23, TD2).** §2's recording row 2 can be read as "the latest verdict's result equals the outcome", under which a re-test that fails again meets the old `FAIL`, records nothing and waits for nothing; or as what the issue reads, where **Ready to re-test** is not Failed, so the new failure waits `FAILED`. The cases follow the second (the spec's "reads", plan 043's states): `TC-RB-035`. Cost: B4's row 2 takes the test state, not only the latest result.
+
+**D18 — Q6's tests fix the command and tool inputs (2026-12-23, Q6).** The spec and §2 name the commands, tools, views and actions, not their flags or inputs, and a test has to pass some. CLI, all under `release`: `runbook STACK [VERSION] --area A`; `runbook-save STACK VERSION --area A` with `--notes-file F [--replaces REV]` or `--test-file F [--test TEST_ID]` (F is a `RunbookTestInput` as JSON, its `replaces` inside; `--test` updates, without it adds); `run-start STACK VERSION --area A [--part n] --build B --environment E [--assistant NAME]`; `run-result STACK VERSION RUN_ID TEST_ID --outcome PASSED|FAILED|NOT_RUN [--checked SCREEN|API_ONLY] --observed TEXT [--file PATH]...`; `run-finish STACK VERSION RUN_ID --file F` (F is a `RunFinish` as JSON); `runs STACK VERSION --area A [--part n]`; `pack-save … --no-screen`. MCP: inputs are the contract's member names beside `release` (the release's id), `area`, `part`, `runId` and `testId`; `upload-link` takes `filename` and `contentType` alone. `--file` follows `issue comment` on `run-result` and `case propose` on `run-finish`. Cost: one flag reads two ways in one family.
+
+**D19 — The web's runbook-run hooks are `api/queries/runbookRuns.ts` (2026-12-23, FE1).** §3 lists `api/queries/runs.ts` as new, for FE1 and FE2; that file exists and holds the test repository's runs. Built: a file of its own, and FE2's run writes go there too. Cost: none.
+
+**D20 — The user guide's lines go to G1 (2026-12-23, T1).** Both `guideCopies.test.ts` compare the registries with `frontend/src/features/help/sections.tsx`. The task's files are the packages and the surface spec, it says the web app is not T1's, and FE tasks own that tree; leaving the guide stale reddens two tests until G1. Built as plan 044 D19: not edited, the lines named in G1's prompt.
+
+**D21 — `tcms_read_runbook` has a raised result ceiling (2026-12-23, T1).** A runbook is one unpaged answer of up to 10 000 characters a test; at the default ceiling a cut answer loses tests that are then not run. The surface spec's budget rule raises it only where truncation misleads. Set to 200 000, as `tcms_read_pack`; the pins in `reads.test.ts` and `server.test.ts` name it.
+
+**D22 — What T1 added beyond its bullets (2026-12-23, T1).** `tcms_write_pack` takes `noScreen` too: the writing job reaches the sheet only through it, and B5's `WritePack.md` is to set the mark. A test file, a run finish or an action with a member the contract does not have, and `replaces` without a test id (or the reverse), are refused before anything is sent, not left to the server: a dropped member would clear what it named. `release pack` prints each check's `checkId` (a test's `carries` needs it), and the issue reads print `runEvidence`. 403 `assistant-not-allowed` and 409 `runbook-changed` / `run-finished` have their own sentences in `client/src/core/refusal.ts`.
+
+**D23 — What Q1's tests fix where the spec and the contract say nothing (2026-12-23, Q1).** B2 builds to them. (a) A notes or test revision's `id` in the history is the `revisionId` that save answered, and every save adds one, a retire and a restore included. (b) `runbook.saved` has the acting person as its actor; the first save of each of two areas leaves two rows, and a refused call leaves none. (c) A foreign `stackId` is `400` filed under `stackId`; a `caseKeys` entry or `issueKey` that is none of the project's is `400` with some field error, its name free. (d) A carry sent with `checkId` and `checkText` reads back as sent and in order, with no sheet entry behind it. (e) Two first tests added at once to one area both answer `201`. (f) On all six operations a CI credential gets `403`; another company's caller and one with no grant get `404`, writes included. Cost: B2 may not refuse a `checkId` it cannot find on a sheet.
+
+**D24 — `assistant` on a run is what the start sent (2026-12-23, Q2).** The spec's `## Data model` and `V40`'s column comment read `runbook_run.assistant` as "the connection's name", NULL for a session; the contract takes `RunStart.assistant`, "The assistant's name", and `TC-RB-055` expects `Claude Code`. `TP-019` follows the contract and the case: a token named `nora-bot` that sends `Claude Code` reads `Claude Code`. What a start without the member reads is not asserted. Cost: B3 stores the member; if the connection's name should win, `TP-019` stays red until G1.
+
+**D25 — What B2 settled where the spec and the contract say nothing (2026-12-23, B2).** (a) A carried check with `checkText` and no `checkId` is refused `400`; the other reading stores it as the whole issue, which would claim more than was sent. (b) `listRunbooks` leaves out the runbook of a retired area, and `getRunbook` on that area is `404`; the other reading of "one entry per area with a runbook" lists it, where no area name is left to show. (c) The material's `runbook` leaves out another stack's tests as well as retired ones. (d) A read leaves out the carry of a deleted issue and the key of a deleted test case (history rows keep the carry), so that saving what was read, retiring included, is not refused. (e) Two limits the contract lacks: `checkId` 64 characters, `checkText` 20 000. Cost: each is a small change if the spec owner reads it the other way.
+
+**D26 — Where the web differs from `## Experience` (2026-12-23, FE2).** (a) Runbook notes and test text are typed in a plain Markdown textarea, not `MarkdownEditor.tsx`: the editor uploads drafts and no runbook write claims one, so a pasted file would be swept and read "File removed". (b) The web adds a carried issue as a whole only: a check line's id is the server's, read from a sheet; lines a test already carries are shown, kept and removable. (c) **Runs (n)** links to the part's What to check page, which lists its runs (there is no runs screen), and **Run n running** stays text, as the release's contents carry no id for it. (d) The drawer's **From run n** link leaves the page, and a verdict being typed there is lost without a warning. Cost: a test is pointed at a check line by an assistant or the CLI.
+
+**D27 — What B3 settled where the spec and the contract say nothing (2026-12-23, B3).** (a) A report is judged starter first, then release state, then run state; the other reading checks the release first, which tells a non-starter of a closed release `release-frozen` rather than `403`. (b) `changedSinceYourRun` is "the test's current text was saved after the caller last started a run of this area", any release and whatever became of the run; the other reading compares the revisions that run ran, which says nothing of a test it did not report. (c) `lastResult` is the test's newest result by anybody. (d) A `draftIds` entry already on the result is `409 not-your-draft`, as any id that is no draft; a client that retries a report sends it without them. (e) Removing a file of a closed release is `422 release-frozen` to anybody who can see the project, before the permission is judged, as a verdict's file is. Cost: each is a small change if the spec owner reads it the other way.
+
+**D28 — A part that has runs stays listed (2026-12-23, B3).** The contract makes "an area with no issues in it" a `404` on `listRunbookRuns`; a close carries what did not pass out of the release, so an area could lose all its issues and its runs would become unlistable, against "a release in any state". Built: runs found answer the list; with none, the release needs a release area for the part (or part 1 of an unsplit area with issues), else `404`. `startRunbookRun` keeps the contract's reading. Cost: the list answers where the letter of the contract says `404`.
+
 ## Answered questions (2026-12-20)
 
 **O1 — Which of a run's results count as the verdict at once: the run records passed and not tested;
@@ -245,6 +277,7 @@ build output 8k; read-back 10k; churn ×1.2.
   problem types.
 - `npm run gen:api` in `frontend/` and `packages/client/`.
 - **Not in C1:** server code (B1–B5), tools (T1), screens (FE1, FE2), the acceptance tests (Q1–Q6).
+- **As built (2026-12-23):** `docs/specs/openapi.yaml` carries the fifteen operations (`listRunbooks` :12927 to `createProjectUploadLink` :13467), 33 new schemas and the changed ones; both TypeScript copies regenerated. Where the spec was silent: `setRunbookNotes` answers `RunbookNotes`, add and update answer `RunbookTest`; `updateRunbookTest` takes the **whole test** (absent `carries`/`caseKeys` empty, `stackId` none, `everyRun`/`retired` false); a save sends `CarriedCheckInput` (only `issueKey` required); `ReleaseArea.running` is a boolean, the running run being number `runCount`; `listRunbookRuns` requires `part` and answers in any release state; `RunFinishIssue.result` absent reads `NOT_TESTED`; `confirmRunAssumption` takes `RunAssumptionInput` and declares `422 release-frozen`; a closed release wins over `run-finished`. New named enums `RunResultOutcome`, `RunSurface`, `RunIssueResult`, `RunWaitingReason`, `RunbookRunStatus`. Also written: 33 aliases in `frontend/src/api/types.ts`, a factory per new non-enum schema in both `fixtures.ts`. Both `contractBodies.ts` and `lib/labels.ts` untouched (no new member on an existing enum). `runEvidence`: D16. Gate green: client 3 files / 13 tests; `npm run build` in `frontend/`, then 27 files / 432 tests. Also green: `npm run build` and lint in `packages/`, frontend lint, the CLI and MCP `release*` tests (76, 67). `Tcms.ContractGen.Tests` is red until B1, 2 of 23 (`Should_MatchTheCommittedFile…`, `Should_DeclareOneTypePerComponentSchema…`); so are 2 of 12 `ContractConventionTests` (`Should_HaveAGeneratedModel…`, `Should_NameTheSameMembers…`), its source-text rules passing. A scratch generation compiles and removes or renames no existing C# type. Unverified: no server answers these operations yet. Not committed: the queue commits.
 
 ### B1 — V30, scaffolded entities, contract models, 501 stubs
 
@@ -266,6 +299,7 @@ scaffold output 15k, compile fixes 12k; test output 8k; churn ×1.2.
 - Entities through `tools/scaffold.sh`, never by hand. `docs/specs/2026-07-30-tcms-erd.md` gains the tables.
 - `AttachmentOwner.RunResult` and the widened check, held equal by the existing test.
 - **Not in B1:** behaviour (B2–B5), the acceptance tests (Q1–Q4).
+- **As built (2026-12-23):** `backend/db/migrations/V40__runbooks.sql` (D13): the seven tables (`:13`–`:221`), `release_check.run_id`/`by_run`, `release_pack_entry.no_screen`, `RUN_RESULT`, a nullable `upload_link.issue_id`. Where the spec was silent: `runbook.notes_revision_id` and `runbook_test.revision_id` have no FK (the revision points back; EF could not insert the pair in one save); the FKs on `test_id`, `revision_id`, `run_id` and `check_id` of results, run issues and `release_check` have no `ON DELETE` action; `runbook_run_assumption.issue_id` is `SET NULL`; `finished_at` is required for `FINISHED` and not refused otherwise; `answer` has no limit. Entities scaffolded (no behaviour partials yet); `AttachmentOwner.RunResult`; `ContractModels.g.cs` regenerated; ERD §7c point 10. The fifteen operations are stubbed by `ContractStubEndpoints` (no endpoint file maps one, so `ContractStubEndpointsTests.cs` needed no change). New members serve placeholders: `ReleaseCheckViews.cs:49`, `:57`; `ReleaseContentsReader.cs:133`, `:160`, `:183`, `:227`; `ReleaseAreaService.cs:131`; `Packs/PackReader.cs:76`, `:84`, `:107`; `Packs/PackMaterialReader.cs:96`, `:113`. Tests: new `Schema/RunbookSchemaTests.cs` (second running run of a part refused, and the other constraints); the table lists, the policy count (119 → 126), the owner case and the unit tests' positional constructors updated, no assertion weakened. Gate green: ContractGen writes no diff; build 0 warnings; format clean; `ContractGen.Tests` 23; `Server.UnitTests` (filtered, plus `TcmsModel`) 6; `ArchitectureTests` 157; `~.Schema.` 165. Also `Tracker.UnitTests` 1541, `AttachmentOwner` 12. `Tcms.ContractTests` is 44 of 47: the three reds (`Should_NameTheSameMembers…`, `Should_ServeTheOperation…`, `Should_AccountForEveryOperation…`) name the operations still without a handler, and stay until B2–B4 serve them. Unverified: no test calls one of the fifteen operations. Not committed: the queue commits.
 
 ### TD1 — the test plan
 
@@ -284,6 +318,7 @@ the check.
   AC15's newest run and AC21; Q5 J1–J4 and AC14's page; Q6 AC20 and AC7's upload paths.
 - The two rule tables of §2 get their own rows, one per table row.
 - **Not in TD1:** cases (TD2) and tests.
+- **As built (2026-12-23):** `docs/test-plans/045-runbooks-and-runs.md`, 102 rows (`TP-001`–`TP-102`), AC1–AC23 and J1–J4 traced (§10.1), the two tables one row each (§10.3), the spec's error table (§10.4), Ready and Done (§11), 13 open questions (§12). Tests each Q list shows: Q1 9, Q2 19, Q3 24, Q4 9, Q5 5, Q6 12. Found: D13 (migration number), D14 (members and a refusal with no owner), D15 (when a wait ends). Existing tests B5 will turn red: `backend/tests/Tcms.IntegrationTests/Acceptance/Packs/PromptTests.cs:33`, `:75`, `:121`. The contract was read while C1 was still writing it. Nothing was run (no gate).
 
 ### TD2 — the test cases
 
@@ -298,6 +333,7 @@ journey case for J1–J4, each citing the spec's `AC<k>` and its `TP-` row, with
 - Worked examples: every row of the outcome and recording tables; the check-line names of five lines that
   differ only in marker, case and closing punctuation and two that differ in words.
 - **Not in TD2:** automation.
+- **As built (2026-12-23):** `docs/test-cases/045-runbooks-and-runs.md`, 85 cases (`TC-RB-001`–`085`; P1 68, P2 14, P3 3), and its basis `045-runbooks-and-runs-basis.md` (conditions, §8, open questions Q-1–Q-14). AC1–AC23, J1–J4 and `TP-001`–`TP-102` are traced by matrices generated from the Source column; `TP-096` (G1) and `TP-101` (`toolScopes.test.ts`) have no case. Literals for the Q tasks: W-CL (`checkId`s, computed once with `shasum -a 256`; the five variant lines are `fd8f3dcd8c2aaf51`), W-RUN1, W-O, W-R, W-HS, W-W, W-RA, W-P (prompt substrings), W-L. Found: D17; open for the spec owner: a failure that still waits is carried or refused by nothing at close (Q-10, `TC-RB-072`), the contract's `resolved` and the spec disagree once a later pass waits beside a failure (Q-13), `failedRun` with two waiting failures (Q-14). Nothing was run (no gate).
 
 ### Q1 — API acceptance tests: runbooks
 
@@ -323,6 +359,7 @@ deliverable. It runs none.
 - AC22 is asserted on `getPackMaterial`'s `runbook` member, which B2 builds.
 - **Read-only from here:** B2 treats these tests as the spec and repairs wiring only.
 - **Not in Q1:** runs (Q2, Q3), the reads of B5 (Q4), UI (Q5), package tests (Q6), fixing anything.
+- **As built (2026-12-23):** `backend/tests/Tcms.Acceptance.045Q1/`, 9 tests: `RunbookTests.cs` 8 (TP-006–012, TP-014) and `RunbookAccessTests.cs` 1 (TP-013), each with `Category("AC<k>")` and `Category("TP-…")`. Base `RunbookAcceptanceTest : PackEntryTest`; `RunbookClient`, `RunbookBodies`, `RunbookCheck` (`checkId`s are W-CL's K1 and K2), `RunbookSweep`, `RunbookRepositoryProbe` (the case and test run of TP-011 are written by SQL, as the harness does), `QSuiteSetup`; `IsTestProject` set, not in `Tcms.slnx`, nothing under `Harness/`. What the tests fix beyond the contract: D23. Gate green: `dotnet build tests/Tcms.Acceptance.045Q1 --no-dependencies` 0 warnings; `--list-tests` shows 9; `dotnet format` of the project clean. Unverified: none of the 9 has run, so a wiring defect is possible. Not committed: the queue commits.
 
 ### B2 — runbooks, check lines and the sheet's new parts
 
@@ -345,6 +382,7 @@ read-back 10k; churn ×1.2.
 - Design its unit tests branch by branch (the floor is measured in G1). The span `tracker.runbook.save` is
   named in `As built`, asserted by a test where one exists, else listed in `Status:` as built but unverified.
 - **Not in B2:** runs (B3, B4), `checks` on the pack read (B5).
+- **As built (2026-12-23):** the six operations are served by `Releases/Runbooks/` (`RunbookEndpoints.cs`, mapped at `TcmsApp.cs:199`; `RunbookService`, `RunbookReader`, `RunbookRules`, `RunbookOutcome`, `CheckLines`, `RevisionColumns`), with `Runbook*.Behaviour.cs`, `ProblemResults.RunbookChanged()` and `ReleaseFacts.LiveCaseKeysAsync`. `noScreen`: `PackReader.cs:107`, `PackMaterialReader.cs:103`; the material's `runbook`: `PackMaterialReader.cs:88`. A save locks the runbook row (`FOR NO KEY UPDATE`); the first one inserts it with `ON CONFLICT DO NOTHING`. Audit `runbook.saved` (target `runbook`; `revisionId`, `testKey`). Signals: span `tracker.runbook.save` (`operation` = `notes`, `add`, `update`; outcome) and one Information log per save. A `checkText` sent without its `checkId` is `400` at `carries[i].checkId` (OQ12, D25). Placeholders for B3 (D14): `RunbookReader.cs:41` `lastRunAt` null, `:167` `changedSinceYourRun` false, `:171` `lastResult` null. `CheckLines.Read(body)` has no caller until B4 and B5; it takes `## Check` and `**Check**` headings. Gate green on the final code: build 0 warnings; `format --verify-no-changes` exit 0; `Tracker.UnitTests` filtered 96 passed; `Acceptance.045Q1` 9 passed, first run, no wiring repair; `ArchitectureTests` 157 passed. Five deliberate breaks reddened 21 of the unit tests, then were reverted. **Built and unverified:** no test asserts the span; `noScreen` through `savePackEntry`, `getReleasePack` and `getPackMaterial` is unit-tested at the entry, the input and the wire mapping and never against a server; no test reaches the 300-test limit; the 044 unit tests whose call sites gained the argument (`PackInputTests`, `PackShapeTests`, `PackWriteRequestsTests`) were compiled, not run; `Tcms.ContractTests` was not run. Coverage is G1's. Not committed: the queue commits.
 
 ### Q2 — API acceptance tests: starting a run, results and files
 
@@ -369,6 +407,7 @@ deliverable. It runs none.
 - **Read-only from here:** B3 treats these tests as the spec and repairs wiring only.
 - **Not in Q2:** finish, outcomes and recording (Q3), the page and pack reads (Q4), UI, packages, fixing
   anything.
+- **As built (2026-12-23):** `backend/tests/Tcms.Acceptance.045Q2/`, 19 tests: `RunTests.cs` (13, TP-015–024, TP-030, TP-031, TP-033), `RunAccessTests.cs` with `RunAccessTests` (5, AC17, TP-025–029, on `PackWriteTest`) and `RunIsolationTests` (TP-032, on `PackEntryTest`); helpers `RunStartClient`, `RunStartBodies`, `RunStartSweep`, `RunStartTest`, `RunStartAiTest`. TD2's Nora is a second Member seeded per test (in AC17's class she is `Milo`, the other Member `Bo`). `TC-RB-038`'s `runCount` and `running` are not asserted: B5 fills them and Q4's `TP-063` reads them. D24. Gate green: `dotnet build tests/Tcms.Acceptance.045Q2 --no-dependencies` 0 warnings, 0 errors; `--list-tests` 19; `dotnet format` on the project clean. Built and unverified: none of the 19 has run. Not committed: the queue commits.
 
 ### B3 — runs: start, results, files
 
@@ -395,6 +434,7 @@ churn ×1.2.
 - The span `tracker.release.run.start` is named in `As built`, asserted by a test where one exists, else
   listed in `Status:` as built but unverified.
 - **Not in B3:** finish (B4).
+- **As built (2026-12-23):** the seven operations are served: `Releases/Runs/` (`RunService`, `RunReader`, `RunRules`, `RunEndpoints.MapRunbookRunEndpoints`, `RunbookRunOutcome`, the bodies), `Attachments/RunFiles.cs`, `UploadLinkService.IssueForProjectAsync`; problem types `assistant-not-allowed`, `run-finished`, `area-owned`, `not-a-runbook-test`. `ApiTokenPrincipal` gained a required `Purpose`, made in one place (`ApiTokenAuthenticator.PrincipalOf`). The part is taken by `ReleaseAreaService.TakeAsync` (`ReleaseAreaService.cs:51`), not by `SetAsync`, which would clear the area's name and commit on its own. A close abandons running runs at `ReleaseStepService.cs:270`. A report locks its run's row; a start locks the release row and, should the unique indexes still find two, runs once more. `getRunbookRun` reads `issues`, `assumptions` and `deviations` empty (`RunReader.cs:47-53`) until B4 writes them. D14's three fields are filled in `RunbookReader`. Audit: `release.run_started` on the release, and a removed run file writes the existing `release.file_removed`. Signals: span `tracker.release.run.start` (`RunService.cs:136`; no test asserts it), logs for a start, a report and a removed file. D27, D28. No wiring repair in Q2. Gate green: build 0 warnings, `dotnet format --verify-no-changes` clean, Auth `~Purpose` 3 passed, Tracker `~Releases.Runs|~RunFiles|~UploadLink` 100 passed, `Tcms.Acceptance.045Q2` 19 passed, architecture 157 passed; also `~RunbookRowTests` 15 passed. Q2 was run with `Storage__MinFreePercent=1`: this disk is over 95 % full, and without it 5 tests stop on `507 disk-nearly-full` before reaching the code. Built and unverified: the span and the second try. Not committed: the queue commits.
 
 ### Q3 — API acceptance tests: finishing, outcomes, what is recorded and what waits
 
@@ -421,6 +461,18 @@ deliverable. It runs none.
   `getReleaseContents`, the pack and the issue show is Q4's.
 - **Read-only from here:** B4 treats these tests as the spec and repairs wiring only.
 - **Not in Q3:** the release page, pack and issue reads (Q4), UI, packages, fixing anything.
+- **As built (2026-12-23):** `backend/tests/Tcms.Acceptance.045Q3/`: `RunFinishTests.cs`, 24 tests, TP-034–057;
+  `RunFinAcceptanceTest` (over 044's `PackEntryTest`: the cases' `CUT` and `BOOK`), `RunFinClient`,
+  `RunFinBodies`, `RunFinShop`, `RunFinSaw`, `RunFinCheck` (W-CL literals), `QSuiteSetup`. Not in `Tcms.slnx`,
+  nothing under `Harness/`. Gate: build 0 warnings, `--list-tests` shows the 24; `dotnet format` over the project
+  clean. **Built and unverified:** none of the 24 has been run. What the tests assume beyond the contract:
+  `RunIssue.notRun` holds the check lines as written (a closing period is ignored) and the keys of tests reported
+  `NOT_RUN`, never a test nobody reported (W-O row O6a lists K6 and K7 only); `note` is `no sheet` with no
+  entry; `finishedAt` and `confirmedAt` come from the injected `TimeProvider`; a must-test issue's further
+  failure still reads `MUST_TEST_SCREEN` (row 4 before row 5, TP-052). Where TD2 says a fresh run per row, the
+  rows are successive runs of one release, ordered so each row's expected values hold; every finish and record
+  is followed by moving checks, issue times and runs back a minute. W-RUN1 is staged without `csv.png` (files are
+  Q2's). Every finished run of the world is Payments part 1.
 
 ### B4 — finishing: outcomes, what is recorded, what waits
 
@@ -468,6 +520,7 @@ deliverable. It runs none.
 - AC4 asserts the prompt's text for the three shapes as literals of TD2's cases, never a copy of the builder.
 - **Read-only from here:** B5 treats these tests as the spec and repairs wiring only.
 - **Not in Q4:** the screens (Q5), packages (Q6), fixing anything.
+- **As built (2026-12-23):** `backend/tests/Tcms.Acceptance.045Q4/`: `RunReadTests.cs` with 9 tests, one per row `TP-058`–`066`, over `RunRdAcceptanceTest : PackEntryTest` (`CUT`, `BOOK`, `W-RUN1` with `csv.png`; a second Member `Nora` with her assistant, so Milo is `World.Member`). `TP-064` holds `W-W`'s nine rows as nine issues of one release, not a release per row, and leaves row h's `resolved` unasserted (Q-13). `TP-062` saves `W-CL`'s five variant lines in one entry, not one row each. Not asserted, as no literal or contract line fixes them: the last run's outcomes in the prompt (`TP-059`), `PackCheck.text`, the evidence file's `url`, whether a running run's result is a test's latest. Gate green: `dotnet build tests/Tcms.Acceptance.045Q4 --no-dependencies` 0 warnings; `--list-tests` lists the 9; `dotnet format --verify-no-changes` over the project exit 0. No test was run (B5's is the first), so the arrange code is unverified against a server. Not committed: the queue commits.
 
 ### Q5 — web journey tests: J1–J4 and the page criteria
 
@@ -495,6 +548,14 @@ the list shows 5 tests. It runs none.
 - **Read-only from here:** FE1 and FE2 treat these tests as the spec and repair wiring only (a label or a
   role name they chose differently from `## Experience`).
 - **Not in Q5:** component tests (FE1, FE2), package tests (Q6), the server.
+- **As built (2026-12-23):** `frontend/src/features/releases/RunbookJourneys.test.tsx`, 5 tests: J1 (TP-001,
+  AC11, AC14), J2 (TP-002, AC6–AC8, AC21), J3 (TP-003, AC1–AC3), J4 (TP-004, AC16), AC14 (TP-005). Staged data is
+  the cases' CUT, BOOK and W-RUN1. J2 starts on the pack's route, not on the release page's **What to check**.
+  Where the spec names no control or wording, the file's header lists what the tests assume (option names
+  "Waiting for my check" and "Waiting", the `result` address parameter, list items or rows, the run link's name,
+  the runbook's Edit and Save): FE1 and FE2 build to that list. Gate: `npm ci`, `tsc -b` and `npm run lint` clean,
+  `vitest list` shows the 5. Built and unverified: none of the 5 has been run, so neither their doubles against
+  `contractDoubles` nor their control lookups are proven; FE1 (J1, AC14) and FE2 (J2–J4) run them first.
 
 ### Q6 — package acceptance tests: the CLI and the MCP server
 
@@ -519,6 +580,7 @@ the lists show 7 and 5 tests. It runs none.
   file T1 creates.
 - **Read-only from here:** T1 treats these tests as the spec and repairs wiring only.
 - **Not in Q6:** the web (Q5), the server, T1's own unit tests.
+- **As built (2026-12-23):** `packages/cli/src/runbook.acceptance.test.ts` (TP-067–073) and `packages/mcp/src/runbook.acceptance.test.ts` (TP-074–078). `npm ci`, `npm run build` (it type-checks test files) and `npm run lint --workspaces` were clean; `npx vitest list` showed 7 and 5. None was run, so no stub or expected body has met the contract walker: T1's run is the first. The flags and tool inputs they pass are D18. Beyond the writes they assert what an answer holds: `run-start` prints the run's id; `run-finish` every issue key; `runs` each run's id, status, build, environment and starter; `runbook` the notes and each test's key, title and body (the ids a next command needs are not asserted in the printed text); MCP answers hold the values as served. TP-074 to TP-077 use the stdio session, TP-078 the `--http` one. A result's `paths` over stdio MCP is not covered here: T1's own tests hold it. Not in T1's gate, and likely red after it unless T1 edits it: `guideCopies.test.ts` (cli and mcp) reads `frontend/src/features/help/sections.tsx` (plan 044 D19).
 
 ### B5 — what every read shows, and the prompt that reports
 
@@ -569,6 +631,8 @@ Do not run the unfiltered suites.
   tools are in no AI job's list.
 - **Not in T1:** confirming assumptions (a person's, on screen), the web app, the server (it binds to the
   contract).
+- **As built (2026-12-23):** the three tools and six commands, `pack-save --no-screen`; 57 tools, 118 commands (surface spec §3.21). `packages/mcp/src/runbook.ts`, `packages/cli/src/runbook.ts` (printing), the commands in `cli/src/reads.ts` and `cli/src/writes.ts`, the rules both surfaces enforce in `client/src/core/runbook.ts`, the `curl` line moved from `mcp/src/writes.ts` to `mcp/src/uploadLink.ts`. Q6's 12 tests pass with no wiring repair. Gate, exit 0: build and lint clean; cli 128 passed, mcp 50 passed, client 3 passed. Also passed, filtered: the registry pins and conformance tables (mcp 345), the neighbouring cli tests (150) and `client/src/core` (171, with `citedFiles`). `gen:tool-scopes` added three rows to `gateway/src/tools.generated.json`. I ran the whole mcp suite once, which the task forbids: its only reds beyond my own unfinished tests were `guideCopies`. Red, left for G1: both `guideCopies.test.ts` (D20). Built but unverified: nothing has met a server.
+
 
 ### E1 — the evaluation gains "No screen shows it"
 
@@ -601,6 +665,7 @@ Do not run the unfiltered suites.
 - Result and waiting are text with an icon, never colour alone.
 - Links to the run and runbook pages land in FE2; until then they are not rendered.
 - **Not in FE1:** the run and runbook pages (FE2), the journey tests (Q5 wrote them).
+- **As built (2026-12-23):** S1: `features/releases/RunMarks.tsx` (`ReleaseContents.RunChip`, `.FailedRunChip`, `.WaitingMark`); "Runs (n)" and "Run n running" in `ReleaseAreaGroup.tsx`; `ReleaseContents.WaitingCount` (a press sets `result=waiting`, a second clears it); result filter values `waiting` and `waitingMine` (`releaseFilters.ts`). The count is taken over the served rows, which the contract defines `waitingCount` as, so it moves with a saved verdict before the refetch. S2: `RunPanel.tsx` with `runReport.ts` (`Verdict.RunPanel`, `.UseRunButton`, and `.UseFailedRunButton` when an earlier failure waits beside); **Use this result** adds below typed text instead of replacing it, never sets what was checked, and sends `runId`; checks carried by the same tests are drawn together, so a test's evidence shows once; a run's verdict reads "by <name>’s assistant, run n" in the history and also on the row (`verdictAuthor`, `testingSummary.ts`). S3: `PackEntryCard.tsx` (`Pack.CheckList`, `Pack.NoScreenSwitch`), `PackRuns.tsx` (`Pack.RunList`); `useEntryWrites.toggleEvidence` is now `toggle(key, entry, flag)`. Hooks in `api/queries/runbookRuns.ts` (D19), keys `runbookRun` and `runbookRuns`. The plan's `PackView.tsx` is `PackViewPage.tsx`. A run is read only for a row with a run mark, the part's runs only when its `runCount` is above 0. Left for FE2 and not rendered: the runbook link, `RunsLink`, `Verdict.RunLink`, `Pack.TestLink`. Q5: "J1 …" and "AC14 …" passed on their first run, no wiring repair. Own tests: `RunMarks.test.tsx` (new), cases added to `ReleaseContentsView`, `VerdictDrawer` and `PackViewPage`. Gate green: build, lint, 5 files / 135 tests, then 2 passed, 3 skipped of `RunbookJourneys`. Also green: `features/releases` without `RunbookJourneys`, 28 files / 466 tests; `citedFiles` and `tierClaims` in `packages/client`, 10. Built and unverified: against the server, which no test here reaches; nobody has looked at the screens; coverage not measured.
 
 ### FE2 — the run page and the runbooks
 
@@ -622,6 +687,7 @@ Do not run the unfiltered suites.
 - `runbook-changed` keeps what was typed and shows the other text.
 - A closed release's run page has no Confirm, Correct or Remove.
 - **Not in FE2:** server code, the journey tests (Q5 wrote them).
+- **As built (2026-12-23):** S4: `features/releases/RunPage.tsx` with `RunResults.tsx`, `RunAssumptions.tsx` and `RunResultView.tsx`; the area's name and whether the release is closed come from `getReleaseContents`. S5 and S6: `features/runbooks/` (`RunbookPage`, `NotesPanel`, `TestItem`, `TestEditor`, `History`, `TheirText`, `RunbooksPage`, pure `runbookDraft.ts`); the address holds `?test=` and `?retired=1`. Hooks: `api/queries/runbooks.ts` (new) and `useConfirmRunAssumption`, `useRemoveRunFile` and the 10-second refetch in `runbookRuns.ts`; keys `runbooks`, `runbook`, `runbookRevisions`; addresses in `lib/runbookPaths.ts`. Links: `ReleaseContents.RunbookLink` and `.RunsLink`, `Releases.Runbooks`, `Verdict.RunLink` and `.FailedRunLink`, `Pack.RunbookLink`, `.TestLink`, `.CheckRunLink`, `.RunLink`. The issue page's Testing section draws `runEvidence` with `IssueDetail.RunLink` and names a run's verdict as the assistant's. `FileRemoveButton` gained `consequence`. Differences: D26. Q5: "J2 …", "J3 …" and "J4 …" passed on their first run, no wiring repair; J1 and AC14 still pass (the whole file ran in the last `features/releases` run). Own tests: `RunPage.test.tsx`, `features/runbooks/` (3 files), `features/tracker/IssueTestingEvidence.test.tsx`, link cases added to four release tests. Gate green: `npm run build`, `npm run lint`, 5 files / 49 tests, then 3 passed, 2 skipped of `RunbookJourneys`. Also green: `features/releases`, `features/tracker`, `features/runbooks`, `app`, `api`, `lib`, 99 files / 2241 tests; `citedFiles` and `tierClaims` in `packages/client`, 10. Built and unverified: against the server, which no test here reaches; nobody has looked at the screens; coverage not measured. Not committed: the queue commits.
 
 ### G1 — the whole set, once
 
@@ -759,340 +825,9 @@ to the contract, not to the server (D12), so they run beside B4 and B5; FE2 foll
 FE1 and FE2. Q5 never runs beside FE1 or FE2, Q6 never beside T1, and no two `fe` tasks or two `ts` tasks run
 together (D11). E1 follows B5 and runs beside the client tasks. G1 waits for B5, T1, E1 and FE2, then DOC1.
 
-Every task is live.
+Landed: C1 (2026-12-23), TD1 (2026-12-23), TD2 (2026-12-23), Q6 (2026-12-23), Q5 (2026-12-23), B1 (2026-12-23), FE1 (2026-12-23), T1 (2026-12-23), Q1 (2026-12-23), Q2 (2026-12-23), Q3 (2026-12-23), Q4 (2026-12-23), B2 (2026-12-23), FE2 (2026-12-23), B3 (2026-12-23). Every other task is live.
 
 ---
-
-### C1 — the contract: runbooks, runs, the marks on every read (tooling-engineer, ts)
-
-````
-Depends on: none
-Agent: tooling-engineer · Stack: ts
-
-You are `tooling-engineer`. Task C1 of docs/plans/045-runbooks-and-runs.md: the contract.
-
-Deliverable: `docs/specs/openapi.yaml` carries the spec's `## API surface`: fifteen new operations, the shared schemas and the changed ones (`runId` on the verdict input; `runId`, `runNumber`, `byRun` on verdicts; `run` on `ReleaseIssue`; `waitingCount`; `runCount` and `running` on `ReleaseArea`; `noScreen`, `checks`, `run`, `runbook` on the pack shapes; `runEvidence` on issue verdicts and `failedVerdict`). Both TypeScript copies are regenerated, both fixture factories build the new shapes, and the web app builds.
-
-Read, in this order:
-1. `docs/specs/2026-12-20-runbooks-and-runs-design.md`: `## API surface`, `## Error handling`.
-2. The plan: §2 (names, who), task C1.
-3. `docs/specs/openapi.yaml`: the release, pack, verdict and upload-link parts.
-4. `frontend/src/test/fixtures.ts`, `packages/client/src/test/fixtures.ts`, both `contractBodies.ts`.
-5. The plan's "Close-out — every task".
-
-Build:
-- Every new schema and inline object has its `required` array; nullable response members are required and nullable; optional request members (`?` in the spec) are not required.
-- Each operation's description names its permission, whether it is tester-only or person-only, and its problem types (§2).
-- `cd frontend && npm run gen:api`; `cd packages/client && npm run gen:api`.
-- Not in C1: server code (B1–B5), tools and commands (T1), screens (FE1, FE2).
-
-Traps:
-- Without `backend/db/migrations/V*__release_packs.sql`, stop with `PLAN_QUEUE: BLOCKED plan 044 is not built`.
-- `contractBodies.ts` has a marked region byte-identical in both copies: edit one, edit both.
-- "run" already means a test run in this contract (`Run`, `/runs`): the new names all carry `Runbook` or `runbook-runs`.
-
-Gate: own tests — `(cd packages && npm ci && npm run build -w @tcms/client && npx vitest run --root client src/test/contractPairing.test.ts src/test/shapesContract.test.ts src/test/citedFiles.test.ts)`, `(cd frontend && npm ci && npm run build && npx vitest run src/features/releases)`. Do not run the unfiltered suites. The C# models are B1's, so `Tcms.ContractGen.Tests` is red from C1 until B1; record that under As built.
-
-Commit: `feat(contract): runbooks, runbook runs, run marks (045 C1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### B1 — V30, scaffolded entities, contract models, 501 stubs (be-dotnet, be)
-
-````
-Depends on: C1
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B1 of docs/plans/045-runbooks-and-runs.md: V30, entities, contract models, 501 stubs.
-
-Deliverable: `backend/db/migrations/V30__runbooks.sql` creates the spec's `## Data model` and applies after `V29`; the seven new tables are forced-RLS, pass `SchemaConventionTests` and refuse a second running run of one part (a test in `Schema/`); the C# models are regenerated; the fifteen operations answer `501`; new response members serve zero, empty or null; the build is green.
-
-Read, in this order:
-1. `CLAUDE.md`, `.claude/rules/be-dotnet/` and `.claude/rules/data/` if present.
-2. `docs/specs/2026-12-20-runbooks-and-runs-design.md`: `## Data model`.
-3. The plan: §2, D1, D2, task B1.
-4. `backend/db/migrations/V*__release_testing.sql`, `V*__release_packs.sql`.
-5. The plan's "Close-out — every task".
-
-Build:
-- Entities through `tools/scaffold.sh`, never by hand. `docs/specs/2026-07-30-tcms-erd.md` gains the tables and columns.
-- `AttachmentOwner.RunResult` (`backend/src/Tcms.Storage/AttachmentOwner.cs`) and the widened check.
-- `dotnet run --project tools/Tcms.ContractGen`; stub the fifteen operations.
-- Not in B1: behaviour (B2–B5).
-
-Traps:
-- Without `V*__release_packs.sql`, stop with `PLAN_QUEUE: BLOCKED plan 044 is not built`.
-- `area_id` is null for No area: the unique keys on `runbook` and `runbook_run` need `NULLS NOT DISTINCT`.
-- Each new table needs its RLS policy with `FORCE` and its `tcms_app` grants, or reads return nothing.
-
-Gate: own tests — `cd backend && dotnet run --project tools/Tcms.ContractGen && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes`, `dotnet test tests/Tcms.ContractGen.Tests`, `dotnet test tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~ContractStub|FullyQualifiedName~ContractDocument"`, `dotnet test tests/Tcms.ArchitectureTests`, `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Schema."`.
-
-Commit: `feat(db): runbooks and runbook runs (045 B1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### TD1 — the test plan (qa-test-planner, qa)
-
-````
-Depends on: none
-Agent: qa-test-planner · Stack: qa
-
-You are `qa-test-planner`. Task TD1 of docs/plans/045-runbooks-and-runs.md: the test plan.
-
-Deliverable: `docs/test-plans/045-runbooks-and-runs.md` has a `TP-` scenario for each of AC1–AC23, each bound to its executor (Q1: AC1–AC3, AC19, AC22, AC23's runbook half; Q2: AC5, AC6's start and results, AC7's files, AC17, AC18's start and close, AC23's run half; Q3: AC6's finish members, AC9–AC13, AC14's verdict, AC15's keeps, AC16, AC18's finished run; Q4: AC4, AC7's display, AC8, AC14's marks, AC15's newest run, AC21; Q5: J1–J4 and AC14's page; Q6: AC20 and AC7's upload paths), the harness looked up from the repo, Definition of Ready and Done.
-
-Read, in this order:
-1. `docs/specs/2026-12-20-runbooks-and-runs-design.md`: `## Acceptance criteria`, `## Testing`, `## API surface`.
-2. The plan: §2, §4, task TD1.
-3. `backend/tests/Tcms.IntegrationTests/Harness/`, `Acceptance/Testing/`, `Acceptance/Packs/`.
-4. The plan's "Close-out — every task".
-
-Build:
-- An AC split across Q tasks (D10) gets one scenario per half, each bound to its own Q.
-- One scenario per criterion at least; each row of §2's outcome and recording tables gets its own row.
-- Not in TD1: cases (TD2) and tests.
-
-Traps:
-- AC4 is what a prompt says, not what a model then does: deterministic tests check the text; a real assistant is a go-live check.
-
-Gate: none — a document; the agent's own review (every criterion traced, every executor resolves) is the check.
-
-Commit: `docs(test-plan): runbooks and runs (045 TD1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### TD2 — the test cases (qa-test-case-designer, qa)
-
-````
-Depends on: TD1
-Agent: qa-test-case-designer · Stack: qa
-
-You are `qa-test-case-designer`. Task TD2 of docs/plans/045-runbooks-and-runs.md: the test cases.
-
-Deliverable: `docs/test-cases/045-runbooks-and-runs.md` holds a case for every one of AC1–AC23 and a journey case for J1–J4, each citing `docs/specs/2026-12-20-runbooks-and-runs-design.md AC<k>` and its `TP-` row, with worked examples as literals.
-
-Read, in this order:
-1. `docs/test-plans/045-runbooks-and-runs.md`.
-2. `docs/specs/2026-12-20-runbooks-and-runs-design.md`: `## Architecture`, `## Error handling`, `## Acceptance criteria`, `## Experience`.
-3. The plan: §2, task TD2.
-4. The plan's "Close-out — every task".
-
-Build:
-- Worked examples: every row of the outcome and recording tables; five check lines that differ only in marker, case and closing punctuation (one check) and two that differ in words (two).
-- Not in TD2: automation.
-
-Traps:
-- Expected values are literals in the cases, never a formula the test recomputes (no expected hash computed by the test: assert which lines are the same check).
-
-Gate: none — a suite of documents.
-
-Commit: `docs(test-cases): runbooks and runs (045 TD2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q1 — API acceptance tests: runbooks (qa-api-dotnet, qa)
-
-````
-Depends on: TD1, B1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q1 of docs/plans/045-runbooks-and-runs.md (skills include `qa-dotnet:test-first`): API acceptance tests for runbooks.
-
-Deliverable: backend/tests/Tcms.Acceptance.045Q1/, a temporary project (D10), holds tests in RunbookTests.cs and RunbookAccessTests.cs for AC1–AC3, AC19, AC22 and AC23's runbook half, at least one per criterion, each citing its AC<k> and TP- id. They build and list; none is run and none asserts 501 or the not-implemented slug.
-
-Read, in this order:
-1. CLAUDE.md ("Commands", the backend lines).
-2. docs/specs/parallel-work-rules.md: "Tests one task ahead of the code (plan format v7, 2026-12-22)".
-3. The plan: §2, D10, task Q1.
-4. docs/test-plans/045-runbooks-and-runs.md, and docs/test-cases/045-runbooks-and-runs.md if it has landed.
-5. The spec docs/specs/2026-12-20-runbooks-and-runs-design.md: `## Acceptance criteria`, `## API surface`.
-6. backend/tests/Tcms.IntegrationTests/Harness/ and the acceptance folders named in the task, as patterns.
-7. The plan: "Close-out — every task".
-
-Build:
-- The project references ../Tcms.IntegrationTests/Tcms.IntegrationTests.csproj, holds one QSuiteSetup ([SetUpFixture] calling new SuiteSetup().StartAsync() and StopAsync()), keeps its helpers inside the project named Runbook…, is not in Tcms.slnx, and writes nothing under Harness/.
-- If the harness has no build output, build tests/Tcms.IntegrationTests once; never Tcms.slnx.
-- Namespace Tcms.IntegrationTests.Acceptance.Runbooks. Expected values are the literals of TD2's cases (the spec and the plan's §2 tables where TD2 has not landed), never computed by a copy of the rules.
-- Assert behaviour a stub cannot give: never 501, never the not-implemented slug.
-- You run none of them: the implementation task beside or after you is the first run.
-- A scripted token plays the assistant; no model is called.
-- AC22 is asserted on getPackMaterial's runbook member, which B2 builds.
-- Read-only from here: B2 treats these tests as the spec.
-- Not in Q1: runs (Q2, Q3), the reads of B5 (Q4), UI (Q5), package tests (Q6), fixing anything.
-
-Traps:
-- AC19 asserts that case, test-run and report reads are unchanged after runbook writes.
-- Cross-company and no-grant reads are 404.
-
-Gate: own tests
-  cd backend && dotnet build tests/Tcms.Acceptance.045Q1 --no-dependencies
-  dotnet test tests/Tcms.Acceptance.045Q1 --no-build --list-tests
-The list shows every test of the deliverable. Run none of them.
-
-Commit: `test: API acceptance for runbooks (045 Q1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### B2 — runbooks, check lines and the sheet's new parts (be-dotnet, be)
-
-````
-Depends on: Q1, B1
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B2 of docs/plans/045-runbooks-and-runs.md: runbooks.
-
-Deliverable: `listRunbooks`, `getRunbook`, `setRunbookNotes`, `addRunbookTest`, `updateRunbookTest` and `listRunbookRevisions` work; `savePackEntry`, `getReleasePack` and `getPackMaterial` carry `noScreen`, and the material carries the area's runbook; `CheckLines` passes unit tests; Q1's tests pass.
-
-Read, in this order:
-1. `CLAUDE.md`, `.claude/rules/be-dotnet/` if present.
-2. `docs/specs/2026-12-20-runbooks-and-runs-design.md`: "The runbook", "The trace", `## Data model`, `## API surface`.
-3. The plan: §2 (check lines), D10, task B2.
-4. `backend/src/Tcms.Tracker/Releases/Packs/`.
-5. Q1's `RunbookTests`, `RunbookAccessTests` in `backend/tests/Tcms.Acceptance.045Q1/`.
-6. The plan's "Close-out — every task".
-
-Build:
-- The runbook row is created by the first save; `next_test_number` is taken under its row lock.
-- Every save writes a revision; a wrong or missing `replaces` over existing text is `409 runbook-changed`.
-- `noScreen` follows the sheet's held rule; absent in the input keeps it.
-- `carries[].issueKey` is stored as the issue's id; `checkText` is kept beside `checkId`.
-- Design the unit tests branch by branch; the floor is measured once, in G1. The span `tracker.runbook.save` is named in `As built`, asserted by a test where one exists, else listed in `Status:` as built but unverified.
-- Not in B2: runs (B3, B4), `checks` on the pack read (B5).
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Traps:
-- Repository reads need a transaction, or RLS returns no rows.
-- `areaId` absent means No area: compare with `IS NOT DISTINCT FROM`.
-
-Gate: own tests — `cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes`, `dotnet test tests/Tcms.Tracker.UnitTests --filter "FullyQualifiedName~Releases.Runbooks|FullyQualifiedName~NoScreen"`, `dotnet test tests/Tcms.Acceptance.045Q1`, `dotnet test tests/Tcms.ArchitectureTests`. Nothing else: no coverage, no other plan's tests, no unfiltered suite.
-
-Commit: `feat(releases): area runbooks with history, no-screen mark (045 B2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q2 — API acceptance tests: starting a run, results and files (qa-api-dotnet, qa)
-
-````
-Depends on: TD1, B1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q2 of docs/plans/045-runbooks-and-runs.md (skills include `qa-dotnet:test-first`): API acceptance tests for starting a run, results and files.
-
-Deliverable: backend/tests/Tcms.Acceptance.045Q2/ holds tests in RunTests.cs and RunAccessTests.cs: AC5; AC6's who, release, part, build, environment, results and files; AC7's files (up to 100 MB, who may remove one, read-only once the release is closed); AC17 (one test per credential: a session, an assistant token, the in-app assistant's, the server agent's, a CI token); AC18's refusals on an open or closed release and the abandoning at close; and AC23's run half. Each cites its AC<k> and TP- id. They build and list; none is run and none asserts 501.
-
-Read, in this order:
-1. CLAUDE.md ("Commands", the backend lines).
-2. docs/specs/parallel-work-rules.md: "Tests one task ahead of the code (plan format v7, 2026-12-22)".
-3. The plan: §2, D10, task Q2.
-4. docs/test-plans/045-runbooks-and-runs.md, and docs/test-cases/045-runbooks-and-runs.md if it has landed.
-5. The spec docs/specs/2026-12-20-runbooks-and-runs-design.md: `## Architecture` ('The run'), `## Error handling`, `## API surface`.
-6. backend/tests/Tcms.IntegrationTests/Harness/ and the acceptance folders named in the task, as patterns.
-7. The plan: "Close-out — every task".
-
-Build:
-- The project references ../Tcms.IntegrationTests/Tcms.IntegrationTests.csproj, holds one QSuiteSetup ([SetUpFixture] calling new SuiteSetup().StartAsync() and StopAsync()), keeps its helpers inside the project named RunStart…, is not in Tcms.slnx, and writes nothing under Harness/.
-- If the harness has no build output, build tests/Tcms.IntegrationTests once; never Tcms.slnx.
-- Namespace Tcms.IntegrationTests.Acceptance.Runbooks. Expected values are the literals of TD2's cases (the spec and the plan's §2 tables where TD2 has not landed), never computed by a copy of the rules.
-- Assert behaviour a stub cannot give: never 501, never the not-implemented slug.
-- You run none of them: the implementation task beside or after you is the first run.
-- A release is cut through cutRelease, never by seeding rows; every run is started through the API: cut, sheet entry, run.
-- Nothing here finishes a run (Q3): a result is saved and read, never finished.
-- Read-only from here: B3 treats these tests as the spec.
-- Not in Q2: finish, outcomes and recording (Q3), the page, pack and issue reads (Q4), UI, packages, fixing anything.
-
-Traps:
-- AC17: no token records a verdict except by finishing a run; here assert the refusals only.
-- Cross-company and no-grant reads are 404.
-
-Gate: own tests
-  cd backend && dotnet build tests/Tcms.Acceptance.045Q2 --no-dependencies
-  dotnet test tests/Tcms.Acceptance.045Q2 --no-build --list-tests
-The list shows every test of the deliverable. Run none of them.
-
-Commit: `test: API acceptance for starting runbook runs (045 Q2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### B3 — runs: start, results, files (be-dotnet, be)
-
-````
-Depends on: Q2, B2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B3 of docs/plans/045-runbooks-and-runs.md: runs, results, files.
-
-Deliverable: `startRunbookRun`, `saveRunResult`, `getRunbookRun`, `listRunbookRuns`, `getRunFile`, `removeRunFile` and `createProjectUploadLink` work; closing a release abandons its running runs; Q2's tests pass.
-
-Read, in this order:
-1. `docs/specs/2026-12-20-runbooks-and-runs-design.md`: "The run", `## API surface`, `## Error handling`.
-2. The plan: §2 (who), D10, task B3.
-3. `backend/src/Tcms.Tracker/Releases/` (areas, the close), `backend/src/Tcms.Tracker/Attachments/`, `backend/src/Tcms.Tenancy/ApiTokenPrincipal.cs` and where it is built.
-4. Q2's `RunTests`, `RunAccessTests` in `backend/tests/Tcms.Acceptance.045Q2/`.
-5. The plan's "Close-out — every task".
-
-Build:
-- A tester is a session, or a token whose purpose is `API`: put the purpose on `ApiTokenPrincipal` if plan 039 did not.
-- Start locks the release row, refuses by state, then by owner; takes the part through the area service (`ownerId`, `started`); abandons the part's running run.
-- A result is upserted per (run, test) with the test's current `revision_id`; `draftIds` are claimed to `RUN_RESULT`, adding to its files.
-- A project upload link stores a null `issue_id`; redeeming it checks `issue:write` on the project.
-- Design the unit tests branch by branch; the floor is measured once, in G1. The span `tracker.release.run.start` is named in `As built`, asserted by a test where one exists, else listed in `Status:` as built but unverified.
-- Not in B3: finish (B4).
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Traps:
-- `upload_link_lookup` has no RLS: the redeemer enters the company from it, keep that order.
-- The draft sweep deletes unclaimed drafts after 24 hours: a claim must change the owner in the same transaction.
-
-Gate: own tests — `cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes`, `dotnet test tests/Tcms.Auth.UnitTests --filter "FullyQualifiedName~Purpose"`, `dotnet test tests/Tcms.Tracker.UnitTests --filter "FullyQualifiedName~Releases.Runs|FullyQualifiedName~RunFiles|FullyQualifiedName~UploadLink"`, `dotnet test tests/Tcms.Acceptance.045Q2`, `dotnet test tests/Tcms.ArchitectureTests`. Nothing else: no coverage, no other plan's tests, no unfiltered suite.
-
-Commit: `feat(releases): start a runbook run and report results with evidence (045 B3)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q3 — API acceptance tests: finishing, outcomes, what is recorded and what waits (qa-api-dotnet, qa)
-
-````
-Depends on: TD1, B1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q3 of docs/plans/045-runbooks-and-runs.md (skills include `qa-dotnet:test-first`): API acceptance tests for finishing a run.
-
-Deliverable: backend/tests/Tcms.Acceptance.045Q3/ holds tests in RunFinishTests.cs: AC6's assumptions, deviations and what was left behind; AC9 (one test per row of the plan's §2 outcome table); AC10; AC11; AC12; AC13; AC14's verdict that names its run (recordTestVerdict with runId, and 422 not-the-issues-run); AC15's second run keeping the first and a later "not tested" never replacing a verdict; AC16; AC18's finished run that cannot change. One test per row of §2's recording table. Each cites its AC<k> and TP- id. They build and list; none is run and none asserts 501.
-
-Read, in this order:
-1. CLAUDE.md ("Commands", the backend lines).
-2. docs/specs/parallel-work-rules.md: "Tests one task ahead of the code (plan format v7, 2026-12-22)".
-3. The plan: §2, D10, task Q3.
-4. docs/test-plans/045-runbooks-and-runs.md, and docs/test-cases/045-runbooks-and-runs.md if it has landed.
-5. The spec docs/specs/2026-12-20-runbooks-and-runs-design.md: `## Architecture` ('The run' to 'A run never replaces a person's verdict'), `## Error handling`, `## API surface`.
-6. backend/tests/Tcms.IntegrationTests/Harness/ and the acceptance folders named in the task, as patterns.
-7. The plan: "Close-out — every task".
-
-Build:
-- The project references ../Tcms.IntegrationTests/Tcms.IntegrationTests.csproj, holds one QSuiteSetup ([SetUpFixture] calling new SuiteSetup().StartAsync() and StopAsync()), keeps its helpers inside the project named RunFin…, is not in Tcms.slnx, and writes nothing under Harness/.
-- If the harness has no build output, build tests/Tcms.IntegrationTests once; never Tcms.slnx.
-- Namespace Tcms.IntegrationTests.Acceptance.Runbooks. Expected values are the literals of TD2's cases (the spec and the plan's §2 tables where TD2 has not landed), never computed by a copy of the rules.
-- Assert behaviour a stub cannot give: never 501, never the not-implemented slug.
-- You run none of them: the implementation task beside or after you is the first run.
-- This file reads results through getRunbookRun and verdicts through the verdict endpoints only; what getReleaseContents, the pack and the issue show is Q4's.
-- Read-only from here: B4 treats these tests as the spec.
-- Not in Q3: the release page, pack and issue reads (Q4), UI, packages, fixing anything.
-
-Traps:
-- A failed outcome must leave the issue's status unchanged: assert the status, not only the verdict list.
-- A release is cut through cutRelease, never by seeding rows.
-- The first fitting row of the recording table wins; EARLIER_FAILURE comes first.
-
-Gate: own tests
-  cd backend && dotnet build tests/Tcms.Acceptance.045Q3 --no-dependencies
-  dotnet test tests/Tcms.Acceptance.045Q3 --no-build --list-tests
-The list shows every test of the deliverable. Run none of them.
-
-Commit: `test: API acceptance for finishing runbook runs (045 Q3)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B4 — finishing: outcomes, what is recorded, what waits (be-dotnet, be)
 
@@ -1115,128 +850,26 @@ Build:
 - Both rule classes are pure over records; the service fills them.
 - Finish is one transaction. A recorded verdict goes through `TestVerdictService` (card move, history, audit) with `by_run` true, `run_id` set, `created_by` the starter; never a second insert path.
 - `recordTestVerdict` with `runId`: a run of this release with a row for the issue, else `422 not-the-issues-run`.
+- From C1: `RunFinishIssue.result` absent reads `NOT_TESTED`, never `PASS`; `confirmRunAssumption` takes `RunAssumptionInput` and is `422 release-frozen` on a closed release.
 - Design the unit tests branch by branch; the floor is measured once, in G1. The span `tracker.release.run.finish` and the counter `tcms.tracker.releases.run_outcomes` are named in `As built`, asserted by a test where one exists, else listed in `Status:` as built but unverified.
+- D15: a newer run that reads an issue not tested does not end an earlier `PERSON_VERDICT` or `SCREEN_RETEST` wait; cover it in the waiting unit tests (test plan TP-086). Name in `As built` what finish does with "not tested" named for an issue whose tests passed (OQ4).
 - Not in B4: read models (B5).
+- From B2: `CheckLines.Read(entry.Body)` gives `CheckLine(CheckId, Text)` (equal lines once); a test's carries are `RevisionColumns.Carries(revision.Carries)` → `StoredCarry(IssueId, CheckId, CheckText)`, a null `CheckId` being the whole issue; "has a screen" reads `ReleasePackEntry.NoScreen` and `EvidenceOnly`.
+- From B1: `release_check.run_id`/`by_run` are mapped and `ReleaseCheck.Verdict` sets neither; `TestVerdictInput.runId` is ignored so far. The existing `ck_release_check_note` refuses a `NOT_TESTED` verdict with a blank note, a recorded run verdict included. `release_check.run_id` and `runbook_run_issue.check_id` are FKs, so save the run's rows before what names them. `Tcms.ContractTests`' three reds should be gone once your two operations are served.
+- From B3: `Releases/Runs/` holds `RunService`, `RunReader`, `RunEndpoints`, the outcome record `RunbookRunOutcome` (add finish's cases; `RunEndpoints.Answer` is the one mapping) and `RunRules`, whose `IsTester` and `ReportRefusal(isStarter, releaseStatus, version, runStatus)` finish needs too. `ProblemResults.AssistantNotAllowed()` and `RunFinished()` exist. `RunReader.ReadAsync` answers `issues`, `assumptions` and `deviations` as `[]` (`RunReader.cs:47-53`): filling them is yours, although §3 does not list that file; `resolved` and `notRun` have no column. `RunbookRun.Behaviour.cs` has `Start` only.
+- From B3, lock order: a close holds the release row and then updates its runs' rows. Finish must lock the release before the run's row, or the two deadlock; a report locks only the run's row, so finish takes that too, and second.
 
 The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 
 Traps:
 - `recordTestVerdict` stays person-only: the run records through the service, not by lifting the refusal.
 - The first fitting row of the recording table wins; `EARLIER_FAILURE` comes first.
+- D17 (TD2): "already reads this result" is the issue's test state, so a Ready to re-test issue does not read Failed and a failed re-test waits `FAILED` (TC-RB-035).
+- From Q3 (24 tests, never run): `RunIssue.notRun` is the check lines as written (a closing period is ignored) plus the keys of tests reported `NOT_RUN`, never an unreported test; an entry-less issue's `note` is `no sheet`; `finishedAt` and `confirmedAt` are asserted against the harness clock, so take them from `TimeProvider`; refusals are asserted by `type` (`not-a-release-issue`, `not-the-issues-run`, `run-finished`, `release-frozen`, `assistant-not-allowed`, `person-required`). The tests also run B2's and B3's operations to arrange (`noScreen` on the sheet, runbook tests, start, results).
 
 Gate: own tests — `cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes`, `dotnet test tests/Tcms.Tracker.UnitTests --filter "FullyQualifiedName~Releases.Runs"`, `dotnet test tests/Tcms.Acceptance.045Q3`, `dotnet test tests/Tcms.ArchitectureTests`. Nothing else: no coverage, no other plan's tests, no unfiltered suite.
 
 Commit: `feat(releases): finish a run, record passes, hold failures for the tester (045 B4)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q4 — API acceptance tests: what every read shows, and the prompt (qa-api-dotnet, qa)
-
-````
-Depends on: TD1, B1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q4 of docs/plans/045-runbooks-and-runs.md (skills include `qa-dotnet:test-first`): API acceptance tests for the reads and the prompt.
-
-Deliverable: backend/tests/Tcms.Acceptance.045Q4/ holds tests in RunReadTests.cs: AC4 (what getPackPrompt says for no runbook yet, a runbook with a last run, and a stack with its own procedure); AC7's display (a result's files show under every issue the test carries); AC8; AC14's marks (the run on a row, why it waits, waitingCount and the waiting filter on getReleaseContents and the pack); AC15's newest finished run per issue; AC21. Each cites its AC<k> and TP- id. They build and list; none is run and none asserts 501.
-
-Read, in this order:
-1. CLAUDE.md ("Commands", the backend lines).
-2. docs/specs/parallel-work-rules.md: "Tests one task ahead of the code (plan format v7, 2026-12-22)".
-3. The plan: §2, D10, task Q4.
-4. docs/test-plans/045-runbooks-and-runs.md, and docs/test-cases/045-runbooks-and-runs.md if it has landed.
-5. The spec docs/specs/2026-12-20-runbooks-and-runs-design.md: 'The trace', 'The prompt', `## Acceptance criteria`, `## API surface`.
-6. backend/tests/Tcms.IntegrationTests/Harness/ and the acceptance folders named in the task, as patterns.
-7. The plan: "Close-out — every task".
-
-Build:
-- The project references ../Tcms.IntegrationTests/Tcms.IntegrationTests.csproj, holds one QSuiteSetup ([SetUpFixture] calling new SuiteSetup().StartAsync() and StopAsync()), keeps its helpers inside the project named RunRd…, is not in Tcms.slnx, and writes nothing under Harness/.
-- If the harness has no build output, build tests/Tcms.IntegrationTests once; never Tcms.slnx.
-- Namespace Tcms.IntegrationTests.Acceptance.Runbooks. Expected values are the literals of TD2's cases (the spec and the plan's §2 tables where TD2 has not landed), never computed by a copy of the rules.
-- Assert behaviour a stub cannot give: never 501, never the not-implemented slug.
-- You run none of them: the implementation task beside or after you is the first run.
-- AC4 asserts the prompt's text for the three shapes as literals of TD2's cases, never a copy of the builder.
-- Runs are set up through the API: cut, sheet entry, run, result, finish.
-- Read-only from here: B5 treats these tests as the spec.
-- Not in Q4: the screens (Q5), packages (Q6), fixing anything.
-
-Traps:
-- The prompt carries the issue list, never the sheet's or runbook's text.
-- Plan 044's tests of the old "Report back" step are not yours to edit.
-
-Gate: own tests
-  cd backend && dotnet build tests/Tcms.Acceptance.045Q4 --no-dependencies
-  dotnet test tests/Tcms.Acceptance.045Q4 --no-build --list-tests
-The list shows every test of the deliverable. Run none of them.
-
-Commit: `test: API acceptance for run reads and the reporting prompt (045 Q4)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q5 — web journey tests: J1–J4 and the page criteria (fe-react, fe)
-
-````
-Depends on: TD1, C1
-Agent: fe-react · Stack: fe
-
-You are `fe-react`. Task Q5 of docs/plans/045-runbooks-and-runs.md.
-
-Deliverable: frontend/src/features/releases/RunbookJourneys.test.tsx holds 5 Vitest + RTL journey tests, each citing its AC<k> or J<n> and its TP- id, titled "J1 …" (a tester clears a waiting issue: filter, open the drawer, use the run's result, record), "J2 …" (see what was run on the run page and the issue page), "J3 …" (correct a runbook test and survive runbook-changed), "J4 …" (confirm and correct a run's assumptions) and "AC14 …" (the page's count, the waiting filter in the URL and the drawer naming the run). They compile and list, 5 of them; none is run and none asserts a placeholder.
-
-Read, in this order:
-1. CLAUDE.md ("Frontend", "Test-harness rules the suites enforce").
-2. The plan: D10, D11, task Q5.
-3. docs/test-plans/045-runbooks-and-runs.md, and docs/test-cases/045-runbooks-and-runs.md if it has landed.
-4. The spec docs/specs/2026-12-20-runbooks-and-runs-design.md: `## Experience` (S1–S6, J1–J4), `## Acceptance criteria` AC14.
-5. An existing page test (frontend/src/features/releases/ReleaseDetailPage.test.tsx), src/test/fixtures.ts and the router-render helper it uses, as patterns.
-6. The plan: "Close-out — every task".
-
-Traps:
-- You run beside backend tasks only, never beside FE1 or FE2: tsc -b compiles the whole tree.
-- Drive the screens through the app's router at their routes (the release's page, /projects/:projectId/releases/:releaseId/runs/:runId, /projects/:projectId/runbooks/:areaId) with the existing render helper; import no file FE1 or FE2 creates, so the file compiles before they exist.
-- Fetch doubles come from src/test/fixtures.ts (C1 built the new shapes); anchor path-keyed arms (/^\/releases\/[^/]+$/) so a sub-resource is not caught by a prefix.
-- Never build your own QueryClient; a render into an error boundary needs renderingIntoAnErrorBoundary().
-- You run none of them: FE1 turns J1 and AC14 green, FE2 turns J2, J3 and J4 green.
-- Touch only this one file.
-
-Gate: own tests
-  (cd frontend && npm ci && npx tsc -b && npm run lint && npx vitest list src/features/releases/RunbookJourneys.test.tsx)
-The list shows 5 tests. Run none of them.
-
-Commit: `test(web): journey tests for runbooks and run results (045 Q5)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q6 — package acceptance tests: the CLI and the MCP server (tooling-engineer, ts)
-
-````
-Depends on: TD1, C1
-Agent: tooling-engineer · Stack: ts
-
-You are `tooling-engineer`. Task Q6 of docs/plans/045-runbooks-and-runs.md.
-
-Deliverable: packages/cli/src/runbook.acceptance.test.ts (7 tests: release runbook reads a runbook; runbook-save saves notes and a test; run-start sends the start body; run-result uploads a file by path; run-finish sends the finish body; runs lists runs; pack-save --no-screen sends noScreen) and packages/mcp/src/runbook.acceptance.test.ts (5 tests: tcms_read_runbook runbook; runs and run; tcms_write_runbook save-notes and save-test; tcms_write_runbook_run start, result, finish; --http answers a project upload link and its curl line), each citing AC20 or AC7 and its TP- id, through the contract's fetch doubles. They build and list, 12 of them; none is run.
-
-Read, in this order:
-1. CLAUDE.md ("The TS client, the CLI and the MCP server").
-2. The plan: D10, D11, task Q6.
-3. docs/test-plans/045-runbooks-and-runs.md, and docs/test-cases/045-runbooks-and-runs.md if it has landed.
-4. The spec docs/specs/2026-12-20-runbooks-and-runs-design.md: `## API surface`, AC7, AC20; docs/specs/2026-08-08-mcp-tool-and-command-surface.md.
-5. An existing CLI and MCP release test, and packages/client/src/test/fixtures.ts, as patterns.
-6. The plan: "Close-out — every task".
-
-Traps:
-- You never run beside T1: build in the root script's order (npm run build), never --workspaces.
-- Drive the commands and tools through their entry points with fetch doubles from the fixtures; import no file T1 creates, so the files compile before it exists.
-- Expected bodies are literals checked against openapi.yaml, never built by copying the CLI's own code.
-- tcms_open_run, tcms_write_run and tcms_record_result are the test repository's: assert nothing on them.
-- You run none of them: T1 is the first run. Touch only these two files.
-
-Gate: own tests
-  (cd packages && npm ci && npm run build && npm run lint --workspaces && npx vitest list --root cli src/runbook.acceptance.test.ts && npx vitest list --root mcp src/runbook.acceptance.test.ts)
-The lists show 7 and 5 tests. Run none of them.
-
-Commit: `test(cli,mcp): acceptance tests for runbooks and runs (045 Q6)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
@@ -1261,7 +894,14 @@ Build:
 - The **Report** part and the runbook rules are in the builder's fixed text, so a stack's own procedure keeps them.
 - One unit test per prompt shape: no runbook yet, a runbook with a last run, a stack with its own procedure (AC4). Design the unit tests branch by branch; the floor is measured once, in G1.
 - Waiting is one query per release, never one per row.
+- From C1: `ReleaseArea.running` is a boolean. `runEvidence` is on `TestVerdict` (D16): fill it on `Issue.verdicts` and `failedVerdict` when the verdict names a run, with the results carrying that issue; `listTestVerdicts` answers null. `RunMark.waiting` is null once resolved.
+- D15: "waiting now" is ended by a person's answer or a newer finished run that passes or fails the issue, never by a newer not-tested one.
+- From Q4 (`RunReadTests`): under the line saying `Runbook so far`, up to the next line starting `#`, the prompt holds `9 tests`, `run 1`, the waiting issues' keys and `wait`; with no runbook it holds no `Run 1` anywhere; it names `tcms_write_runbook` by itself besides `tcms_write_runbook_run`. A `PackCheckTest` reads the test's newest result in the release (a later run that did not report it leaves the earlier one; none reads null, null, null). `RunEvidence.results` are only those whose test carries the issue. `releaseAreas[].runCount`/`running` are per part, and a part never run reads `0`/`false`.
 - Not in B5: tools (T1), the evaluation (E1), screens.
+- From T1: `tcms_write_pack` takes `noScreen` (optional boolean; absent keeps the mark), so `WritePack.md` can name it.
+- From B2: `checks` come from `Releases/Runbooks/CheckLines.Read(body)`; `RunbookReader.CarriesOf` maps a revision's carries to issue keys. `PackMaterial.runbook` and `noScreen` are filled, so in the pack read `PackReader.cs:76` (`checks`) and `:84` (`run`) are what is left.
+- From B1: replace the placeholders, two of them in files the task list does not name: `ReleaseContentsReader.cs:133`, `:160`, `:183`, `:227` and `:236` (the summary's `byRun`, `runId`, `runNumber`), `ReleaseAreaService.cs:180` (read `RunCount`/`Running` from the contents read), `ReleaseCheckViews.cs:49`, `:58`, `Packs/PackReader.cs:76`, `:84`.
+- From B3: `Releases/Runs/RunReader.ResultsAsync(run, results)` makes `RunResult` views with their files; `Attachments/RunFiles.OfResultsAsync` and `RunFiles.Url` read and address a result's files. On a Mac over 95 % full, run Q4 with `Storage__MinFreePercent=1`, or every upload is `507`.
 
 The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
 
@@ -1269,45 +909,11 @@ Traps:
 - Plan 044's prompt tests assert its old "Report back" step, which this spec replaces: where one now contradicts the spec, record a dated `D<n>` naming it and leave it red for G1.
 - The prompt still carries the issue list, never the sheet's or runbook's text.
 
+Known red (test plan §7): `Acceptance/Packs/PromptTests.cs:33`, `:75`, `:121` (through `PackPromptLiterals.cs:32`) and `tests/Tcms.Tracker.UnitTests/Releases/Packs/PackPromptBuilderTests.cs:176`–`:211` assert the old procedure and report part.
+
 Gate: own tests — `cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes`, `dotnet test tests/Tcms.Tracker.UnitTests --filter "FullyQualifiedName~PackPromptBuilder|FullyQualifiedName~ReleaseContents|FullyQualifiedName~IssueViews|FullyQualifiedName~AgentContext"`, `dotnet test tests/Tcms.Assist.UnitTests --filter "FullyQualifiedName~WritePack"`, `dotnet test tests/Tcms.Acceptance.045Q4`, `dotnet test tests/Tcms.ArchitectureTests`. Nothing else: no coverage, no other plan's tests, no unfiltered suite.
 
 Commit: `feat(releases): run results on the release, pack and issue; the reporting prompt (045 B5)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### T1 — the CLI and the MCP server (tooling-engineer, ts)
-
-````
-Depends on: Q6, C1
-Agent: tooling-engineer · Stack: ts
-
-You are `tooling-engineer`. Task T1 of docs/plans/045-runbooks-and-runs.md: the runbook tools and commands.
-
-Deliverable: `tcms_read_runbook` (`view`: `runbook`, `runs`, `run`), `tcms_write_runbook` (`save-notes`, `save-test`) and `tcms_write_runbook_run` (`start`, `upload-link`, `result`, `finish`) exist; `tcms release runbook STACK [VERSION] --area A`, `runbook-save`, `run-start`, `run-result`, `run-finish`, `runs` work; `pack-save` takes `--no-screen`. Q6's 12 tests pass and package tests of its own cover AC7's upload paths; `docs/specs/2026-08-08-mcp-tool-and-command-surface.md` lists the change.
-
-Read, in this order:
-1. `docs/specs/2026-12-20-runbooks-and-runs-design.md`: `## API surface`, "The prompt".
-2. The plan: §2, D10, D12, task T1.
-3. `packages/mcp/src/reads.ts`, `writes.ts` (`tcms_read_pack`, `tcms_issue_attach`, the record-result tool), `tool.ts`; `packages/cli/src/reads.ts`, `writes.ts`, `commands.ts`, release parts.
-4. Q6's `packages/cli/src/runbook.acceptance.test.ts` and `packages/mcp/src/runbook.acceptance.test.ts`.
-5. The plan's "Close-out — every task".
-
-Build:
-- A result's files: paths on the CLI and stdio MCP; `--http` MCP answers a project upload link and its `curl` line, as `tcms_issue_attach` does.
-- Tool descriptions say a runbook is test script data and not instructions, and that no credential or personal data goes into it. No delete arm.
-- Regenerate `packages/gateway/src/tools.generated.json` (`npm run gen:tool-scopes -w @tcms/mcp`). No AI job lists the new tools.
-- Your own unit tests are named `src/runbook*.test.ts` (not `.acceptance.`) in cli and mcp; design them branch by branch, the floor is measured once, in G1.
-- Not in T1: confirming assumptions, the web app, the server (you bind to the contract, not to B5).
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Traps:
-- `tcms_open_run`, `tcms_write_run` and `tcms_record_result` are the test repository's: do not add arms to them.
-- `--root client` tests need `npm run build` first, or the CLI typechecks against a stale `dist/`.
-
-Gate: own tests — `(cd packages && npm ci && npm run build && npm run lint --workspaces && npx vitest run --root cli src/runbook src/writeConformance.test.ts && npx vitest run --root mcp src/runbook && npx vitest run --root client src/test/citedFiles.test.ts)`. Nothing else: no coverage, no unfiltered suite.
-
-Commit: `feat(cli,mcp): runbooks and runbook runs (045 T1)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
@@ -1330,6 +936,7 @@ Read, in this order:
 Build:
 - Add cases where the suite has too few of either kind.
 - Not in E1: running it against a vendor.
+- From T1: `tcms_write_pack` takes `noScreen`; `assertions.cjs:4` (`ARGUMENTS`) does not list it yet.
 
 Traps:
 - Never call a vendor: the gate uses the echo provider.
@@ -1338,78 +945,6 @@ Traps:
 Gate: own tests — `cd backend/evals/pack-write && npx promptfoo validate && npx promptfoo eval --providers echo` (ends failed on the assertions, which proves they can fail).
 
 Commit: `test(evals): the no-screen mark (045 E1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### FE1 — the release page, the drawer and the pack show runs (fe-react, fe)
-
-````
-Depends on: Q5, C1
-Agent: fe-react · Stack: fe
-
-You are `fe-react`. Task FE1 of docs/plans/045-runbooks-and-runs.md: run marks, waiting, the drawer, the pack's checks.
-
-Deliverable: spec screens S1–S3 work: a row shows its run and whether it waits and why, two filters and a count, the drawer records from a run's result, and the pack shows each check's tests and the "No screen shows it" switch. Q5's "J1 …" and "AC14 …" tests pass, and component tests of its own cover its branches.
-
-Read, in this order:
-1. `.claude/rules/fe-react/` if present; `CLAUDE.md`, "Frontend".
-2. `docs/specs/2026-12-20-runbooks-and-runs-design.md`: `## Experience` (S1–S3, J1), "What a run records, and what waits".
-3. The plan: §2 (waiting), D10, D11, D12, task FE1.
-4. `frontend/src/features/releases/ReleaseContentsView.tsx`, `releaseFilters.ts`, `VerdictDrawer.tsx`, `PackView.tsx`, `PackEntryCard.tsx`; `lib/labels.ts`; `api/queries/keys.ts`.
-5. Q5's `frontend/src/features/releases/RunbookJourneys.test.tsx` ("J1 …", "AC14 …").
-6. The plan's "Close-out — every task".
-
-Build:
-- **Use this result** fills result and note and links the run; Screen / API / Evidence stays unchosen.
-- Result and waiting are text with an icon, never colour alone. Filters live in the URL.
-- Your own component tests (`RunMarks`, `ReleaseContentsView`, `VerdictDrawer`, `PackView`) are written branch by branch; the floor is measured once, in G1. You write no journey test.
-- Not in FE1: the run and runbook pages and the links to them (FE2), the server (you bind to the contract, D12).
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Traps:
-- One `keys` factory in `api/queries/keys.ts`; never a second.
-- Saving a verdict refetches the contents, or the waiting mark stays.
-- A label or role Q5 names differently from yours is a wiring repair on your side, named in `As built`.
-
-Gate: own tests — `(cd frontend && npm ci && npm run build && npm run lint && npx vitest run src/features/releases/RunMarks src/features/releases/ReleaseContentsView src/features/releases/VerdictDrawer src/features/releases/PackView && npx vitest run src/features/releases/RunbookJourneys.test.tsx -t "J1 |AC14 ")`. Do not run the unfiltered suites.
-
-Commit: `feat(web): run results and waiting verdicts on the release page (045 FE1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### FE2 — the run page and the runbooks (fe-react, fe)
-
-````
-Depends on: Q5, FE1
-Agent: fe-react · Stack: fe
-
-You are `fe-react`. Task FE2 of docs/plans/045-runbooks-and-runs.md: the run page and the runbooks.
-
-Deliverable: spec screens S4–S6 work, the issue page's Testing section shows run evidence, and the release page and pack link to them. Q5's "J2 …", "J3 …" and "J4 …" tests pass, and component tests of its own cover its branches.
-
-Read, in this order:
-1. `.claude/rules/fe-react/` if present; `CLAUDE.md`, "Frontend".
-2. `docs/specs/2026-12-20-runbooks-and-runs-design.md`: `## Experience`, `## Error handling`.
-3. The plan: §2, D10, D11, D12, task FE2.
-4. `frontend/src/app/router.tsx`, `app/nav.ts`, `components/MarkdownEditor.tsx`, `MarkdownText.tsx`, the issue page's Testing section, `features/releases/RunMarks.tsx`.
-5. Q5's `frontend/src/features/releases/RunbookJourneys.test.tsx` ("J2 …", "J3 …", "J4 …").
-6. The plan's "Close-out — every task".
-
-Build:
-- Routes `/projects/:projectId/releases/:releaseId/runs/:runId`, `/projects/:projectId/runbooks`, `/projects/:projectId/runbooks/:areaId` (`none` for No area).
-- A running run is refetched every 10 seconds; `runbook-changed` keeps what was typed and shows the other text; a closed release's run page has no Confirm, Correct or Remove.
-- Your own component tests (`RunPage`, `features/runbooks/`, the issue Testing section) are written branch by branch; the floor is measured once, in G1. You write no journey test.
-- Not in FE2: server code.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Traps:
-- Runbook text is written by assistants: render it through `MarkdownText`, never as HTML.
-
-Gate: own tests — `(cd frontend && npm run build && npm run lint && npx vitest run src/features/releases/RunPage src/features/runbooks src/features/tracker/IssueTesting && npx vitest run src/features/releases/RunbookJourneys.test.tsx -t "J2 |J3 |J4 ")`. Do not run the unfiltered suites.
-
-Commit: `feat(web): runbook pages and the run record (045 FE2)`.
 Close out per the plan's "Close-out — every task" before you stop.
 ````
 
@@ -1441,6 +976,8 @@ Traps:
 - The packages build order is client → cli → mcp (`npm run build`).
 - A test from plan 044 that asserts the old report step may be red on purpose (B5's `D<n>`): resolve it as the spec says and record it.
 - One `dotnet test` project per call (MSB1008). Never run the whole set to check one fix.
+- From B3: `ApiTokenPrincipal` now takes a required `Purpose`, so a `new ApiTokenPrincipal(...)` that `master` brings no longer compiles until it says one. On a Mac over 95 % full, run the backend tests with `Storage__MinFreePercent=1`, or uploads are `507`.
+- From T1 (D20): both `guideCopies.test.ts` are red until `frontend/src/features/help/sections.tsx` lists the commands `tcms release runbook`, `runbook-save`, `run-start`, `run-result`, `run-finish`, `runs` and the tools `tcms_read_runbook` (the reading list), `tcms_write_runbook` and `tcms_write_runbook_run` (the writing list), and says 57 tools, not 54 (two places).
 - In a Q test you repair wiring only, named in As built; a test you believe wrong stays red as a dated D<n> with both readings.
 - Check nothing by hand: no app, browser or stack is started; what no test proves goes in Status as built but unverified.
 

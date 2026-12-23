@@ -46,6 +46,7 @@ internal sealed class ReleaseCheckViews(
         return checks
             .Select(check => new TestVerdict(
                 attachments: attached(check.Id),
+                byRun: false,
                 @checked: check.Surface,
                 id: check.Id,
                 note: check.Note,
@@ -53,6 +54,9 @@ internal sealed class ReleaseCheckViews(
                 recordedBy: everyone[check.CreatedBy],
                 releaseId: check.ReleaseId,
                 result: check.Outcome,
+                runEvidence: null,
+                runId: null,
+                runNumber: null,
                 stackName: releases[check.ReleaseId].StackName,
                 version: releases[check.ReleaseId].Version))
             .ToList();

@@ -51,7 +51,7 @@ public sealed class SortingMarksTests
     [Test]
     public void Should_NotBeAPersonsWrite_When_ATokenWrites() =>
         Assert.That(
-            SortingMarks.ByPerson(Person, new ApiTokenPrincipal(Person, Person, Person, Person, null)),
+            SortingMarks.ByPerson(Person, new ApiTokenPrincipal(Person, Person, Person, Person, null, "API")),
             Is.False);
 
     [Test]

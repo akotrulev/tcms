@@ -15,6 +15,8 @@ using Tcms.Tracker.Issues;
 using Tcms.Tracker.PullRequests;
 using Tcms.Tracker.Releases;
 using Tcms.Tracker.Releases.Packs;
+using Tcms.Tracker.Releases.Runbooks;
+using Tcms.Tracker.Releases.Runs;
 using Tcms.Tracker.Sorting;
 using Tcms.Tracker.Workflow;
 
@@ -84,6 +86,10 @@ public static class TrackerServiceCollectionExtensions
         services.AddScoped<ReleaseStepGate>();
         services.AddScoped<ReleaseStepService>();
         services.AddScoped<SmokeTestService>();
+        services.AddScoped<RunbookReader>();
+        services.AddScoped<RunbookService>();
+        services.AddScoped<RunReader>();
+        services.AddScoped<RunService>();
         services.AddScoped<PackMaterialReader>();
         services.AddScoped<PackReader>();
         services.AddScoped<PackWriteRequests>();
@@ -102,6 +108,7 @@ public static class TrackerServiceCollectionExtensions
         services.AddScoped<ReleaseCheckViews>();
         services.AddScoped<IssueAttachmentService>();
         services.AddScoped<UploadLinkService>();
+        services.AddScoped<RunFiles>();
         services.AddSingleton<UploadLinkRedeemer>();
         services.AddSingleton<IDraftSweepPass, DraftSweepPass>();
         services.AddHostedService<DraftSweeper>();

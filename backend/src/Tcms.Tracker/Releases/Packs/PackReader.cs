@@ -73,6 +73,7 @@ internal sealed class PackReader(
             {
                 var row = rows[issue.Key];
                 return new PackIssue(
+                    checks: [],
                     entry: entries.GetValueOrDefault(row.Id) is { } entry
                         ? EntryOf(entry, row.StatusEnteredAt, issue.TestState, sources[row.Id].Version(), everyone)
                         : null,
@@ -80,6 +81,7 @@ internal sealed class PackReader(
                     key: issue.Key,
                     mustTest: PackRules.MustTest(issue),
                     needs: issue.Needs,
+                    run: null,
                     testState: issue.TestState,
                     title: issue.Title);
             })
@@ -102,6 +104,7 @@ internal sealed class PackReader(
             evidenceOnly: entry.EvidenceOnly,
             held: entry.EditedById is not null,
             lockVersion: entry.LockVersion,
+            noScreen: entry.NoScreen,
             questions: QuestionsColumn.Parse(entry.Questions),
             redraftRequested: entry.RedraftRequestedAt is not null,
             writtenAt: Instant.Of(entry.WrittenAt),

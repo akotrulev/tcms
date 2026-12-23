@@ -229,6 +229,12 @@ public static class ProblemResults
             "Somebody else saved it since you read it, so nothing was saved. Read it again, then save.",
             type: "entry-changed");
 
+    /// <summary>Plan 045: the runbook's notes or one of its tests was saved since the caller read it.</summary>
+    public static ProblemResult RunbookChanged() =>
+        Create(409, "The runbook changed",
+            "Somebody else saved it since you read it, so nothing was saved. Read the runbook again, merge, then save.",
+            type: "runbook-changed");
+
     /// <summary>Plan 043: somebody else recorded or cleared since the caller read the current verdict.</summary>
     public static ProblemResult CheckChanged() =>
         Create(409, "The verdict changed",
@@ -360,6 +366,27 @@ public static class ProblemResults
         Create(409, "Not your draft",
             "A file in the list is not a draft you uploaded into this project. Upload it again and send the new id.",
             type: "not-your-draft");
+
+    /// <summary>Plan 045: a run is started, reported to and finished by a person or their own assistant.</summary>
+    public static ProblemResult AssistantNotAllowed() =>
+        Create(403, "Not allowed for this assistant",
+            "A run is started, reported and finished by a signed-in person or by their own assistant, "
+            + "not by the in-app or the server assistant.",
+            type: "assistant-not-allowed");
+
+    /// <summary>Plan 045: a finished or abandoned run takes no more results.</summary>
+    public static ProblemResult RunFinished() =>
+        Create(409, "That run is over", "The run is finished or abandoned. Start a new one.", type: "run-finished");
+
+    /// <summary>Plan 045: one person tests a part at a time, and <paramref name="detail"/> names who owns it.</summary>
+    public static ProblemResult AreaOwned(string detail) =>
+        Create(422, "Somebody else owns that part", detail, type: "area-owned");
+
+    /// <summary>Plan 045: a result is for a live test of the run's runbook that runs for the release's stack.</summary>
+    public static ProblemResult NotARunbookTest() =>
+        Create(422, "Not a test of this run",
+            "That is not a test of this area's runbook for this release's stack, or it has been retired.",
+            type: "not-a-runbook-test");
 
     /// <summary>The 410 of an upload link past its 15 minutes or already used (plan 035 D19).</summary>
     public static ProblemResult LinkExpired() =>

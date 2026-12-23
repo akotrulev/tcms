@@ -8,6 +8,7 @@ import type {
   ReleaseContents,
   ReleaseIssue,
   ReleaseTesting,
+  TestVerdictSummary,
 } from '../../api/types';
 import { testMergeWaitingLabels } from '../../lib/labels';
 import { listedId, releaseAreaAt } from './releaseGroups';
@@ -38,6 +39,17 @@ export function countStates(issues: readonly Pick<ReleaseIssue, 'testState'>[]):
 /** What is neither passed nor failed: still to test, to test again, or left untested. */
 export function leftOf({ toTest, retest, notTested }: TestCounts): number {
   return toTest + retest + notTested;
+}
+
+/** Who a verdict is by: a run records in the name of the person whose assistant ran it (plan 045). */
+export function verdictAuthor({
+  recordedBy,
+  byRun,
+  runNumber,
+}: Pick<TestVerdictSummary, 'recordedBy' | 'byRun' | 'runNumber'>): string {
+  return byRun
+    ? `${recordedBy.displayName}’s assistant, run ${runNumber}`
+    : recordedBy.displayName;
 }
 
 /** A story is must-test when it or a task listed under it is. */

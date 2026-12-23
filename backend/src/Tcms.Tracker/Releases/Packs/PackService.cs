@@ -289,11 +289,11 @@ internal sealed partial class PackService(
         {
             db.Add(ReleasePackEntryRow.Write(
                 ids.NewId(), CompanyId, release.ProjectId, release.Id, issue.Id, content.Body, questions, content.EvidenceOnly,
-                version, userId, hold, now));
+                content.NoScreen, version, userId, hold, now));
         }
         else
         {
-            entry.Rewrite(content.Body, questions, content.EvidenceOnly, version, userId, hold, now);
+            entry.Rewrite(content.Body, questions, content.EvidenceOnly, content.NoScreen, version, userId, hold, now);
         }
     }
 

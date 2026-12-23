@@ -163,12 +163,15 @@ describe('tools/list', () => {
 
       Six since plan 044: `tcms_read_pack`'s material is the description and comments of a whole part,
       and a cut answer leaves issues without a sheet.
+
+      Seven since plan 045: `tcms_read_runbook` answers an area's whole runbook, and a cut one loses
+      tests.
     */
     const raised = tools.filter((tool) => tool._meta?.['anthropic/maxResultSizeChars']);
     expect(raised.map((tool) => tool.name).sort())
       .toEqual([
-        'tcms_open_case', 'tcms_open_doc_page', 'tcms_process', 'tcms_read_pack', 'tcms_shape',
-        'tcms_write_sorting',
+        'tcms_open_case', 'tcms_open_doc_page', 'tcms_process', 'tcms_read_pack', 'tcms_read_runbook',
+        'tcms_shape', 'tcms_write_sorting',
       ]);
   });
 

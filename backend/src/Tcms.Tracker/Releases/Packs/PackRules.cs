@@ -74,7 +74,8 @@ internal static class PackRules
         }
 
         content = errors.IsEmpty
-            ? new EntryContent(text, questions, body!.EvidenceOnly.GetValueOrDefault(), version, body.LockVersion)
+            ? new EntryContent(
+                text, questions, body!.EvidenceOnly.GetValueOrDefault(), body.NoScreen, version, body.LockVersion)
             : null;
         refused = errors.IsEmpty ? null : errors.ToDictionary();
         return errors.IsEmpty;

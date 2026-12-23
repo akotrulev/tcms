@@ -359,6 +359,22 @@ export {
   useSavePackEntry,
   useSetPackNote,
 } from './packs';
+/* Runbook runs (plan 045): what an assistant ran on a release. */
+export {
+  useConfirmRunAssumption,
+  useRemoveRunFile,
+  useRunbookRun,
+  useRunbookRuns,
+} from './runbookRuns';
+/* Runbooks (plan 045): the notes and tests of each area. */
+export {
+  useAddRunbookTest,
+  useRunbook,
+  useRunbookRevisions,
+  useRunbooks,
+  useSetRunbookNotes,
+  useUpdateRunbookTest,
+} from './runbooks';
 /*
   GitHub connections (plan 038). One read and two writes; the secret is the result of `connect` and
   of nothing else.

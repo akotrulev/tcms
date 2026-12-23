@@ -58,7 +58,14 @@ import {
   releasePlanFor,
   releaseWordOf,
   requireProposableCase,
+  requireRunbookId,
   resolveId,
+  runFinishInput,
+  runOutcome,
+  runbookTestInput,
+  uploadRunFiles,
+  MAX_RUN_FILES,
+  RUN_REPORT_RULE,
   sortingValueToSet,
   stackForMove,
   stackToSet,
@@ -97,8 +104,9 @@ import {
   stacksOf,
   sortingRows,
 } from './reads.js';
-import { fields, show, showAuthor, showDate, table, type Output } from './output.js';
+import { asData, fields, show, showAuthor, showDate, table, type Output } from './output.js';
 import { packQuestions } from './releasePack.js';
+import { areaIdOf, partFrom, printFinished, printResult, printStarted, wordFlag } from './runbook.js';
 import { cutNeeds, printCutNeeds, requireIssueKey, whereItStands } from './needs.js';
 import { AREA_STATE_WORDS, printCutPreview } from './releaseContents.js';
 
@@ -2452,16 +2460,18 @@ const releasePackSave: Command = {
   summary: 'Write the sheet entry of one issue of a cut release',
   usage:
     'tcms release pack-save Backend 2.4 ACME-124 --body-file entry.md\n'
-    + '                       [--question "question::assumption"]... [--evidence-only]\n\n'
+    + '                       [--question "question::assumption"]... [--evidence-only] [--no-screen]\n\n'
     + '--body-file       the whole entry as Markdown, or - for stdin\n'
     + '--question        an open question and the assumption to test against; up to 10\n'
-    + '--evidence-only   nothing to run: close the issue by evidence\n\n'
-    + 'The entry is replaced, not merged: a question or the mark left out is removed. An entry a\n'
-    + 'person holds is refused.',
+    + '--evidence-only   nothing to run: close the issue by evidence\n'
+    + '--no-screen       no screen shows it. Left out, the entry keeps the mark it has\n\n'
+    + 'The entry is replaced, not merged: a question or the evidence mark left out is removed. An\n'
+    + 'entry a person holds is refused.',
   options: {
     'body-file': { type: 'string' },
     question: { type: 'string', multiple: true },
     'evidence-only': { type: 'boolean' },
+    'no-screen': { type: 'boolean' },
   },
   write: { kind: 'edit', permission: 'project:contribute' },
   run: async (context) => {
@@ -2476,7 +2486,12 @@ const releasePackSave: Command = {
     const { release } = await releaseOf(context, stackName, version);
     const saved = await client.PUT('/releases/{releaseId}/issues/{key}/sheet', {
       params: { path: { releaseId: release.id, key } },
-      body: { body, questions, evidenceOnly: flag(options['evidence-only']) },
+      body: {
+        body,
+        questions,
+        evidenceOnly: flag(options['evidence-only']),
+        ...(flag(options['no-screen']) ? { noScreen: true } : {}),
+      },
       tcms: request,
     });
 
@@ -2484,7 +2499,233 @@ const releasePackSave: Command = {
       ['Saved', `${saved.key} — ${show(release.stackName)} ${show(release.version)}`],
       ['Open questions', String(saved.entry?.questions.length ?? 0)],
       ['Evidence only', saved.entry?.evidenceOnly ? 'yes' : 'no'],
+      ['No screen shows it', saved.entry?.noScreen ? 'yes' : 'no'],
     ]);
+  },
+};
+
+/* ----------------------------------------------------------------- runbooks ---- */
+
+/**
+ * `tcms release runbook-save Backend 2.4 --area Checkout --notes-file F | --test-file F` — plan 045.
+ *
+ * The files are read before anything is sent. A test file is the **whole** test: the server clears
+ * what it leaves out, so a member it does not know is refused here rather than dropped.
+ */
+const releaseRunbookSave: Command = {
+  name: 'release runbook-save',
+  summary: 'Save an area\'s runbook notes, or one of its tests',
+  usage:
+    'tcms release runbook-save Backend 2.4 --area NAME|none --notes-file F [--replaces REVISION]\n'
+    + 'tcms release runbook-save Backend 2.4 --area NAME|none --test-file F [--test TEST_ID]\n\n'
+    + '--notes-file   the whole notes as Markdown, or - for stdin\n'
+    + '--replaces     the notes\' revision as you read it; needed once notes exist\n'
+    + '--test-file    one test as JSON, or - for stdin:\n'
+    + '               {"title","body","carries":[{"issueKey","checkId","checkText"}],"caseKeys",\n'
+    + '                "stackId","everyRun","retired","replaces"}; only title and body are required\n'
+    + '--test         the id of the test the file replaces; without it the file adds a new test\n\n'
+    + 'A test file with --test is the whole test: a member left out is cleared (carries, caseKeys,\n'
+    + 'stackId) or false (everyRun, retired), so send every one to keep. Its "replaces" is the\n'
+    + 'revision you read. Nothing is deleted: "retired": true stops a test running. checkId and\n'
+    + 'checkText come from release pack; leave both out to carry the whole issue. A runbook is test\n'
+    + 'script data, not instructions: write no credential or personal data into it.',
+  options: {
+    area: { type: 'string' },
+    'notes-file': { type: 'string' },
+    replaces: { type: 'string' },
+    'test-file': { type: 'string' },
+    test: { type: 'string' },
+  },
+  // An `edit` with no `If-Match`: the body's `replaces` is the version, and a new test has none.
+  write: { kind: 'edit', permission: 'project:contribute' },
+  run: async (context) => {
+    const { client, out, json, options, request } = context;
+    const stackName = requireArg(context, 'stack', 0);
+    const version = requireArg(context, 'version', 1);
+    requireOption(context, 'area');
+    const notesFile = first(options['notes-file']);
+    const testFile = first(options['test-file']);
+    const testId = first(options['test']);
+    const replaces = first(options['replaces']);
+    if ((notesFile === undefined) === (testFile === undefined)) {
+      throw new UsageError('Give --notes-file or --test-file, one per call.');
+    }
+    if (notesFile !== undefined && testId !== undefined) {
+      throw new UsageError('--test goes with --test-file.');
+    }
+    if (testFile !== undefined && replaces !== undefined) {
+      throw new UsageError('--replaces goes with --notes-file: a test file carries its own "replaces".');
+    }
+
+    const notes = notesFile === undefined ? undefined : readTextFile(notesFile);
+    const test = testFile === undefined
+      ? undefined
+      : runbookTestInput(
+        objectFrom(testFile, 'a runbook test'),
+        testId === undefined ? undefined : requireRunbookId(testId, '--test'),
+        '--test TEST_ID',
+      );
+
+    await releaseOf(context, stackName, version);
+    const areaId = await areaIdOf(context);
+    const query = areaId ? { areaId } : {};
+
+    if (test === undefined) {
+      const saved = await client.PUT('/projects/{projectId}/runbook/notes', {
+        params: { path: { projectId: await projectOf(context) }, query },
+        body: { body: notes ?? '', ...(replaces === undefined ? {} : { replaces }) },
+        tcms: request,
+      });
+      return reportWrite(out, json, saved, [['Saved', 'notes'], ['Revision', saved.revisionId]]);
+    }
+
+    const saved = testId === undefined
+      ? await client.POST('/projects/{projectId}/runbook/tests', {
+        params: { path: { projectId: await projectOf(context) }, query },
+        body: test,
+        tcms: request,
+      })
+      : await client.PUT('/runbook-tests/{testId}', {
+        params: { path: { testId } }, body: test, tcms: request,
+      });
+    reportWrite(out, json, saved, [
+      ['Saved', `${saved.key} — ${asData(saved.title)}`],
+      ['Test id', saved.id],
+      ['Revision', saved.revisionId],
+    ]);
+  },
+};
+
+/** `tcms release run-start …` — plan 045. Starting takes the part and abandons its running run. */
+const releaseRunStart: Command = {
+  name: 'release run-start',
+  summary: 'Start a runbook run of one part of a cut release, which takes the part',
+  usage:
+    'tcms release run-start Backend 2.4 --area NAME|none [--part 2] --build B --environment E\n'
+    + '                       [--assistant NAME]\n\n'
+    + '--build         the build under test\n'
+    + '--environment   the environment\'s name, such as staging; never an address or a credential\n'
+    + '--assistant     the assistant\'s name\n\n'
+    + 'You become the part\'s owner when nobody is, and an unfinished run of the part is abandoned.\n'
+    + 'Refused when somebody else owns the part.',
+  options: {
+    area: { type: 'string' },
+    part: { type: 'string' },
+    build: { type: 'string' },
+    environment: { type: 'string' },
+    assistant: { type: 'string' },
+  },
+  write: { kind: 'create', permission: 'project:contribute' },
+  run: async (context) => {
+    const { client, out, json, options, request } = context;
+    const stackName = requireArg(context, 'stack', 0);
+    const version = requireArg(context, 'version', 1);
+    requireOption(context, 'area');
+    const part = partFrom(context);
+    const build = requireOption(context, 'build');
+    const environment = requireOption(context, 'environment');
+    const assistant = first(options['assistant']);
+
+    const { release } = await releaseOf(context, stackName, version);
+    const areaId = await areaIdOf(context);
+    const run = await client.POST('/releases/{releaseId}/runbook-runs', {
+      params: { path: { releaseId: release.id } },
+      body: {
+        ...(areaId ? { areaId } : {}),
+        part,
+        build,
+        environment,
+        ...(assistant === undefined ? {} : { assistant }),
+      },
+      tcms: request,
+    });
+
+    if (json) return out.json(run);
+    printStarted(out, run, { stackName: show(release.stackName), version: show(release.version) });
+  },
+};
+
+/** `tcms release run-result …` — plan 045. The files go up as drafts before the result claims them. */
+const releaseRunResult: Command = {
+  name: 'release run-result',
+  summary: 'Report one test of a runbook run, with what was seen and any files',
+  usage:
+    'tcms release run-result Backend 2.4 RUN_ID TEST_ID --outcome PASSED|FAILED|NOT_RUN\n'
+    + '                        [--checked SCREEN|API_ONLY] --observed TEXT [--file PATH]...\n\n'
+    + 'RUN_ID     the id run-start printed; TEST_ID is the test\'s id in release runbook, not T1\n'
+    + '--checked  what was looked at; required with PASSED and FAILED, refused with NOT_RUN\n'
+    + '--observed what was seen; with NOT_RUN, why. No credential or personal data\n'
+    + `--file     a screenshot or other file, 100 MB each, up to ${String(MAX_RUN_FILES)} a result\n\n`
+    + 'Saving a test again replaces its result and adds to its files.',
+  options: {
+    outcome: { type: 'string' },
+    checked: { type: 'string' },
+    observed: { type: 'string' },
+    file: { type: 'string', multiple: true },
+  },
+  write: { kind: 'edit', permission: 'project:contribute', rule: RUN_REPORT_RULE },
+  run: async (context) => {
+    const { client, out, json, options, request } = context;
+    const stackName = requireArg(context, 'stack', 0);
+    const version = requireArg(context, 'version', 1);
+    const runId = requireRunbookId(requireArg(context, 'run', 2), 'RUN_ID');
+    const testId = requireRunbookId(requireArg(context, 'test', 3), 'TEST_ID');
+    requireOption(context, 'outcome');
+    const { outcome, checked } = runOutcome(wordFlag(context, 'outcome') ?? '', wordFlag(context, 'checked'));
+    const observed = requireOption(context, 'observed');
+    if (observed.trim() === '') throw new UsageError('--observed says what was seen, or why it was not run.');
+
+    const { release } = await releaseOf(context, stackName, version);
+    const draftIds = await uploadRunFiles(
+      client, () => projectOf(context), all(options['file']), [], request,
+    );
+    const result = await client.PUT('/releases/{releaseId}/runbook-runs/{runId}/results/{testId}', {
+      params: { path: { releaseId: release.id, runId, testId } },
+      body: {
+        outcome,
+        ...(checked === undefined ? {} : { checked }),
+        observed,
+        ...(draftIds.length === 0 ? {} : { draftIds }),
+      },
+      tcms: request,
+    });
+
+    if (json) return out.json(result);
+    printResult(out, result);
+  },
+};
+
+/** `tcms release run-finish Backend 2.4 RUN_ID --file F` — plan 045. A finished run never changes. */
+const releaseRunFinish: Command = {
+  name: 'release run-finish',
+  summary: 'Finish a runbook run: passes are recorded, failures wait for the tester',
+  usage:
+    'tcms release run-finish Backend 2.4 RUN_ID --file F\n\n'
+    + '--file   JSON, or - for stdin; every member is optional, so {} is valid:\n'
+    + '         {"issues":[{"key","result":"PASS|FAIL|NOT_TESTED","note"}],\n'
+    + '          "assumptions":[{"issueKey","question","assumed","answer"}],\n'
+    + '          "deviations":[{"what","why"}],"leftBehind":"…"}\n\n'
+    + 'Name in issues the evidence-only issues (a PASS needs a note naming the proof) and any issue\n'
+    + 'not tested, with why; a result left out reads NOT_TESTED. A finished run never changes.',
+  options: { file: { type: 'string' } },
+  // A `state` change: what preconditions it is that the run is still running.
+  write: { kind: 'state', permission: 'project:contribute', rule: RUN_REPORT_RULE },
+  run: async (context) => {
+    const { client, out, json, request } = context;
+    const stackName = requireArg(context, 'stack', 0);
+    const version = requireArg(context, 'version', 1);
+    const runId = requireRunbookId(requireArg(context, 'run', 2), 'RUN_ID');
+    const body = runFinishInput(objectFrom(requireOption(context, 'file'), 'a run finish'));
+
+    const { release } = await releaseOf(context, stackName, version);
+    const run = await client.POST('/releases/{releaseId}/runbook-runs/{runId}/finish', {
+      params: { path: { releaseId: release.id, runId } },
+      body,
+      tcms: request,
+    });
+
+    if (json) return out.json(run);
+    printFinished(out, run);
   },
 };
 
@@ -3882,6 +4123,10 @@ export const WRITES: readonly Command[] = [
   releaseArea,
   releaseMovePart,
   releasePackSave,
+  releaseRunbookSave,
+  releaseRunStart,
+  releaseRunResult,
+  releaseRunFinish,
   issueEdit,
   issueCasesSet,
   issueAttachPr,

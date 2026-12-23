@@ -79,6 +79,11 @@ import {
   userRef,
   release as releaseFixture,
   releaseSummary,
+  runbookNotes,
+  runbookRun,
+  runbookTest,
+  runResult,
+  uploadLink,
   releaseArea,
   releaseContents,
   packIssue,
@@ -232,6 +237,19 @@ const CREATE_WITHOUT_A_KEY: Record<string, string> = {
     'PUT /releases/{releaseId}/issues/{key}/sheet declares no If-Match (plan 044); its version is '
     + 'the body\'s `lockVersion`, which a token may leave out. An entry a person holds is refused '
     + '(`409 entry-held`), so what two writers race over is drafted text.',
+  'tcms_write_runbook.save-notes':
+    'PUT /projects/{projectId}/runbook/notes declares no If-Match (plan 045); the version is the '
+    + 'body\'s `replaces`, refused as `409 runbook-changed`.',
+  'tcms_write_runbook.save-test':
+    'PUT /runbook-tests/{testId} declares no If-Match (plan 045), `replaces` being the version, and a '
+    + 'new test\'s POST no Idempotency-Key, so a lost answer sent again adds a second test, which can '
+    + 'be retired.',
+  'tcms_write_runbook_run.start':
+    'POST /releases/{releaseId}/runbook-runs declares no Idempotency-Key (plan 045). A lost answer '
+    + 'sent again starts another run and abandons the first, which `view: runs` shows.',
+  'tcms_write_runbook_run.result':
+    'PUT …/results/{testId} declares no If-Match (plan 045): one result per run and test, written by '
+    + 'the run\'s starter only. A repeat replaces the text and adds the files again.',
   // ~~'tcms_report.generate' — POST …/reports/generate declares no Idempotency-Key and
   // ReportController takes no such header, so a retried 202 queues a second job.~~ → CLOSED by
   // V66 (audit E2): the endpoint declares the parameter and replays it, and the arm sends a key
@@ -948,6 +966,58 @@ const INVOCATIONS: Record<string, Invocation> = {
         status: 200, body: packIssue(),
       },
     },
+  },
+  'tcms_write_runbook.save-notes': {
+    tool: 'tcms_write_runbook',
+    input: { action: 'save-notes', area: 'none', body: 'Sign in first.' },
+    path: '/runbook/notes',
+    routes: { 'PUT /runbook/notes': { status: 200, body: runbookNotes() } },
+  },
+  'tcms_write_runbook.save-test': {
+    tool: 'tcms_write_runbook',
+    input: { action: 'save-test', area: 'none', title: 'Refund', body: 'Refund an order.' },
+    path: '/runbook/tests',
+    routes: { 'POST /runbook/tests': { status: 201, body: runbookTest() } },
+  },
+  'tcms_write_runbook_run.start': {
+    tool: 'tcms_write_runbook_run',
+    input: {
+      action: 'start', release: 'c4000000-0000-4000-8000-000000000001', area: 'none',
+      build: 'b1', environment: 'staging',
+    },
+    path: '/releases/c4000000-0000-4000-8000-000000000001/runbook-runs',
+    routes: {
+      'POST /releases/c4000000-0000-4000-8000-000000000001/runbook-runs': {
+        status: 201, body: runbookRun(),
+      },
+    },
+  },
+  'tcms_write_runbook_run.upload-link': {
+    tool: 'tcms_write_runbook_run',
+    input: { action: 'upload-link' },
+    path: '/upload-links',
+    routes: { 'POST /upload-links': { status: 201, body: uploadLink() } },
+  },
+  'tcms_write_runbook_run.result': {
+    tool: 'tcms_write_runbook_run',
+    input: {
+      action: 'result', release: 'c4000000-0000-4000-8000-000000000001',
+      runId: 'd4500000-0000-4000-8000-000000000001', testId: 'd4500000-0000-4000-8000-000000000011',
+      outcome: 'NOT_RUN', observed: 'No data.',
+    },
+    path: '/results/d4500000-0000-4000-8000-000000000011',
+    routes: {
+      'PUT /results/d4500000-0000-4000-8000-000000000011': { status: 200, body: runResult() },
+    },
+  },
+  'tcms_write_runbook_run.finish': {
+    tool: 'tcms_write_runbook_run',
+    input: {
+      action: 'finish', release: 'c4000000-0000-4000-8000-000000000001',
+      runId: 'd4500000-0000-4000-8000-000000000001',
+    },
+    path: '/finish',
+    routes: { 'POST /finish': { status: 200, body: runbookRun() } },
   },
   'tcms_write_backlog.rank': {
     tool: 'tcms_write_backlog',

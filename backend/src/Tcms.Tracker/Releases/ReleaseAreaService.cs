@@ -44,6 +44,55 @@ internal sealed partial class ReleaseAreaService(
         Guid userId, Guid releaseId, string key, ReleasePartBody? body, CancellationToken cancellationToken) =>
         OnCutReleaseAsync(userId, releaseId, release => ApplyMoveAsync(userId, release, key, body, cancellationToken), cancellationToken);
 
+    /// <summary>
+    /// What a run does to its part (plan 045): <c>setReleaseArea</c> with the caller as <c>ownerId</c> where nobody is, and
+    /// <c>started</c>. Nothing is saved: the caller has locked a <c>CUT</c> release and saves this with what it takes the part for.
+    /// </summary>
+    public async Task<AreaTake> TakeAsync(
+        Guid userId, ReleaseRow release, Guid? areaId, int part, CancellationToken cancellationToken)
+    {
+        var lists = await ListsAsync(release.ProjectId, cancellationToken);
+        var rows = await RowsAsync(release.Id, areaId, cancellationToken);
+        var listed = await ListedAsync(release, cancellationToken);
+        var hasIssues = listed.Any(issue => lists.LiveArea(issue.AreaId) == areaId);
+        if (!hasIssues
+            || ReleaseAreaRules.UnknownTarget(lists.LiveArea(areaId) == areaId, PartsOf(rows), hasIssues, part) is not null)
+        {
+            return new AreaTake.Unknown();
+        }
+
+        var row = rows.SingleOrDefault(each => each.Part == part);
+        if (row?.OwnerId is { } owner && owner != userId)
+        {
+            return new AreaTake.Owned(owner);
+        }
+
+        var now = time.GetUtcNow();
+        row ??= Add(release, areaId, part, userId, now);
+        if (row.OwnerId is null)
+        {
+            row.Describe(userId, row.Name, userId, now);
+        }
+
+        row.StartTesting(now);
+        return new AreaTake.Taken();
+    }
+
+    /// <summary>Whether the release has the part: a release area of it, or part 1 of an unsplit area with issues in it.</summary>
+    public async Task<bool> HasPartAsync(ReleaseRow release, Guid? areaId, int part, CancellationToken cancellationToken)
+    {
+        var rows = await RowsAsync(release.Id, areaId, cancellationToken);
+        if (rows.Count > 0)
+        {
+            return rows.Any(row => row.Part == part);
+        }
+
+        var lists = await ListsAsync(release.ProjectId, cancellationToken);
+        return part == 1
+            && lists.LiveArea(areaId) == areaId
+            && (await ListedAsync(release, cancellationToken)).Any(issue => lists.LiveArea(issue.AreaId) == areaId);
+    }
+
     private async Task<TrackerGate<ReleaseAreaOutcome>> OnCutReleaseAsync(
         Guid userId, Guid releaseId, Func<ReleaseRow, Task<ReleaseAreaOutcome>> write, CancellationToken cancellationToken) =>
         await db.Set<ReleaseRow>().AsNoTracking()
@@ -128,6 +177,7 @@ internal sealed partial class ReleaseAreaService(
             .SingleOrDefault(each => each.AreaId == row.AreaId && each.Part == row.Part);
         return new ReleaseAreaOutcome.Set(new ReleaseAreaView(
             row.AreaId, row.Name, row.OwnerId is { } id ? everyone.GetValueOrDefault(id) : null, row.Part,
+            runCount: 0, running: false,
             sheetTotal: read?.SheetTotal ?? 0, sheetWritten: read?.SheetWritten ?? 0,
             Instant.Of(row.TestingStartedAt),
             read?.TestState ?? TestStateRules.AreaStateOf([], row.TestingStartedAt is not null)));

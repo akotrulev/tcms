@@ -14,6 +14,7 @@ public static class AttachmentOwnerExtensions
         AttachmentOwner.IssueComment => "ISSUE_COMMENT",
         AttachmentOwner.Draft => "DRAFT",
         AttachmentOwner.ReleaseCheck => "RELEASE_CHECK",
+        AttachmentOwner.RunResult => "RUN_RESULT",
         _ => throw new ArgumentOutOfRangeException(nameof(owner), owner, "Not an attachment owner."),
     };
 }

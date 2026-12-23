@@ -40,7 +40,7 @@ public sealed class PackAnswerTests
         Assert.Multiple(() =>
         {
             Assert.That(StatusOf(PackEndpoints.Answer(Allowed(new PackOutcome.Read(PackViews.Pack())))), Is.EqualTo(200));
-            Assert.That(StatusOf(PackEndpoints.Answer(Allowed(new PackOutcome.Material(new PackMaterial([]))))), Is.EqualTo(200));
+            Assert.That(StatusOf(PackEndpoints.Answer(Allowed(new PackOutcome.Material(new PackMaterial([], null))))), Is.EqualTo(200));
             Assert.That(StatusOf(PackEndpoints.Answer(Allowed(new PackOutcome.Saved(PackViews.Issue(null))))), Is.EqualTo(200));
             Assert.That(StatusOf(PackEndpoints.Answer(Allowed(new PackOutcome.Prompt(new PackPrompt("# Test"))))), Is.EqualTo(200));
         });

@@ -129,7 +129,8 @@ internal sealed class ReleaseContentsReader(
             stackName: stackName,
             status: Enum.Parse<ReleaseStatus>(release.Status),
             testing: TestStateRules.TestingOf(release.Status == nameof(ReleaseStatus.OPEN) ? [] : tested),
-            version: release.Version);
+            version: release.Version,
+            waitingCount: 0);
         return (contents, needs);
     }
 
@@ -156,6 +157,7 @@ internal sealed class ReleaseContentsReader(
             part: part,
             priority: Enum.Parse<Priority>(issue.Priority),
             proposedArea: issue.ProposedArea,
+            run: null,
             sortingPending: SortRequest.IsWaiting(issue),
             status: IssueCatalogue.Ref(catalogue.Statuses[issue.StatusId]),
             suggested: SortingMarks.Suggested(SortingState.Of(issue), vocabulary),
@@ -178,7 +180,8 @@ internal sealed class ReleaseContentsReader(
         int sheetsWritten,
         IReadOnlyDictionary<Guid, UserRef> everyone) =>
         new(
-            area, row?.Name, PersonOf(everyone, row?.OwnerId), part, sheetTotal: states.Count, sheetWritten: sheetsWritten,
+            area, row?.Name, PersonOf(everyone, row?.OwnerId), part, runCount: 0, running: false,
+            sheetTotal: states.Count, sheetWritten: sheetsWritten,
             Instant.Of(row?.TestingStartedAt),
             TestStateRules.AreaStateOf(states, row?.TestingStartedAt is not null));
 
@@ -221,6 +224,7 @@ internal sealed class ReleaseContentsReader(
         int fileCount,
         IReadOnlyDictionary<Guid, UserRef> everyone) =>
         new(
+            byRun: false,
             @checked: check.Surface,
             fileCount: fileCount,
             id: check.Id,
@@ -229,6 +233,8 @@ internal sealed class ReleaseContentsReader(
             recordedBy: everyone[check.CreatedBy],
             releaseId: release.Id,
             result: check.Outcome,
+            runId: null,
+            runNumber: null,
             stackName: stackName,
             version: release.Version);
 

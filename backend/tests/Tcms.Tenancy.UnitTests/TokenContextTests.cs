@@ -9,7 +9,8 @@ public sealed class TokenContextTests
         new Guid("0000b300-0000-0000-0000-0000000000c1"),
         new Guid("0000b300-0000-0000-0000-0000000000a1"),
         new Guid("0000b300-0000-0000-0000-0000000000d1"),
-        null);
+        null,
+        "API");
 
     [Test]
     public void Should_HoldNoToken_When_TheScopeIsNotTokenAuthenticated()
