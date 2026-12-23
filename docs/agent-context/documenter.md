@@ -1,7 +1,7 @@
 <!-- orientation-cache v1 -->
 # documenter — orientation cache
 
-**Last verified:** 2026-12-23 (048 DOC1; only refinement, its screens, tools and command re-read) · **Baseline commit:** `32caa305` (048 G1; DOC1's work is committed on top by the queue)
+**Last verified:** 2026-12-23 (045 DOC1; only runbooks, runs, their screens, tools, commands and the release guides re-read) · **Baseline commit:** `4f341750` (045 G1; DOC1's work is committed on top by the queue)
 
 Trust this as a lead, not evidence; `CLAUDE.md` outranks it.
 
@@ -31,7 +31,8 @@ Trust this as a lead, not evidence; `CLAUDE.md` outranks it.
 - AREA-018 release-verdicts, AREA-019 release-shipping (043): verdicts, must-test, area states; production, smoke test, close and carry-over; ENT-007 (test state), ENT-006; high water AREA-019, ENT-007, verdicts Q5, shipping Q6. Screens `features/releases/{VerdictDrawer,SmokeTestDrawer,ReleaseStepDialog,ReleaseStepButtons,ReleaseTestingPanel,CarriedList}.tsx`, `tracker/TestingSection.tsx`; rules `Tcms.Tracker/Releases/{TestStateRules,TestVerdictService,ReleaseStepRules,ReleaseStepService,SmokeTestService}.cs`, messages `Tcms.Http/ProblemResults.cs`. release-testing, release-needs and boards are at their length limit.
 - AREA-020 release-packs (044): sheets, prompt, hold rule, writing; DEC-004; high water AREA-020, DEC-004, release-packs Q6. The procedure task is in `stacks-setup.md`. Screens `features/releases/{SheetStatus,WriteAll,useWritePacks,PackViewPage,PackEntryCard,PackEntryEditor,PackNote,CopyPromptButton}`, `features/settings/TestProcedurePanel.tsx`; rules `Tcms.Tracker/Releases/Packs/`, `Tcms.Assist/Jobs/WritePack*`; CLI `packages/cli/src/releasePack.ts`; MCP `packages/mcp/src/releasePack.ts`. The command line's token saves are not held.
 - AREA-021 story-refinement (048): proposals on epics and stories; ENT-008, DEC-005; high water AREA-021, ENT-008, DEC-005, story-refinement Q6 (about 2,350 words). Screens `frontend/src/features/tracker/{RefinementPanel,RefinementItemRow}.tsx`, `features/board/{useBoardRefinement,CardRefinementState,AskProposalDialog}`; rules `Tcms.Tracker/Refinement/`, `Tcms.Assist/{RefinementRequests,Jobs/RefineStory*}`; CLI `packages/cli/src/refinement.ts`; MCP `packages/mcp/src/refinement.ts`.
-- Length by the lint's count (`check_length` over `doc.reader_lines()`): `release-testing.md`, `boards.md`, `work.md`, `release-needs.md`, `connect-ai.md` and `release-packs.md` are within 50 words of 2,500: any addition needs a cut. `releases.md` has about 200 words of room, `release-verdicts.md` about 300.
+- AREA-022 release-runs, AREA-023 runbooks (045): runs of a part, waiting, recording; runbooks; ENT-009, DEC-006, DEC-007; high water AREA-023, ENT-009, DEC-007, release-runs Q4, runbooks Q3. Screens `features/releases/{RunPage,RunResults,RunAssumptions,RunPanel,RunMarks,PackRuns}.tsx`, `features/runbooks/`; rules `Tcms.Tracker/Releases/{Runs,Runbooks}/`, `Tcms.Tracker/Attachments/RunFiles.cs`; CLI `packages/cli/src/runbook.ts`; MCP `packages/mcp/src/runbook.ts`.
+- Length by the lint's count (`check_length` over `doc.reader_lines()`): `release-testing.md`, `boards.md`, `work.md`, `release-needs.md`, `connect-ai.md` and `release-packs.md` are within 50 words of 2,500: any addition needs a cut. `releases.md` has about 200 words of room, `release-verdicts.md` about 250.
 - The lint wants an `**Example**` inside a task, not only under *How it is calculated*.
 - Screenshots: pending; the lab serves `master`, so it shows a plan's screens only after the merge.
 - `product` plugin skills sit under `<plugin cache>/product/skills/`; area guides hold at most 2500 words
@@ -48,6 +49,7 @@ Trust this as a lead, not evidence; `CLAUDE.md` outranks it.
   needs the patch re-anchored; check with `publish.sh --out` from a scratch clone whose `master` holds the change.
 
 ## Session log
+- 2026-12-23 · 045 DOC1 · master already merged; new guides release-runs and runbooks (release-packs is full), ENT-009, DEC-006, DEC-007, ENT-006 and ENT-007 rows, release-verdicts and release-packs corrected, glossary, features.md, delivery note 045; screenshots pending; plan filed. No browser or app run.
 - 2026-12-23 · 048 DOC1 · master already merged; new guide story-refinement (boards and work are full), ENT-008, DEC-005, board/work/connect-ai pointers, glossary, features.md, delivery note 048; screenshots pending; plan filed. No browser or app run.
 - 2026-12-23 · 044 DOC1 · master already merged; new guide release-packs (the release guides are full), DEC-004, ENT-005 and ENT-006 rows, stacks-setup task, release-verdicts *Evidence only*, glossary, features.md, delivery note 044; screenshots pending; plan filed. No browser or app run.
 - 2026-12-22 · 043 DOC1 · master already merged; new guides release-verdicts and release-shipping (the older release guides are full), ENT-007, ENT-006, glossary, features.md, delivery note 043; screenshots pending; plan filed. No browser or app run.

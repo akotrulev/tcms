@@ -3,7 +3,7 @@
 Record what you tested on each issue of a cut release, and see where the whole release stands.
 
 > [!IMPORTANT]
-> Only a signed-in person records a result, on the release page. An AI assistant, the command line and a build pipeline can read results and never record one.
+> ~~Only a signed-in person records a result, on the release page.~~ → A signed-in person records results on the release page. Finishing a [runbook run](release-runs.md) records passed and not tested, never a failure.
 
 ## In short
 
@@ -17,13 +17,13 @@ Record what you tested on each issue of a cut release, and see where the whole r
 
 | Who | What they do here |
 |---|---|
-| Members | Record, change and clear results, start testing an area, mark must-test, filter, copy keys and read why an issue failed. Their AI assistant can read, start testing and mark must-test. Managers and Company Admins can do all of it. |
+| Members | Record, change and clear results, start testing an area, mark must-test, filter, copy keys and read why an issue failed. Their AI assistant can read, start testing, mark must-test and run a part. Managers and Company Admins can do all of it. |
 | Managers | Also remove another person's file from a result. Company Admins can do the same. |
 | Build pipelines | Mark an issue must-test and read the results on an issue, with a CI credential. They cannot read the release page. |
 
 ## How it fits together
 
-- **Result** — what a tester recorded on one issue of one release: passed, failed or not tested.
+- **Result** — what a tester, or a finished run, recorded on one issue of one release: passed, failed or not tested.
 - **To test** — nothing is recorded, or the result was cleared.
 - **Ready to re-test** — a failed issue that is done again.
 - **Must test** — a mark on an issue: its release does not close until it passes.
@@ -46,7 +46,7 @@ For each issue you test, while the release is cut, in production included.
 
 **Where:** **Releases** › a cut release › an issue › **Record**
 
-1. Under *Result*, choose **Passed**, **Failed** or **Not tested**.
+1. Under *Result*, choose **Passed**, **Failed** or **Not tested**, or take a run's with [**Use this result**](release-runs.md#settle-what-waits-for-your-check).
 2. For passed or failed, choose **Screen checked**, **API only** or **Evidence only**. None is chosen for you.
 3. Write a *Note*; failed and not tested need one. Paste, drop or pick screenshots, recordings or files into it.
 4. Choose **Save**.
@@ -112,6 +112,7 @@ ACME-12 is done in Backend 2.4.0. You record failed with a note. It moves to Wor
 
 - It reads In test, under every audience that lists it.
 - If nobody owned it, you become its owner.
+- Starting a [run](release-runs.md) of a part does this too.
 - Starting is not undone.
 
 > [!NOTE]
@@ -143,12 +144,13 @@ ACME-12 is done in Backend 2.4.0. You record failed with a note. It moves to Wor
 1. Read the counts at the top and, for example, “Areas tested: 2 of 5”.
 2. Read the counts beside each audience and area.
 3. Under **By person**, read each owner's areas with their states and what is passed, failed and left. Choose a name to show only their issues.
-4. To narrow the list, use *Area state*, *Result*, *Must test only* and *Owner*, where **Mine** shows your areas.
+4. To narrow the list, use *Area state*, *Result*, *Must test only* and *Owner*, where **Mine** shows your areas. *Result* also offers **Waiting for my check** and **Waiting**.
 
 **What happens next**
 
 - The filters stay in the page's address, so a link keeps them.
 - On the release list, each cut or closed release shows passed, failed and left.
+- A count such as “2 waiting for your check” shows what runs left for you.
 
 **Example**
 
@@ -187,6 +189,7 @@ For whoever fixes it.
 - Its stack and release cannot be changed while it is in a cut release.
 - A fix that waits reads on the release row, for example, “Fix merged, waiting for a second person”.
 - Your assistant, asked what it needs to work the issue, is told the failure with its note and files.
+- A result that names a run also shows that run's results and files.
 
 ### Read results from the command line or your assistant
 
@@ -207,7 +210,7 @@ tcms issue context ACME-12
 **What happens next**
 
 - Your assistant gets the whole release's counts and both key lists, and the issues in pages of 25.
-- It cannot record or clear a result.
+- ~~It cannot record or clear a result.~~ → It records one only by finishing a [run](release-runs.md), and cannot clear one.
 
 **If it doesn't go through**
 
@@ -245,7 +248,7 @@ tcms issue context ACME-12
 | Rule | Value | Where you meet it | Can it be changed? |
 |---|---|---|---|
 | Which issues get a result | Every issue the release tests: a story with its tasks as one; a task whose story is not in the release on its own | *Record a result* | no — fixed in the system |
-| Who records and clears | A signed-in Member, Manager or Company Admin, on any issue, whoever owns its area | *Record a result* | no — fixed in the system |
+| Who records and clears | A signed-in Member, Manager or Company Admin, on any issue, whoever owns its area; a finished run also records passed and not tested | *Record a result* | no — fixed in the system |
 | When | While the release is cut, in production included; never while it is open or closed | *Record a result* | no — fixed in the system |
 | What was checked | Screen, API only or evidence only, for passed and failed; evidence only closes tooling or test work without saying an API was called | *Record a result* | no — fixed in the system |
 | Note | Needed for failed and not tested; at most 20,000 characters | *Record a result* | no — fixed in the system |
@@ -294,6 +297,7 @@ Not tested or cleared = back to Done, when a failure moved it and nothing has si
 - [Releases: put a release into production and close it](release-shipping.md) — what follows testing.
 - [Releases: cut a release and share out its testing](release-testing.md) — cutting, owners and parts.
 - [Releases: what to check in each area](release-packs.md) — the sheet and the prompt for testers.
+- [Releases: runs of a part](release-runs.md) — what an assistant ran and what waits.
 - [Releases: issues that ship together](release-needs.md) — needs between stacks.
 - [Pull requests: cards follow the code](pull-requests.md) — how a merged fix finishes an issue.
 
@@ -316,4 +320,4 @@ These are questions for the product owner that the code cannot answer. Write the
 **Describes:** the product as it was on 2026-12-23
 **Screenshots:** pending — no running installation holds these screens yet
 
-<!-- guide · id: AREA-018 · owner: product:doc-business-model · source: documenter @ 643e40f7 · models: ENT-007 · spec: 2026-12-20-test-and-close-a-release-design, 2026-12-20-area-packs-design · audience: shareable -->
+<!-- guide · id: AREA-018 · owner: product:doc-business-model · source: documenter @ 4f341750 · models: ENT-007, DEC-007 · spec: 2026-12-20-test-and-close-a-release-design, 2026-12-20-area-packs-design, 2026-12-20-runbooks-and-runs-design · audience: shareable -->

@@ -5,7 +5,7 @@ back, and the release shows per issue what was run, the result, the evidence and
 failures and must-test screens waiting for the tester. Spec:
 `docs/specs/2026-12-20-runbooks-and-runs-design.md` (system plan 024, F16).
 
-**Status:** Built and gated (G1, 2026-12-23) on a tree holding `master` as of `fc683af9`, then `master` with plan 048 (`7f6fbcf3`) merged in, compiled and linted but **not tested** (D40): C1, B1, TD1, TD2, Q1–Q6, B2–B5, T1, FE1, FE2, E1; the fifteen operations are served; this plan's migration is `V41` (D39). Next: DOC1. Red, none of this plan's (D37): 14 tests of `Tcms.IntegrationTests` (038 D17, D20; 040 D26, D27, D29; 043 D27) and web `AC7 TP-007` (050 D17). Built but unverified: every test suite on the merged tree, plans 045 and 048 side by side (D40); J1–J4 are proven only by RTL tests over fetch doubles and were never driven against the server, nor was any screen, CLI command or MCP tool; what a real assistant does with the prompt and a runbook; whether a real model sets `noScreen` as the evaluation expects (no vendor run); the spans `tracker.runbook.save`, `tracker.release.run.start` and `tracker.release.run.finish`, which no test asserts; that a finish counts `tcms.tracker.releases.run_outcomes` once per issue (its tags are asserted); two starts or two finishes at once, the second try of a start that meets a unique index included; `packages/gateway`'s own build and tests (they need a registry token); the image build. Accepted minor: following the drawer's **From run n** link drops a verdict being typed (D26). Re-planned 2026-12-22 to plan format v7 (D10).
+**Status:** Delivered and documented (DOC1, 2026-12-23): every task has landed. Runbooks, runs, what a run records and what waits are served, on screen, in the CLI and in the MCP surface; this plan's migration is `V41` (D39). Delivery note `docs/deliveries/045-runbooks-and-runs.md`. Not as the spec: a carrying test nobody reports does not count against a pass (AC9), only the release page marks and counts waiting issues (AC14), and the web differs as D26. **Built but unverified:** no test has run on `master` with plan 048 (`7f6fbcf3`) and this plan together, which were merged, compiled and linted only (D40); J1–J4 are proven only by RTL tests over fetch doubles, and no screen, CLI command or MCP tool was run against the server; what a real assistant does with the prompt and a runbook; whether a real model sets `noScreen` as the evaluation expects (no vendor run); the spans `tracker.runbook.save`, `tracker.release.run.start` and `tracker.release.run.finish`, which no test asserts; that a finish counts `tcms.tracker.releases.run_outcomes` once per issue (its tags are asserted); two starts or two finishes at once, the second try of a start that meets a unique index included; `packages/gateway`'s own build and tests (they need a registry token); the image build. Red, none of this plan's (D37): 14 tests of `Tcms.IntegrationTests` (038 D17, D20; 040 D26, D27, D29; 043 D27) and web `AC7 TP-007` (050 D17). Accepted minor: following the drawer's **From run n** link drops a verdict being typed (D26). Re-planned 2026-12-22 to plan format v7 (D10).
 **Runs after plan 044** (D7): Plan Queue starts it when that plan merges, beside plans 047 and 048 (and 050, if it is still going). Next after that: C1 and B1, with TD1 and TD2 beside them, then Q1. Every acceptance test is unwritten. The only metered work is the evaluation and one real run, both the owner's (`## Go-live checks`).
 
 **Runs after:** 044
@@ -250,6 +250,8 @@ session.
 **D39 — `master` moved while G1 ran, and the migration is now `V41` (2026-12-23, G1).** Plan 048 merged at 04:49 (`7f6fbcf3`), after `scripts/plan-integrate.sh 045 start` and during the whole set, with `V40__refinement.sql`. Built: this plan's file renamed to `V41__runbooks.sql` (D8; D13's `V40` is history), the ERD and the migrator test with it. Not made: the merge of 048. A merge is a commit, which a queue session may not make; `git merge-tree` shows conflicts in `openapi.yaml`, the three generated copies, `SchemaConventionTests`, `TrackerRegistrationTests` and the packages' and web files among others. The other reading, leave it to DOC1: its `git merge` stops on them as BLOCKED, and they are not a documentation task's to resolve. Cost: the whole set has not run beside plan 048.
 
 **D40 — `master` with plan 048 is merged and no suite was rerun (2026-12-23, G1).** The owner approved the commits and the merge and said not to rerun. Built: `0b98f069`, 26 conflicted files resolved keeping both plans' behaviour (59 MCP tools, 119 commands, 128 company-owned tables, `V1`–`V25` and `V35`–`V41` = 32 migrations; in the surface spec 048 keeps §3.21 and rows 55–56, this plan is §3.22 and rows 57–59), the three contract copies regenerated, and one break the text merge did not show: `RefinementRequestsTests.cs:175` now passes `Purpose`. Checked on the merged tree: `dotnet build` 0 warnings, `dotnet format --verify-no-changes`, the packages and web builds and lints, `gen:tool-scopes` unchanged. Not run: any test, `pack:release`, `promptfoo validate`, coverage. The other reading, close-out step 6 and the gate: rerun what conflicted, then the whole set once. Cost: a red that only the two plans together cause first shows in CI or the nightly run.
+
+**D41 — The release documentation is two new guides (2026-12-23, DOC1).** The deliverable says "the release guide" is updated. Built: `areas/release-runs.md` (AREA-022) and `areas/runbooks.md` (AREA-023), with corrections and links in release-packs, release-verdicts, release-shipping, releases and storage; `release-packs.md` is at the lint's length limit and one guide for both new subjects was over it. The other reading edits the existing guide and splits it later. Cost: a reader follows a link.
 
 ## Answered questions (2026-12-20)
 
@@ -784,6 +786,7 @@ prompt reports through the product) and which acceptance criteria were not deliv
 - Findings from a run becoming bugs are F17's: listed as not delivered here.
 - **Not in DOC1:** code.
 - **First (D8):** `git merge --no-edit master`; a conflict in `docs/` keeps both sides, one outside it stops `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
+- **As built (2026-12-23):** `git merge --no-edit master` answered "Already up to date."; documented at `4f341750`. New: `docs/business-model/areas/release-runs.md` (AREA-022), `areas/runbooks.md` (AREA-023), `entities/runbook-run-lifecycle.md` (ENT-009), `decisions/run-outcome-rules.md` (DEC-006), `decisions/run-recording-rules.md` (DEC-007), `docs/deliveries/045-runbooks-and-runs.md`. Updated: the five release and storage guides, ENT-006, ENT-007, the six F16 glossary rows, `INDEX.md`, `system-overview.md`, `active-context.md`, `docs/features.md` (D41). Gate: `doc-lint.py --dir docs/business-model` 0 errors, `--dir docs/deliveries` 0 errors; warnings left are pending screenshots and older documents'. Unverified: every screen label and message was read from the code, none on a running screen; screenshots pending. Not committed: the queue commits.
 
 ## Close-out — every task
 
@@ -854,44 +857,6 @@ to the contract, not to the server (D12), so they run beside B4 and B5; FE2 foll
 FE1 and FE2. Q5 never runs beside FE1 or FE2, Q6 never beside T1, and no two `fe` tasks or two `ts` tasks run
 together (D11). E1 follows B5 and runs beside the client tasks. G1 waits for B5, T1, E1 and FE2, then DOC1.
 
-Landed: C1 (2026-12-23), TD1 (2026-12-23), TD2 (2026-12-23), Q6 (2026-12-23), Q5 (2026-12-23), B1 (2026-12-23), FE1 (2026-12-23), T1 (2026-12-23), Q1 (2026-12-23), Q2 (2026-12-23), Q3 (2026-12-23), Q4 (2026-12-23), B2 (2026-12-23), FE2 (2026-12-23), B3 (2026-12-23), B4 (2026-12-23), B5 (2026-12-23), E1 (2026-12-23), G1 (2026-12-23). Every other task is live.
+Landed: C1 (2026-12-23), TD1 (2026-12-23), TD2 (2026-12-23), Q6 (2026-12-23), Q5 (2026-12-23), B1 (2026-12-23), FE1 (2026-12-23), T1 (2026-12-23), Q1 (2026-12-23), Q2 (2026-12-23), Q3 (2026-12-23), Q4 (2026-12-23), B2 (2026-12-23), FE2 (2026-12-23), B3 (2026-12-23), B4 (2026-12-23), B5 (2026-12-23), E1 (2026-12-23), G1 (2026-12-23), DOC1 (2026-12-23). No task is left.
 
 ---
-
-### DOC1 — the documentation and the delivery note (documenter, docs)
-
-````
-Depends on: G1
-Agent: documenter · Stack: docs
-
-You are `documenter`. Task DOC1 of docs/plans/045-runbooks-and-runs.md: the documentation.
-
-Deliverable: `docs/features.md` and the release guide in `docs/business-model/` describe runbooks, runs, what a run records and what waits, evidence, assumptions, the tools and commands, as the code at HEAD does; `docs/deliveries/045-runbooks-and-runs.md` states what people can do now, what works differently (the prompt reports through the product) and which acceptance criteria were not delivered.
-
-First (D8): `git merge --no-edit master`. Resolve a conflict in `docs/` keeping both sides; a conflict outside `docs/` → `PLAN_QUEUE: BLOCKED integration conflict in <files>`. Document only this plan's feature, as HEAD holds it after the merge.
-
-Read, in this order:
-1. `docs/business-model/INDEX.md` and the release guide it names; `docs/business-model/glossary.md`, the F16 section.
-2. The plan: task DOC1, every `As built` note.
-3. `docs/specs/2026-12-20-runbooks-and-runs-design.md`, as the source of purpose, never as evidence.
-4. The code at HEAD the notes point at.
-5. The plan's "Close-out — every task".
-
-Build:
-- Update in place; give the F16 glossary rows their "Called in code".
-- Findings from a run becoming bugs are F17's: list as not delivered.
-- Not in DOC1: code.
-
-Traps:
-- What the spec intended and the code does not do goes in the delivery note's *Not delivered* table.
-- From G1: the delivery note says what stays unverified (the plan's `Status:`), and no sentence says a screen, command or tool was seen working against the server: none was.
-- From G1: carry test plan §12's rows that nobody answered into the delivery note, each as the code does it: OQ3 (an evidence-only issue a run carries and finish gives no result for reads not tested), OQ5 (a check carried by one passed test and one never reported passes), OQ6 (carries are those of the revision that ran), OQ8 (only the release page counts and filters waiting issues; the pack does not), OQ10 (the writing job gets live tests of the release's stack only, D25), OQ11 (the in-app assistant and the server agent are refused for runs, not for writing a runbook). OQ4 is answered by D30.
-- From G1: where the web differs from the spec's screens is D26, and dropping a typed verdict by following **From run n** is the accepted minor.
-- From G1: the 15 red tests of D37 are other plans', not criteria of this one.
-- From G1 (D40): `master` with plan 048 is merged and no test has run on the two together; the delivery note says so. The MCP surface has 59 tools and this plan's section of the surface spec is §3.22, not the §3.21 an older `As built` names.
-
-Gate: own tests — the documenter's doc lint over the documents it touched and over `docs/deliveries/`.
-
-Commit: `docs: runbooks and runs (045 DOC1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
