@@ -1,5 +1,15 @@
 # tooling-engineer — orientation cache
 
+2026-12-23, 048 T1 (on `fc683af9`, uncommitted tree): story refinement is on both surfaces (surface spec §3.21):
+`issue refinement` (`cli/src/refinement.ts` renders), `tcms_read_refinement` / `tcms_write_refinement`
+(`mcp/src/refinement.ts`). **56 tools, 113 commands.** `guideCopies.test.ts` is red in both packages until
+`frontend/src/features/help/sections.tsx` lists them (plan 048 D20, G1). A new raised result ceiling moves
+the lists in `mcp/src/server.test.ts` and `reads.test.ts`. Unverified against a server.
+
+2026-12-23, 048 Q4 (on `fc683af9`, uncommitted tree): refinement acceptance tests are `refinement.acceptance.test.ts` in `cli/src` and `mcp/src` (built and listed, never run); T1 turns them green. They fix the tool inputs and the printed words, plan 048 D17. In a test helper, the SDK's `listTools()` tool fits `{ inputSchema: { properties?: object | undefined } }`, not `Record<string, unknown>`.
+
+2026-12-23, 048 C1 (on `fc683af9`, uncommitted tree): `openapi.yaml` carries story refinement (`getRefinement`, `proposeRefinement`, `acceptRefinementItems`, `rejectRefinementItems`, `getRefinementMaterial`, `requestRefinement`; 24 `Refinement*` schemas plus 3 enums; `BoardIssueCard.refinementWaiting`). Adapters untouched (T1). Factories `refinement…` in the packages' fixtures, `aRefinement…` in the web's; type aliases only in `frontend/src/api/types.ts`. Readings in plan 048 D14. The contract is OpenAPI 3.1 written with `nullable: true`; a response's inline objects get named component schemas here, so no generated C# name shifts. To try the C# generator without writing B-task files: `rsync` `backend/` (no `bin`, `obj`) and `openapi.yaml` to a temp dir and run it there. Piping a gate into `tail` hides its exit code: `set -o pipefail`.
+
 2026-12-23, 044 T1 (on `19fdb2af`, uncommitted tree): area packs are on both surfaces (surface spec §3.20): `release pack` / `release pack-save` (`cli/src/releasePack.ts` renders; `asBlock` in `output.ts` keeps line breaks and drops control characters), `tcms_read_pack` / `tcms_write_pack` (`mcp/src/releasePack.ts`), `packAreaId` in `client/src/core/releasePack.ts`, 409 copy for `entry-held` / `entry-changed` in `core/refusal.ts`. **54 tools, 112 commands.** A new tool or command also moves: both `writeConformance.test.ts` tables, `mcp/src/writes.test.ts` count, the raised-result lists in `server.test.ts` and `reads.test.ts`, `gateway/src/tools.generated.json`, the surface spec, and `frontend/src/features/help/sections.tsx` (both `guideCopies.test.ts`; red after T1 because its prompt barred `frontend/`, plan 044 D19). Unverified against a server.
 
 2026-12-22, 044 Q5 (on `19fdb2af`, uncommitted tree): pack acceptance tests are `releasePack.acceptance.test.ts` in `cli/src` and `mcp/src` (built and listed, never run). They fix the tool inputs, plan 044 D17: `release` is the release id; `area` must also take the id or `none` for the writing job. Packages gate without running: `npm run build && npm run lint --workspaces && npx vitest list --root <pkg> <file>`.

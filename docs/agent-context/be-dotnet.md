@@ -1,7 +1,10 @@
 <!-- orientation-cache v1 -->
 # be-dotnet — orientation cache
 
-**Last verified:** 2026-12-23 (044 G1; uncommitted at the time, the queue commits). Delta over 044 B4: the "044 whole-set gate" section at the end.
+**Last verified:** 2026-12-23 (048 B3; uncommitted at the time, the queue commits). Delta over 048 B2: the "Refinement accept" section at the end.
+**Before that:** 2026-12-23 (048 B2; uncommitted at the time, the queue commits). Delta over 048 B1: the "Refinement service" section at the end.
+**Before that:** 2026-12-23 (048 B1; uncommitted at the time, the queue commits). Delta over 044 G1: the "Refinement schema" section at the end.
+**Before that:** 2026-12-23 (044 G1; uncommitted at the time, the queue commits). Delta over 044 B4: the "044 whole-set gate" section at the end.
 **Before that:** 2026-12-23 (044 B4; uncommitted at the time, the queue commits). Delta over 044 B3: the "Writing area sheets" section at the end.
 **Before that:** 2026-12-23 (044 B3; uncommitted at the time, the queue commits). Delta over 044 B1: the "Area sheets" and "Run prompt" sections at the end.
 **Before that:** 2026-12-22 (044 B1; uncommitted at the time, the queue commits). Delta over 043 G1: the 044 section at the end.
@@ -1041,6 +1044,9 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - A new cause of an issue changing area or part in a cut release calls `ArrivedAsync` / `AreaChangedAsync`.
 
 ## Session log
+- 2026-12-23 · BUILD (048 B3) · Cache verdict DELTA (048 B2 uncommitted; fingerprints unchanged). Accept, card count; build + format clean, 496 filtered tracker unit, 48 of 52 048Q2 (TP-045 reads a body on a bodiless 404, plan D26), 157 architecture, 47 contract.
+- 2026-12-23 · BUILD (048 B2) · Cache verdict DELTA (048 B1 uncommitted; fingerprints unchanged). Read, material, filing, reject; build + format clean, 92 `.Refinement.` unit, 81 048Q1, 157 architecture, 47 contract.
+- 2026-12-23 · BUILD (048 B1) · Cache verdict DELTA (044 G1; fingerprints unchanged). V33, two entities, contract models, 6 stubs; build + format clean, 23 contract-gen, 47 contract, 157 architecture, 211 tracker / 9 server / 5 tenancy unit filtered, 168 `.Schema.`, 27 export + company-filter integration.
 - 2026-12-23 · BUILD (044 B4) · Cache verdict DELTA (044 B3; fingerprints unchanged). Writing requests, `pack.write`; build + format clean, 27 `PackWriteRequests`, 29 `WritePack`, 8 044Q3, 157 architecture, 47 contract.
 - 2026-12-23 · BUILD (044 B3) · Cache verdict DELTA (044 B1–B2 uncommitted; fingerprints unchanged). Prompt and stack procedure; build + format clean, 31 `PackPrompt` unit, 8 044Q2, 156 architecture, 47 contract.
 - 2026-12-23 · BUILD (044 B2) · Cache verdict DELTA (044 B1 uncommitted; fingerprints unchanged). Sheet read, material, save, note; build + format clean, 110 `Releases.Packs` unit, 14 044Q1 (`Storage__MinFreePercent=1`, disk at 95%), 155 architecture, 47 contract.
@@ -1237,3 +1243,32 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - Disk under 5% free: `Storage__MinFreePercent=1` for integration; `Tcms.Storage.UnitTests` with `TMPDIR` on an `hdiutil` volume.
 - `packages/` coverage: one vitest run of the three suites with `@tcms/client` aliased to `client/src/index.ts`, counted on
   changed lines (044 D26); `@vitest/coverage-v8@4.1.12 --no-save`.
+
+## Refinement schema (048 B1, 2026-12-23)
+- `V33__refinement.sql` (pre-assigned; 048 G1 renumbers it past the head): `refinement_proposal`, `refinement_item` (both forced
+  RLS), 31 scripts, 121 policies. `Tcms.Tracker` scaffolds 27 tables (entities `RefinementProposal`, `RefinementItem`, with
+  `*.Behaviour.cs` since B2). `criteria`, `needs` and `questions` scaffold as `string` (jsonb).
+- The refinement operations not yet served (only the request since B3) are automatic `501` stubs, exempted by name in the three `Tcms.ContractTests` classes
+  (`StubbedUntilPlan048`, `StubbedUntil048B2`…`B4`). The task that serves one deletes its rows; each rule fails on a stale row.
+- A new column whose name holds `token`, `hash`, `secret`, … must be redacted or listed in the harness's
+  `ExportCoverage.KeptOnPurpose`, or `ExportRedactionSweepTests` is red; no `.Schema.` filter runs it.
+
+## Refinement service (048 B2, 2026-12-23)
+- `Tcms.Tracker/Refinement/`: `RefinementRules` (pure), `RefinementSubject.LoadAsync` (eligibility: type, done, frozen) with
+  `RefinementQueries`, `RefinementViews`, `RefinementMaterialReader`, `RefinementService`, `RefinementReply`,
+  `RefinementEndpoints`. `internal`, tested directly from `Tcms.Tracker.UnitTests/Refinement/`.
+- Writers share no lock: the round number's unique key separates two filings (one retry), and an item's status changes by
+  `ExecuteUpdate … WHERE status = 'PENDING'` with the row count checked.
+- Inside `Tcms.Tracker.*`, `Refinement` is the namespace: alias the contract record (`RefinementView`).
+- A `[TestCase]` argument cannot be a module's internal enum (CS0051): pass its name.
+
+## Refinement accept (048 B3, 2026-12-23)
+- `IssueWriteService.InsertAsync(project, userId, NewIssue, ct)` is the create body for a caller's transaction: it saves,
+  does not commit, and the caller counts with `IssueWriteService.CountCreated` after its commit. `StartOf` is `internal`.
+  `IssueNeedService.Link`/`CountAdded` do the same for a need.
+- A write that creates several issues takes `HoldMembershipAsync` on every active stack first, then the issue row
+  (`FOR NO KEY UPDATE`), then reloads it and compares `LockVersion` with what was read before the lock.
+- `RefinementAcceptRules` (pure) resolves items and needs; `RefinementAcceptService` owns the transaction. Item rows are
+  locked `FOR UPDATE` before they are read, so filing and rejecting wait for the accept.
+- A `404` has no body (`openapi.yaml` `components/responses/NotFound`): a test must compare `Content`, not read `Problem`.
+- `Guid.NewGuid()` is banned in unit tests too; `UuidV7IdGenerator` takes a `TimeProvider`.

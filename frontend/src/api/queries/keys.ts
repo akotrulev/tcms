@@ -27,6 +27,8 @@ export const keys = {
   aiJobsRoot: (p: string) => ['projects', p, 'ai-jobs'] as const,
   aiJobs: (p: string, page: number) => ['projects', p, 'ai-jobs', page] as const,
   aiJob: (p: string, id: string) => ['projects', p, 'ai-jobs', 'one', id] as const,
+  /** A project's `story.refine` jobs (plan 048), under {@link aiJobsRoot}, so a retry reads them again. */
+  refinementJobs: (p: string) => ['projects', p, 'ai-jobs', 'refine'] as const,
   /** The gateway's: connected outside assistants, and one consent request. */
   grants: ['grants'] as const,
   authorization: (id: string) => ['authorization', id] as const,
@@ -373,6 +375,8 @@ export const keys = {
    */
   issue: (k: string) => ['issues', k] as const,
   issueComments: (k: string) => ['issues', k, 'comments'] as const,
+  /** An epic's or story's refinement (plan 048). Under {@link issue}'s prefix: a comment or edit reads it again. */
+  refinement: (k: string) => ['issues', k, 'refinement'] as const,
   issueDocLinks: (k: string) => ['issues', k, 'doc-links'] as const,
   /**
    * One issue's verdicts in one release (plan 043). Under {@link issue}'s prefix, so removing a

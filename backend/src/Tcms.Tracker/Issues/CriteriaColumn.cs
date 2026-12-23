@@ -33,6 +33,17 @@ internal static class CriteriaColumn
 
     public static string ToJson(IReadOnlyList<AcceptanceCriteria> criteria) => JsonSerializer.Serialize(criteria, Json);
 
+    /// <summary>The stored rows as they are, ids and ticks kept, with <paramref name="texts"/> after them, unticked (plan 048).</summary>
+    public static IReadOnlyList<AcceptanceCriteria> Appended(
+        IReadOnlyList<AcceptanceCriteria> stored, IEnumerable<string> texts, IIdGenerator ids)
+    {
+        ArgumentNullException.ThrowIfNull(stored);
+        ArgumentNullException.ThrowIfNull(texts);
+        ArgumentNullException.ThrowIfNull(ids);
+        var next = stored.Count == 0 ? 0 : stored.Max(row => row.Position) + 1;
+        return [.. stored, .. texts.Select((text, at) => new AcceptanceCriteria(false, ids.NewId(), next + at, text))];
+    }
+
     /// <summary>The non-blank rows, stripped, numbered in the order sent and given new ids: the list is always written whole.</summary>
     public static IReadOnlyList<AcceptanceCriteria> Numbered(IEnumerable<(string? Text, bool Done)> rows, IIdGenerator ids)
     {

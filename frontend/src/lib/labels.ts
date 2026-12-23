@@ -84,6 +84,7 @@ import type {
   AssistModel,
   AiJobState,
   AiJobWaitingReason,
+  RefinementBlocker,
 } from '../api/types';
 
 /**
@@ -1668,3 +1669,10 @@ export const AI_JOB_WAITING_LABELS = {
   KEY_REFUSED: 'The server agent’s key was refused',
   BUDGET_SPENT: 'This month’s budget is spent',
 } satisfies Record<AiJobWaitingReason, string>;
+
+/** Why nothing can be asked about or accepted on an issue (plan 048). */
+export const REFINEMENT_BLOCKER_LABELS = {
+  NOT_REFINABLE: 'This type of issue is not refined.',
+  DONE: 'This issue is done, so what waits can only be rejected.',
+  RELEASE_FROZEN: 'Its release is cut, so what waits can only be rejected.',
+} satisfies Record<RefinementBlocker, string>;

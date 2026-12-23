@@ -153,6 +153,22 @@ public static class ProblemResults
     public static ProblemResult NeedRefused(string type, string detail) =>
         Create(422, "That need cannot be added", detail, type: type);
 
+    /// <summary>A proposal was asked, filed or accepted on an issue whose type is not refined (plan 048).</summary>
+    public static ProblemResult NotRefinable(string detail) =>
+        Create(422, "That issue is not refined", detail, type: "not-refinable");
+
+    /// <summary>A newer round replaced an item of the request (plan 048).</summary>
+    public static ProblemResult ProposalSuperseded() =>
+        Create(409, "A newer proposal replaced that",
+            "Something newer was proposed for this issue, so nothing was changed. Read the proposal again.",
+            type: "proposal-superseded");
+
+    /// <summary>An item of the request was decided the other way (plan 048).</summary>
+    public static ProblemResult AlreadyDecided() =>
+        Create(409, "That is decided already",
+            "An item was accepted or rejected the other way, so nothing was changed. Read the proposal again.",
+            type: "already-decided");
+
     /// <summary>Blocking is a mark on work in progress: an issue in a status of kind <c>DONE</c> takes none (plan 037).</summary>
     public static ProblemResult IssueDone(string detail) =>
         Create(422, "That issue is done", detail, type: "issue-done");

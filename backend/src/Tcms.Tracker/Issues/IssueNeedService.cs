@@ -99,13 +99,11 @@ internal sealed class IssueNeedService(
 
         if (!await LinkOf(issue, needed).AnyAsync(cancellationToken))
         {
-            var now = time.GetUtcNow();
-            db.Add(DependencyRow.Create(CompanyId, issue.Id, needed.Id, userId, now));
-            Record(project, userId, "issue.need_added", issue, needed, now);
+            Link(project, userId, issue, needed, time.GetUtcNow());
             try
             {
                 await db.SaveChangesAsync(cancellationToken);
-                Count("add");
+                CountAdded();
             }
             catch (DbUpdateException race) when (race.InnerException is PostgresException { ConstraintName: PairKey })
             {
@@ -115,6 +113,18 @@ internal sealed class IssueNeedService(
 
         return new IssueWrite.Updated(await views.ViewOfAsync(userId, issue, project, cancellationToken));
     }
+
+    /// <summary>
+    /// The need and its two history entries, added to the caller's unit of work. The caller has asked <see cref="Refusal"/>, and
+    /// counts it with <see cref="CountAdded"/> once it has committed.
+    /// </summary>
+    internal void Link(ProjectEntity project, Guid userId, IssueRow issue, IssueRow needed, DateTimeOffset now)
+    {
+        db.Add(DependencyRow.Create(CompanyId, issue.Id, needed.Id, userId, now));
+        Record(project, userId, "issue.need_added", issue, needed, now);
+    }
+
+    internal static void CountAdded() => Count("add");
 
     private async Task<IssueWrite> ApplyRemoveAsync(
         Guid userId, ProjectEntity project, IssueRow issue, IssueRow needed, CancellationToken cancellationToken)

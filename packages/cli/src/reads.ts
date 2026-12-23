@@ -53,6 +53,7 @@ import {
 import { destinationOf, save } from './download.js';
 import { asBlock, asData, fields, show, showAuthor, showDate, table, type Output } from './output.js';
 import { printNeeds } from './needs.js';
+import { printRefinement } from './refinement.js';
 import { printContents, testingCounts } from './releaseContents.js';
 import { printPack } from './releasePack.js';
 
@@ -991,6 +992,27 @@ const issueShow: Command = {
       out.line(`${showAuthor(comment)} — ${showDate(comment.createdAt)}`);
       out.line(comment.body);
     }
+  },
+};
+
+/**
+ * `tcms issue refinement ACME-124` — plan 048. It reads only: a proposal is filed over MCP, and
+ * accepting, rejecting and asking are a signed-in person's, in the web app.
+ */
+const issueRefinement: Command = {
+  name: 'issue refinement',
+  summary: 'What waits for review on an epic or story, and what was decided',
+  usage: 'tcms issue refinement ACME-124',
+  run: async (context) => {
+    const { client, out, json, request } = context;
+    const key = requireArg(context, 'issue');
+    const refinement = await client.GET('/issues/{key}/refinement', {
+      params: { path: { key } },
+      tcms: request,
+    });
+
+    if (json) return out.json(refinement);
+    printRefinement(out, key, refinement);
   },
 };
 
@@ -3229,6 +3251,7 @@ export const READS: readonly Command[] = [
   proposalShow,
   issueList,
   issueShow,
+  issueRefinement,
   issueFiles,
   issueFileGet,
   issueQueue,

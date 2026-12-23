@@ -163,12 +163,15 @@ describe('tools/list', () => {
 
       Six since plan 044: `tcms_read_pack`'s material is the description and comments of a whole part,
       and a cut answer leaves issues without a sheet.
+
+      Seven since plan 048: `tcms_read_refinement`'s material is a description and 30 comments, and a
+      cut answer proposes again what a person already decided.
     */
     const raised = tools.filter((tool) => tool._meta?.['anthropic/maxResultSizeChars']);
     expect(raised.map((tool) => tool.name).sort())
       .toEqual([
-        'tcms_open_case', 'tcms_open_doc_page', 'tcms_process', 'tcms_read_pack', 'tcms_shape',
-        'tcms_write_sorting',
+        'tcms_open_case', 'tcms_open_doc_page', 'tcms_process', 'tcms_read_pack', 'tcms_read_refinement',
+        'tcms_shape', 'tcms_write_sorting',
       ]);
   });
 

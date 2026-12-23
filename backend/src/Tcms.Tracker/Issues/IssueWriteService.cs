@@ -225,22 +225,57 @@ internal sealed class IssueWriteService(
             return new IssueWrite.Refused(StatusNotAllowedType, StatusNotAllowedDetail);
         }
 
-        var now = time.GetUtcNow();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var stack = body.StackId is { } stackId ? StackChoice.Set(stackId) : StackChoice.Unsaid;
-        var placed = await DecidePlacementAsync(
-            project.Id, type!.Level == IssueLevel.EPIC, IssuePlacement.None, stack, body.Release, cancellationToken);
-        if (placed.Refusal is { } refusal)
+        IssueInsert inserted;
+        try
+        {
+            inserted = await InsertAsync(
+                project, userId, new NewIssue(body, edit, type!, start.Id, parent?.Id, intent), cancellationToken);
+        }
+        catch (DbUpdateException race) when (race.InnerException is PostgresException { ConstraintName: IdempotencyIndex })
+        {
+            // Two requests of one intent raced past the read: the loser answers with the winner's issue.
+            await transaction.RollbackAsync(cancellationToken);
+            db.ChangeTracker.Clear();
+            return await ReplayAsync(userId, project, intent, cancellationToken)
+                ?? throw new InvalidOperationException("The idempotency key collided and its issue is not readable.");
+        }
+
+        if (inserted.Refusal is { } refusal)
         {
             return refusal;
         }
 
+        var view = await views.ViewOfAsync(userId, inserted.Row!, project, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        CountCreated(type!.Level, inserted.SortRequested);
+        return new IssueWrite.Created(view);
+    }
+
+    /// <summary>
+    /// Writes one validated issue into the transaction the caller holds: its number, row, history, sorting and assignment events
+    /// and attachment claim, saved and not committed (plan 048 D7). A refusal writes nothing. The caller commits, and then
+    /// counts it with <see cref="CountCreated"/>.
+    /// </summary>
+    internal async Task<IssueInsert> InsertAsync(
+        ProjectEntity project, Guid userId, NewIssue issue, CancellationToken cancellationToken)
+    {
+        var (body, edit, type) = (issue.Body, issue.Edit, issue.Type);
+        var now = time.GetUtcNow();
+        var stack = body.StackId is { } stackId ? StackChoice.Set(stackId) : StackChoice.Unsaid;
+        var placed = await DecidePlacementAsync(
+            project.Id, type.Level == IssueLevel.EPIC, IssuePlacement.None, stack, body.Release, cancellationToken);
+        if (placed.Refusal is { } refusal)
+        {
+            return new IssueInsert(refusal, null, false);
+        }
+
         var allocated = await keys.AllocateAsync(project.Id, 1, cancellationToken);
         var created = IssueRow.Create(
-            ids.NewId(), CompanyId, project.Id, allocated.KeyAt(0), allocated.SeqAt(0), type.Id, start.Id, parent?.Id, edit,
-            placed.Placement, body.AgentEligible == true, userId, intent, now);
+            ids.NewId(), CompanyId, project.Id, allocated.KeyAt(0), allocated.SeqAt(0), type.Id, issue.StatusId, issue.ParentId,
+            edit, placed.Placement, body.AgentEligible == true, userId, issue.Intent, now);
         var byPerson = SortingMarks.ByPerson(userId, token.Token);
-        created.WriteSorting(sorting, byPerson);
+        created.WriteSorting(SortingWrite.OfCreate(body), byPerson);
         created.MarkMustTest(body.MustTest == true);
         if (body.StackId is not null)
         {
@@ -253,27 +288,18 @@ internal sealed class IssueWriteService(
         await AuditAsync(project, userId, created, "issue.created", now, cancellationToken);
         AuditPlacement(project, userId, created, IssuePlacement.None, placed, now);
         AnnounceAssignment(created, previousAssignee: null);
-        try
-        {
-            await db.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateException race) when (race.InnerException is PostgresException { ConstraintName: IdempotencyIndex })
-        {
-            // Two requests of one intent raced past the read: the loser answers with the winner's issue.
-            await transaction.RollbackAsync(cancellationToken);
-            db.ChangeTracker.Clear();
-            return await ReplayAsync(userId, project, intent, cancellationToken)
-                ?? throw new InvalidOperationException("The idempotency key collided and its issue is not readable.");
-        }
-
+        await db.SaveChangesAsync(cancellationToken);
         await files.ClaimNamedAsync(
             userId, project.Id, created.Description, AttachmentOwner.Issue, created.Id, cancellationToken);
-        var view = await views.ViewOfAsync(userId, created, project, cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        SortRequest.Count(requested ? 1 : 0);
+        return new IssueInsert(null, created, requested);
+    }
+
+    /// <summary>The metrics of an issue that was inserted, once its transaction has committed.</summary>
+    internal static void CountCreated(IssueLevel level, bool sortRequested)
+    {
+        SortRequest.Count(sortRequested ? 1 : 0);
         TrackerTelemetry.IssuesCreated.Add(
-            1, new KeyValuePair<string, object?>(TrackerTelemetry.LevelTag, type.Level.ToString().ToLowerInvariant()));
-        return new IssueWrite.Created(view);
+            1, new KeyValuePair<string, object?>(TrackerTelemetry.LevelTag, level.ToString().ToLowerInvariant()));
     }
 
     private async Task<SortingVocabulary> VocabularyAsync(Guid projectId, CancellationToken cancellationToken) =>
@@ -284,7 +310,7 @@ internal sealed class IssueWriteService(
         write.NamesAValue ? await VocabularyAsync(projectId, cancellationToken) : SortingVocabulary.None;
 
     /// <summary>The status a new issue starts in: the one asked for, else the type's start by role and position. Null when the id is not the project's.</summary>
-    private static Persistence.IssueStatus? StartOf(IssueCatalogue catalogue, IssueTypeRow type, Guid? statusId, Guid projectId)
+    internal static Persistence.IssueStatus? StartOf(IssueCatalogue catalogue, IssueTypeRow type, Guid? statusId, Guid projectId)
     {
         if (statusId is { } asked)
         {
