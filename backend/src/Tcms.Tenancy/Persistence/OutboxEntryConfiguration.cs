@@ -13,7 +13,7 @@ internal sealed class OutboxEntryConfiguration : IEntityTypeConfiguration<Outbox
 
         builder.HasKey(e => e.Id).HasName("outbox_pkey");
 
-        builder.HasIndex(e => e.NextAttemptAt, "outbox_pending_idx").HasFilter("(status = 'PENDING'::text)");
+        builder.HasIndex(e => new { e.CompanyId, e.NextAttemptAt }, "outbox_due_idx").HasFilter("(status = 'PENDING'::text)");
 
         builder.Property(e => e.Id)
             .HasColumnName("id")

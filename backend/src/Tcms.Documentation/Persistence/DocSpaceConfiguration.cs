@@ -13,6 +13,8 @@ internal sealed class DocSpaceConfiguration : IEntityTypeConfiguration<DocSpace>
 
         builder.HasKey(e => e.Id).HasName("doc_space_pkey");
 
+        builder.HasIndex(e => new { e.CompanyId, e.ProjectId }, "doc_space_project_idx");
+
         builder.Property(e => e.Id)
             .HasColumnName("id")
             .ValueGeneratedNever();

@@ -17,6 +17,8 @@ internal sealed class ConfigurationConfiguration : IEntityTypeConfiguration<Conf
             .IsUnique()
             .HasFilter("is_default");
 
+        builder.HasIndex(e => new { e.CompanyId, e.ProjectId }, "configuration_project_idx");
+
         builder.Property(e => e.Id)
             .HasColumnName("id")
             .ValueGeneratedNever();
