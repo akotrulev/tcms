@@ -1,5 +1,5 @@
 -- =============================================================================
--- V33 — story refinement: a filed proposal and its items (plan 048 B1)
+-- V40 — story refinement: a filed proposal and its items (plan 048 B1)
 --
 -- Schema only, and additive: nothing was proposed before this feature, so there is nothing to back-fill. It depends on
 -- V1, V3 and V19, so the numbers it sits between do not matter to it.

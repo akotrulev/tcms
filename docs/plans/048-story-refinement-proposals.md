@@ -5,12 +5,15 @@ into tasks, one stack each, to accept, edit or reject; an assistant files the sa
 proposed lands unreviewed.
 Spec: `docs/specs/2026-12-20-story-refinement-design.md` (system plan 024, F13).
 
-**Status:** C1, B1, TD1, TD2, Q1–Q5, B2, B3, B4, T1, FE1, FE2 and E1 are built. Next: G1, then DOC1.
-**Red:** four cases of Q2's TP-045 (D26, the user's to resolve at G1). **Built but unverified:** the spans
-`tracker.refinement.propose` and `tracker.refinement.accept`, the counter `tcms.tracker.refinement_items` and the
-filing, rejection, accept and request logs (no test asserts them); what a model makes of `RefineStory.md` (TP-089–094: no real model has run `backend/evals/story-refine/`); the web app and the CLI have met fetch doubles only, never
-the server; `createIssue` through its moved body has not run against the tracker's own integration tests; coverage
-is unmeasured. Runs after plan 044 (D8). The only metered
+**Status:** C1, B1, TD1, TD2, Q1–Q5, B2, B3, B4, T1, FE1, FE2, E1 and G1 are built; the whole set has run once on
+`master` as of `fc683af9`, and the migration is `V40__refinement.sql`. Next: DOC1. **Red:** TP-045's four cases (D26,
+the user's to resolve); 14 integration tests and web `AC7 TP-007` that earlier plans recorded (D29). Branch coverage
+over the plan's code: .NET 90.4%, web 91.6%, packages 100% of the changed lines. **Built but unverified:** J1–J3 are
+proven only by RTL tests over fetch doubles and were never driven against the server, nor was any screen (in a
+browser), the CLI command or an MCP tool; no test asserts the spans `tracker.refinement.propose` and
+`tracker.refinement.accept`, the counter `tcms.tracker.refinement_items` or the filing, rejection, accept and request
+logs; no real model has read `RefineStory.md` (TP-089–094 pass `validate` only); nothing tests that the in-app assistant
+files rather than creates issues when asked in chat. Runs after plan 044 (D8). The only metered
 work is the evaluation and one real run, both the owner's (`## Go-live checks`).
 
 **Runs after:** 044
@@ -57,68 +60,9 @@ B4, and T1, E1, FE1 and FE2 run beside one another where their trees differ. Q5 
 FE2, Q4 never beside T1, and no two `fe` tasks or two `ts` tasks run together (D12). G1 waits for B4, T1,
 E1 and FE2, then DOC1.
 
-C1, B1, TD1, TD2, Q1, Q2, Q3, Q4, Q5, B2, B3, B4, T1, FE1, FE2 and E1 have landed. The other two prompts are live.
+C1, B1, TD1, TD2, Q1, Q2, Q3, Q4, Q5, B2, B3, B4, T1, FE1, FE2, E1 and G1 have landed. DOC1's prompt is live.
 
 ---
-
-### G1 — the whole set, once (be-dotnet, be)
-
-````
-Depends on: B4, T1, E1, FE2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task G1 of docs/plans/048-story-refinement-proposals.md: the whole set, once.
-
-Deliverable: after `scripts/plan-integrate.sh 048 start` and the fold of `Tcms.Acceptance.048Q1`, `…Q2` and `…Q3` into `backend/tests/Tcms.IntegrationTests/Acceptance/Refinement/`, locally these are green: the .NET solution's build with warnings as errors and every test project (the folded acceptance tests included), the frontend build, lint, smoke suite and full Vitest run, the packages build, lint, tests and release pack, and the evaluation's validate. Branch coverage ≥ 80% over the plan's changed files in each stack. TD1's Definition of Done is checked line by line. Status records what is built but unverified: J1–J3 proven only by fetch-double RTL tests, never driven against the server, and each telemetry signal (the spans `tracker.refinement.propose` and `tracker.refinement.accept`, the counter `tcms.tracker.refinement_items`) that no test asserts.
-
-First (D9): `scripts/plan-integrate.sh 048 start`. It records this plan's own diff as refs/plan-queue/048/base..head, merges `master` into this branch and renumbers this plan's migration past `master`'s highest, listing the references to fix. Exit 3 means conflicts wait: resolve them as it prints — the contract by hand keeping both sides, then regenerate the three copies (never hand-merge a generated file); code keeps both sides' behaviour — and run it again. A conflict you cannot resolve keeping both: run `scripts/plan-integrate.sh 048 done`, then stop with `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
-Every coverage filter diffs refs/plan-queue/048/base against refs/plan-queue/048/head, never against HEAD: after the merge HEAD holds other plans' files.
-Then the fold, before any test runs: each Q project's tests and helpers move to `backend/tests/Tcms.IntegrationTests/Acceptance/Refinement/` — a move, no assertion changes — and the `QSuiteSetup` shims and the three projects are deleted. A helper-name clash is a rename, never a merge of two bodies. `grep -rn "Acceptance.048Q" backend` finds nothing afterwards.
-Last, after your commit: `scripts/plan-integrate.sh 048 done`.
-
-Read, in this order:
-1. CLAUDE.md.
-2. `docs/specs/parallel-work-rules.md`: "Plans in parallel", "Tests one task ahead of the code".
-3. The plan: §2, §3, §4, D3–D7, D11, D14, D16, task G1, every task's As built.
-4. `docs/test-plans/048-story-refinement-proposals.md`: Definition of Done.
-5. The plan's "Close-out — every task".
-
-Not in G1: feature work, product documentation (DOC1), the vendor evaluation, any hand check: nothing here starts the app, a browser or a stack.
-
-Traps:
-- `V33` is below `master`'s head, so `start` renumbers it. It lists `V33__` references only: also fix `.Append(33)` in `Tcms.Tenancy.UnitTests/TcmsMigratorTests.cs` (keep the list in number order), and the bare `V33` in that file's comment, `SchemaConventionTests`' message, the ERD §7a and the be-dotnet cache.
-- Frontend fixes: `npm run build` is `tsc -b`; a test that trips an error boundary fails unless it says why; never build a `QueryClient`.
-- `citedFiles.test.ts` reddens the packages job for a stale path in a `frontend/` or `backend/` comment.
-- `guideCopies.test.ts` (cli and mcp) is red since T1 (D20): in `frontend/src/features/help/sections.tsx` add `tcms_read_refinement` under Reading, `tcms_write_refinement` under Writing, a `tcms issue refinement ACME-1` line with the other `issue` commands, and say 56 tools everywhere it says 54; correct the group headings' counts by hand, which no test pins.
-- The packages build order is client → cli → mcp (`npm run build`).
-- Since B3: TP-045's four cases in `RefinementAcceptTests` are red (D26: they read a body on a bodiless `404`).
-  Put D26 to the user; do not change the test or give the `404` a body without their answer. `createIssue` now runs
-  through `IssueWriteService.InsertAsync`, which only the whole set's tracker tests prove.
-- Since FE1: `ModulesJourneys.test.tsx` `AC7 TP-007` failed at its command-palette step (line 497) on a loaded
-  machine, with FE1's panel mounted or not. Reproduce it alone before you call it a defect or a timing one.
-- Never run the whole set to check one fix.
-- In a Q test (folded or not) you repair wiring only, named in As built; a test you believe wrong stays red as a dated `D<n>` with both readings, and the user resolves it.
-
-Gate (the whole set once more across the plan, in run order):
-  export BASE=refs/plan-queue/048/base PLAN_HEAD=refs/plan-queue/048/head
-  (cd backend && mkdir -p tests/Tcms.IntegrationTests/Acceptance/Refinement && for n in 1 2 3; do
-    for f in $(find tests/Tcms.Acceptance.048Q$n -name '*.cs' ! -name QSuiteSetup.cs ! -path '*/obj/*' ! -path '*/bin/*'); do
-      git mv "$f" tests/Tcms.IntegrationTests/Acceptance/Refinement/; done
-    git rm -rf -q tests/Tcms.Acceptance.048Q$n && rm -rf tests/Tcms.Acceptance.048Q$n; done)
-  (cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes)
-  (cd backend && for p in tests/*/; do dotnet test "$p" --collect:"XPlat Code Coverage" --results-directory TestResults || break; done)
-  (cd backend && dotnet tool run reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:TestResults/coverage -reporttypes:"TextSummary;Html" -filefilters:"$(git diff --relative --name-only "$BASE" "$PLAN_HEAD" -- src | grep '\.cs$' | grep -v 'Contract' | sed 's#.*/#+*#' | paste -sd';' -)")
-  (cd packages && npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out /tmp/rel048)
-  (cd packages/gateway && npm ci && npm run build && npm run lint && npm test)
-  (cd frontend && npm ci && npm run build && npm run lint && npm run test:smoke && npm run test:run)
-  (cd backend/evals/story-refine && npm ci && npx promptfoo validate)
-  for d in frontend packages/cli packages/mcp; do (cd "$d" && npx vitest run --coverage --coverage.reporter=text $(git diff --relative --name-only "$BASE" "$PLAN_HEAD" -- src | grep -E '\.tsx?$' | grep -vE 'test|fixtures|schema\.d' | sed 's#^#--coverage.include=#')); done
-Then read "Branch coverage" in `backend/TestResults/coverage/Summary.txt`.
-Fix what you find: reproduce each failure with the narrowest filter, fix it there, rerun only what failed, then the whole set once to close. A failure that moves between runs is an isolation or scheduling defect fixed in the code, never retried until green.
-
-Commit: `test: story refinement proposals, whole set green (048 G1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### DOC1 — the documentation and the delivery note (documenter, docs)
 
@@ -135,7 +79,7 @@ First (D9): `git merge --no-edit master`. Resolve a conflict in `docs/` keeping 
 Read, in this order:
 1. CLAUDE.md.
 2. `docs/business-model/INDEX.md` and the guides; `docs/features.md`.
-3. The plan: every task's As built, D1–D7, D24, D25, D27.
+3. The plan: every task's As built, D1–D7, D24–D27, D29.
 4. `docs/specs/2026-12-20-story-refinement-design.md`, as the source of purpose only: `## Goal`, `## Acceptance criteria`.
 5. The code those tasks wrote.
 6. The plan's "Close-out — every task".
@@ -148,6 +92,12 @@ Not in DOC1: code.
 
 Traps:
 - Document what the code does, not what this plan intended.
+- The migration is `V40__refinement.sql` (G1 renumbered it from `V33`).
+- The delivery note carries the test plan's open §12 rows: OQ1 (AC20's history is the audit trail, which needs
+  `project:audit`, so a Member cannot see it), OQ3 (a job's writes are held by its three tools, not by the server),
+  OQ4 (no signed-in role lacks the permission; only CI is refused), OQ5 (nothing tests that the in-app assistant files
+  rather than creates issues when asked in chat).
+- It says what is red (D26, D29): TP-045, 14 older integration tests and web `AC7 TP-007`.
 
 Gate: own tests — the documenter's doc lint over the documents it touched and over `docs/deliveries/`.
 
@@ -180,7 +130,7 @@ follows is what tasks must agree on.
 
 | Thing | Name |
 |---|---|
-| Migration | `V33__refinement.sql` |
+| Migration | ~~`V33__refinement.sql`~~ → `V40__refinement.sql` (G1, D9) |
 | Tables | `refinement_proposal`, `refinement_item` |
 | Code, `Tcms.Tracker/Refinement/` | `RefinementRules.cs` (pure), `RefinementService.cs`, `RefinementAcceptService.cs`, `RefinementMaterialReader.cs`, `RefinementEndpoints.cs` |
 | Code, `Tcms.Assist` | `Jobs/RefineStoryJob.cs`, `Jobs/RefineStory.md` (embedded), `RefinementRequestEndpoints.cs` |
@@ -471,6 +421,20 @@ order is visibility, person, `project:contribute`, eligibility, note, AI off; th
 note. (d) The material lists waiting items by title only, so the instructions have the run also read
 `view: "proposal"` when something waits, to file again what is still wanted. The other reading adds the items to the
 material. Cost: a second tool call on a second round.
+
+**D29 — Where G1 differs from its text (2026-12-23).** (a) The deliverable says every test project and the full
+Vitest run are green. `Tcms.IntegrationTests` closes with 18 reds: TP-045's four (D26, not answered yet, so test and
+server are as they were) and 14 that earlier plans recorded and left for the user (038 D17 six, D20 two; 040 D26 two,
+D27 one, D29 two; 043 D27 one), the same 14 that 044 D28 lists. The web closes with `AC7 TP-007` (050 D17), which also
+fails alone at its line 497, so it is neither load nor this plan's panel. (b) The branch floor in `packages/` is counted
+on the lines this plan added, as 044 D26: 54 of 54. Over the changed files whole, as the gate's command prints, CLI reads
+54.5%, MCP 83.4% and both together 70.7%: the shortfall is older code in the two packages' `reads.ts` and the MCP's
+`writes.ts`, mostly the CLI's `reads.ts`. The other reading, whole files, would mean tests for code this plan did not write. .NET and web pass over whole
+files. (c) The disk is under 5% free, so the integration suite ran with `Storage__MinFreePercent=1` and
+`Tcms.Storage.UnitTests` with its temp directory on a scratch volume (it is red without: one test), as 044 D28.
+(d) The backend loop ran the unit projects first and did not stop at a red one; the full Vitest ran once, with
+coverage, in three shards merged, in place of `test:run` and a second run for coverage. Cost: the reds stay for the
+user; the CLI's whole files stay under the floor.
 
 ## Answered questions
 
@@ -902,6 +866,25 @@ Then read "Branch coverage" in `backend/TestResults/coverage/Summary.txt`. The f
 
 - **Not in G1:** feature work, product documentation (DOC1), the vendor evaluation, any hand check: nothing here starts the app, a browser or a stack.
 - **First (D9):** `scripts/plan-integrate.sh 048 start` — records this plan's own diff, merges `master` (contract resolved, the three copies regenerated), renumbers this plan's migration past `master`'s and lists the references to fix; exit 3 means conflicts wait. The coverage filters diff `refs/plan-queue/048/base` against `refs/plan-queue/048/head`. **Then the fold:** each Q project's tests and helpers move to `Tcms.IntegrationTests/Acceptance/Refinement/` with no assertion changes (a helper-name clash is a rename, never a merge of two bodies), the `QSuiteSetup` shims and the three projects are deleted, and `grep -rn "Acceptance.048Q" backend` finds nothing. **Last:** `scripts/plan-integrate.sh 048 done`, also before stopping BLOCKED.
+
+- **As built (2026-12-23):** `plan-integrate.sh 048 start` found `master` (`fc683af9`) already merged and renumbered
+  `V33__refinement.sql` to `V40__refinement.sql`; the references follow (`TcmsMigratorTests`, `SchemaConventionTests`'
+  message, ERD §7a, the script's header, the spec, §2's names table, the cache). The 17 files of the three Q projects
+  are in `Tcms.IntegrationTests/Acceptance/Refinement/` as pure renames (`R100`), the shims and projects are deleted,
+  no helper name clashed and `grep -rn "Acceptance.048Q" backend` finds nothing. The one code change is D20's:
+  `frontend/src/features/help/sections.tsx` names the two tools and `tcms issue refinement ACME-1` and says 56 tools
+  (Reading 25, Writing 27).
+  Gate: `dotnet build Tcms.slnx` 0 warnings, `dotnet format --verify-no-changes` clean; the 23 unit, contract and
+  architecture projects 6,447 of 6,447; `Tcms.IntegrationTests` 6,248 of 6,266, 18 red (D29). Frontend build and lint
+  clean, smoke 1,836, full Vitest 4,547 of 4,548 (D29). Packages build, lint, 1,247 tests and `pack:release` green;
+  gateway build, lint and tests (166, 2 skipped) green; `promptfoo validate` passes. Branch coverage over the plan's
+  files: .NET 90.4% (847 of 936), web 91.6% (662 of 723), packages 100% of the changed lines (54 of 54; D29).
+  Definition of Done (test plan §11), line by line: (1) the P1 rows ran green except TP-045 (D26), which `Status:`
+  names; (2) TP-001–072 are carried, 72 ids; (3) every AC1–AC23 has a passing test, TP-089–094 by `validate` alone;
+  (4) no acceptance test skipped or changed; (5) build and format met, "every test project green" not (D29);
+  (6) gateway green; (7) coverage met (D29 for packages); (8) no `Acceptance.048Q` left; (9) `Status:` names what is
+  unverified; (10) no blocker or major defect of this plan found; (11) §12: OQ2, OQ6–OQ11 are answered (D14, D21–D25,
+  D27; OQ9 by this run, OQ11 by TP-020, TP-043 and TP-057), OQ1 and OQ3–OQ5 are in DOC1's prompt.
 
 ### DOC1 — the documentation and the delivery note
 

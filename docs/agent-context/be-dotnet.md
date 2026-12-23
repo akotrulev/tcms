@@ -1,7 +1,8 @@
 <!-- orientation-cache v1 -->
 # be-dotnet — orientation cache
 
-**Last verified:** 2026-12-23 (048 B4; uncommitted at the time, the queue commits). Delta over 048 B3: the "Refinement request" section at the end.
+**Last verified:** 2026-12-23 (048 G1; uncommitted at the time, the queue commits). Delta over 048 B4: the "048 whole-set gate" section at the end.
+**Before that:** 2026-12-23 (048 B4; uncommitted at the time, the queue commits). Delta over 048 B3: the "Refinement request" section at the end.
 **Before that:** 2026-12-23 (048 B3; uncommitted at the time, the queue commits). Delta over 048 B2: the "Refinement accept" section at the end.
 **Before that:** 2026-12-23 (048 B2; uncommitted at the time, the queue commits). Delta over 048 B1: the "Refinement service" section at the end.
 **Before that:** 2026-12-23 (048 B1; uncommitted at the time, the queue commits). Delta over 044 G1: the "Refinement schema" section at the end.
@@ -1045,6 +1046,8 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - A new cause of an issue changing area or part in a cut release calls `ArrivedAsync` / `AreaChangedAsync`.
 
 ## Session log
+- 2026-12-23 · GATE (048 G1) · Cache verdict DELTA (048 B4 committed; fingerprints unchanged). Fold, `V33`→`V40`, whole set;
+  90.4% .NET, 91.6% web, packages 54/54 changed-line branches; the user guide gained T1's surface; no backend code changed.
 - 2026-12-23 · BUILD (048 B4) · Cache verdict DELTA (048 B1–B3; `Tcms.Assist.csproj` gained an embedded `.md`, no package or
   TFM change). `requestRefinement` and `story.refine`; build + format clean, 23 `~Refine` unit, 25 048Q3, 158
   architecture, 47 contract.
@@ -1249,7 +1252,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   changed lines (044 D26); `@vitest/coverage-v8@4.1.12 --no-save`.
 
 ## Refinement schema (048 B1, 2026-12-23)
-- `V33__refinement.sql` (pre-assigned; 048 G1 renumbers it past the head): `refinement_proposal`, `refinement_item` (both forced
+- `V40__refinement.sql` (pre-assigned as V33; 048 G1 renumbered it past the head): `refinement_proposal`, `refinement_item` (both forced
   RLS), 31 scripts, 121 policies. `Tcms.Tracker` scaffolds 27 tables (entities `RefinementProposal`, `RefinementItem`, with
   `*.Behaviour.cs` since B2). `criteria`, `needs` and `questions` scaffold as `string` (jsonb).
 - ~~The refinement operations not yet served are automatic `501` stubs, exempted by name in the three `Tcms.ContractTests`
@@ -1286,3 +1289,10 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   itself (`ProblemResults.AssistDisabled`).
 - A `dotnet test` of a temporary acceptance project: `tests/Tcms.Acceptance.048Q3`, ~60 s, needs Docker.
 
+## 048 whole-set gate (G1, 2026-12-23)
+- 048's API acceptance tests are `Tcms.IntegrationTests/Acceptance/Refinement/`; the three Q projects are gone. Migration
+  head `V40__refinement.sql`.
+- `Tcms.IntegrationTests`: 6266 tests, 26 min with two other worktrees' suites running; 18 standing reds (the 14 of 044
+  D28 and 048 D26's four). Web: `AC7 TP-007` (050 D17), deterministic. Full Vitest is about 3 min in three `--shard`s with
+  `--reporter=blob`, merged by `--merge-reports --coverage`.
+- .NET coverage: the 23 other projects take 5 min; collect `Format=cobertura,opencover` in one run.
