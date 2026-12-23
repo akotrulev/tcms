@@ -343,6 +343,12 @@ const CITED_BUT_ABSENT_BY_DECISION: Record<string, string> = {
     'Maven\'s build file, named by `lib/labels.ts` to say why the four ingestion-format labels keep '
     + 'each project\'s own capitalisation — a person matches the label against the tool they '
     + 'configured. Also the caller\'s file; this repository has no Maven build.',
+  'docs/testing.md':
+    'A team\'s own test procedure, as sample data in `PackPromptBuilderTests.cs`: the file the '
+    + 'procedure points at is in the team\'s repository, not this one.',
+  'docs/testing/backend.md':
+    'The same, in the prompt acceptance tests\' `PackPromptLiterals.cs`: a string the test stores as '
+    + 'a stack\'s procedure and expects back in the prompt.',
   'dist/':
     'This repository\'s, and pruned by the walk above along with `node_modules` — it holds build '
     + 'output, exists only after `npm run build`, and is absent on a fresh checkout. Cited by both '

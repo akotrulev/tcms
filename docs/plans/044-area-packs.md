@@ -4,7 +4,7 @@
 job, by a person or by the tester's assistant, and a prompt that sets that assistant to work on the area.
 Spec: `docs/specs/2026-12-20-area-packs-design.md` (system plan 024, F11).
 
-**Status:** Built: C1, B1, TD1, TD2, Q1–Q5, B2–B4, T1, FE1, FE2, E1. A part's sheet, its prompt, the stack's procedure, the CLI and MCP surfaces, the screens, asking for writing, the `pack.write` job and its evaluation are written; no operation of this plan answers `501`. Next: G1, then DOC1. Built but unverified: no model has read `WritePack.md`, so the evaluation has no score (the owner's, `## Go-live checks`); nothing has run together and no screen, command or tool has met the server (G1); the integration suite over B4's hooks in the mover, the pull-request handler, the issue write, the cut and the close (G1); the image build; coverage (G1); the telemetry signals no test reads. Re-planned 2026-12-22 to plan format v7 (D11).
+**Status:** Built and gated: C1, B1, TD1, TD2, Q1–Q5, B2–B4, T1, FE1, FE2, E1, G1. A part's sheet, its prompt, the stack's procedure, the CLI and MCP surfaces, the screens, asking for writing, the `pack.write` job and its evaluation are written, and the whole set has run once on `master` as of `19fdb2af`; no operation of this plan answers `501`. Next: DOC1. Red, none of them this plan's (D28): 14 tests of `Tcms.IntegrationTests` (038 D17, D20; 040 D26, D27, D29; 043 D27) and web `AC7 TP-007` (050 D17). Built but unverified: J1–J5 are proven only by RTL tests over fetch doubles and were never driven against the server, nor was any screen (in a browser, Safari's clipboard included), CLI command or MCP tool; no real model has read `WritePack.md`, so no sheet was written by one and the evaluation has no score (the owner's, `## Go-live checks`); no test asserts the spans `tracker.release.pack.read` and `tracker.release.pack.save`, the counter `tcms.tracker.releases.pack_entries`, or the audit row, event and counter of a procedure change; no test asserts that the pull-request handler's move, `updateIssue`'s area change or an accepted proposal asks for writing; two first writes racing, the 10-entry cap (OQ5), a redraft asked during a run (OQ6) and the follow-up run against the server (OQ8, unit only); the image build and `packages/gateway`'s own tests. Re-planned 2026-12-22 to plan format v7 (D11).
 **Runs after plan 043** (D8): Plan Queue starts it when that plan merges, beside plan 050. Next after that:
 C1 and B1, with TD1 and TD2 beside them, then Q1. Every acceptance test is unwritten. The one metered
 piece of work is the evaluation, the owner's (`## Go-live checks`).
@@ -209,6 +209,37 @@ Assist never reads the entry table. Cost: a follow-up run is queued one outbox d
 **D23 — What asks for writing, where §2's table is silent or wider (2026-12-23, B4).** (1) The table asks for "an issue with no entry moves into a part", and `AC10` says "another part or area". Asked from the release's move, and also when an issue of a cut release is given another area by `updateIssue` or by accepting a proposed area. An area removed from the project's vocabulary asks nothing: that write is `Tcms.Project`'s and raises no event. (2) A fix that rejoins asks for its part only while that part has an entry missing or marked, so a held entry whose neighbours are all written asks nothing. Both readings: ask for "its part" always, or only when a run would have something to write (taken: a run with nothing to write spends an agent's claim). (3) A verdict or an include that takes a failed issue back to `DONE` is no fix: `TransitionService.MoveGatedAsync` asks nothing, or a `PASS` recorded over the `FAIL` it replaces would mark the entry. Cost: (1) and (2) are each one condition to drop.
 
 **D24 — Each evaluation case runs three times (2026-12-23, E1).** The task says the evaluation fails when any case misses a property and says nothing of repeats. The model takes no temperature, so one answer per case does not show that a planted instruction is resisted. Both readings: one run per case (16 calls), or three with every run of every case required to pass (48 calls; taken: `evaluateOptions.repeat: 3`). Cost: the owner's run costs three times as much; `--repeat 1` gives the single run.
+
+**D25 — The assist tests' hosts list only their own test's companies (2026-12-23, G1).** In the first whole run three
+tests of plan 039 failed (`AiJobListTests.Should_NotBeClaimable_When_AWaitingJobIsCancelled` and two rows of
+`AiJobResultTests.Should_RefuseAReportWithoutALiveLeaseOrTheSecret`): the gateway's claim had not answered in the client's
+100 s. A claim walks every company, about 2.5 ms each as measured here, the run's database keeps every company every test
+made, and the machine was loaded (15-minute average 48: this gate's own TypeScript runs beside the suite, and another
+session's tests). The walk is 039's and this plan does not change it. Reproduced on a quiet machine: 150,000 older
+companies give no answer after 100 s, and `204` in 1.5 s with the fix. Both readings: a longer client limit or a rerun;
+or `AssistTest`'s hosts see only the companies created since the test began (taken: `Harness/OwnCompaniesOnly.cs`, an EF
+command interceptor; no assertion, data or timeout changed). Cost: these tests no longer walk other tests' companies,
+which none asserted on, and the interceptor matches the SQL text, so a changed query would silently bring the slowness
+back. Left for the user: in the product a claim still costs one visit per company.
+
+**D26 — Which branches the 80% floor counts in `packages/` (2026-12-23, G1).** As 042 D24 and 043 D30: the lines this
+plan added or changed, 99.1% (112 of 113), the three suites run together with `@tcms/client` aliased to its source. Over
+the changed files whole it is 75.2%, and each package alone reads CLI 68.9%, MCP 83.8%, client 67.6%: the shortfall is
+older code in the CLI's `reads.ts`. The other reading, whole files, would mean tests for code this plan did not write.
+.NET and web pass over whole files. Cost: the CLI's whole files stay under the floor.
+
+**D27 — Two sample paths in test data are on the cited-files allow-list (2026-12-23, G1).** G1's prompt says to reword a
+comment in Q2's `PackPromptLiterals.cs`. It is not a comment: it is the string the test stores as a stack's procedure,
+and B3's `PackPromptBuilderTests.cs` holds a second one. Both readings: reword the literals (a Q test's data), or list the
+two paths in `CITED_BUT_ABSENT_BY_DECISION` of `packages/client/src/test/citedFiles.test.ts` as files of the team's own
+repository (taken). Cost: none.
+
+**D28 — Where G1 differs from its text (2026-12-23).** (a) The deliverable says every test project is green.
+`Tcms.IntegrationTests` closes with 14 reds earlier plans recorded and left for the user (038 D17 six, D20 two; 040 D26
+two, D27 one, D29 two; 043 D27 one), and the web with `AC7 TP-007` (050 D17). All were on `master` before this plan.
+(b) This machine's disk is under 5% free, so the integration suite ran with `Storage__MinFreePercent=1` and
+`Tcms.Storage.UnitTests` with its temp directory on a throwaway volume, as 043 D31. (c) The backend loop did not stop at
+its first red project, so that one run names every failure.
 
 ## Answered questions
 
@@ -748,6 +779,10 @@ wrong stays red as a dated `D<n>` with both readings, and the user resolves it.
   here starts the app, a browser or a stack.
 - **First (D9):** `scripts/plan-integrate.sh 044 start` — records this plan's own diff, merges `master` (contract resolved, the three copies regenerated), renumbers this plan's migration past `master`'s and lists the references to fix; exit 3 means conflicts wait. The coverage filters diff `refs/plan-queue/044/base` against `refs/plan-queue/044/head`. **Then the fold:** each Q project's tests and helpers move to `Tcms.IntegrationTests/Acceptance/Packs/` with no assertion changes (a helper-name clash is a rename, never a merge of two bodies; the helpers are `PackEntry…`, `PackPrompt…` and `PackWrite…`), the `QSuiteSetup` shims and the three projects are deleted, and `grep -rn "Acceptance.044Q" backend` finds nothing. **Last:** `scripts/plan-integrate.sh 044 done`, also before stopping BLOCKED.
 
+- **As built (2026-12-23):** `plan-integrate.sh 044 start` found `master` (`19fdb2af`) already in the branch; the migration stays `V39`. The fold: 19 files moved to `backend/tests/Tcms.IntegrationTests/Acceptance/Packs/` with no line changed, the three `Q` projects and their shims deleted, `grep -rn "Acceptance.044Q" backend` finds nothing. Fixed: the three guide tests (D19: `frontend/src/features/help/sections.tsx`), `citedFiles.test.ts` (D27), three claim timeouts in plan 039's tests (D25: `Harness/OwnCompaniesOnly.cs`, `AssistTest.cs`, `AssistProbe.NowAsync`). No product code under `src/` changed but the guide's text. D22 checked: the two procedures are word for word the same.
+  Gate: `dotnet build Tcms.slnx` 0 warnings, `dotnet format --verify-no-changes` clean; the closing run over every backend test project 12,354 passed, 14 failed, all in `Tcms.IntegrationTests` (6,079 of 6,093) and all older plans' (D28). Frontend build and lint clean, smoke 1,825, full Vitest 4,439 of 4,440 (`AC7 TP-007`, 050 D17). Packages build, lint, 1,204 tests and `pack:release` green. `promptfoo validate` passes. Branch coverage over the plan's files: .NET 86.7% (1,304 of 1,503), web 92.2% (743 of 806), packages 99.1% of the changed lines (D26).
+  Definition of Done (test plan §11): P1 rows ran green (TP-095 is this run, with D28's reds); §10.2's counts green (Q1 14, Q2 8, Q3 8, Q4 6, Q5 9); AC1–AC20 each have a passing test, AC4's model half and AC20 by `validate` alone; no acceptance test skipped or changed; build, format and coverage lines met, "every test project green" not (D28); no `Acceptance.044Q` left; `Status:` names what is unverified; no blocker or major defect of this plan found; §12's open rows are in DOC1's prompt. **Built but unverified:** see `Status:`. Not committed: the queue commits.
+
 ### DOC1 — the documentation and the delivery note
 
 **Stack:** `docs` · **Agent:** `documenter`
@@ -834,58 +869,10 @@ landed, and both bind to the contract, not to B4 (D13), so they run beside B4; F
 starts once B4 has landed, beside T1, FE1 and FE2. Q4 never runs beside FE1 or FE2, Q5 never beside T1, and
 no two `fe` tasks or two `ts` tasks run together (D12). G1 waits for B4, T1, FE2 and E1, then DOC1.
 
-Landed: C1, B1, TD1, TD2, Q1, Q2, Q4, Q5, FE1, Q3, T1, B2, FE2, B3, B4, E1. The other two prompts are live.
+Landed: C1, B1, TD1, TD2, Q1, Q2, Q4, Q5, FE1, Q3, T1, B2, FE2, B3, B4, E1, G1. The other prompt is live.
 
 ---
 
-### G1 — the whole set, once (be-dotnet, be)
-
-````
-Depends on: B4, T1, FE2, E1
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task G1 of docs/plans/044-area-packs.md: the whole set, once.
-
-Deliverable: after `scripts/plan-integrate.sh 044 start` and the fold of Tcms.Acceptance.044Q1, …Q2 and …Q3 into backend/tests/Tcms.IntegrationTests/Acceptance/Packs/, locally green: the .NET build with warnings as errors and every test project (the folded acceptance tests included), the frontend build, lint, smoke suite and full Vitest run, the packages build, lint, tests and release pack, and the evaluation's validate. Branch coverage ≥ 80% over the plan's changed files in each stack. TD1's Definition of Done is checked line by line. Status records what is built but unverified: J1–J5 proven only by fetch-double RTL tests, never driven against the server, the sheets a real model writes (the owner's evaluation), and each telemetry signal (the spans tracker.release.pack.read and tracker.release.pack.save, the counter tcms.tracker.releases.pack_entries) that no test asserts.
-
-First (D9): `scripts/plan-integrate.sh 044 start`. It records this plan's own diff as refs/plan-queue/044/base..head, merges `master` into this branch and renumbers this plan's migration past `master`'s highest, listing the references to fix. Exit 3 means conflicts wait: resolve them as it prints — the contract by hand keeping both sides, then regenerate the three copies (never hand-merge a generated file); code keeps both sides' behaviour — and run it again. A conflict you cannot resolve keeping both: run `scripts/plan-integrate.sh 044 done`, then stop with `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
-Every coverage filter diffs refs/plan-queue/044/base against refs/plan-queue/044/head, never against HEAD: after the merge HEAD holds other plans' files.
-Then the fold, before any test runs: each Q project's tests and helpers move to backend/tests/Tcms.IntegrationTests/Acceptance/Packs/ — a move, no assertion changes — and the QSuiteSetup shims and the three projects are deleted. A helper-name clash is a rename, never a merge of two bodies. `grep -rn "Acceptance.044Q" backend` finds nothing afterwards.
-Last, after your commit: `scripts/plan-integrate.sh 044 done`.
-
-Read, in this order:
-1. CLAUDE.md.
-2. docs/specs/parallel-work-rules.md: "Plans in parallel", "Tests one task ahead of the code".
-3. The plan: §2, §3, §4, D3–D6, D11, task G1 (its gate commands), every task's As built.
-4. TD1's Definition of Done in docs/test-plans/044-area-packs.md.
-5. The plan: "Close-out — every task".
-
-Traps:
-- D22: compare `frontend/src/features/settings/defaultTestProcedure.ts` with `Releases/Packs/DefaultTestProcedure.md`; the seven steps are the same words, or the web shows a procedure the prompt does not carry.
-- The frontend gate is `npm run build`, never `tsc --noEmit`; lint is 0 warnings. A render that trips an error boundary fails a Vitest test unless it says why; never build a QueryClient.
-- The packages build order is client → cli → mcp (`npm run build`).
-- `citedFiles.test.ts` reddens the packages job for a stale path in a `frontend/` or `backend/` comment. It is red now: `docs/testing/backend.md`, named in Q2's `PackPromptLiterals.cs`; reword that comment when you fold it.
-- D19: add to `frontend/src/features/help/sections.tsx`, or three `guideCopies` tests stay red: in the reading commands' terminal block `tcms release pack Backend 1.4 --area Checkout [--part 2] [--prompt]   # a cut release's sheet for one part, or its prompt`; in the writing commands' block `tcms release pack-save Backend 1.4 ACME-12 --body-file entry.md   # one issue's sheet entry`; `tcms_read_pack` in the Reading list (`Reading — 24`); `tcms_write_pack` in the Writing list (`Writing — 26`); both `52 tools` become `54 tools`.
-- Never run the whole set to check one fix.
-- From B4: the mover, the pull-request handler, `updateIssue`, proposal acceptance, the cut and the close now record outbox events or lock a cut release before its issues. No integration test has run over them: this gate is the first, so read a new red or deadlock in releases, issues or pull requests against those hooks (`PackWriteRequests`, D23).
-- In a Q test you repair wiring only, named in As built; a test you believe wrong stays red as a dated D<n> with both readings.
-- Check nothing by hand: no app, browser or stack is started; what no test proves goes in Status as built but unverified.
-
-Gate (this is the last runnable task, so it runs the whole set once more across the plan, in run order):
-  export BASE=refs/plan-queue/044/base PLAN_HEAD=refs/plan-queue/044/head
-  (cd backend && mkdir -p tests/Tcms.IntegrationTests/Acceptance/Packs && for n in 1 2 3; do for f in $(find tests/Tcms.Acceptance.044Q$n -name '*.cs' ! -name QSuiteSetup.cs ! -path '*/obj/*' ! -path '*/bin/*'); do git mv "$f" tests/Tcms.IntegrationTests/Acceptance/Packs/; done; git rm -rf -q tests/Tcms.Acceptance.044Q$n && rm -rf tests/Tcms.Acceptance.044Q$n; done)
-  (cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes)
-  (cd backend && for p in tests/*/; do dotnet test "$p" --collect:"XPlat Code Coverage" --results-directory TestResults || break; done)
-  (cd backend && dotnet tool run reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:TestResults/coverage -reporttypes:"TextSummary;Html" -filefilters:"$(git diff --relative --name-only "$BASE" "$PLAN_HEAD" -- src | grep '\.cs$' | grep -v 'Contract' | sed 's#.*/#+*#' | paste -sd';' -)")
-  (cd packages && npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out /tmp/rel044)
-  (cd frontend && npm ci && npm run build && npm run lint && npm run test:smoke && npm run test:run)
-  (cd backend/evals/pack-write && npm ci && npx promptfoo validate)
-  for d in frontend packages/cli packages/mcp; do (cd "$d" && npx vitest run --coverage --coverage.reporter=text $(git diff --relative --name-only "$BASE" "$PLAN_HEAD" -- src | grep -E '\.tsx?$' | grep -vE 'test|fixtures|schema\.d' | sed 's#^#--coverage.include=#')); done
-Then read "Branch coverage" in backend/TestResults/coverage/Summary.txt. Fix what you find by the fix loop: reproduce each failure with the narrowest filter, fix it there, rerun only what failed, then the whole set once to close; a failure that moves between runs is fixed in the code, never retried until green. A failure may belong to any earlier task. Not in G1: feature work, product documentation, the vendor evaluation.
-
-Commit: `test: area packs, whole set green (044 G1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 ### DOC1 — the documentation and the delivery note (documenter, docs)
 
 ````
@@ -908,6 +895,7 @@ Read, in this order:
 Build:
 - Glossary rows *Pack*, *Sheet*, *Open question*, *Held entry*, *Evidence only*, *Tester note* and *Test procedure* gain their "Called in code".
 - Runbooks and results reported by an assistant are F16's: listed as not delivered here.
+- From G1 (test plan §11, "Every row of §12 is answered or carried into DOC1's delivery note"): OQ1 is answered by D14 and OQ4 by D15. Carry the others into the delivery note's open points, each as the code at HEAD behaves: OQ2 (AC19 rests on the job's tool list, not on a server refusal), OQ3 (Redraft with AI off), OQ5 (no server cap of 10 entries), OQ6 (a redraft asked while a run works), OQ7 (Close by evidence is a person's save, so it holds the entry), OQ8 (no acceptance test of the follow-up job). The plan's `Status:` lists what is built but unverified; its reds (D28) are older plans' and no criterion of this one is among them.
 - Not in DOC1: code.
 
 Traps:

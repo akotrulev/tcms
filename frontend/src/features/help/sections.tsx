@@ -779,6 +779,7 @@ tcms label list        # the project's labels
 tcms stack list        # the project's stacks, each with its open release
 tcms release list      # the releases by stack; --stack NAME and --state open|cut|closed narrow it
 tcms release show Backend 1.4  # can we ship it — and the stories that stand in the way; no version is the open release; a cut one also lists its issues by audience and area
+tcms release pack Backend 1.4 --area Checkout [--part 2] [--prompt]   # a cut release's sheet for one part, or its prompt
 tcms roadmap           # releases on a timeline, with the epics targeting each
 tcms issue cases ACME-1# the test cases a story is proven by, and their latest result
 tcms import list       # migrations into this project, newest first
@@ -829,6 +830,7 @@ tcms release cut Backend [--hold ACME-12] [--next-version 1.5]   # a Manager's; 
 tcms release cut Frontend --with Backend [--accept-unmet]        # both at once; unmet needs stop it without --accept-unmet
 tcms release area Backend 1.4 --area Checkout --part 1 --owner "Milo Tester"   # who tests it; --name names the part
 tcms release move-part Backend 1.4 ACME-12 --part 2   # one above the highest makes a new part
+tcms release pack-save Backend 1.4 ACME-12 --body-file entry.md   # one issue's sheet entry
 tcms issue edit ACME-1 --stack Backend --release target   # --release target | in | none; --stack none clears it
 tcms issue cases set ACME-1 --case TC-311    # the cases that prove it; a replacement, not an addition
 tcms issue attach-pr ACME-1 --pr-url <URL>   # report the pull request the work went into
@@ -934,7 +936,7 @@ tcms review comment    # a remark on an open review`}</Terminal>
     id: 'mcp',
     title: 'AI agent access (MCP)',
     summary:
-      'Connecting an AI assistant, the 52 tools, the five processes, and the limits that make it safe.',
+      'Connecting an AI assistant, the 54 tools, the five processes, and the limits that make it safe.',
     body: (
       <>
         <P>
@@ -969,19 +971,19 @@ tcms review comment    # a remark on an open review`}</Terminal>
                 'tcms_whoami reports who the credential acts as and what it can reach. tcms_orient returns the project with its classification dimensions, execution statuses, suites, tags and case counts in one call — the vocabulary is per-project, so an agent that skips this guesses values that get refused. tcms_shape answers what a payload of a given kind must look like, and reaches no instance at all, so it is safe to call before anything is configured. tcms_process answers the other half — the ordered steps of a job, which tool at each one and what to read before the next — and reaches no instance either.',
             },
             {
-              term: 'Reading — 23',
+              term: 'Reading — 24',
               detail:
-                'tcms_search_cases · tcms_open_case · tcms_list_suites · tcms_list_library · tcms_list_artifacts · tcms_doc_tree · tcms_open_doc_page · tcms_list_plans · tcms_open_run · tcms_read_issue · tcms_issue_files · tcms_issue_file_read · tcms_read_board · tcms_read_release · tcms_read_timesheet · tcms_read_time_rollup · tcms_read_staffing · tcms_read_client · tcms_read_billing · tcms_read_rate_card · tcms_read_analytics · tcms_list_proposals · tcms_triage',
+                'tcms_search_cases · tcms_open_case · tcms_list_suites · tcms_list_library · tcms_list_artifacts · tcms_doc_tree · tcms_open_doc_page · tcms_list_plans · tcms_open_run · tcms_read_issue · tcms_issue_files · tcms_issue_file_read · tcms_read_board · tcms_read_release · tcms_read_pack · tcms_read_timesheet · tcms_read_time_rollup · tcms_read_staffing · tcms_read_client · tcms_read_billing · tcms_read_rate_card · tcms_read_analytics · tcms_list_proposals · tcms_triage',
             },
             {
-              term: 'Writing — 25',
+              term: 'Writing — 26',
               detail:
-                'tcms_write_case · tcms_write_suite · tcms_write_doc_page · tcms_write_plan · tcms_write_run · tcms_record_result · tcms_review_comment · tcms_review_verdict · tcms_write_issue · tcms_issue_attach · tcms_issue_file_remove · tcms_comment_edit · tcms_comment_delete · tcms_write_backlog · tcms_write_release · tcms_write_artifact · tcms_write_timesheet · tcms_approve_timesheet · tcms_write_allocation · tcms_write_absence · tcms_write_client · tcms_write_billing · tcms_write_rate_card · tcms_write_sorting · tcms_report',
+                'tcms_write_case · tcms_write_suite · tcms_write_doc_page · tcms_write_plan · tcms_write_run · tcms_record_result · tcms_review_comment · tcms_review_verdict · tcms_write_issue · tcms_issue_attach · tcms_issue_file_remove · tcms_comment_edit · tcms_comment_delete · tcms_write_backlog · tcms_write_release · tcms_write_pack · tcms_write_artifact · tcms_write_timesheet · tcms_approve_timesheet · tcms_write_allocation · tcms_write_absence · tcms_write_client · tcms_write_billing · tcms_write_rate_card · tcms_write_sorting · tcms_report',
             },
           ]}
         />
         <P>
-          The list is workflow-shaped rather than one tool per endpoint: 52 tools over roughly 110 API
+          The list is workflow-shaped rather than one tool per endpoint: 54 tools over roughly 110 API
           paths. Tool definitions cost the model context, so a mirror of the API would be a surface
           only the largest hosts could afford to load.
         </P>

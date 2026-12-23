@@ -1,7 +1,8 @@
 <!-- orientation-cache v1 -->
 # be-dotnet — orientation cache
 
-**Last verified:** 2026-12-23 (044 B4; uncommitted at the time, the queue commits). Delta over 044 B3: the "Writing area sheets" section at the end.
+**Last verified:** 2026-12-23 (044 G1; uncommitted at the time, the queue commits). Delta over 044 B4: the "044 whole-set gate" section at the end.
+**Before that:** 2026-12-23 (044 B4; uncommitted at the time, the queue commits). Delta over 044 B3: the "Writing area sheets" section at the end.
 **Before that:** 2026-12-23 (044 B3; uncommitted at the time, the queue commits). Delta over 044 B1: the "Area sheets" and "Run prompt" sections at the end.
 **Before that:** 2026-12-22 (044 B1; uncommitted at the time, the queue commits). Delta over 043 G1: the 044 section at the end.
 **Before that:** 2026-12-22 (043 G1; uncommitted at the time, the queue commits). Delta over 042 G1: the 043 sections at the end.
@@ -1225,3 +1226,14 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   variable; give it a `TMPDIR` on another volume (a sparse disk image from `hdiutil` works).
 - `reportgenerator` filters and results: `backend/TestResults/coverage/Summary.txt`; 043's files 88.5% branches.
 
+
+## 044 whole-set gate (G1, 2026-12-23)
+- 044's API acceptance tests are `Tcms.IntegrationTests/Acceptance/Packs/`; the three Q projects are gone. Migration head `V39__release_packs.sql`.
+- `Tcms.IntegrationTests`: 6093 tests, about 1 h 10 m; 14 standing reds (038 D17/D20, 040 D26/D27/D29, 043 D27). Web: `AC7 TP-007` (050 D17).
+- A gateway claim walks every company (~2.5 ms each here). `AssistTest`'s hosts list only companies created since the test began
+  (`Harness/OwnCompaniesOnly.cs`, plan 044 D25): a test that needs an older company in such a host will not see it in any walk.
+- Run the integration suite alone: the TypeScript suites beside it took the load past 40. Never `dotnet test`/`build` the
+  integration project while a run of it is going (same `bin/`).
+- Disk under 5% free: `Storage__MinFreePercent=1` for integration; `Tcms.Storage.UnitTests` with `TMPDIR` on an `hdiutil` volume.
+- `packages/` coverage: one vitest run of the three suites with `@tcms/client` aliased to `client/src/index.ts`, counted on
+  changed lines (044 D26); `@vitest/coverage-v8@4.1.12 --no-save`.
