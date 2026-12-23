@@ -1,7 +1,8 @@
 <!-- orientation-cache v1 -->
 # be-dotnet — orientation cache
 
-**Last verified:** 2026-12-23 (045 B5; uncommitted at the time, the queue commits). Delta over 045 B4: the "Runs on the reads" section at the end.
+**Last verified:** 2026-12-23 (045 G1; uncommitted at the time, the queue commits). Delta over 045 B5: the "045 whole-set gate" section at the end.
+**Before that:** 2026-12-23 (045 B5; uncommitted at the time, the queue commits). Delta over 045 B4: the "Runs on the reads" section at the end.
 **Before that:** 2026-12-23 (045 B3; uncommitted at the time, the queue commits). Delta over 045 B2: the "Runbook runs" section at the end.
 **Before that:** 2026-12-23 (045 B2; uncommitted at the time, the queue commits). Delta over 045 B1: the "Runbooks" section at the end.
 **Before that:** 2026-12-23 (045 B1; uncommitted at the time, the queue commits). Delta over 044 G1: the "Runbooks schema" section at the end.
@@ -1062,7 +1063,16 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   checks are `PackRules.ChecksOf` over `RunbookReader.LiveTestsAsync`.
 - The prompt's `## Report` and fixed rules are in `PackPromptBuilder`, not in `DefaultTestProcedure.md`.
 
+## 045 whole-set gate (G1, 2026-12-23)
+- 045's API acceptance tests are `Tcms.IntegrationTests/Acceptance/Runbooks/`; the four Q projects are gone. Its migration is
+  `V41__runbooks.sql`; `master` (`7f6fbcf3`, plan 048) holds `V40__refinement.sql`, not merged into 045's branch at the time (its D39).
+- `Tcms.IntegrationTests`: 6166 tests, 17–21 min here even beside another plan's run; the same 14 standing reds (045 D37).
+- A new migration moves two counts outside the integration project: `MigrateVerbTests` (Server) and `TcmsMigratorTests` (Tenancy).
+- A new column named like a credential (`token`, `hash`, `secret`…) needs a line in `Harness/ExportCoverage.KeptOnPurpose`,
+  or a redaction, or an excluded table.
+
 ## Session log
+- 2026-12-23 · GATE (045 G1) · Cache verdict DELTA (045 B5 and E1 committed; fingerprints unchanged). Fold, whole set, 044 prompt tests re-bound, V40→V41; 87.1% .NET, 95.0% web, 97.2% of changed package lines; no product code changed in `backend/src`.
 - 2026-12-23 · BUILD (045 B5) · Cache verdict DELTA (045 B4 committed; fingerprints unchanged). Run marks, pack checks, run evidence, reporting prompt, `noScreen` in `WritePack.md`; build + format clean, 61 filtered tracker unit (5 044 reds, D33), 30 `WritePack`, 9 045Q4, 157 architecture.
 - 2026-12-23 · BUILD (045 B4) · finish, confirm, verdict `runId`; `not_run` added to V40 (D29); 160 run unit, 24 Q3, 157 architecture; D29–D32.
 - 2026-12-23 · BUILD (044 B4) · Cache verdict DELTA (044 B3; fingerprints unchanged). Writing requests, `pack.write`; build + format clean, 27 `PackWriteRequests`, 29 `WritePack`, 8 044Q3, 157 architecture, 47 contract.

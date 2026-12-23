@@ -36,6 +36,7 @@ public sealed class ExportCoverage(DbConnectionFactory connections)
         ["audit_event.actor_token_id"] = "an api_token id: attribution, not a secret",
         ["test_execution.executed_by_token"] = "an api_token id",
         ["ai_proposal.created_token_id"] = "an api_token id",
+        ["runbook_revision.by_token"] = "a yes or no: whether an assistant or a script wrote the text",
         ["ai_job.input_tokens"] = "a count of model tokens spent, not a credential",
         ["ai_job.output_tokens"] = "a count of model tokens spent, not a credential",
         ["ai_job.server_agent_tokens_month"] = "the first day of the month a job's tokens count in",

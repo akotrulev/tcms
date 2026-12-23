@@ -1,5 +1,5 @@
 -- =============================================================================
--- V40 — runbooks, and runbooks run by an assistant and reported back (plan 045 B1)
+-- V41 — runbooks, and runbooks run by an assistant and reported back (plan 045 B1)
 --
 -- Schema only, and additive: nothing was kept or run before this feature, so there is nothing to back-fill. It alters
 -- release_check and release_pack_entry, so it has to run after the testing and the area packs migrations.
