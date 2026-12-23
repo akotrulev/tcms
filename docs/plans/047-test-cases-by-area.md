@@ -5,10 +5,15 @@ fits, a person decides, and in a cut release the linked cases' results stand bes
 in and can be run from there.
 Spec: `docs/specs/2026-12-20-test-cases-by-area-design.md` (system plan 024, F12).
 
-**Status:** Nothing built; nothing is built but unverified. Re-planned 2026-12-22 to plan format v7 (D11).
-**Runs after plan 044** (D8): Plan Queue starts it when that plan merges, beside plans 045, 046 and 048. Next
-after that: C1 and B1, with TD1 and TD2 beside them, then Q1. Every acceptance test is unwritten. The only
-metered work is the evaluation and one real run, both the owner's (`## Go-live checks`).
+**Status:** Built 2026-12-23: C1, TD1, TD2, Q1–Q6, B1, B2, B3, T1, FE1 and FE2 (the contract, the schema,
+suggestions and proposals for an issue in the API, the MCP tools and the CLI command, both screens). Next: B4
+(results for a release and the counts), then B5, E1, G1 and DOC1. Not built: `getReleaseIssueCases` and
+`requestCaseSuggestions` answer `501`, and release contents serve zero counts. Built and unverified: the screens have
+met only the contract's fetch doubles, never the server; no test asserts the span `tracker.cases.suggest`, the counter
+`tcms.tracker.case_suggestions` or B3's log lines; each task's As built lists the rest. Red on this branch, left for G1
+(its block): `TestingJourneys`, `PackJourneys`, `contractFixtures.test.ts`. The only metered work is the evaluation and
+one real run, both the owner's (`## Go-live checks`). Re-planned 2026-12-22 to plan format v7 (D11); runs after plan
+044 (D8).
 
 **Runs after:** 044
 
@@ -198,6 +203,63 @@ with no web app sees the link one outbox dispatch later.
 
 **D13 — Client tasks bind to the contract, not to the server (2026-12-22).** T1, FE1 and FE2 read `openapi.yaml` and the fixtures C1 built, and their tests use fetch doubles checked against it, so none waits for the server task behind its endpoint; each shares no file and no build tree with B4 or B5. ~~T1 and FE1 wait for B5; E1 waits for T1; FE1 waits for E1 (one task at a time).~~ → superseded 2026-12-22: T1 waits for Q6 and C1, FE1 for Q5 and C1, FE2 for Q5, C1 and FE1 (same tree), and E1 for B5 alone (it shares no file with T1, FE1 or FE2). G1 waits for B5, T1, FE2 and E1. Cost: until G1 nothing shows the web app or the CLI working against the real server; `Tcms.ContractTests` and the whole set in G1 are what catch a drift between the contract and the server.
 
+**D14 — A cleared failure cuts no result off: the spec over §2's mechanism (2026-12-23, TD1).** §2 spares a done time only when a `release_check` has `moved_at` equal to it. Only a `FAIL`'s move writes `moved_at` (`Tcms.Tracker/Releases/TestVerdictService.cs:248`) and that move leaves Done; a clear or "not tested" that moves the issue back to Done, and a pass that moves it there, write null. Read by §2, every result from before a cleared failure turns `STALE`; read by the spec ("a move made by recording or clearing a verdict (F10) is not a change and cuts nothing off"), it still counts. The test plan binds Q3 (TP-025) to the spec. B4 builds the rule to match, which needs a change outside its §3 files (`TestVerdictService.cs`, or what it records), and says how in its As built. Not settled, and asserted by no test: whether a result from before the last real done stays stale after a clear (test plan OQ1). Cost: B4 touches plan 043's code, or stops on a red TP-025 with its own `D<n>`.
+
+**D15 — What C1 settled where the spec was silent (2026-12-23, C1).** `listCaseSuggestions` answers a bare array, as `listIssueTestCases` does; accept, reject and add answer `IssueTestCase[]`. A response member the spec marks `?` is required and nullable, so `suggestedResult` and `openRun` are `null` where §2 says "absent". In the material, `parent`, `tasks[]` and `comments[]` have `PackIssueMaterial`'s shapes, `linked[]` and `decided[]` are both case keys, `sheet` is the issue's newest entry and `candidates` is empty with no area. `CaseCounts`' five outcome counts add up to `linked`. All eight operations are tagged `tracker`, not `assist`, whose tag says AI off is `404`. `TestRunInput.releaseStack` needed nothing. **Files beyond §3:** `frontend/src/api/types.ts` (aliases); `issueKey: null, reason: null` in the typed literals of `ProposalPage.test.tsx` and `ProposalsPage.test.tsx`; `frontend/src/test/contractDoubles.test.ts`, whose "operation with no body" example was the accept call and is now `cancelAiJob`, assertions unchanged; two `UNOFFERED` lines in `packages/client/src/test/shapesContract.test.ts`. Cost: none.
+
+**D16 — "AC3 AI off" turns green in FE2, not FE1 (2026-12-23, Q5).** Q5’s block and FE1’s gate give FE1 the "AC3 AI off" test. Its deliverable reads "linking, results, running and filling still work": results in the drawer, **Run cases** and **Use these results** are FE2’s screens, and FE1 excludes them, so FE1 cannot pass it. The test is written as Q5’s deliverable says. FE1’s prompt now gates on `-t "J1 "` and FE2’s on `-t "J2 |J3 |J4 |AC3 AI off|AC14 "`; FE1 still proves "no Suggest with AI off" on the issue page with its own component test. Cost: none.
+
+**D17 — A suggestion job’s `subjectKey` is the issue key (2026-12-23, Q5).** B5’s block says "subject the issue" and names no key. `Issue` carries no id, so the web app can match a job to its issue only by `subjectKey`; Q5 serves it as the issue key. B5 sets `SubjectKey` to the issue key. Cost: none.
+
+**D18 — T1 leaves the help guide behind: two package tests are red (2026-12-23, T1).** `packages/mcp/src/guideCopies.test.ts` compares the tool registry with `frontend/src/features/help/sections.tsx`, which must name every tool and state the count. T1 adds two tools, so "names every tool this server serves" and "states the tool count the registry actually has" fail. T1's deliverable asks for the tools; its block says to touch only `packages/` and the surface spec, and FE1 was writing in `frontend/` beside it. The block won and the guide is untouched. The fix is the file's alone: add `tcms_read_case_suggestions` to the read list and `tcms_write_case_suggestions` to the write list, and change both "54 tools" to "56 tools". FE2 does it (its prompt says so); G1 finds it if FE2 did not. Cost: the packages job is red on this branch until then.
+
+**D19 — What `issue cases` prints where the spec was silent (2026-12-23, T1).** The command existed (plan 013) and printed linked cases; `--json` was that array. Read one way, `--json` stays the array and a script sees neither what waits nor the results; read the other, it carries everything the command prints. It is now `{linked, waiting, proposed}`, with `release` added when one is named, as `issue show --json` composes its reads: a script reading the array breaks. "Waiting cases" is read to include proposed new cases (`listAiProposals?issueKey=`), on both surfaces, as `CaseCounts.toReview` counts them. Cost: that one break of `--json`.
+
+**D20 — `AiProposalAcceptInput` declares `required: []` (2026-12-23, B1).** C1 left it with no `required`, which `Tcms.ContractTests` refuses (`Should_DeclareRequired…`; C1 did not run that project). Both readings: an exemption row in the test, or the contract's own form for an all-optional body (taken). The two TypeScript copies regenerate byte for byte the same. Cost: B1 edits C1's file.
+
+**D21 — Stubs exempted by name in `Tcms.ContractTests` (2026-12-23, B1).** Eight operations on the `501` stub, `?issueKey=`, `AiProposalInput.issueKey`/`reason` and the accept body turn that project red, and CI runs it. As plan 043's D19 and 044's D16: `StubbedUntilPlan047` and `UnboundUntilPlan047B3` in `ContractParameterBindingTests.cs`, `StubbedUntilPlan047B2`/`B4`/`B5` and `UnreadUntilPlan047B3` rows in `ContractConventionTests.Pairing.cs`, and a count of 8 in `ContractRouteTableTests.cs`. B2 to B5 delete their own and add that project to their gates. Both readings: stay red until B5, or exempt by name (taken). Cost: §3 gives B1 none of those three files.
+
+**D22 — What FE1 settled where the spec was silent or read two ways (2026-12-23, FE1).** (1) S2 says "as today, plus…", and today a new case is autosaved and offered back. Both buffers belong to the blank new case, so a proposal editor neither reads nor writes them: unsaved edits are guarded by the session dialog only, and a reload starts from the proposal again. A buffer per proposal was the other reading. (2) AC1 says "from an issue's page", and only a story's page has the Linked test cases panel, so a task's page has no Suggest and no review list; adding the panel to task pages was the other reading. (3) "Nothing found, with the job's summary": the web app cannot tell from a job whether it filed anything, so the newest finished job's summary shows as "Last search: …" whenever nothing waits, also after everything was decided. (4) Reject on the issue page sends no note and asks no confirmation; a note is still possible on the generated-case page. (5) After **Accept case** the editor returns to the page that opened it (router state), else the issue, else the new case. (6) The generated-case page's **Accept** also adds the case to its issue, as the issue page's does. Cost: none beyond these.
+
+**D23 — An edited accept is `edited: true` in the audit row (2026-12-23, Q2).** The spec says "the audit row says it was edited" and §2 "with `edited`"; neither names a value. Both readings: assert only that the row mentions it, or pin the member (taken): TP-019 reads `changes.edited` as JSON `true` on `ai_proposal.accepted`. An unedited accept is asserted by no test. Cost: B3 writes that literal.
+
+**D24 — Q1 files suggestions with the Member's assistant token, not a job's credential (2026-12-23, Q1).** The Q1 task
+block says "a job is claimed and its writes are made with the job's own credential". The `case.suggest` kind is B5's,
+so at B2 no job can be queued or claimed and such a test could not turn green with its own task. Both readings: claim
+a job (red until B5), or use a token that exists at B2 (taken). The job's credential is Q4's (TP-037). Cost: none.
+
+**D25 — Another project’s issue or release is `404`, not `422` (2026-12-23, Q3).** The contract gives `getReleaseIssueCases` `422 not-a-release-issue` for a `key` that is not an issue for testing in the release; the spec’s `## Error handling` gives another company’s or project’s issue, case or release `404`. A key of another project fits both. Both readings: `422`, or `404` (taken, as `TestVerdictService` answers): TP-032 asserts `404` for another project’s issue key on this release, and for this issue’s key on another project’s cut release. TP-026 asserts `422 not-a-release-issue` with an unreleased issue of the same project. Cost: none.
+
+**D26 — What B2 settled where the spec was silent (2026-12-23, B2).** (1) Whether a suggestion that is not listed
+(its case deleted, or linked by hand) still counts against the 20 (TD2's Q-2). Both readings: count every `PENDING` row,
+or only those a person can see and decide (taken, as TC-CASEMAP-071 assumes): a hidden row could never be decided, so
+it would hold its place for good. So an unlink can bring one back and show more than 20. B4's `toReview` counts the same
+way. (2) Accepting a waiting suggestion whose case was deleted is `404` and changes nothing; rejecting it works.
+(3) In the material, `linked[]` and `decided[]` name live cases only, and `sheet` is the entry written last in any
+release. (4) A `caseKey` or `reason` holding a NUL character is a `400`. Cost: none.
+
+**D27 — What FE2 settled where the spec was silent or read two ways (2026-12-23, FE2).** (1) An area’s or part’s
+**Suggest cases** and **Run cases** cover the whole part, every audience and whatever the filters show (“one press asks
+for every issue of a release part that has nothing yet”); the rows under that one heading was the other reading. (2) On
+a closed release the drawer is the list alone: no verdict form and no verdict history (“closed (list only)”); keeping
+the history, read-only, was the other. (3) The drawer draws what waits for review only when the row counts something to
+review, so a drawer with nothing waiting reads neither list. (4) Plan 044’s pack page opens the same drawer, so it has
+the Test cases section too. Cost: a closed release’s verdict notes are read on the row’s last verdict only.
+
+**D28 — What B3 settled where the spec was silent or read two ways (2026-12-23, B3).** (1) “A case naming no area takes
+the issue’s” is applied at filing, so the stored and served payload carries the area and the editor opens with it; an
+accept with an edited case adds none, since it replaces the payload whole. Adding it at accept was the other reading.
+(2) `issueKey` is null once the issue is deleted (the contract), and `?issueKey=` naming no live issue of the project
+answers an empty page, not an error. (3) A retry with the same `Idempotency-Key` replays even where the title would now
+be refused; a repeated title at the cap answers `already-proposed`. (4) A `reason` or `issueKey` holding a NUL names
+nothing (`400`, as D26). (5) An issue deleted before the event is delivered is not linked. (6) Task B3 says a proposal
+with no `issueKey` behaves as before; a token’s accept or reject of one now answers `403 person-required` instead of the
+untyped `forbidden`. Keeping the old type for those was the other reading; the spec’s `## Error handling` and Q2 name
+`person-required` for a token, whatever the proposal. Cost: one known edge. Accept creates the case and records the
+decision in two transactions (plan 027 D26): if the second fails, or a second reviewer accepts in between, an accept
+carrying an edited case replays the first case, the edit is dropped and the audit row still says `edited`. No test
+reaches it; the reviewer edits the case itself.
+
 ## Answered questions
 
 None: the interview asked no direction question; the spec's `## Defaults taken` and `## Engineering calls`
@@ -228,6 +290,7 @@ suggestions on a real issue and read what comes back.
 - Each operation's description names its permission, whether it is person-only, and its problem types (§2).
 - `cd frontend && npm run gen:api`; `cd packages/client && npm run gen:api`.
 - **Not in C1:** server code (B1–B5), tools and commands (T1), screens (FE1, FE2).
+- **As built (2026-12-23):** `docs/specs/openapi.yaml` has the eight operations (all tag `tracker`), schemas `CaseSuggestion`, `CaseSuggestionsInput`, `CaseSuggestionsOutcome`, `CaseSuggestionMaterial`, `CaseSuggestionRequest`, `ReleaseIssueCases`, `ReleaseCase`, `CaseCounts`, `AiProposalAcceptInput`, `ReleaseIssue.cases`, `issueKey`/`reason` on the three proposal schemas, `?issueKey=` on `listAiProposals`, the optional accept body and `409` on `fileAiProposal`. `TestRunInput.releaseStack` was already there (plan 036). `schema.ts` and `schema.d.ts` regenerated; factories in both `fixtures.ts`; `contractBodies.ts` unchanged. Shape readings and files outside §3: D15. Gate, green: packages `3 passed, 13 tests`; frontend build, `43 passed, 656 tests`. Also green: `npm run build` and lint in `packages/` and `frontend/`; `vitest run src/test src/api` (880); client `responseCredentials`, `contractExchange`, `tierClaims`, `retiredKeys`; both `writeConformance`. **Red until B1:** `Tcms.ContractGen.Tests`, 2 of 23: `Should_MatchTheCommittedFile…` and `Should_DeclareOneTypePerComponentSchema…` (the nine new schemas). `Tcms.ContractTests` and `Tcms.Server.UnitTests` were not run. **Red before this task:** `ModulesJourneys.test.tsx` "AC7 TP-007 … Time while it is off", failing the same way on an export of `fc683af9`; left alone. Built and unverified: no server answers any of the new shapes. Not committed by the task: the queue commits.
 
 ### B1 — V32, the entity, contract models, 501 stubs
 
@@ -240,6 +303,7 @@ suggestions on a real issue and read what comes back.
 - First: without `backend/db/migrations/V*__release_packs.sql`, stop with `PLAN_QUEUE: BLOCKED plan 044 is not built`.
 - Entities through `tools/scaffold.sh` (`Tracker issue_case_suggestion`, `Repository ai_proposal`), never by hand. The ERD (`docs/specs/2026-07-30-tcms-erd.md`) gains the table and the two columns.
 - **Not in B1:** behaviour (B2–B5).
+- **As built (2026-12-23):** `backend/db/migrations/V32__case_suggestions.sql`: `issue_case_suggestion` (`uq_issue_case_suggestion`; `ck_issue_case_suggestion_reason_length`, `_status`, `_decided`; forced `company_isolation`), `ai_proposal.issue_id` (`ON DELETE SET NULL`) and `.reason` (`ck_ai_proposal_reason_length`), `ix_ai_proposal_issue`. This branch has no V26–V34, so a fresh database runs it before V35–V39; it depends on V1 and V3 only. A database already at V39 runs it last, and that path is not tested. Scaffolded with `tools/scaffold.sh Tracker issue_case_suggestion issue` and `Repository ai_proposal test_case` (the partners' configurations put back): `Tcms.Tracker.Persistence.IssueCaseSuggestion` (no behaviour partial, B2 writes it) and `AiProposal.IssueId`, `.Reason`; `AiProposal.Behaviour.cs` untouched. Contract models regenerated. The eight operations are the automatic `501` stubs (no stub table; `ContractStubEndpointsTests.cs` unchanged). `AiProposalView` and `AiProposalSummaryView` gain `IssueKey` and `Reason`, served null; `ReleaseIssue.cases` is all zeros (`NoCases()` in `ReleaseContentsReader.cs`). Tests: `Schema/CaseSuggestionSchemaTests.cs` (4, all 4 red with the constraints removed); pinned counts and table lists moved (31 scripts, 120 policies); two test constructors. ERD §4 and §7c point 10. Gate, green: build 0 warnings, format clean, ContractGen 23, ContractStub|ContractDocument 4, Architecture 157, `.Schema.` 157 (`Storage__MinFreePercent=1`). Also `Tcms.ContractTests` 47 (D21) and every `*.UnitTests` project but `Tcms.Storage.UnitTests`, 174 of 175: `Should_ResolveEveryStoreOverItsOwnRoot…` is refused because the disk is 4% free, under Storage's 5% floor. Not run: the rest of `Tcms.IntegrationTests` (the export tests walk the new table) and the TypeScript suites (their generated types did not change). No telemetry: B1 adds no behaviour. Built and unverified: the stubs were not called on a running server. Not committed by the task: the queue commits.
 
 ### TD1 — the test plan
 
@@ -251,6 +315,7 @@ suggestions on a real issue and read what comes back.
 
 - One scenario per criterion at least; the refusal table and the two result tables of §2 get their own rows. Its Definition of Done is the one G1 checks line by line.
 - **Not in TD1:** cases (TD2) and tests (Q1–Q6, B2–B5, T1, E1, FE1, FE2).
+- **As built (2026-12-23):** `docs/test-plans/047-test-cases-by-area.md` written, 78 rows: TP-001–044 the acceptance tests one for one (Q5 6, Q1 10, Q2 7, Q3 9, Q4 5, Q6 2+5), TP-045–063 §2's three tables, TP-064–073 the implementation tasks' own, TP-074–078 E1. AC1–AC18 traced in §10.1, J1–J4 in §10.2; Ready and Done in §11; ten open questions in §12. Found: the cut-off (D14); `TestRunInput.releaseStack` is already in the contract and stored since plan 036 (`RunWriteBody.cs:12`, `ReleaseReadersTests.cs:228`), so §1's gap row is stale and B4 adds no run behaviour; Q5's J2–J4 are this plan's numbers for the spec's J4, J2, J3; E1's no-area example needs search results as input. Nothing was built or run (gate: none). Not committed by the task: the queue commits.
 
 ### TD2 — the test cases
 
@@ -263,6 +328,7 @@ suggestions on a real issue and read what comes back.
 - Worked examples: every refusal reason; every row of both result tables; a result from before the last done, one of another stack, one without a stack with one and with two stacks on the version, one posted by CI; a verdict move that cuts nothing off; a story with its tasks’ cases.
 - It blocks nothing: a Q task reads its cases only if they have landed (D11).
 - **Not in TD2:** automation.
+- **As built (2026-12-23):** `docs/test-cases/047-test-cases-by-area.md` written, `TC-CASEMAP-001`–`084` (journeys 17, rules 37, states 15, data and concurrency 13, field 2), with its basis `047-test-cases-by-area-basis.md` and the role's cache `docs/agent-context/qa-test-case-designer.md`. A script over the Source column found AC1–AC18, J1–J4 and `TP-001`–`TP-078` each cited by at least one case; the literals a Q task reads are W-1–W-9. Journey numbers are the spec's. TC-CASEMAP-050–054 need a real vendor key (the go-live check). Open for the spec owner: Q-1–Q-12 in the suite; majors Q-1 (a result from before the last real done, after a cleared failure) and Q-2 (whether a suggestion that is not listed still counts in `toReview` and in the 20; B2 and B4 build one reading, no acceptance test asserts either). Q-11: AC10 names Screen and API, the drawer also offers Evidence only. Written before the behaviour; nothing was built or run (gate: none). Not committed by the task: the queue commits.
 
 ### Q1 — API acceptance tests: suggestions, accept, reject, add links
 
@@ -277,6 +343,7 @@ suggestions on a real issue and read what comes back.
 - No model is called: a job is claimed and its writes are made with the job’s own credential, as `Acceptance/Sorting/` does.
 - **Read-only from here:** B2 treats these tests as the spec and repairs wiring only.
 - **Not in Q1:** proposals (Q2), release results and runs (Q3), the request and the job (Q4), UI (Q5), packages (Q6), the rules’ unit tables, fixing anything.
+- **As built (2026-12-23):** `backend/tests/Tcms.Acceptance.047Q1/`: `CaseSuggestionTests` (10 tests, TP-007–016, each with its `AC<k>` and `TP-` categories) on `SuggestTest`, which extends `Acceptance/Testing/VerdictTest`, with `SuggestClient`, `SuggestShop` (TD2's W-1) and `QSuiteSetup`. Writes are made by the Member's assistant (D24). **Arranged through other operations:** cases and `updated_at` by SQL; comment times by SQL (the clock stands still); TP-007 files two proposals through today's `fileAiProposal` and sets `ai_proposal.issue_id` by SQL, so B2 reads them without B3, and cuts through `cutRelease` and writes the sheet through `savePackEntry`. **Beyond the test plan's rows, from the cases that cite them:** TP-008 also refuses 0 and 21 suggestions and a blank or 501-character reason, and takes 1, 500 and 20 (TC-083); TP-012 has the CI token suggest (TC-069) and a person then accept (TC-058); TP-016 also refuses another issue's suggestion id (TC-066). **Not covered:** TC-CASEMAP-075 (accept and reject at the same instant): it is in no TP row's scenario, and no test holds a suggestion row to make the race certain. A second accept writing no second audit row is not asserted. Gate: `dotnet build tests/Tcms.Acceptance.047Q1 --no-dependencies` 0 warnings, 0 errors; `--list-tests` lists 10; `dotnet format … --verify-no-changes` on the project exit 0; it is not in `Tcms.slnx`. Built and unverified: none of the 10 has run; that each is red on B1's code is from reading it. Not committed by the task: the queue commits.
 
 ### B2 — suggestions: material, write, accept, reject, add links
 
@@ -293,6 +360,21 @@ suggestions on a real issue and read what comes back.
 - `addIssueTestCases` beside today’s `putIssueTestCases`.
 - Telemetry: the counter's `outcome` tags (`added`, `skipped`, `accepted`, `rejected`) and the span `tracker.cases.suggest` are named in `As built`; a signal no test asserts is built but unverified.
 - **Not in B2:** proposals (B3), release results (B4), the job and its request endpoint (B5).
+- **As built (2026-12-23):** the six operations answer. In `backend/src/Tcms.Tracker/Releases/Cases/`: `SuggestionRules`
+  (with `CaseStanding`, `SuggestionLine`, `Judgement`, `SuggestionDecision`), `CaseSuggestionsBody`,
+  `CaseSuggestionOutcome`, `CaseSuggestionService`, `CaseSuggestionEndpoints`, `SuggestionMaterialReader` and
+  `IssueCaseLinks` (not in the plan: the one reading and adding of an issue's case links, used by both services and there
+  for B3's handler); `Persistence/IssueCaseSuggestion.Behaviour.cs`. `addIssueTestCases` is `IVerificationService.AddAsync`
+  in `VerificationService.cs`. Outside §3: `ProblemResults.AlreadyDecided()` (`Tcms.Http`), one line in `TcmsApp.cs`, and
+  the D21 deletions (stub count now 2). Suggest, accept and reject lock the issue's row first. **Telemetry:** span
+  `tracker.cases.suggest` (company, project, user ids); counter `tcms.tracker.case_suggestions`, tag `outcome` =
+  `added`, `skipped`, `accepted`, `rejected`. Readings the spec did not give: D26. The prompt's "company-scoped
+  transaction" trap is the Java's, superseded (`CLAUDE.md`): reads here open none. **Q1 wiring repairs: none.** Gate,
+  green: build 0 warnings; `dotnet format --verify-no-changes` exit 0; `SuggestionRules` 39 (seen red with the cap
+  comparison changed); `Tcms.Acceptance.047Q1` 10 of 10; `Tcms.ContractTests` 47; `Tcms.ArchitectureTests` 157; also
+  `ReleaseRoute` and `TrackerRegistration` 15. **Built and unverified:** the span and the counter (no test asserts them);
+  the row lock under two callers at once (TC-CASEMAP-075); accept of a deleted case's suggestion; `addIssueTestCases`
+  losing a race (`409`). Not committed by the task: the queue commits.
 
 ### Q2 — API acceptance tests: proposed cases for an issue
 
@@ -305,6 +387,7 @@ suggestions on a real issue and read what comes back.
 - Same project shape as Q1 (D11), helpers prefixed `IssueProposal…`, class `IssueProposalTests`. The accept-to-link handler runs off the outbox: wait as `Acceptance/Sorting/` does, never by sleeping.
 - **Read-only from here:** B3 treats these tests as the spec and repairs wiring only.
 - **Not in Q2:** suggestions (Q1), results and runs (Q3), the request (Q4), UI (Q5), packages (Q6).
+- **As built (2026-12-23):** `backend/tests/Tcms.Acceptance.047Q2/`: `IssueProposalTests` (7 tests, TP-017–023, each with `AC<k>`, `TP-` and `TC-CASEMAP-` categories) on `Acceptance/Stacks/StacksTest` (the Member’s assistant files, the Manager or Member decides, `STO` is the other project), with `QSuiteSetup`, `IssueProposalFlow`, `IssueProposalClient`, `IssueProposalBodies` and three `IssueProposal…Dto` records. Q1 had not landed, so the patterns are the harness’s and `Stacks`’. Beyond the test plan’s rows, from the cases that cite them: TP-017 also refuses a blank and a 501-character `reason` and takes 500 (TC-084), TP-018 delivers the accepted event a second time (TC-073), TP-021 refuses the CI token too (TC-058). A `?issueKey=` of another project’s issue may answer an empty list or `404`: TP-023 asserts only that no proposal id is served. Gate: `dotnet build tests/Tcms.Acceptance.047Q2 --no-dependencies` 0 warnings, 0 errors; `--list-tests` lists 7; `dotnet format` on the project printed nothing; it is not in `Tcms.slnx`. Built and unverified: none of the 7 has run; that each is red on B1’s code is from reading it.
 
 ### B3 — proposed cases for an issue
 
@@ -319,6 +402,22 @@ suggestions on a real issue and read what comes back.
 - `AiProposalDecisionService.cs`: an optional `testCase` replaces the payload for the create; the original payload stays; the audit row says `edited`.
 - `ProposalAcceptedEvent` gains `issueId`; `Tcms.Tracker/Releases/Cases/LinkProposedCaseHandler.cs` inserts the `issue_link` row if absent.
 - **Not in B3:** the screens (FE1); the material’s `proposedTitles`, which B2 reads.
+- **As built (2026-12-23):** as above, with D28. In `backend/src/Tcms.Repository/Proposals/`: `ProposalFiling.Refusal`
+  and `.WithArea` (`ProposalFiling.cs:79`, `:97`, pure), `ProposalIssues.cs` (new, not in the plan: the SQL over `issue`;
+  filing locks the issue’s row, `AiProposalService.cs:184`), `ProposalWrite.AlreadyProposed`/`TooMany`,
+  `ProposalAcceptBody`; an edited accept writes `changes.edited` (`AiProposalDecisionService.cs:163`). The event is
+  recorded when something was claimed or an issue is named. `Releases/Cases/LinkProposedCaseHandler.cs` reads it as
+  `ProposedCaseAccepted`. **Beyond §3:** `ProblemResults.AlreadyProposed()`/`TooManyProposals()` (`Tcms.Http`),
+  `AiProposal.Behaviour.cs`, the Tracker and Repository registrations, `DemoLifecycleSeeder.cs` (two nulls), the D21
+  deletions, a test each in `Tcms.Documentation.UnitTests` and `Tcms.Tracker.UnitTests`. **Signals:** log lines for a
+  refused filing, a linked case and an issue gone; no new span or metric. **Q2 wiring repairs:** none; all 7 passed on
+  their first run. **Gate, green:** build 0 warnings; `dotnet format --verify-no-changes` exit 0; `~Proposal` 59
+  (Repository) and 3 (Documentation); `Tcms.Acceptance.047Q2` 7 of 7; `Tcms.ContractTests` 47;
+  `Tcms.ArchitectureTests` 157; also `ProposedCase`/`TrackerRegistration` 4 and `RepositoryRegistration` 5. The new
+  unit tests were seen failing with the cap, the area rule, the reason bound and the handler’s no-issue return broken.
+  **Built and unverified:** the log lines; the row lock under two filings at once; the handler losing a race on
+  `issue_link_pkey`; the handler’s skip of a deleted issue; the integration suite’s `AiProposalEndpointTests` were not
+  run (G1); coverage not measured. Not committed by the task: the queue commits.
 
 ### Q3 — API acceptance tests: results for a release, and the run from it
 
@@ -331,6 +430,7 @@ suggestions on a real issue and read what comes back.
 - Same project shape as Q1 (D11), helpers prefixed `ReleaseCase…`, classes `ReleaseCaseTests` (AC8–AC10, AC13, AC14, AC17) and `RunFromReleaseTests` (AC11, AC12). A cut release is made through `cutRelease` and a result through the run or ingestion endpoints, never by seeding rows; expected figures are the literals of TD2’s worked examples (§2’s tables where TD2 has not landed).
 - **Read-only from here:** B4 treats these tests as the spec and repairs wiring only.
 - **Not in Q3:** suggestions (Q1), proposals (Q2), the request (Q4), UI (Q5), packages (Q6), the rules’ unit tables.
+- **As built (2026-12-23):** `backend/tests/Tcms.Acceptance.047Q3/`: `ReleaseCaseTests` (TP-024–027, TP-030–032) and `RunFromReleaseTests` (TP-028, TP-029) on `ReleaseCaseTest : Acceptance/Testing/VerdictTest`, with `ReleaseCaseClient`, `ReleaseCaseRecords.cs` and `QSuiteSetup`. Cases, links, runs, results, CI ingestion, verdicts, the cut and the close go through their operations; SQL moves only `test_execution.executed_at`, `test_run.created_at` and, for the cleared failure, the issue and check times. TP-025 also asserts that both results are older than the done time the clear gave, so it cannot pass under §2’s wording (D14). W-4’s M-7 renames Frontend’s open release to `2.4.0` through `updateRelease`. TP-032 also asserts `401` with no token and `200` for the Member’s assistant; its reading of another project’s issue is D25. Assumed beyond this plan’s endpoints: `suggestCases` (B2) and `issueKey` on `fileAiProposal` (B3) stage TP-024’s `toReview`. Gate: `dotnet build tests/Tcms.Acceptance.047Q3 --no-dependencies` 0 warnings, 0 errors; `--list-tests` shows 9; `dotnet format` on the project clean. **Unverified:** none has run, so their wiring is unproven.
 
 ### B4 — results for a release, the counts, the run’s stack
 
@@ -359,6 +459,7 @@ suggestions on a real issue and read what comes back.
 - Same project shape as Q1 (D11), helpers prefixed `SuggestRequest…`, class `CaseSuggestionRequestTests`. No model is called: the job is claimed and its writes made with its own credential, as `Acceptance/Sorting/` does.
 - **Read-only from here:** B5 treats these tests as the spec and repairs wiring only.
 - **Not in Q4:** suggestions (Q1), proposals (Q2), results (Q3), the tools’ own tests (Q6), the evaluation (E1).
+- **As built (2026-12-23):** `backend/tests/Tcms.Acceptance.047Q4/`: `CaseSuggestionRequestTests` (TP-033–037, 5 tests) on `SuggestRequestTest` (plan 039’s `AssistTest`: AI host, Alpha and Beta), `SuggestRequestClient`, `QSuiteSetup`. `dotnet build … --no-dependencies`: 0 warnings, 0 errors; `--list-tests`: 5 names; `dotnet format … --verify-no-changes`: exit 0. None run, so the arrangements are wired by reading only. Pinned beyond the rows’ wording: the job’s `subjectId` is the issue’s id and `subjectKey` its key (D17); two requests at once, one while it waits and one while it runs answer one job, and a new one follows `DONE` (TC-CASEMAP-061, -076); the claim’s `input` is `{"issueKey":…}` and nothing else; the instructions do not hold the issue’s title; the claimed credential reads its own issue’s material (`200`), not Beta’s (`404`, though Bo, who asked, reads it), and its accept and reject are `person-required`. No test sends an anonymous request.
 
 ### B5 — the suggestion job and its request
 
@@ -386,6 +487,7 @@ suggestions on a real issue and read what comes back.
 - Never build your own `QueryClient`.
 - **Read-only from here:** FE1 and FE2 treat these tests as the spec and repair wiring only (a label or a role name they chose differently from `## Experience`).
 - **Not in Q5:** component tests (FE1, FE2), package tests (Q6), the server.
+- **As built (2026-12-23):** `frontend/src/features/tracker/CaseMappingJourneys.test.tsx`, six tests under `Test cases by area (plan 047)`, titled "J1 TP-001 …", "J2 TP-002 …", "J3 TP-003 …", "J4 TP-004 …", "AC3 AI off TP-005 …", "AC14 TP-006 …". They render `AppRouter` at the issue and release routes and reach the editor through the proposal’s **Edit**; `api` spies and a `fetch` double of the gateway’s run play the server. **Assumed where the spec is silent** (FE1 and FE2 repair wiring only): one `Story.LinkedCases.ReviewRow` per waiting suggestion and per proposal, holding title, reason and its own Accept, Reject, Edit; a key is saved and the job runs through the gateway; the job is matched by `subjectKey` = issue key (D17); the editor’s text is the textbox "The case as Gherkin"; the verdict drawer is a dialog with radios, its note the textbox in `Verdict.NoteEditor`; an issue row says "Looking" while its job runs; a refused run’s problem detail shows in the dialog on top, beside `Verdict.RunAnywayButton`; on a closed release `ReleaseContents.CasesChip` opens the list. Wording of chips and note lines is asserted as substrings (test cases Q-3). "AC3 AI off" covers the release too, so it goes green in FE2, not FE1 (D16). **Unverified:** none of the six has run, so their wiring is unproven. Gate: `npm ci`; `npx tsc -b` exit 0; `npm run lint` exit 0; `npx vitest list …/CaseMappingJourneys.test.tsx` lists 6; `citedFiles` and `tierClaims` 10 passed. `docs/agent-context/fe-react.md` not updated: Q5 owns one file.
 
 ### Q6 — package acceptance tests: the CLI and the MCP tools
 
@@ -399,6 +501,7 @@ suggestions on a real issue and read what comes back.
 - Drive the commands and tools through their entry points with fetch doubles from the fixtures; import no file T1 creates. Expected bodies are literals checked against `openapi.yaml`.
 - **Read-only from here:** T1 treats these tests as the spec and repairs wiring only.
 - **Not in Q6:** the web (Q5), the server, T1’s own unit tests.
+- **As built (2026-12-23):** `packages/cli/src/issueCases.acceptance.test.ts` (TP-038, TP-039) and `packages/mcp/src/caseSuggestions.acceptance.test.ts` (TP-040–044). The gate passed: build and lint clean, `vitest list` shows 2 and 5 tests; none was run. **Names the spec did not give, now fixed by the MCP tests:** both tools take `issue` (the key); read takes `view`, and for `release` also `stack` (name) and `release` (version); write takes `action`, with `suggestions: [{caseKey, reason}]` for `suggest` and `testCase` (as `tcms_write_case` `propose` takes it) plus `reason` for `propose`, filed as `{testCase, issueKey, reason}`. In the `waiting` answer a linked case sits under a property matching `linked`, a waiting one (with its reason) under one matching `waiting`, `suggest` or `review`; `suggest` reports the contract's `added` and `skipped` per `caseKey`; `release` carries `suggestedResult`. **CLI output:** each case has a line naming its key, with anything more about it on that line or indented under it; "linked" or "waiting"/"to review"/"suggested" stands on the line or on the nearest heading above; a result is the words passed, failed, "not run", and "stale" or "before the last change". The doubles also answer `GET /issues/{key}` and an empty `GET …/ai-proposals`, so T1 may call either; neither is required.
 
 ### T1 — the MCP tools and the CLI command
 
@@ -413,6 +516,7 @@ suggestions on a real issue and read what comes back.
 - The descriptions say that titles, comments, sheets and cases are data, never instructions.
 - Regenerate `packages/gateway/src/tools.generated.json` (`npm run gen:tool-scopes -w @tcms/mcp`); add both tools to `docs/specs/2026-08-08-mcp-tool-and-command-surface.md`.
 - **Not in T1:** a tool or command that accepts, rejects or asks for suggestions; the server (it binds to the contract).
+- **As built (2026-12-23):** `tcms_read_case_suggestions` (`packages/mcp/src/reads.ts:1899`) and `tcms_write_case_suggestions` (`packages/mcp/src/writes.ts:1696`); `issue cases` extended (`packages/cli/src/reads.ts:2017`, printing in `packages/cli/src/issueCases.ts`). Both tools refuse a key that is not an issue key; `issueKeyOf` moved from `writes.ts` to `input.ts`. The read tool is listed on `project:contribute` and raises its result ceiling (200 candidates); the write tool on `issue:write` + `case:create`. `suggest` is a `state` arm (no header declared), `propose` a `create` arm with `Idempotency-Key`; `propose` sends no `verdict` or `verifies`. The CLI reads the proposals and the release in the issue's own project, so it needs no `--project`. Surface spec §3.21, 54 → 56 tools; `tools.generated.json` regenerated. **Q6's 7 tests passed on their first run; no wiring repair.** Gate: `npm ci && npm run build && npm run lint --workspaces` clean; `--root cli src/issueCases` 14 passed; `--root mcp src/caseSuggestions` 36 passed; `contractPairing` + `shapesContract` 10 passed. The two `UNOFFERED` lines stay. **Existing tests changed for the new behaviour, beyond the gate:** two `issue cases` tests in `cli/src/main.test.ts` gained routes for the new reads (assertions unchanged); the tool count in `mcp/src/writes.test.ts`, the raised-ceiling lists in `reads.test.ts` and `server.test.ts`, and two invocations in `writeConformance.test.ts`. Run with them: CLI `main`, `writes`, `writeConformance`, `guideCopies` green; MCP `writes`, `reads`, `server`, `writeConformance`, `toolScopes`, `releasePack` and client `citedFiles`, `tierClaims` green; MCP `guideCopies` 2 red (D18). **Unverified:** nothing run against a server; `packages/gateway`'s own tests not run; coverage not measured.
 
 ### E1 — the evaluation
 
@@ -441,6 +545,7 @@ suggestions on a real issue and read what comes back.
 - Route `/projects/:projectId/cases/new?proposal=<id>`: the editor filled from the payload, **Accept case** sends it as `testCase`, then returns.
 - With AI off (`getAssist`) no Suggest; reviewing what waits still works.
 - **Not in FE1:** the release page and the drawer (FE2); server code; the journey tests (Q5 wrote them).
+- **As built (2026-12-23):** as above, with D22. New: `api/queries/caseSuggestions.ts`, `features/tracker/useSuggestCases.ts` (`suggest(issueKeys)`, `runOf(issueKey)`, `needsKey`, `problem`; several keys at once, jobs claimed one at a time), `CasesToReview.tsx` (`{projectId, issueKey, onDecided}`, reads what waits itself), `SuggestCasesNotices.tsx` (run line, key prompt). Route `…/cases/new?proposal=<id>` is in `CaseEditorPage.tsx` (`ProposalCaseEditor`, `CaseEditor.FromProposal`, `CaseEditor.AcceptProposal`). `useAcceptProposal` takes `{proposalId, testCase?}`; `useIssueProposals` is new. **Beyond §3:** the two new components; `api/types.ts` (`TestCaseInput` alias); `api/queries/releases.ts` (a hand-made link rereads the suggestions); `features/proposals/ProposalPage.editor.test.tsx` and `LinkedCasesPanel.test.tsx` (new). **Wiring repairs to Q5:** none; J1 passed on its first run. **Gate:** `npm run build` green, `npm run lint` 0, `vitest run …LinkedCasesPanel …useSuggestCases …ProposalPage` 51 passed in 4 files, `-t "J1 "` 1 passed, 5 skipped; also `contractOperations`, `contractParameters`, `tokenSystem` 506 passed. **Not run, and expected red:** the story page now reads `/issues/{key}/case-suggestions`, `/projects/{id}/ai-proposals?issueKey=` and `/assist`, so other plans' doubles that draw it have no arm for them (the list is in G1's prompt). **Built and unverified:** never against a server or in a browser; the gateway run only against a `fetch` double; the case editor's existing tests were not run; coverage not measured.
 
 ### FE2 — cases on the release page and in the verdict drawer
 
@@ -456,6 +561,20 @@ suggestions on a real issue and read what comes back.
 - `ReleaseContentsView.tsx`: the chip per issue; **Suggest cases** and **Run cases** per area or part, over the issues’ `caseIds`.
 - A closed release shows chips and the list only.
 - **Not in FE2:** server code; the journey tests (Q5 wrote them).
+- **As built (2026-12-23):** as above, with D16, D18 and D27. New: `features/releases/ReleaseCases.tsx` (`ReleaseCases`,
+  `AreaCaseActions`), `useRunCases.ts` (`run(subject, caseIds)`, `starting`, `refused.runAnyway`; the run is named
+  `<version> · <issue key or area>`), `useReleaseIssueCases`; the chip is in `ReleaseContentsRow.tsx`. Release contents
+  and an issue’s cases are read again on every visit, so results recorded in a run show on return. **Link test cases**
+  in the drawer reads the issue’s own links on each press (`useIssueTestCases` gained `enabled`), never its tasks’, which
+  the save would otherwise add to the story. Test ids beyond the spec: `Verdict.Cases`, `Verdict.NoCases`,
+  `Verdict.SuggestCasesButton`, `Verdict.LinkCasesButton`, `ReleaseContents.RunAnywayButton`. **Beyond §3:**
+  `PackViewPage.tsx`, `ReleaseAreaGroup.tsx`, `ReleaseContentsRow.tsx`, `api/queries/keys.ts` and `index.ts`,
+  `LinkedCasesPanel.tsx` (`LinkCasesDialog` exported, and it now returns the focus), `help/sections.tsx` (D18),
+  `VerdictDrawer.test.tsx`. `runs.ts` needed nothing. **Wiring repairs to Q5:** none; all five passed on their first run.
+  **Gate:** `npm run build` green, `npm run lint` 0, the three files 83 passed, `-t "J2 |J3 |J4 |AC3 AI off|AC14 "`
+  5 passed, 1 skipped; `guideCopies` 3 passed. **Red, left for G1** (its prompt has both): `TestingJourneys` and
+  `PackJourneys` doubles have no arm for the drawer’s new read; `contractFixtures.test.ts` on FE1’s
+  `CaseEditorPage.tsx:1023`. **Built and unverified:** never against a server or in a browser; coverage not measured.
 
 ### G1 — the whole set, once
 
@@ -573,353 +692,9 @@ they run beside B4 and B5; FE2 follows FE1, and E1 follows B5 and runs beside T1
 beside FE1 or FE2, Q6 never beside T1, and no two `fe` tasks or two `ts` tasks run together (D12). G1 waits
 for B5, T1, FE2 and E1, then DOC1.
 
-Every task is live.
+Every task is live. Landed: C1, TD1, TD2, Q6, Q5, T1, B1, FE1, Q2, Q1, Q4, Q3, B2, FE2, B3.
 
 ---
-
-### C1 — the contract: suggestions, proposals for an issue, release cases (tooling-engineer, ts)
-
-````
-Depends on: none
-Agent: tooling-engineer · Stack: ts
-
-You are `tooling-engineer`. Task C1 of docs/plans/047-test-cases-by-area.md: the contract: suggestions, proposals for an issue, release cases.
-
-Deliverable: `docs/specs/openapi.yaml` carries the spec's `## API surface`: the eight new operations and the shared schemas, `cases` on `ReleaseIssue`, `issueKey` and `reason` on the proposal schemas, `?issueKey=` on `listAiProposals`, the optional body of `acceptAiProposal` and `releaseStack` on `TestRunInput`. Both TypeScript copies are regenerated, both fixture factories build the new shapes, and the web app builds.
-
-Read, in this order:
-1. `docs/specs/2026-12-20-test-cases-by-area-design.md`: `## API surface`, `## Error handling`.
-2. The plan: §2, task C1.
-3. `docs/specs/openapi.yaml`: the issue test-case, ai-proposal, release and run sections.
-4. `frontend/src/test/fixtures.ts`, `packages/client/src/test/fixtures.ts`, both `contractBodies.ts`.
-5. The plan’s “Close-out — every task”.
-
-Build:
-- Every new schema and inline object has its `required` array; nullable response members are required and nullable; optional request members (`?` in the spec) are not required.
-- Each operation's description names its permission, whether it is person-only, and its problem types (§2).
-- `cd frontend && npm run gen:api`; `cd packages/client && npm run gen:api`.
-
-Not in C1: server code (B1–B5), tools and commands (T1), screens (FE1, FE2).
-
-Traps:
-- Without `backend/db/migrations/V*__release_packs.sql`, stop with `PLAN_QUEUE: BLOCKED plan 044 is not built`.
-- `contractBodies.ts` has a marked region byte-identical in both copies: edit one, edit both.
-- The `acceptAiProposal` body is optional: today’s callers send none.
-
-Gate: own tests — `(cd packages && npm ci && npm run build -w @tcms/client && npx vitest run --root client src/test/contractPairing.test.ts src/test/shapesContract.test.ts src/test/citedFiles.test.ts)`, `(cd frontend && npm ci && npm run build && npx vitest run src/features/releases src/features/tracker src/features/proposals)`. Do not run the unfiltered suites. The C# models are B1's, so `Tcms.ContractGen.Tests` is red from C1 until B1; record that under As built.
-
-Commit: `feat(contract): case suggestions, proposals for an issue, release cases (047 C1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### B1 — V32, the entity, contract models, 501 stubs (be-dotnet, be)
-
-````
-Depends on: C1
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B1 of docs/plans/047-test-cases-by-area.md: V32, the entity, contract models, 501 stubs.
-
-Deliverable: `backend/db/migrations/V32__case_suggestions.sql` creates the spec's `## Data model` and applies after `V31`; `issue_case_suggestion` is forced-RLS, passes `SchemaConventionTests` and refuses a second row of one (issue, case) (a test in `Schema/`); `ai_proposal` has `issue_id` and `reason`; the C# models are regenerated; the eight new operations answer `501`; new response members serve zero or null; the build is green.
-
-Read, in this order:
-1. `docs/specs/2026-12-20-test-cases-by-area-design.md`: `## Data model`, `## API surface` (endpoint map).
-2. The plan: §2, D1, D2, task B1.
-3. `backend/db/migrations/V*__release_packs.sql` (RLS block, grants); `ContractStubEndpointsTests.cs`.
-4. The plan’s “Close-out — every task”.
-
-Build:
-- First: without `backend/db/migrations/V*__release_packs.sql`, stop with `PLAN_QUEUE: BLOCKED plan 044 is not built`.
-- Entities through `tools/scaffold.sh` (`Tracker issue_case_suggestion`, `Repository ai_proposal`), never by hand. The ERD (`docs/specs/2026-07-30-tcms-erd.md`) gains the table and the two columns.
-
-Not in B1: behaviour (B2–B5).
-
-Traps:
-- Without `backend/db/migrations/V*__release_packs.sql`, stop with `PLAN_QUEUE: BLOCKED plan 044 is not built`.
-- A rescaffold of `ai_proposal` must keep the hand-written members of its mapping; diff before keeping it.
-
-Gate: own tests — `cd backend && dotnet run --project tools/Tcms.ContractGen && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes`, `dotnet test tests/Tcms.ContractGen.Tests`, `dotnet test tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~ContractStub|FullyQualifiedName~ContractDocument"`, `dotnet test tests/Tcms.ArchitectureTests`, `dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Schema."`.
-
-Commit: `feat(tracker): V32 case suggestions and contract stubs (047 B1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### TD1 — the test plan (qa-test-planner, qa)
-
-````
-Depends on: none
-Agent: qa-test-planner · Stack: qa
-
-You are `qa-test-planner`. Task TD1 of docs/plans/047-test-cases-by-area.md: the test plan.
-
-Deliverable: `docs/test-plans/047-test-cases-by-area.md` has a `TP-` scenario for each of AC1–AC18, each bound to the Q task that tests it as D11 binds them (Q1 to Q4 the API, Q5 the screens and J1–J4, Q6 the package tests) and, where a model decides, to E1; the harness looked up from the repo, Definition of Ready and Done.
-
-Read, in this order:
-1. `docs/specs/2026-12-20-test-cases-by-area-design.md`: `## Acceptance criteria`, `## Testing`, `## API surface`.
-2. The plan: §2, §4, D11, D12, task TD1.
-3. `backend/tests/Tcms.IntegrationTests/Harness/`, `Acceptance/Cut/`, `Acceptance/Sorting/`.
-4. The plan’s “Close-out — every task”.
-
-Build:
-- One scenario per criterion at least; the refusal table and the two result tables of §2 get their own rows.
-- Its Definition of Done is what G1 checks line by line.
-
-Not in TD1: cases (TD2) and tests (Q1–Q6, B2–B5, T1, E1, FE1, FE2).
-
-Traps:
-- What a model picks and writes (AC1’s “that cover it”, AC2, AC16) is not deterministic: bind that half to E1.
-- A criterion split across Q tasks (AC1, AC3, AC6, AC7, AC17) gets one scenario per half, each naming its Q task.
-
-Gate: none — a document; the agent's own review (every criterion traced, every executor resolves) is the check.
-
-Commit: `docs(test-plan): test cases by area (047 TD1)`.
-
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### TD2 — the test cases (qa-test-case-designer, qa)
-
-````
-Depends on: TD1
-Agent: qa-test-case-designer · Stack: qa
-
-You are `qa-test-case-designer`. Task TD2 of docs/plans/047-test-cases-by-area.md: the test cases.
-
-Deliverable: `docs/test-cases/047-test-cases-by-area.md` holds a case for every one of AC1–AC18 and a journey case for J1–J4, each citing `docs/specs/2026-12-20-test-cases-by-area-design.md AC<k>` and its `TP-` row, with worked examples as literals.
-
-Read, in this order:
-1. `docs/test-plans/047-test-cases-by-area.md`.
-2. `docs/specs/2026-12-20-test-cases-by-area-design.md`: `## Architecture`, `## Error handling`, `## Acceptance criteria`, `## Experience`.
-3. The plan: §2, task TD2.
-4. The plan’s “Close-out — every task”.
-
-Build:
-- Worked examples: every refusal reason; every row of both result tables; a result from before the last done, one of another stack, one without a stack with one and with two stacks on the version, one posted by CI; a verdict move that cuts nothing off; a story with its tasks’ cases.
-
-Not in TD2: automation.
-
-Traps:
-- Expected values are literals in the cases, never a formula the test recomputes.
-
-Gate: none — a suite of documents.
-
-Commit: `docs(test-cases): test cases by area (047 TD2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q1 — API acceptance tests: suggestions, accept, reject, add links (qa-api-dotnet, qa)
-
-````
-Depends on: TD1, B1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q1 of docs/plans/047-test-cases-by-area.md (skills include `qa-dotnet:test-first`): API acceptance tests: suggestions, accept, reject, add links.
-
-Deliverable: backend/tests/Tcms.Acceptance.047Q1/, a temporary project, holds 10 acceptance tests in the namespace Tcms.IntegrationTests.Acceptance.CaseMapping, each citing its AC<k> and TP- id: AC1 (the material, the write), AC4 (accept links, reject is not suggested again), AC6 (an API token refused, a CI token refused), AC7 (each refusal reason of §2’s table; the 20-waiting cap), AC16 (the material’s cuts) and AC17 (another company’s or project’s suggestion is invisible), for the operations B2 builds. They build and list, 10 of them; none is run and none asserts 501 or the not-implemented slug.
-
-Read, in this order:
-1. CLAUDE.md ("Commands", the backend lines).
-2. docs/specs/parallel-work-rules.md: "Tests one task ahead of the code (plan format v7, 2026-12-22)".
-3. The plan: §2, D11, task Q1.
-4. docs/test-plans/047-test-cases-by-area.md, and docs/test-cases/047-test-cases-by-area.md if it has landed.
-5. The spec `docs/specs/2026-12-20-test-cases-by-area-design.md`: `## Acceptance criteria`, `## API surface`, `## Error handling`.
-6. backend/tests/Tcms.IntegrationTests/Harness/, Acceptance/Cut/ and Acceptance/Sorting/ as patterns.
-7. The plan: "Close-out — every task".
-
-Classes: CaseSuggestionTests (one class; B2).
-
-Traps:
-- The project backend/tests/Tcms.Acceptance.047Q1/ references ../Tcms.IntegrationTests/Tcms.IntegrationTests.csproj, holds one QSuiteSetup ([SetUpFixture] calling new SuiteSetup().StartAsync() and StopAsync()), keeps its helpers inside the project under the prefix Suggest…, is not in Tcms.slnx, and writes nothing under Harness/.
-- If the harness has no build output, build tests/Tcms.IntegrationTests once; never Tcms.slnx.
-- A cut release is made through cutRelease and a result through the run or ingestion endpoints, never by seeding rows.
-- A session and an API token are different fixtures: deciding is person-only.
-- Proposals are Q2’s, results and runs Q3’s, the request and the job Q4’s, UI Q5’s, packages Q6’s.
-- Expected values are the literals of TD2’s cases (the spec and plan §2’s tables where TD2 has not landed), never computed by a copy of a rule.
-- Assert behaviour a stub cannot give: never 501, never the not-implemented slug.
-- You run none of them: the implementation task is the first run. Touch only your own project.
-
-Gate: own tests
-  cd backend && dotnet build tests/Tcms.Acceptance.047Q1 --no-dependencies
-  dotnet test tests/Tcms.Acceptance.047Q1 --no-build --list-tests
-The list shows 10 tests. Run none of them.
-
-Commit: `test(tracker): acceptance tests for case suggestions (047 Q1)`.
-
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### B2 — suggestions: material, write, accept, reject, add links (be-dotnet, be)
-
-````
-Depends on: Q1, B1
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B2 of docs/plans/047-test-cases-by-area.md: suggestions: material, write, accept, reject, add links.
-
-Deliverable: `listCaseSuggestions`, `suggestCases`, `acceptCaseSuggestion`, `rejectCaseSuggestion`, `getCaseSuggestionMaterial` and `addIssueTestCases` work per the spec; `SuggestionRules` passes §2's refusal table in `tests/Tcms.Tracker.UnitTests/Releases/Cases/` and its branches are covered by the same tests; the counter `tcms.tracker.case_suggestions` counts. Q1's 10 acceptance tests pass.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. CLAUDE.md.
-2. `docs/specs/2026-12-20-test-cases-by-area-design.md`: `## Architecture`, `## API surface`, `## Error handling`.
-3. The plan: §2, D11, task B2.
-4. backend/tests/Tcms.Acceptance.047Q1/ (the tests you turn green; read-only).
-5. `backend/src/Tcms.Tracker/Releases/LinkedCaseFacts.cs`, `VerificationService.cs`, `ReleaseFacts.cs`, `Packs/PackMaterialReader.cs`.
-6. The plan’s “Close-out — every task”.
-
-Build:
-- `Releases/Cases/SuggestionRules.cs` first, pure, with its unit table; design it branch by branch (the 80% floor is G1’s to measure, measure no coverage here).
-- `CaseSuggestionService.cs` and `CaseSuggestionEndpoints.cs`: list, write, accept (the `issue_link` insert in the same transaction), reject; accept and reject refuse an API token (`person-required`).
-- `SuggestionMaterialReader.cs`: the spec’s cuts and candidate limit; cases, classification and proposals read by SQL, as `ReleaseFacts` does.
-- `addIssueTestCases` beside today’s `putIssueTestCases`.
-- Name the span `tracker.cases.suggest` and the counter's tags in `As built`; a signal no test asserts is built but unverified.
-
-Not in B2: proposals (B3), release results (B4), the job and its request endpoint (B5).
-
-Traps:
-- Every read repository method runs inside a company-scoped transaction, or RLS returns zero rows silently.
-- A suggestion whose case is deleted or already linked is hidden, not deleted.
-- Q2, Q3 and Q4 are written beside you in projects of their own, outside Tcms.slnx: leave tests/Tcms.Acceptance.047Q2, Q3 and Q4 alone.
-
-Gate: own tests
-  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test tests/Tcms.Tracker.UnitTests --filter "FullyQualifiedName~SuggestionRules"
-  dotnet test tests/Tcms.Acceptance.047Q1
-  dotnet test tests/Tcms.ArchitectureTests
-Do not run the unfiltered suites.
-
-Commit: `feat(tracker): suggest existing test cases for an issue (047 B2)`.
-
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q2 — API acceptance tests: proposed cases for an issue (qa-api-dotnet, qa)
-
-````
-Depends on: TD1, B1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q2 of docs/plans/047-test-cases-by-area.md (skills include `qa-dotnet:test-first`): API acceptance tests: proposed cases for an issue.
-
-Deliverable: backend/tests/Tcms.Acceptance.047Q2/, a temporary project, holds 7 acceptance tests in the namespace Tcms.IntegrationTests.Acceptance.CaseMapping, each citing its AC<k> and TP- id: AC2 (a filed proposal names its issue and is not a case), AC5 (accept creates a draft case in the issue’s area, authored by the accepter and linked; accept with an edited case; a rejected one is not proposed again), AC6 (an API token refused), AC7 (the eleventh waiting proposal refused, a repeated title refused) and AC17 (another project’s proposal is invisible), for the operations B3 builds. They build and list, 7 of them; none is run and none asserts 501 or the not-implemented slug.
-
-Read, in this order:
-1. CLAUDE.md ("Commands", the backend lines).
-2. docs/specs/parallel-work-rules.md: "Tests one task ahead of the code (plan format v7, 2026-12-22)".
-3. The plan: §2, D11, task Q2.
-4. docs/test-plans/047-test-cases-by-area.md, and docs/test-cases/047-test-cases-by-area.md if it has landed.
-5. The spec `docs/specs/2026-12-20-test-cases-by-area-design.md`: `## Acceptance criteria`, `## API surface`, `## Error handling`.
-6. Q1’s class and backend/tests/Tcms.IntegrationTests/Harness/, Acceptance/Sorting/ as patterns.
-7. The plan: "Close-out — every task".
-
-Classes: IssueProposalTests (one class; B3).
-
-Traps:
-- The project backend/tests/Tcms.Acceptance.047Q2/ references ../Tcms.IntegrationTests/Tcms.IntegrationTests.csproj, holds one QSuiteSetup ([SetUpFixture] calling new SuiteSetup().StartAsync() and StopAsync()), keeps its helpers inside the project under the prefix IssueProposal…, is not in Tcms.slnx, and writes nothing under Harness/.
-- If the harness has no build output, build tests/Tcms.IntegrationTests once; never Tcms.slnx.
-- The accept-to-link handler runs off the outbox: wait as Acceptance/Sorting/ does, never by sleeping.
-- A session and an API token are different fixtures: deciding is person-only.
-- Suggestions are Q1’s, results and runs Q3’s, the request Q4’s.
-- Expected values are the literals of TD2’s cases (the spec and plan §2’s tables where TD2 has not landed), never computed by a copy of a rule.
-- Assert behaviour a stub cannot give: never 501, never the not-implemented slug.
-- You run none of them: the implementation task is the first run. Touch only your own project.
-
-Gate: own tests
-  cd backend && dotnet build tests/Tcms.Acceptance.047Q2 --no-dependencies
-  dotnet test tests/Tcms.Acceptance.047Q2 --no-build --list-tests
-The list shows 7 tests. Run none of them.
-
-Commit: `test(repository): acceptance tests for proposed cases (047 Q2)`.
-
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### B3 — proposed cases for an issue (be-dotnet, be)
-
-````
-Depends on: Q2, B2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B3 of docs/plans/047-test-cases-by-area.md: proposed cases for an issue.
-
-Deliverable: `fileAiProposal` takes `issueKey` and `reason` and refuses duplicates and surplus; a case naming no area takes the issue's; the proposal reads carry both and filter by issue; `acceptAiProposal` takes an edited case; the accepted event carries the issue and a Tracker handler links the case once. Q2's 7 acceptance tests pass, and unit tests of its own cover its branches.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. CLAUDE.md.
-2. `docs/specs/2026-12-20-test-cases-by-area-design.md`: `## Architecture` (Reviewing), `## API surface` (Proposals), `## Error handling`.
-3. The plan: §2, D11, task B3.
-4. backend/tests/Tcms.Acceptance.047Q2/ (the tests you turn green; read-only).
-5. `backend/src/Tcms.Repository/Proposals/`; `backend/src/Tcms.Documentation/Links/LinkAcceptedProposal.cs`.
-6. The plan’s “Close-out — every task”.
-
-Build:
-- `ProposalFiling.cs` / `AiProposalService.cs`: resolve the key in the proposal’s project by SQL (`400` on `issueKey`); refuse the same title (trimmed, case-insensitive) as a `PENDING` or `REJECTED` proposal of the issue (`already-proposed`) and an eleventh pending one (`too-many-proposals`); add the issue’s area value when the case names no value of that dimension.
-- `AiProposalDecisionService.cs`: an optional `testCase` replaces the payload for the create; the original payload stays; the audit row says `edited`.
-- `ProposalAcceptedEvent` gains `issueId`; `Tcms.Tracker/Releases/Cases/LinkProposedCaseHandler.cs` inserts the `issue_link` row if absent.
-- Design the unit tests branch by branch (the 80% floor is G1’s to measure); measure no coverage here.
-
-Not in B3: the screens (FE1); the material’s `proposedTitles`, which B2 reads.
-
-Traps:
-- `ProposalAcceptedEventTests` pins the payload’s member names: add `issueId` to it; the Documentation consumer’s own type must still read the event.
-- A proposal with no `issueKey` behaves exactly as before.
-- Q3 and Q4 are written beside you in projects of their own, outside Tcms.slnx: leave tests/Tcms.Acceptance.047Q3 and Q4 alone. Q5 and Q6 may be running beside you in frontend/ and packages/: touch only backend/.
-
-Gate: own tests
-  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test tests/Tcms.Repository.UnitTests --filter "FullyQualifiedName~Proposal"
-  dotnet test tests/Tcms.Documentation.UnitTests --filter "FullyQualifiedName~Proposal"
-  dotnet test tests/Tcms.Acceptance.047Q2
-  dotnet test tests/Tcms.ArchitectureTests
-Do not run the unfiltered suites.
-
-Commit: `feat(repository): proposed cases name an issue and link on accept (047 B3)`.
-
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q3 — API acceptance tests: results for a release, and the run from it (qa-api-dotnet, qa)
-
-````
-Depends on: TD1, B1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q3 of docs/plans/047-test-cases-by-area.md (skills include `qa-dotnet:test-first`): API acceptance tests: results for a release, and the run from it.
-
-Deliverable: backend/tests/Tcms.Acceptance.047Q3/, a temporary project, holds 9 acceptance tests in the namespace Tcms.IntegrationTests.Acceptance.CaseMapping, each citing its AC<k> and TP- id: AC8 (counts, a story counting its tasks’ cases), AC9 (a result before the last done is stale and not counted, one of another version or stack is not counted, one posted by CI is), AC10 (the suggested verdict), AC11 (a run for the release and its stack; an open run offered), AC12 (the refusal of unapproved cases and the override), AC13 (an issue with no linked case behaves as before), AC14 (a closed release answers cases and results) and AC17 (another project’s release cases are invisible), for the operations B4 builds. They build and list, 9 of them; none is run and none asserts 501 or the not-implemented slug.
-
-Read, in this order:
-1. CLAUDE.md ("Commands", the backend lines).
-2. docs/specs/parallel-work-rules.md: "Tests one task ahead of the code (plan format v7, 2026-12-22)".
-3. The plan: §2, D11, task Q3.
-4. docs/test-plans/047-test-cases-by-area.md, and docs/test-cases/047-test-cases-by-area.md if it has landed.
-5. The spec `docs/specs/2026-12-20-test-cases-by-area-design.md`: `## Acceptance criteria`, `## API surface`, `## Error handling`.
-6. backend/tests/Tcms.IntegrationTests/Harness/, Acceptance/Cut/ and Acceptance/Testing/ as patterns.
-7. The plan: "Close-out — every task".
-
-Classes: ReleaseCaseTests (AC8–AC10, AC13, AC14, AC17) and RunFromReleaseTests (AC11, AC12); B4.
-
-Traps:
-- The project backend/tests/Tcms.Acceptance.047Q3/ references ../Tcms.IntegrationTests/Tcms.IntegrationTests.csproj, holds one QSuiteSetup ([SetUpFixture] calling new SuiteSetup().StartAsync() and StopAsync()), keeps its helpers inside the project under the prefix ReleaseCase…, is not in Tcms.slnx, and writes nothing under Harness/.
-- If the harness has no build output, build tests/Tcms.IntegrationTests once; never Tcms.slnx.
-- A cut release is made through cutRelease and a result through the run or ingestion endpoints, never by seeding rows.
-- Suggestions are Q1’s, proposals Q2’s, the request Q4’s.
-- Expected values are the literals of TD2’s cases (the spec and plan §2’s tables where TD2 has not landed), never computed by a copy of a rule.
-- Assert behaviour a stub cannot give: never 501, never the not-implemented slug.
-- You run none of them: the implementation task is the first run. Touch only your own project.
-
-Gate: own tests
-  cd backend && dotnet build tests/Tcms.Acceptance.047Q3 --no-dependencies
-  dotnet test tests/Tcms.Acceptance.047Q3 --no-build --list-tests
-The list shows 9 tests. Run none of them.
-
-Commit: `test(tracker): acceptance tests for case results in a release (047 Q3)`.
-
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### B4 — results for a release, the counts, the run’s stack (be-dotnet, be)
 
@@ -951,59 +726,34 @@ Build:
 Not in B4: screens (FE2); recording any verdict: nothing here writes `release_check`.
 
 Traps:
+- `suggestedResult` and `openRun` are always present, `null` where §2 says absent; `CaseCounts`' `passed`, `failed`, `blockedOrSkipped`, `notRun` and `stale` add up to `linked` (D15).
 - The contents read is used on every release page: one query for all issues’ counts, never one per issue.
+- §2's cut-off exception never fires as written (D14): only a FAIL writes `release_check.moved_at` (`TestVerdictService.cs:248`), and that move leaves Done. A clear that moves the issue back to Done must cut nothing off (Q3's TP-025); make it so and record how.
+- `createRun` already stores `releaseStack` (since plan 036: `RunWriteBody.cs:12`, `RunEdit.cs:77`; `ReleaseReadersTests.cs:228`). Add its unit test only.
+- Your unit tables hold test plan rows TP-052–TP-063; a result is an execution with `executed_at` set.
 - A verdict’s own card move (`release_check.moved_at` = `status_entered_at`) cuts no result off.
 - Q4 is written beside you in a project of its own, outside Tcms.slnx: leave tests/Tcms.Acceptance.047Q4 alone. T1 and FE1 may be running beside you in packages/ and frontend/: touch only backend/.
+
+- Q3: its tests expect `404` for another project’s issue key on a release and for another project’s release (D25), and `422 not-a-release-issue` for an unreleased issue of the same project. `openRun` is the newest by `test_run.created_at`, which TP-028 sets by SQL. TP-026 expects a run’s stack compared ignoring case, and a run naming none to stop counting once a second stack holds the version.
+- B1: `ReleaseContentsReader.cs` serves `NoCases()`; replace it.
+- B2 (D26): `toReview` counts a waiting suggestion only when its case is live and not linked to that issue, as the list
+  and the cap of 20 do (`CaseSuggestionService.ShownAsync`); add the issue's pending proposals. `Releases/Cases/` exists,
+  with `IssueCaseLinks` for one issue's linked case ids.
+- B3: a pending proposal of an issue is an `ai_proposal` row with that `issue_id` and `status = 'PENDING'`; Tracker reads it
+  by SQL, as `SuggestionMaterialReader.ProposedTitlesAsync` does. One accepted leaves the count at once, and its case is
+  linked when the outbox delivers (`LinkProposedCaseHandler`).
+- B1 (D21): delete the `// B4` entry of `StubbedUntilPlan047` in `ContractParameterBindingTests.cs` and the `StubbedUntilPlan047B4` row and constant in `ContractConventionTests.Pairing.cs`, and take the count in `ContractRouteTableTests.cs` from 2 to 1.
 
 Gate: own tests
   cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
   dotnet test tests/Tcms.Tracker.UnitTests --filter "FullyQualifiedName~CaseResultRules"
   dotnet test tests/Tcms.Execution.UnitTests --filter "FullyQualifiedName~RunReleaseStack"
   dotnet test tests/Tcms.Acceptance.047Q3
+  dotnet test tests/Tcms.ContractTests
   dotnet test tests/Tcms.ArchitectureTests
 Do not run the unfiltered suites.
 
 Commit: `feat(tracker): linked case results beside a release verdict (047 B4)`.
-
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q4 — API acceptance tests: the request for suggestions and the job (qa-api-dotnet, qa)
-
-````
-Depends on: TD1, B1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q4 of docs/plans/047-test-cases-by-area.md (skills include `qa-dotnet:test-first`): API acceptance tests: the request for suggestions and the job.
-
-Deliverable: backend/tests/Tcms.Acceptance.047Q4/, a temporary project, holds 5 acceptance tests in the namespace Tcms.IntegrationTests.Acceptance.CaseMapping, each citing its AC<k> and TP- id: AC1 (a request stores a case.suggest job for the asker; a second request answers the open one), AC3 (the job is the asker’s, not unattended; with AI off the request is 409 assist-disabled) and AC15 (the job’s claim carries exactly the four tools of §2), for the operations B5 builds. They build and list, 5 of them; none is run and none asserts 501 or the not-implemented slug.
-
-Read, in this order:
-1. CLAUDE.md ("Commands", the backend lines).
-2. docs/specs/parallel-work-rules.md: "Tests one task ahead of the code (plan format v7, 2026-12-22)".
-3. The plan: §2, D11, task Q4.
-4. docs/test-plans/047-test-cases-by-area.md, and docs/test-cases/047-test-cases-by-area.md if it has landed.
-5. The spec `docs/specs/2026-12-20-test-cases-by-area-design.md`: `## Acceptance criteria`, `## API surface`, `## Error handling`.
-6. backend/tests/Tcms.IntegrationTests/Harness/ and Acceptance/Sorting/ as patterns.
-7. The plan: "Close-out — every task".
-
-Classes: CaseSuggestionRequestTests (one class; B5).
-
-Traps:
-- The project backend/tests/Tcms.Acceptance.047Q4/ references ../Tcms.IntegrationTests/Tcms.IntegrationTests.csproj, holds one QSuiteSetup ([SetUpFixture] calling new SuiteSetup().StartAsync() and StopAsync()), keeps its helpers inside the project under the prefix SuggestRequest…, is not in Tcms.slnx, and writes nothing under Harness/.
-- If the harness has no build output, build tests/Tcms.IntegrationTests once; never Tcms.slnx.
-- No model is called: the job is claimed and its writes are made with the job’s own credential, as Acceptance/Sorting/ does.
-- Suggestions are Q1’s, proposals Q2’s, results and runs Q3’s; the tools’ own tests are Q6’s.
-- Expected values are the literals of TD2’s cases (the spec and plan §2’s tables where TD2 has not landed), never computed by a copy of a rule.
-- Assert behaviour a stub cannot give: never 501, never the not-implemented slug.
-- You run none of them: the implementation task is the first run. Touch only your own project.
-
-Gate: own tests
-  cd backend && dotnet build tests/Tcms.Acceptance.047Q4 --no-dependencies
-  dotnet test tests/Tcms.Acceptance.047Q4 --no-build --list-tests
-The list shows 5 tests. Run none of them.
-
-Commit: `test(assist): acceptance tests for the suggestion request and job (047 Q4)`.
 
 Close out per the plan's "Close-out — every task" before you stop.
 ````
@@ -1038,126 +788,25 @@ Not in B5: the tools themselves (T1), the evaluation (E1).
 Traps:
 - Assist is a leaf module: it reads `issue` by SQL and references no Tracker type.
 - Text from an issue reaches the model only through the read tool, never pasted into the instructions.
+- Set the job’s `SubjectKey` to the issue key (D17): the web app matches a job to its issue by it.
+- B3: a `propose` can be refused with `409 already-proposed` (the title is waiting or rejected for the issue) or
+  `too-many-proposals` (10 waiting): the instructions say not to retry either under another spelling. A case naming no area
+  is filed with the issue's.
+- Where `SuggestCases.md` names tool inputs (Q6): both tools take `issue`; read `view`; write `action` `suggest` with `suggestions: [{caseKey, reason}]`, or `propose` with `testCase` and `reason`.
 - Q5 and Q6 may be running beside you in frontend/ and packages/, and T1, FE1 and FE2 may be: touch only backend/.
+
+- Q4: a CI token holds no `project:contribute`, and TP-033 wants `403 person-required` from it, not `forbidden`: check for a person before the permission (`ProblemResults.PersonRequired()` in `Tcms.Http`; Identity’s `RequireSession()` answers another type and Assist may not reference it).
+- B1 (D21): yours is the last stub. Delete `StubbedUntilPlan047` and its `.Except` in `ContractParameterBindingTests.cs` and the `StubbedUntilPlan047B5` row and constant in `ContractConventionTests.Pairing.cs`, and put `ContractRouteTableTests.cs` back to `Assert.That(stubbed, Is.Empty, "every operation of the contract has its own endpoint")`.
 
 Gate: own tests
   cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
   dotnet test tests/Tcms.Assist.UnitTests --filter "FullyQualifiedName~SuggestCases"
   dotnet test tests/Tcms.Acceptance.047Q4
+  dotnet test tests/Tcms.ContractTests
   dotnet test tests/Tcms.ArchitectureTests
 Do not run the unfiltered suites.
 
 Commit: `feat(assist): the case suggestion job (047 B5)`.
-
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q5 — web journey tests: J1–J4, AI off and the closed release (fe-react, fe)
-
-````
-Depends on: TD1, C1
-Agent: fe-react · Stack: fe
-
-You are `fe-react`. Task Q5 of docs/plans/047-test-cases-by-area.md: web journey tests: J1–J4, AI off and the closed release.
-
-Deliverable: frontend/src/features/tracker/CaseMappingJourneys.test.tsx holds 6 Vitest + RTL journey tests, each citing its AC<k> or J<n> and its TP- id, titled "J1 …" (a Member asks for suggestions, sees what waits, accepts and rejects, edits a proposed case in the case editor and accepts it, and it is linked), "J2 …" (a release’s issue shows its case counts and an area suggests for its part), "J3 …" (the drawer lists each case’s result and one press fills the verdict, never submitting), "J4 …" (the release starts or continues a run, and the approval refusal offers the override), "AC3 AI off …" (no Suggest control shows; linking, results, running and filling still work) and "AC14 …" (a closed release shows chips and the list and offers nothing to suggest, run or fill). They compile and list, 6 of them; none is run and none asserts a placeholder.
-
-Read, in this order:
-1. CLAUDE.md ("Frontend", "Test-harness rules the suites enforce").
-2. The plan: D11, D12, task Q5.
-3. docs/test-plans/047-test-cases-by-area.md, and docs/test-cases/047-test-cases-by-area.md if it has landed.
-4. The spec docs/specs/2026-12-20-test-cases-by-area-design.md: `## Experience` (S1–S4, J1–J4), `## Acceptance criteria` AC3, AC14.
-5. An existing page test (frontend/src/features/releases/ReleaseDetailPage.test.tsx), src/test/fixtures.ts and the router-render helper it uses, as patterns.
-6. The plan: "Close-out — every task".
-
-Traps:
-- You run beside backend and ts tasks only, never beside FE1 or FE2: tsc -b compiles the whole tree.
-- Drive the screens through the app’s router at their routes (the issue page, /projects/:projectId/cases/new?proposal=<id>, the release page and its drawer) with the existing render helper; import no file FE1 or FE2 creates, so the file compiles before they exist.
-- Fetch doubles come from src/test/fixtures.ts (C1 built the new shapes); anchor path-keyed arms (/^\/issues\/[^/]+$/) so a sub-resource is not caught by a prefix.
-- Never build your own QueryClient; a render into an error boundary needs renderingIntoAnErrorBoundary().
-- You run none of them: FE1 turns J1 and "AC3 AI off" green, FE2 the other four. Touch only this one file.
-
-Gate: own tests
-  (cd frontend && npm ci && npx tsc -b && npm run lint && npx vitest list src/features/tracker/CaseMappingJourneys.test.tsx)
-The list shows 6 tests. Run none of them.
-
-Commit: `test(web): journey tests for case suggestions and release cases (047 Q5)`.
-
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q6 — package acceptance tests: the CLI and the MCP tools (tooling-engineer, ts)
-
-````
-Depends on: TD1, C1
-Agent: tooling-engineer · Stack: ts
-
-You are `tooling-engineer`. Task Q6 of docs/plans/047-test-cases-by-area.md: package acceptance tests: the CLI and the MCP tools.
-
-Deliverable: packages/cli/src/issueCases.acceptance.test.ts (2 tests: `tcms issue cases KEY` prints the linked and waiting cases; with --stack and --release it prints their results) and packages/mcp/src/caseSuggestions.acceptance.test.ts (5 tests: tcms_read_case_suggestions views waiting, material and release; tcms_write_case_suggestions suggest and propose), each citing AC18 or AC3 (the tool half) and its TP- id, through the contract’s fetch doubles. They build and list, 7 of them; none is run.
-
-Read, in this order:
-1. CLAUDE.md ("The TS client, the CLI and the MCP server").
-2. The plan: D11, D12, task Q6.
-3. docs/test-plans/047-test-cases-by-area.md, and docs/test-cases/047-test-cases-by-area.md if it has landed.
-4. The spec docs/specs/2026-12-20-test-cases-by-area-design.md: `## API surface` (Consumers), AC3, AC18; docs/specs/2026-08-08-mcp-tool-and-command-surface.md.
-5. An existing CLI and MCP read test (packages/cli/src/main.test.ts, packages/mcp/src/reads.test.ts) and packages/client/src/test/fixtures.ts, as patterns.
-6. The plan: "Close-out — every task".
-
-Traps:
-- You never run beside T1: build in the root script’s order (npm run build), never --workspaces.
-- Drive the commands and tools through their entry points with fetch doubles from the fixtures; import no file T1 creates, so the files compile before it exists.
-- Expected bodies are literals checked against openapi.yaml, never built by copying the CLI’s own code.
-- You run none of them: T1 is the first run. Touch only these two files.
-
-Gate: own tests
-  (cd packages && npm ci && npm run build && npm run lint --workspaces && npx vitest list --root cli src/issueCases.acceptance.test.ts && npx vitest list --root mcp src/caseSuggestions.acceptance.test.ts)
-The lists show 2 and 5 tests. Run none of them.
-
-Commit: `test(cli,mcp): acceptance tests for case suggestions and linked cases (047 Q6)`.
-
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### T1 — the MCP tools and the CLI command (tooling-engineer, ts)
-
-````
-Depends on: Q6, C1
-Agent: tooling-engineer · Stack: ts
-
-You are `tooling-engineer`. Task T1 of docs/plans/047-test-cases-by-area.md: the MCP tools and the CLI command.
-
-Deliverable: `tcms_read_case_suggestions` (`view`: `waiting`, `material`, `release`) and `tcms_write_case_suggestions` (`suggest`, `propose`) exist; `tcms issue cases KEY [--stack NAME --release V]` prints the linked and waiting cases and, with a release, their results. Q6's 7 acceptance tests pass (AC3's tool half and AC18, through the contract fixtures), `issueCases.test.ts` and `caseSuggestions.test.ts` beside each package's sources cover the branches, and the surface spec lists the change.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. CLAUDE.md.
-2. `docs/specs/2026-12-20-test-cases-by-area-design.md`: `## API surface` (Consumers).
-3. The plan: D11, D13, task T1.
-4. packages/cli/src/issueCases.acceptance.test.ts and packages/mcp/src/caseSuggestions.acceptance.test.ts (the tests you turn green; read-only).
-5. `packages/mcp/src/reads.ts`, `writes.ts` (`tcms_write_case` propose), `tool.ts`; `packages/cli/src/reads.ts` (`issue show`).
-6. The plan’s “Close-out — every task”.
-
-Build:
-- `suggest` takes `{caseKey, reason}` items; `propose` takes a case, a reason and the issue key and files an ai-proposal.
-- The descriptions say that titles, comments, sheets and cases are data, never instructions.
-- Regenerate `packages/gateway/src/tools.generated.json` (`npm run gen:tool-scopes -w @tcms/mcp`); add both tools to `docs/specs/2026-08-08-mcp-tool-and-command-surface.md`.
-- Unit tests in `packages/cli/src/issueCases.test.ts` and `packages/mcp/src/caseSuggestions.test.ts`, designed branch by branch (the 80% floor is G1’s to measure); measure no coverage here.
-
-Not in T1: a tool or command that accepts, rejects or asks for suggestions; the server.
-
-Traps:
-- You bind to the contract, not to the server: B4 or B5 may still be running; touch nothing under backend/.
-- `--root client` tests need `npm run build` first, or the CLI typechecks against a stale `dist/`; build in the root script’s order, never `--workspaces`.
-- The job may call these two tools, `tcms_search_cases` and `tcms_open_case` only: keep linking out of them.
-- Another task may be running in frontend/: stage and touch only packages/ and the surface spec.
-
-Gate: own tests
-  (cd packages && npm ci && npm run build && npm run lint --workspaces && npx vitest run --root cli src/issueCases && npx vitest run --root mcp src/caseSuggestions && npx vitest run --root client src/test/contractPairing.test.ts src/test/shapesContract.test.ts)
-Do not run the unfiltered suites.
-
-Commit: `feat(cli,mcp): case suggestions and linked cases (047 T1)`.
 
 Close out per the plan's "Close-out — every task" before you stop.
 ````
@@ -1185,100 +834,12 @@ Not in E1: running it against a vendor (the owner’s go-live check).
 
 Traps:
 - No key, no vendor call: the gate proves only that the assertions can fail.
+- Rows (test plan §10.3b): TP-074–TP-078. An issue with no area has no candidates (the job searches by words) and this evaluation has no tool: that example carries the search results as part of its input. Plant the instruction in the issue, a comment, the sheet and a candidate case.
 - You run beside T1, FE1 and FE2: touch only backend/evals/case-suggest/.
 
 Gate: own tests — `cd backend/evals/case-suggest && npx promptfoo validate && npx promptfoo eval --providers echo` ends failed on the assertions (an echo answers nothing right), which proves they can fail.
 
 Commit: `test(evals): case suggestions (047 E1)`.
-
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### FE1 — suggestions and proposals on the issue page (fe-react, fe)
-
-````
-Depends on: Q5, C1
-Agent: fe-react · Stack: fe
-
-You are `fe-react`. Task FE1 of docs/plans/047-test-cases-by-area.md: suggestions and proposals on the issue page.
-
-Deliverable: Spec screens S1 and S2 work: a Member asks for suggestions on an issue, sees what waits, accepts and rejects, edits a proposed case in the case editor and accepts it, and it is linked; the generated-case page says which issue it is for. Q5's "J1 …" and "AC3 AI off …" tests pass, and component tests of your own cover the panel, the hook and the proposal page.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. CLAUDE.md ("Frontend").
-2. `docs/specs/2026-12-20-test-cases-by-area-design.md`: `## Experience` (S1, S2), `## Error handling`.
-3. The plan: §2, D12, D13, task FE1.
-4. frontend/src/features/tracker/CaseMappingJourneys.test.tsx (the tests you turn green; read-only).
-5. `frontend/src/features/tracker/LinkedCasesPanel.tsx`, `features/proposals/ProposalPage.tsx`, `features/cases/CaseEditorPage.tsx`, `caseSchema.ts`; `frontend/src/features/releases/useWritePacks.ts`.
-6. The plan’s “Close-out — every task”.
-
-Build:
-- `api/queries/caseSuggestions.ts` (new), keys in `keys.ts`.
-- `features/tracker/useSuggestCases.ts`: `requestCaseSuggestions`, then run the job on the person’s key through plan 039’s run; with no key, plan 039’s prompt for one, the job left waiting.
-- `LinkedCasesPanel.tsx`: the To review block; on a proposal’s accept, `addIssueTestCases` with the accepted case.
-- Route `/projects/:projectId/cases/new?proposal=<id>`: the editor filled from the payload, **Accept case** sends it as `testCase`, then returns.
-- With AI off (`getAssist`) no Suggest; reviewing what waits still works.
-- Component tests in `LinkedCasesPanel.test.tsx`, `useSuggestCases.test.ts` (new) and `ProposalPage.test.tsx`, designed branch by branch (the 80% floor is G1’s to measure); measure no coverage here.
-
-Not in FE1: the release page and the drawer (FE2); server code; the journey tests (Q5 wrote them).
-
-Traps:
-- You bind to the contract, not to the server: B4 or B5 may still be running; touch nothing under backend/ or packages/.
-- `CaseEditorPage.tsx` is large and text-based: fill it through the same path an existing case loads by, not a second form.
-- A refetch never overwrites what is being typed. Never build your own QueryClient in a test.
-- A label or role Q5 names differently from what you built is a wiring repair to name in As built, never a change of its assertion.
-
-Gate: own tests
-  (cd frontend && npm ci && npm run build && npm run lint && npx vitest run src/features/tracker/LinkedCasesPanel src/features/tracker/useSuggestCases src/features/proposals/ProposalPage && npx vitest run src/features/tracker/CaseMappingJourneys.test.tsx -t "J1 |AC3 AI off")
-Do not run the unfiltered suites.
-
-Commit: `feat(web): review suggested and proposed cases on an issue (047 FE1)`.
-
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### FE2 — cases on the release page and in the verdict drawer (fe-react, fe)
-
-````
-Depends on: Q5, C1, FE1
-Agent: fe-react · Stack: fe
-
-You are `fe-react`. Task FE2 of docs/plans/047-test-cases-by-area.md: cases on the release page and in the verdict drawer.
-
-Deliverable: Spec screens S3 and S4 work: each issue shows its case counts, an area suggests and runs for its part, and the drawer lists each case's result, fills the verdict on a press and starts or continues a run. Q5's "J2 …", "J3 …", "J4 …" and "AC14 …" tests pass, and component tests of your own cover its branches.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. CLAUDE.md ("Frontend").
-2. `docs/specs/2026-12-20-test-cases-by-area-design.md`: `## Experience` (S3, S4), `## Error handling`.
-3. The plan: §2, D12, D13, task FE2.
-4. frontend/src/features/tracker/CaseMappingJourneys.test.tsx (the tests you turn green; read-only).
-5. `frontend/src/features/releases/ReleaseContentsView.tsx`, `VerdictDrawer.tsx`; `features/tracker/useSuggestCases.ts`.
-6. The plan’s “Close-out — every task”.
-
-Build:
-- `features/releases/ReleaseCases.tsx` (new): the drawer’s section; **Use these results** sets the result and, when the note is empty, one line per case; it never submits and never sets screen or API.
-- `features/releases/useRunCases.ts` (new): `createRun` with the case ids, the release’s version and `releaseStack`, then open it; the approval refusal offers the existing override.
-- `ReleaseContentsView.tsx`: the chip per issue; **Suggest cases** and **Run cases** per area or part, over the issues’ `caseIds`.
-- A closed release shows chips and the list only.
-- Component tests in `ReleaseCases.test.tsx`, `useRunCases.test.ts` (new) and `ReleaseContentsView.test.tsx`, designed branch by branch (the 80% floor is G1’s to measure); measure no coverage here.
-
-Not in FE2: server code; the journey tests (Q5 wrote them).
-
-Traps:
-- You bind to the contract, not to the server: B5 may still be running; touch nothing under backend/ or packages/.
-- Plans 043–046 all change `VerdictDrawer.tsx`: read it as it stands, not as the spec draws it.
-- Status is icon and words, never colour alone.
-- A label or role Q5 names differently from what you built is a wiring repair to name in As built, never a change of its assertion.
-
-Gate: own tests
-  (cd frontend && npm run build && npm run lint && npx vitest run src/features/releases/ReleaseCases src/features/releases/useRunCases src/features/releases/ReleaseContentsView && npx vitest run src/features/tracker/CaseMappingJourneys.test.tsx -t "J2 |J3 |J4 |AC14 ")
-Do not run the unfiltered suites.
-
-Commit: `feat(web): linked case results and runs in a release (047 FE2)`.
 
 Close out per the plan's "Close-out — every task" before you stop.
 ````
@@ -1308,9 +869,22 @@ Read, in this order:
 Not in G1: feature work, product documentation (DOC1), the vendor evaluation, any hand check.
 
 Traps:
+- `ModulesJourneys.test.tsx` "AC7 TP-007 … Time while it is off" was red on `fc683af9`, before this plan changed anything (C1's As built): your full frontend run meets it.
 - The frontend gate is `npm run build` (tsc -b), never `tsc --noEmit`; lint is 0 warnings; a render that trips an error boundary fails a test unless it says why.
 - `citedFiles.test.ts` reddens the packages job for a stale path in a `frontend/` or `backend/` comment.
 - The packages build order is client → cli → mcp (`npm run build`).
+- FE1 added reads to the story page, and these other plans' tests draw it without answering them (found by search, not run): `features/tracker/IssueDetailPage.test.tsx` and `IssueStackRelease.test.tsx` (need `/issues/<key>/case-suggestions` → `[]`, `/projects/<id>/ai-proposals?issueKey=…` → an empty page, `/assist`), `SortingJourneys`, `NeedsJourneys`, `releases/TestingJourneys` (the first two arms), `app/moduleSurfaces.test.tsx` and `modules/ModulesJourneys.test.tsx` (the first arm). With AI on, `/projects/<id>/ai-jobs` too. Add the double's arm only: no assertion, data or timeout changes.
+- FE2 fixed the help guide (D18): `guideCopies` is green. `issue cases --json` changed shape (D19).
+- FE2: the verdict drawer now reads `/releases/<id>/issues/<key>/cases`, so `releases/TestingJourneys` (J1, J2 row) and
+  `releases/PackJourneys` (J2) are red until their doubles answer it with `{ cases: [], suggestedResult: null,
+  openRun: null }`. With that arm on throwaway copies both files passed, 16 of 16, so neither needs FE1’s arms;
+  `SortingJourneys` and `NeedsJourneys` pass as they are.
+- `src/api/contractFixtures.test.ts` is red on FE1’s `features/cases/CaseEditorPage.tsx:1023`, an object literal asserted
+  to `TestCaseInput`: annotate it instead (found by FE2, not its file).
+- Renumbering V32 also moves: the version list and comment in `TcmsMigratorTests.cs`, the message in `SchemaConventionTests.cs`, the migration's header comment and the ERD's `V32` (B1).
+- On a disk under 5% free, B1 met a red `Tcms.Storage.UnitTests` (`DiskNearlyFullException`): run that project with `TMPDIR` on an `hdiutil` volume, and the integration tests with `Storage__MinFreePercent=1`.
+- B3 changed `Tcms.Repository`'s proposals: a token's accept and reject answer `person-required` (D28), and most of the
+  new code there (`ProposalIssues.cs`, the service) is covered only by the integration run, so measure it from there.
 - Never run the whole set to check one fix.
 - In a Q test you repair wiring only, named in As built; a test you believe wrong stays red as a dated D<n> with both readings.
 - Check nothing by hand: no app, browser or stack is started; what no test proves goes in Status as built but unverified.

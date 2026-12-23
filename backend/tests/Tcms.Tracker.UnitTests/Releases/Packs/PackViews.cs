@@ -17,7 +17,7 @@ internal static class PackViews
     public static ReleaseIssue Listed(
         string key = "PAY-1", Guid? areaId = null, int part = 1, bool mustTest = false, bool taskMustTest = false) =>
         new(
-            areaId, null, null, key, null, mustTest, [], part, default, null, false,
+            areaId, null, null, new CaseCounts(0, [], 0, 0, 0, 0, 0, 0), key, null, mustTest, [], part, default, null, false,
             new IssueStatusRef(Guid.Empty, IssueStatusKind.DONE, "Done", 1, null), [], null,
             [new Tasks("PAY-9", taskMustTest, [], "Refund endpoint", new IssueTypeRef(true, Guid.Empty, IssueLevel.TASK, "Sub-task"))],
             IssueTestState.TO_TEST, "Refund a card payment", new IssueTypeRef(true, Guid.Empty, IssueLevel.STORY, "Story"), null);

@@ -237,10 +237,13 @@ describe('tcms_open_case', () => {
   });
 
   // ~~Two~~ → three with plan 044: a part's material is grounding the contract does not page.
-  it('is one of exactly three read tools allowed above the default result ceiling', () => {
+  // Four with plan 047: an issue's candidate cases, up to 200, unpaged.
+  it('is one of exactly four read tools allowed above the default result ceiling', () => {
     const raised = READ_TOOLS.filter((candidate) => candidate.meta?.['anthropic/maxResultSizeChars']);
     expect(raised.map((candidate) => candidate.name).sort())
-      .toEqual(['tcms_open_case', 'tcms_open_doc_page', 'tcms_read_pack']);
+      .toEqual([
+        'tcms_open_case', 'tcms_open_doc_page', 'tcms_read_case_suggestions', 'tcms_read_pack',
+      ]);
   });
 });
 

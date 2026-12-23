@@ -163,12 +163,15 @@ describe('tools/list', () => {
 
       Six since plan 044: `tcms_read_pack`'s material is the description and comments of a whole part,
       and a cut answer leaves issues without a sheet.
+
+      Seven since plan 047: `tcms_read_case_suggestions`'s material is up to 200 candidate cases and 30
+      comments, and a cut answer loses candidates.
     */
     const raised = tools.filter((tool) => tool._meta?.['anthropic/maxResultSizeChars']);
     expect(raised.map((tool) => tool.name).sort())
       .toEqual([
-        'tcms_open_case', 'tcms_open_doc_page', 'tcms_process', 'tcms_read_pack', 'tcms_shape',
-        'tcms_write_sorting',
+        'tcms_open_case', 'tcms_open_doc_page', 'tcms_process', 'tcms_read_case_suggestions',
+        'tcms_read_pack', 'tcms_shape', 'tcms_write_sorting',
       ]);
   });
 

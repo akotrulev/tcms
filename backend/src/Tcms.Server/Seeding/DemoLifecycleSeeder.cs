@@ -171,7 +171,7 @@ public sealed class DemoLifecycleSeeder(
         var outcome = await proposals.FileAsync(
             cast.Engineer,
             projectId,
-            new AiProposalBody(proposed, ProposalVerdict.GROUNDED, null, null),
+            new AiProposalBody(proposed, ProposalVerdict.GROUNDED, null, null, null, null),
             DemoIdempotency.Key(projectId, "proposal", Title),
             cancellationToken);
         if (outcome is ProposalWrite.Filed)

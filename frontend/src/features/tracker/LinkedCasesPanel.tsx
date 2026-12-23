@@ -1,8 +1,11 @@
-import { Link2 } from 'lucide-react';
-import { useState } from 'react';
+import { Link2, Sparkles } from 'lucide-react';
+import { useRef, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import {
+  useAssist,
+  useCaseSuggestions,
   useCases,
+  useIssueProposals,
   useIssueTestCases,
   usePutIssueTestCases,
 } from '../../api/queries';
@@ -34,6 +37,10 @@ import {
 } from '../../components/ui';
 import { describeError } from '../../lib/describeError';
 import { formatAge, formatDateTime, plural } from '../../lib/format';
+import { useReturnFocus } from '../settings/useReturnFocus';
+import { CasesToReview } from './CasesToReview';
+import { SuggestKeyNotices, SuggestionRunLine } from './SuggestCasesNotices';
+import { useSuggestCases } from './useSuggestCases';
 
 const TEST_ID = 'Story.LinkedCases';
 
@@ -74,6 +81,16 @@ export function LinkedCasesPanel({ issue }: { issue: Issue }) {
   const cases = useIssueTestCases(issue.key);
   const [linking, setLinking] = useState(false);
 
+  /* Plan 047. Asking needs AI; reviewing what already waits does not. */
+  const assist = useAssist();
+  const ai = assist.data?.enabled === true;
+  const suggesting = useSuggestCases(issue.projectId, { enabled: ai });
+  const run = suggesting.runOf(issue.key);
+  const suggestions = useCaseSuggestions(issue.key);
+  const proposals = useIssueProposals(issue.projectId, issue.key);
+  const reviewing = (suggestions.data?.length ?? 0) + (proposals.data?.items.length ?? 0) > 0;
+  const body = useRef<HTMLDivElement>(null);
+
   return (
     <Panel
       title="Linked test cases"
@@ -81,6 +98,23 @@ export function LinkedCasesPanel({ issue }: { issue: Issue }) {
       actions={
         <span className="flex items-center gap-2">
           <span className="text-[11.5px] text-ink-4">latest result per case</span>
+          {ai && (
+            <PermissionGate projectId={issue.projectId} permission="project:contribute">
+              {({ allowed, reason }) => (
+                <Button
+                  size="sm"
+                  disabled={!allowed || run?.state === 'looking'}
+                  title={allowed ? undefined : reason}
+                  onClick={() => suggesting.suggest([issue.key])}
+                  className="min-h-6 px-2 py-0.5 text-[11px]"
+                  data-testid={`${TEST_ID}.Suggest`}
+                >
+                  <Sparkles aria-hidden className="size-3" />
+                  Suggest cases
+                </Button>
+              )}
+            </PermissionGate>
+          )}
           <PermissionGate projectId={issue.projectId} permission="issue:write">
             {({ allowed, reason }) => (
               <Button
@@ -99,6 +133,25 @@ export function LinkedCasesPanel({ issue }: { issue: Issue }) {
         </span>
       }
     >
+      <div ref={body} tabIndex={-1} className="focus:outline-none">
+        <SuggestKeyNotices
+          needsKey={suggesting.needsKey}
+          onClose={suggesting.closeKeyPrompt}
+          problem={suggesting.problem}
+        />
+        <SuggestionRunLine
+          projectId={issue.projectId}
+          run={run}
+          reviewing={reviewing}
+          onReread={suggesting.reread}
+        />
+        <CasesToReview
+          projectId={issue.projectId}
+          issueKey={issue.key}
+          onDecided={() => body.current?.focus()}
+        />
+      </div>
+
       <DataRegion
         testId={`${TEST_ID}.Region`}
         state={{ ...cases, refetch: () => void cases.refetch() }}
@@ -136,7 +189,8 @@ export function LinkedCasesPanel({ issue }: { issue: Issue }) {
 
       {linking && (
         <LinkCasesDialog
-          issue={issue}
+          projectId={issue.projectId}
+          issueKey={issue.key}
           linked={cases.data ?? []}
           onClose={() => setLinking(false)}
         />
@@ -245,21 +299,25 @@ function FailingFoot({ rows }: { rows: readonly IssueTestCase[] }) {
  * renders `selected` from what it was given, and `serverFiltered` means the list is not the whole
  * catalogue.
  */
-function LinkCasesDialog({
-  issue,
+export function LinkCasesDialog({
+  projectId,
+  issueKey,
   linked,
   onClose,
 }: {
-  issue: Issue;
+  projectId: string;
+  issueKey: string;
+  /** The issue's own links: the save replaces them with what is in the picker. */
   linked: readonly IssueTestCase[];
   onClose: () => void;
 }) {
+  const returnFocus = useReturnFocus();
   const [query, setQuery] = useState('');
   const [chosen, setChosen] = useState<Pick<IssueTestCase, 'caseId' | 'caseKey' | 'title'>[]>(() =>
     linked.map((row) => ({ caseId: row.caseId, caseKey: row.caseKey, title: row.title })),
   );
-  const search = useCases(issue.projectId, { q: query.trim() || undefined, size: 20 }, 'key,asc');
-  const write = usePutIssueTestCases(issue.projectId);
+  const search = useCases(projectId, { q: query.trim() || undefined, size: 20 }, 'key,asc');
+  const write = usePutIssueTestCases(projectId);
 
   const held = new Set(chosen.map((row) => row.caseId));
   const options = [
@@ -271,7 +329,11 @@ function LinkCasesDialog({
 
   return (
     <Dialog open onOpenChange={(next: boolean) => !next && onClose()}>
-      <DialogContent className="max-w-lg" data-testid={`${TEST_ID}.Dialog`}>
+      <DialogContent
+        className="max-w-lg"
+        data-testid={`${TEST_ID}.Dialog`}
+        onCloseAutoFocus={returnFocus}
+      >
         <DialogHeader>
           <DialogTitle>Link test cases</DialogTitle>
         </DialogHeader>
@@ -317,7 +379,7 @@ function LinkCasesDialog({
             disabled={write.isPending}
             onClick={() =>
               write.mutate(
-                { key: issue.key, input: { caseIds: chosen.map((row) => row.caseId) } },
+                { key: issueKey, input: { caseIds: chosen.map((row) => row.caseId) } },
                 { onSuccess: onClose },
               )
             }

@@ -1,7 +1,10 @@
 <!-- orientation-cache v1 -->
 # be-dotnet — orientation cache
 
-**Last verified:** 2026-12-23 (044 G1; uncommitted at the time, the queue commits). Delta over 044 B4: the "044 whole-set gate" section at the end.
+**Last verified:** 2026-12-23 (047 B3; uncommitted at the time, the queue commits). Delta over 047 B2: the "Proposals for an issue" section at the end.
+**Before that:** 2026-12-23 (047 B2; uncommitted at the time, the queue commits). Delta over 047 B1: the "Case suggestions" section at the end.
+**Before that:** 2026-12-23 (047 B1; uncommitted at the time, the queue commits). Delta over 044 G1: the "Case suggestions schema" section at the end.
+**Before that:** 2026-12-23 (044 G1; uncommitted at the time, the queue commits). Delta over 044 B4: the "044 whole-set gate" section at the end.
 **Before that:** 2026-12-23 (044 B4; uncommitted at the time, the queue commits). Delta over 044 B3: the "Writing area sheets" section at the end.
 **Before that:** 2026-12-23 (044 B3; uncommitted at the time, the queue commits). Delta over 044 B1: the "Area sheets" and "Run prompt" sections at the end.
 **Before that:** 2026-12-22 (044 B1; uncommitted at the time, the queue commits). Delta over 043 G1: the 044 section at the end.
@@ -1237,3 +1240,45 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - Disk under 5% free: `Storage__MinFreePercent=1` for integration; `Tcms.Storage.UnitTests` with `TMPDIR` on an `hdiutil` volume.
 - `packages/` coverage: one vitest run of the three suites with `@tcms/client` aliased to `client/src/index.ts`, counted on
   changed lines (044 D26); `@vitest/coverage-v8@4.1.12 --no-save`.
+
+## Case suggestions schema (047 B1, 2026-12-23)
+- `V32__case_suggestions.sql` (pre-assigned; 047 G1 renumbers it) sorts before V35–V39, so it may only depend on V1–V25.
+  31 scripts, 120 policies. `issue_case_suggestion` → `Tcms.Tracker.Persistence.IssueCaseSuggestion` (~~no behaviour
+  partial yet~~ → B2 wrote it); `ai_proposal.issue_id`/`reason` → `AiProposal.IssueId`/`Reason`, ~~views still serve null until 047 B3~~ → served since B3.
+- A scaffold run that names a partner table for one FK (`issue`, `test_case`) rewrites the partner's configuration
+  without its other relations: back up `Persistence/` first and copy the partner files back.
+- A fresh worktree needs `dotnet restore tools/Tcms.Scaffold` before `tools/scaffold.sh` (NETSDK1004 otherwise).
+- A new contract operation or member on a stub turns `Tcms.ContractTests` red: rows `…UntilPlan047…` in its
+  route-table, parameter-binding and pairing tests, removed by the task that serves each.
+- An all-optional request body still declares `required: []` in `openapi.yaml` (the convention test).
+
+## Case suggestions (047 B2, 2026-12-23)
+- `Tracker/Releases/Cases/`: `SuggestionRules` (pure), `CaseSuggestionService` (gate: reach → person → key),
+  `CaseSuggestionEndpoints`, `SuggestionMaterialReader` (the SQL over `test_case`, `case_tag`,
+  `case_classification`, `ai_proposal`), `IssueCaseLinks` (`LinkedIdsAsync`, `AddMissingAsync` — the caller saves and
+  catches `IssueCaseLinks.LinkKey` — `ViewsAsync`). `VerificationService` uses it for list, `PUT` and `POST`.
+- Writes on an issue's suggestions lock the `issue` row `FOR NO KEY UPDATE` first. A waiting suggestion whose case is
+  deleted or linked is hidden and counts against no cap (plan 047 D26).
+- Spans `tracker.cases.suggest`; counter `tcms.tracker.case_suggestions` (`outcome`). `ProblemResults.AlreadyDecided()`
+  is `409 already-decided`.
+- A Q project builds the harness with it: `dotnet test tests/Tcms.Acceptance.047Q<n>` needs no prior step and ran in
+  under 30 s here.
+
+## Proposals for an issue (047 B3, 2026-12-23)
+- `Repository/Proposals/`: `ProposalIssues` (SQL over `issue`: find, lock, keys of live ones), `ProposalFiling.Refusal`
+  and `.WithArea` (pure), `AiProposalDecisionService.AcceptAsync(…, CaseRequest? edited, …)`. A token's accept and
+  reject are `403 person-required`.
+- `repository.proposal_accepted` carries `issueId` and is recorded when something is claimed or an issue is named. Its
+  handlers (`LinkAcceptedProposal`, `Tracker/Releases/Cases/LinkProposedCaseHandler`) share one DI scope and `DbContext`
+  (`OutboxDispatcher.HandleAsync`).
+- Unit tests of a DB-bound service stop at its pure parts: `TrackerServices`/`RepositoryServices` point at a host that
+  never resolves, so a test that reaches the database fails.
+
+## Session log (047)
+- 2026-12-23 · BUILD (047 B1) · Cache verdict DELTA (044 committed; fingerprints unchanged). Build + format clean, 23
+  contract-gen, 157 architecture, 157 `.Schema.` integration, 47 contract; every `*.UnitTests` green but one Storage test
+  refused by a disk under 5% free.
+- 2026-12-23 · BUILD (047 B2) · Cache verdict TRUST (B1's own seams). Build + format clean, 39 `SuggestionRules`, Q1's 10,
+  47 contract, 157 architecture green; no wiring repair.
+- 2026-12-23 · BUILD (047 B3) · Cache verdict TRUST (B1's and B2's seams). Build + format clean, `~Proposal` 59 + 3,
+  Q2's 7 on their first run, 47 contract, 157 architecture green; no wiring repair.

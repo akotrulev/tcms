@@ -32,6 +32,7 @@ import type {
   AiProposalSummary,
   ProposalStatus,
   TestCase,
+  TestCaseInput,
 } from '../types';
 import { base, invalidateCaseLists, keys } from './keys';
 
@@ -128,8 +129,25 @@ export function useAiProposal(
   });
 }
 
+/** The cases proposed for one issue and still waiting for a person (plan 047). */
+export function useIssueProposals(
+  projectId: string,
+  issueKey: string,
+): UseQueryResult<ProposalPage> {
+  return useQuery({
+    queryKey: keys.issueProposals(projectId, issueKey),
+    queryFn: ({ signal }) =>
+      api.get<ProposalPage>(
+        `${base(projectId)}/ai-proposals${qs({ issueKey, status: 'PENDING' })}`,
+        { signal },
+      ),
+  });
+}
+
 /**
  * Accepts a proposal — and what comes back is the **case** it became.
+ *
+ * With a `testCase` (plan 047) the server creates that one instead of the case as filed.
  *
  * Invalidates three things, and each is load-bearing: the queue (the row has left it), the proposal
  * itself (it now names a case), and **the project's cases** (there is a new one, and the grid is
@@ -137,11 +155,14 @@ export function useAiProposal(
  */
 export function useAcceptProposal(
   projectId: string,
-): UseMutationResult<TestCase, Error, string> {
+): UseMutationResult<TestCase, Error, { proposalId: string; testCase?: TestCaseInput }> {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (proposalId: string) =>
-      api.post<TestCase>(`${base(projectId)}/ai-proposals/${proposalId}/accept`, {}),
+    mutationFn: ({ proposalId, testCase }) =>
+      api.post<TestCase>(
+        `${base(projectId)}/ai-proposals/${proposalId}/accept`,
+        testCase ? { testCase } : {},
+      ),
     // The 400 this can answer is a field-error response the screen renders itself — see the module
     // header. A global notification for it would say "something went wrong" over a message that
     // says exactly what is wrong.

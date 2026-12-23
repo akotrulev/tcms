@@ -159,7 +159,7 @@ The count below is the **outcome** of this rule, not a target.
 
 ---
 
-## 3. The MCP surface — ~~21~~ ~~26~~ ~~28~~ ~~30~~ ~~34~~ ~~37~~ ~~39~~ ~~43~~ ~~44~~ ~~45~~ ~~51~~ ~~52~~ 54 tools (plan 040 T1 added `tcms_write_sorting`, §3.16; plan 044 T1 `tcms_read_pack` and `tcms_write_pack`, §3.20)
+## 3. The MCP surface — ~~21~~ ~~26~~ ~~28~~ ~~30~~ ~~34~~ ~~37~~ ~~39~~ ~~43~~ ~~44~~ ~~45~~ ~~51~~ ~~52~~ ~~54~~ 56 tools (plan 040 T1 added `tcms_write_sorting`, §3.16; plan 044 T1 `tcms_read_pack` and `tcms_write_pack`, §3.20; plan 047 T1 `tcms_read_case_suggestions` and `tcms_write_case_suggestions`, §3.21)
 
 Namespaced `tcms_*`. `projectId` and `companyId` **do not appear in any schema** (§4.1).
 
@@ -218,6 +218,8 @@ Namespaced `tcms_*`. `projectId` and `companyId` **do not appear in any schema**
 | 51 | `tcms_comment_delete` | `project:contribute` | `DELETE /issues/{key}/comments/{commentId}` | 035 T1 — see §3.13 |
 | 53 | `tcms_read_pack` | `project:contribute` | `GET /releases/{id}/pack`, `…/pack/material`, `…/pack/prompt` | 044 T1 — see §3.20 |
 | 54 | `tcms_write_pack` | `project:contribute` | `PUT /releases/{id}/issues/{key}/sheet` | 044 T1 — see §3.20 |
+| 55 | `tcms_read_case_suggestions` | `project:contribute` | `GET /issues/{key}/test-cases`, `…/case-suggestions`, `…/case-suggestions/material`, `GET …/ai-proposals?issueKey`, `GET /releases/{id}/issues/{key}/cases` | 047 T1 — see §3.21 |
+| 56 | `tcms_write_case_suggestions` | `issue:write` + `case:create` | `POST /issues/{key}/case-suggestions`, `POST …/ai-proposals` | 047 T1 — see §3.21 |
 
 Eighteen are buildable against today's contract; two need §4.2's contract addition first; one has a
 blocked arm (§5).
@@ -1883,6 +1885,75 @@ their envelope and error vocabulary. A part is bounded by the release's area lim
 
 ---
 
+### 3.21 Test cases mapped to issues (047 T1)
+
+Derived from `docs/specs/2026-12-20-test-cases-by-area-design.md` (`## API surface`, "Consumers") and the
+operations in `docs/specs/openapi.yaml`; no server implemented the case operations when this was written
+(plan 047 D13). Stack TypeScript, `@modelcontextprotocol/sdk` 1.32. It **extends** §3.4 and §3.19 and
+inherits their envelope, error vocabulary and paging. Nothing here is paged: an issue holds at most 20
+waiting suggestions and 10 waiting proposals, and the material at most 200 candidates.
+
+| Capability | Intent | Kind | Source | Auth | Idempotent | Flow |
+|---|---|---|---|---|---|---|
+| `tcms issue cases KEY` (delta) | Print an issue's linked cases and what waits for review | read | `packages/cli/src/reads.ts`, `issueCases.ts` | `project:read` | yes | O |
+| `tcms issue cases KEY --stack NAME --release V` | Print how each linked case did for a cut or closed release | read | as above → `GET /releases/{id}/issues/{key}/cases` | `project:contribute` | yes | O |
+| `tcms_read_case_suggestions {view: waiting}` | Read an issue's linked, waiting and proposed cases | read | `packages/mcp/src/reads.ts` | `project:contribute` | yes | P |
+| `tcms_read_case_suggestions {view: material}` | Read what suggestions are made from | read | as above → `…/case-suggestions/material` | `project:contribute` | yes | P |
+| `tcms_read_case_suggestions {view: release}` | Read each linked case's result for a release | read | as above → `GET /releases/{id}/issues/{key}/cases` | `project:contribute` | yes | O |
+| `tcms_write_case_suggestions {suggest}` | Put existing cases before a person for an issue | write | `packages/mcp/src/writes.ts` → `POST …/case-suggestions` | `issue:write` | yes; a repeat is `ALREADY_SUGGESTED` | P |
+| `tcms_write_case_suggestions {propose}` | File one new case for an issue, with why | write | as above → `POST …/ai-proposals` | `case:create` | replayed by `Idempotency-Key`; a repeated title is refused | P |
+
+#### Inputs
+
+| Name | Type | Required | Constraints | Example | Notes |
+|---|---|---|---|---|---|
+| `KEY` / `issue` | string | yes | an issue key | `ACME-124` | from `issue list` / `tcms_read_issue` |
+| `--stack` + `--release` / `stack` + `release` | string | both or neither (tool: both with `view: release`) | a stack's name and a CUT or CLOSED version | `Backend`, `2.4` | from `release list` / `tcms_read_release` |
+| `view` | enum | yes | `waiting`, `material`, `release` | `waiting` | |
+| `action` | enum | yes | `suggest`, `propose` | `suggest` | |
+| `suggestions` | array of `{caseKey, reason}` | `suggest` | 1–20; reason 1–500 | `[{"caseKey":"TC-42","reason":"Checks the full refund."}]` | keys from `view: material` or `tcms_search_cases` |
+| `testCase` | object | `propose` | as `tcms_write_case` `propose` takes it | | |
+| `reason` | string | `propose` | 1–500 | `No case covers what support may change.` | |
+
+#### Outputs
+
+- `issue cases` prints `Linked` (the table with each case's latest result anywhere), then `Waiting for
+  review` (key, title, why) and `New cases waiting for review` (proposal id, title, why), each only when
+  something is there. With a release, `Linked — results for STACK V` replaces the table: per case
+  `passed`, `failed`, `blocked or skipped`, `not run` or `stale: from before the last change, not counted`,
+  with the run, who and when; then what the results say and any unfinished run holding the cases.
+- `issue cases --json` ~~is the linked cases as an array~~ → superseded by 047 T1: `{linked, waiting,
+  proposed}` as served, plus `release` (`ReleaseIssueCases`) with a release.
+- `view: waiting` answers `{issue, linked[], waiting[], proposed[]}` by case key, ids dropped except a
+  proposal's. `view: release` answers `{issue, stack, release, suggestedResult, openRun, cases[]}`, `openRun`
+  a run key or null, outcomes as the contract's codes. `view: material` is `CaseSuggestionMaterial` as served.
+- `suggest` answers `CaseSuggestionsOutcome` as served; `propose` answers `{proposalId, status, issue, note}`.
+
+#### Errors, and what to do next
+
+| When | Code (CLI exit) | Do next |
+|---|---|---|
+| `--stack` without `--release` or the reverse; a key that is not an issue key | `invalid_input` (2) | give both, or neither; nothing was sent |
+| `422 release-not-cut`, `not-a-release-issue` | `invalid_input` (2) | name a cut or closed release that holds the issue |
+| a suggested case refused | not an error: `skipped` | leave it; `ALREADY_DECIDED` is not offered again |
+| `409 already-proposed`, `too-many-proposals` | `conflict` (6) | do not refile; a person reviews what waits |
+
+#### Flows
+
+- **O — follow testing.** `issue cases KEY --stack NAME --release V` / `tcms_read_case_suggestions {issue,
+  view: release, stack, release}`.
+- **P — suggest.** `tcms_read_case_suggestions {issue, view: material}` → `tcms_search_cases` /
+  `tcms_open_case` where needed → `tcms_write_case_suggestions {suggest}` → `{propose}` for a behaviour no
+  case covers → `{view: waiting}` / `issue cases KEY`. A person decides in the web app.
+
+#### Not exposed
+
+- **No command or tool accepts, rejects or asks for suggestions.** The server takes these from a
+  signed-in person only: a token may not.
+- **No command suggests or proposes for an issue.** A person at a terminal links with `issue cases set`.
+
+---
+
 ## 4. Cross-cutting rules — all of them in the command core
 
 ### 4.1 No `projectId`, no `companyId`, in any schema
@@ -1953,8 +2024,8 @@ because implying a next page the endpoint does not have would be worse than sayi
 `_meta["anthropic/maxResultSizeChars"]` is raised above
 the default on ~~exactly two tools — `tcms_open_doc_page` and `tcms_open_case` — because both return
 one authored document~~ → a few tools — `tcms_open_doc_page`, `tcms_open_case`, `tcms_shape`,
-`tcms_process`, `tcms_write_sorting` and `tcms_read_pack` (plan 044: a part's material, which the
-contract does not page) — because each returns grounding
+`tcms_process`, `tcms_write_sorting`, `tcms_read_pack` (plan 044: a part's material, which the
+contract does not page) and `tcms_read_case_suggestions` (plan 047: up to 200 candidate cases) — because each returns grounding
 whose truncation would be silently misleading ~~grounding~~. Every other tool
 paginates instead of raising its ceiling.
 
@@ -2170,7 +2241,7 @@ view of the project rather than one of several things a noun has:~~ → **plan 0
 | `tcms release list` | read | `project:contribute` | `GET /projects/{projectId}/releases` |
 | `tcms release show 2.4` | read | `project:contribute` | `GET /releases/{releaseId}/readiness` |
 | `tcms roadmap` | read | `project:contribute` | `GET /projects/{projectId}/roadmap` |
-| `tcms issue cases ACME-118` | read | `project:read` | `GET /issues/{key}/test-cases` |
+| `tcms issue cases ACME-118 [--stack NAME --release V]` | read | `project:read`; `project:contribute` with a release | `GET /issues/{key}/test-cases` ~~only~~, `…/case-suggestions`, `GET …/ai-proposals?issueKey`; `GET /releases/{id}/issues/{key}/cases` (047 T1, §3.21) |
 | `tcms release create --version 2.6 [--date D] [--description T]` | `create` | `project:contribute` | `POST /projects/{projectId}/releases` |
 | `tcms release edit 2.6 [--version] [--date] [--description]` | `edit` | `project:contribute` | `PATCH /releases/{releaseId}` |
 | `tcms release publish 2.4` | `state` | `release:cut` | `POST /releases/{releaseId}/publish` |

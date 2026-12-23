@@ -1511,7 +1511,9 @@ describe('the surface as a whole — surface spec §2 and §4.1', () => {
     // 51 -> 52 with plan 040: `tcms_write_sorting`, `take` and `apply` on one key.
     // 52 -> 54 with plan 044: `tcms_read_pack` and `tcms_write_pack`, apart from the release tools
     // because the writing job is handed these two and must not reach a release.
-    expect(TOOLS).toHaveLength(54);
+    // 54 -> 56 with plan 047: `tcms_read_case_suggestions` and `tcms_write_case_suggestions`, the two
+    // the suggestion job is handed; neither links a case.
+    expect(TOOLS).toHaveLength(56);
   });
 
   it('names every tool in the tcms_ namespace', () => {

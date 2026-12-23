@@ -1,8 +1,10 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Npgsql;
 using Tcms.Http;
+using Tcms.Project;
 using Tcms.Repository.Cases;
 using Tcms.Repository.Persistence;
 using Tcms.Repository.Suites;
@@ -23,15 +25,18 @@ namespace Tcms.Repository.Proposals;
 /// module. The idempotency lookup runs before validation: a retry of a filing that succeeded answers with the proposal it made even if the
 /// payload has since drifted, because the client is asking "did my intent land".
 /// </remarks>
-internal sealed class AiProposalService(
+internal sealed partial class AiProposalService(
     TcmsDbContext db,
     ProjectScope scope,
+    ProposalIssues issues,
+    IProjectClassification classification,
     CaseOwners owners,
     CaseRenderer renderer,
     ICompanyContext companyContext,
     ITokenContext token,
     TimeProvider time,
-    IIdGenerator ids) : IAiProposalService
+    IIdGenerator ids,
+    ILogger<AiProposalService> logger) : IAiProposalService
 {
     private const string CreateCase = "case:create";
     private const string IdempotencyIndex = "ai_proposal_created_idempotency_key_idx";
@@ -48,8 +53,9 @@ internal sealed class AiProposalService(
             _ => new ProposalWrite.NotFound(),
         };
 
+    /// <param name="issueKey">Only the proposals made for that issue; null lists every one. A key naming no issue of the project lists none.</param>
     public async Task<ProposalWrite> ListAsync(
-        Guid userId, Guid projectId, string? status, int page, int size, CancellationToken cancellationToken)
+        Guid userId, Guid projectId, string? status, string? issueKey, int page, int size, CancellationToken cancellationToken)
     {
         if (!await scope.IsVisibleAsync(userId, projectId, cancellationToken))
         {
@@ -60,11 +66,22 @@ internal sealed class AiProposalService(
         var effectivePage = Math.Max(page, 0);
         var wanted = status ?? AiProposal.Pending;
         var matching = db.Set<AiProposal>().AsNoTracking().Where(row => row.ProjectId == projectId && row.Status == wanted);
+        if (issueKey is not null)
+        {
+            if (await issues.FindAsync(projectId, issueKey, cancellationToken) is not { } issue)
+            {
+                return new ProposalWrite.Listed(new AiProposalPageView([], effectivePage, effectiveSize, 0));
+            }
+
+            matching = matching.Where(row => row.IssueId == issue.Id);
+        }
+
         var rows = await matching.OrderByDescending(row => row.CreatedAt).ThenBy(row => row.Id)
             .Skip(effectivePage * effectiveSize).Take(effectiveSize).ToListAsync(cancellationToken);
         var authors = await owners.ResolveAsync(CompanyId, [.. rows.Select(row => row.CreatedBy).Distinct()], cancellationToken);
+        var keys = await issues.KeysAsync([.. rows.Select(row => row.IssueId).OfType<Guid>().Distinct()], cancellationToken);
         return new ProposalWrite.Listed(new AiProposalPageView(
-            [.. rows.Select(row => Summarise(row, authors))],
+            [.. rows.Select(row => Summarise(row, authors, KeyOf(row, keys)))],
             effectivePage,
             effectiveSize,
             await matching.LongCountAsync(cancellationToken)));
@@ -88,6 +105,7 @@ internal sealed class AiProposalService(
         var accepted = row.AcceptedCaseId is { } acceptedId
             ? await CaseDetailService.LiveInProjectAsync(db, row.ProjectId, acceptedId, cancellationToken)
             : null;
+        var keys = await issues.KeysAsync(row.IssueId is { } issueId ? [issueId] : [], cancellationToken);
         return new AiProposalView(
             row.Id,
             row.ProjectId,
@@ -106,7 +124,9 @@ internal sealed class AiProposalService(
             people[row.DecidedBy],
             row.DecisionNote,
             // Null once the case is deleted: the proposal stays ACCEPTED and stops offering a link to a case that is gone.
-            accepted is null ? null : new AcceptedCaseView(accepted.Id, accepted.Key));
+            accepted is null ? null : new AcceptedCaseView(accepted.Id, accepted.Key),
+            KeyOf(row, keys),
+            row.Reason);
     }
 
     /// <summary>The case an accepted proposal became, as the case endpoints serve it — or null if it has since been deleted.</summary>
@@ -156,7 +176,27 @@ internal sealed class AiProposalService(
         }
 
         var accepted = request!;
-        var payload = JsonSerializer.Serialize(accepted.TestCase, TcmsJson.Options);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var testCase = accepted.TestCase!;
+        ProposalIssue? issue = null;
+        if (accepted.IssueKey is { } issueKey)
+        {
+            issue = await issues.LockAsync(projectId, issueKey, cancellationToken);
+            if (issue is null)
+            {
+                return Invalid("issueKey", "Name an issue of this project by its key.");
+            }
+
+            if (await StoppedForIssueAsync(projectId, issue.Id, testCase.Title!, idempotencyKey, cancellationToken) is { } stopped)
+            {
+                return stopped;
+            }
+
+            testCase = ProposalFiling.WithArea(
+                testCase, issue.AreaId, ClassificationVocabulary.Of(await classification.VocabularyAsync(projectId, cancellationToken)));
+        }
+
+        var payload = JsonSerializer.Serialize(testCase, TcmsJson.Options);
         if (System.Text.Encoding.UTF8.GetByteCount(payload) > ProposalFiling.MaxPayloadBytes)
         {
             return Invalid("testCase", "This proposal is too large to file. Send fewer steps.");
@@ -177,9 +217,10 @@ internal sealed class AiProposalService(
             userId,
             token.Token?.TokenId,
             idempotencyKey,
+            issue?.Id,
+            accepted.Reason?.Trim(),
             now);
 
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         db.Add(filed);
         // The title and the verdict source, not the payload: the row holds the whole proposal and this table has different retention. The source
         // is here because it is the fact an auditor looks for, and it is derived rather than sent.
@@ -202,13 +243,41 @@ internal sealed class AiProposalService(
         return new ProposalWrite.Filed(await RenderAsync(filed, cancellationToken));
     }
 
+    /// <summary>
+    /// What stops <paramref name="title"/> being filed for the locked issue, or null. The replay is looked for again: a retry that
+    /// waited on the lock behind its own first attempt has a proposal now, and is not a repeated title.
+    /// </summary>
+    private async Task<ProposalWrite?> StoppedForIssueAsync(
+        Guid projectId, Guid issueId, string title, string? idempotencyKey, CancellationToken cancellationToken)
+    {
+        if (idempotencyKey is not null && await ReplayOfAsync(projectId, idempotencyKey, cancellationToken) is { } replay)
+        {
+            return replay;
+        }
+
+        var standing = await db.Set<AiProposal>().AsNoTracking()
+            .Where(row => row.IssueId == issueId && (row.Status == AiProposal.Pending || row.Status == AiProposal.Rejected))
+            .Select(row => new ProposalStanding(row.Title, row.Status))
+            .ToListAsync(cancellationToken);
+        var refusal = ProposalFiling.Refusal(title, standing);
+        if (refusal is not null)
+        {
+            LogRefused(issueId, projectId, refusal.Name);
+        }
+
+        return refusal;
+    }
+
+    private static string? KeyOf(AiProposal row, IReadOnlyDictionary<Guid, string> keys) =>
+        row.IssueId is { } issueId ? keys.GetValueOrDefault(issueId) : null;
+
     private async Task<ProposalWrite.Replayed?> ReplayOfAsync(Guid projectId, string idempotencyKey, CancellationToken cancellationToken) =>
         await db.Set<AiProposal>().AsNoTracking().FirstOrDefaultAsync(
             row => row.ProjectId == projectId && row.CreatedIdempotencyKey == idempotencyKey, cancellationToken) is { } already
             ? new ProposalWrite.Replayed(await RenderAsync(already, cancellationToken))
             : null;
 
-    private AiProposalSummaryView Summarise(AiProposal row, CaseOwners.PeopleIndex authors) =>
+    private AiProposalSummaryView Summarise(AiProposal row, CaseOwners.PeopleIndex authors, string? issueKey) =>
         new(
             row.Id,
             row.Title,
@@ -219,7 +288,9 @@ internal sealed class AiProposalService(
             Wire.Instant(row.CreatedAt),
             authors[row.CreatedBy],
             row.CreatedTokenId is not null,
-            StepCount(row));
+            StepCount(row),
+            issueKey,
+            row.Reason);
 
     /// <summary>
     /// Read off the stored payload, not a column: it is derivable from a write-once payload, and a stored count is a second fact that can disagree
@@ -248,4 +319,7 @@ internal sealed class AiProposalService(
 
     private static ProposalWrite.Invalid Invalid(string field, string message) =>
         new(new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal) { [field] = [message] });
+
+    [LoggerMessage(LogLevel.Information, "Proposal for issue {IssueId} of project {ProjectId} refused: {Refusal}")]
+    private partial void LogRefused(Guid issueId, Guid projectId, string refusal);
 }

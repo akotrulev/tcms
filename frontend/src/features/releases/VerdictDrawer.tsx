@@ -7,6 +7,7 @@ import { ApiError } from '../../api/client';
 import { useTestVerdicts } from '../../api/queries';
 import type {
   CheckedSurface,
+  ReleaseContents,
   ReleaseIssue,
   TestVerdictInput,
   TestVerdictSummary,
@@ -25,6 +26,7 @@ import {
   NoteField,
   Refusal,
 } from './checkDrawerParts';
+import { ReleaseCases, type SuggestedResult } from './ReleaseCases';
 import { NOTE_LIMIT } from './releaseSteps';
 
 const TEST_ID = 'Verdict';
@@ -36,6 +38,8 @@ type Result = TestVerdictInput['result'];
 export interface VerdictDrawerProps {
   projectId: string;
   releaseId: string;
+  /** A closed release takes no verdict: the drawer then only lists the cases. */
+  release: Pick<ReleaseContents, 'version' | 'stackName' | 'status'>;
   /** The row as it now reads, which a refetch under the drawer keeps current. */
   issue: ReleaseIssue;
   saving: boolean;
@@ -51,6 +55,7 @@ export interface VerdictDrawerProps {
 export function VerdictDrawer({
   projectId,
   releaseId,
+  release,
   issue,
   saving,
   onRecord,
@@ -94,6 +99,13 @@ export function VerdictDrawer({
     );
   };
 
+  const open = release.status === 'CUT';
+
+  const fillFrom = (suggested: SuggestedResult, lines: string) => {
+    setResult(suggested);
+    setNote((typed) => (typed.trim() === '' ? lines : typed));
+  };
+
   return (
     <CheckDrawer
       title={
@@ -101,7 +113,7 @@ export function VerdictDrawer({
           <span className="font-mono text-[12.5px] text-ink-3">{issue.key}</span> {issue.title}
         </>
       }
-      description={issue.summary ?? 'Record what you tested.'}
+      description={issue.summary ?? (open ? 'Record what you tested.' : 'What its test cases say.')}
       onClose={onClose}
       keepOpen={note !== ''}
       opener={opener}
@@ -109,61 +121,73 @@ export function VerdictDrawer({
     >
       {changed && <Theirs verdict={issue.verdict} />}
 
-      <Choices legend="Result">
-        {RESULTS.map((value) => (
-          <Choice
-            key={value}
-            name="verdict-result"
-            label={verdictResultLabels[value]}
-            checked={result === value}
-            onChoose={() => setResult(value)}
-            testId={`${TEST_ID}.ResultRadio`}
-          />
-        ))}
-      </Choices>
-      <Choices legend="Checked">
-        {SURFACES.map((value) => (
-          <Choice
-            key={value}
-            name="verdict-checked"
-            label={checkedChoiceLabels[value]}
-            checked={result !== 'NOT_TESTED' && checked === value}
-            disabled={result === 'NOT_TESTED'}
-            onChoose={() => setChecked(value)}
-            testId={`${TEST_ID}.CheckedRadio`}
-          />
-        ))}
-      </Choices>
-
-      <NoteField
+      <ReleaseCases
         projectId={projectId}
-        value={note}
-        onChange={setNote}
-        onBusyChange={setUploading}
-        placeholder="What happened? Needed for Failed and Not tested."
+        releaseId={releaseId}
+        issue={issue}
+        release={release}
+        onUseResults={fillFrom}
       />
 
-      <Refusal text={refusal} />
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          variant="primary"
-          disabled={saving || missing !== null}
-          onClick={save}
-          data-testid={`${TEST_ID}.SaveButton`}
-        >
-          {saving ? 'Saving…' : 'Save'}
-        </Button>
-        <Button
-          disabled={saving || seen === null || seen.result === 'CLEARED'}
-          onClick={() => seen && void send(() => onClear(seen.id))}
-          data-testid={`${TEST_ID}.ClearButton`}
-        >
-          Clear
-        </Button>
-        {missing !== null && <span className="text-[11.5px] text-ink-3">{missing}</span>}
-      </div>
+      {open && (
+        <>
+          <Choices legend="Result">
+            {RESULTS.map((value) => (
+              <Choice
+                key={value}
+                name="verdict-result"
+                label={verdictResultLabels[value]}
+                checked={result === value}
+                onChoose={() => setResult(value)}
+                testId={`${TEST_ID}.ResultRadio`}
+              />
+            ))}
+          </Choices>
+          <Choices legend="Checked">
+            {SURFACES.map((value) => (
+              <Choice
+                key={value}
+                name="verdict-checked"
+                label={checkedChoiceLabels[value]}
+                checked={result !== 'NOT_TESTED' && checked === value}
+                disabled={result === 'NOT_TESTED'}
+                onChoose={() => setChecked(value)}
+                testId={`${TEST_ID}.CheckedRadio`}
+              />
+            ))}
+          </Choices>
 
-      <History projectId={projectId} releaseId={releaseId} issueKey={issue.key} />
+          <NoteField
+            projectId={projectId}
+            value={note}
+            onChange={setNote}
+            onBusyChange={setUploading}
+            placeholder="What happened? Needed for Failed and Not tested."
+          />
+
+          <Refusal text={refusal} />
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="primary"
+              disabled={saving || missing !== null}
+              onClick={save}
+              data-testid={`${TEST_ID}.SaveButton`}
+            >
+              {saving ? 'Saving…' : 'Save'}
+            </Button>
+            <Button
+              disabled={saving || seen === null || seen.result === 'CLEARED'}
+              onClick={() => seen && void send(() => onClear(seen.id))}
+              data-testid={`${TEST_ID}.ClearButton`}
+            >
+              Clear
+            </Button>
+            {missing !== null && <span className="text-[11.5px] text-ink-3">{missing}</span>}
+          </div>
+
+          <History projectId={projectId} releaseId={releaseId} issueKey={issue.key} />
+        </>
+      )}
     </CheckDrawer>
   );
 }

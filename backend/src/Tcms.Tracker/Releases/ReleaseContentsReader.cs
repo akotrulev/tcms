@@ -149,6 +149,7 @@ internal sealed class ReleaseContentsReader(
             areaId: area,
             assignee: PersonOf(everyone, issue.AssigneeId),
             audienceId: audience,
+            cases: NoCases(),
             key: issue.IssueKey,
             mergeWaiting: IssueViews.MergeWaitingOf(issue),
             mustTest: issue.MustTest,
@@ -168,6 +169,9 @@ internal sealed class ReleaseContentsReader(
             title: issue.Title,
             type: IssueCatalogue.Ref(catalogue.Types[issue.TypeId]),
             verdict: verdict);
+
+    private static CaseCounts NoCases() =>
+        new(blockedOrSkipped: 0, caseIds: [], failed: 0, linked: 0, notRun: 0, passed: 0, stale: 0, toReview: 0);
 
     /// <summary>One area or part that has issues; one nobody has written a row for has no owner, name or start.</summary>
     private static ReleaseAreaView AreaOf(

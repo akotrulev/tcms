@@ -28,6 +28,7 @@ import {
   issueStatus,
   issueSummary,
   issueTestCase,
+  page,
   permissions,
   projectRepository,
   readinessSummary,
@@ -47,6 +48,13 @@ import {
 } from '../../client/src/test/fixtures.js';
 import { EXIT, main } from './main.js';
 import { PROJECT, api, env, mainWith, recorder } from './test/harness.js';
+
+/** What `issue cases` reads beside the linked cases (plan 047), for an issue with nothing to review. */
+const NOTHING_WAITS = {
+  'GET /issues/ACME-118': { status: 200, body: issue({ key: 'ACME-118' }) },
+  'GET /issues/ACME-118/case-suggestions': { status: 200, body: [] },
+  'GET /ai-proposals': { status: 200, body: page([]) },
+};
 
 /**
  * A case detail with all four condition arrays, which is what the contract requires of one.
@@ -835,6 +843,7 @@ describe('the release reads', () => {
         status: 200,
         body: [issueTestCase({ caseKey: 'TC-311', title: 'Sign-out clears the cookie' })],
       },
+      ...NOTHING_WAITS,
     });
 
     expect(await mainWith(['issue', 'cases', 'ACME-118'], out, stub.fetch)).toBe(EXIT.ok);
@@ -847,6 +856,7 @@ describe('the release reads', () => {
     const stub = api({
       '/projects': { status: 200, body: [PROJECT] },
       'GET /issues/ACME-118/test-cases': { status: 200, body: [] },
+      ...NOTHING_WAITS,
     });
 
     expect(await mainWith(['issue', 'cases', 'ACME-118'], out, stub.fetch)).toBe(EXIT.ok);

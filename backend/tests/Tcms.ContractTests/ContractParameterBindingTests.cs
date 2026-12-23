@@ -63,10 +63,19 @@ public sealed class ContractParameterBindingTests
             .ToList();
     }
 
+    private static readonly string[] StubbedUntilPlan047 =
+    [
+        // B4
+        "GET /releases/{releaseId}/issues/{key}/cases",
+        // B5
+        "POST /issues/{key}/case-suggestions/request",
+    ];
+
     [Test]
     public void Should_ServeTheOperation_When_TheContractDeclaresIt()
     {
-        var unserved = _served.Where(served => served.Handler is null).Select(served => served.Operation.ToString());
+        var unserved = _served.Where(served => served.Handler is null).Select(served => served.Operation.ToString())
+            .Except(StubbedUntilPlan047);
 
         Assert.Multiple(() =>
         {
@@ -113,7 +122,8 @@ public sealed class ContractParameterBindingTests
         var unbound = _served.Where(served => served.Handler is not null)
             .SelectMany(served => Unbound(served).Select(name => $"{served.Operation} {name}"));
 
-        Assert.That(DeliberatelyUnbound.Keys.Except(unbound), Is.Empty, "the handler binds it now, or the contract dropped it");
+        Assert.That(DeliberatelyUnbound.Keys.Except(unbound), Is.Empty,
+            "the handler binds it now, or the contract dropped it");
     }
 
     [Test]

@@ -192,6 +192,8 @@ export type CaseDraft = S['CaseDraft'];
  * beside `TestCaseInput`.
  */
 export type TestCaseCloneInput = S['TestCaseCloneInput'];
+/** A whole case as a create, or an accepted proposal (plan 047), sends it. */
+export type TestCaseInput = S['TestCaseInput'];
 export type TestStep = S['TestStep'];
 /**
  * The rows and the Background a pasted scenario would become (§255) — **a suggestion, not a case**.
@@ -954,6 +956,17 @@ export type IssueReleaseState = S['IssueReleaseState'];
 /** A case linked to a story, with the latest result it has **anywhere** — not scoped to a release. */
 export type IssueTestCase = S['IssueTestCase'];
 export type IssueTestCasesInput = S['IssueTestCasesInput'];
+
+// case suggestions and a release issue's cases (plan 047)
+export type CaseSuggestion = S['CaseSuggestion'];
+export type CaseSuggestionsInput = S['CaseSuggestionsInput'];
+export type CaseSuggestionsOutcome = S['CaseSuggestionsOutcome'];
+export type CaseSuggestionMaterial = S['CaseSuggestionMaterial'];
+export type CaseSuggestionRequest = S['CaseSuggestionRequest'];
+export type ReleaseIssueCases = S['ReleaseIssueCases'];
+export type ReleaseCase = S['ReleaseCase'];
+export type CaseCounts = S['CaseCounts'];
+export type AiProposalAcceptInput = S['AiProposalAcceptInput'];
 export type CaseVerification = S['CaseVerification'];
 export type IssueRef = S['IssueRef'];
 

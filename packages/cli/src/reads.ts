@@ -52,7 +52,8 @@ import {
 } from './context.js';
 import { destinationOf, save } from './download.js';
 import { asBlock, asData, fields, show, showAuthor, showDate, table, type Output } from './output.js';
-import { printNeeds } from './needs.js';
+import { printLinked, printResults, printWaiting } from './issueCases.js';
+import { printNeeds, requireIssueKey } from './needs.js';
 import { printContents, testingCounts } from './releaseContents.js';
 import { printPack } from './releasePack.js';
 
@@ -2002,41 +2003,62 @@ function epicLine(epic: components['schemas']['RoadmapEpic']): string {
 }
 
 /**
- * `tcms issue cases ACME-118` — the test cases that prove a story, with their latest result.
+ * `tcms issue cases ACME-118` — the test cases linked to an issue, with their latest result, and what
+ * waits for review on it (plan 047). With `--stack` and `--release` the linked cases carry how each
+ * did for that release instead, a story's including its tasks'.
  *
- * The result is the latest the case has **anywhere**, deliberately not scoped to a release: this
- * answers *does this case pass*, and `release show` answers *did it pass for the version we are
- * shipping*. The two are different questions and the contract serves them from different places.
+ * Without a release the result is the latest the case has **anywhere**, deliberately: that answers
+ * *does this case pass*, and the release flags answer *did it pass for the version we are shipping*.
+ *
+ * The project is the issue's own, never `--project`: the command needs no flag from a caller who can
+ * see several, and a proposal list read in another project would answer an empty one.
  */
 const issueCases: Command = {
   name: 'issue cases',
-  summary: 'The test cases a story is proven by, with their latest result',
-  usage: 'tcms issue cases ACME-118',
+  summary: 'An issue\'s linked and waiting test cases, and their results for a release',
+  usage: 'tcms issue cases ACME-118 [--stack NAME --release V]',
+  options: { stack: { type: 'string' }, release: { type: 'string' } },
   run: async (context) => {
-    const { client, out, json, request } = context;
-    const key = requireArg(context, 'issue');
+    const { client, out, json, options, request } = context;
+    const key = requireIssueKey(context, 'issue', 0);
+    const stackName = first(options['stack']);
+    const version = first(options['release']);
+    if ((stackName === undefined) !== (version === undefined)) {
+      throw new UsageError('--stack and --release go together: a version is unique only within a stack.');
+    }
 
-    const rows = await client.GET('/issues/{key}/test-cases', {
-      params: { path: { key } },
+    const path = { key };
+    const [linked, waiting, issue] = await Promise.all([
+      client.GET('/issues/{key}/test-cases', { params: { path }, tcms: request }),
+      client.GET('/issues/{key}/case-suggestions', { params: { path }, tcms: request }),
+      client.GET('/issues/{key}', { params: { path }, tcms: request }),
+    ]);
+    const proposals = await client.GET('/projects/{projectId}/ai-proposals', {
+      params: { path: { projectId: issue.projectId }, query: { issueKey: key } },
       tcms: request,
     });
 
-    if (json) return out.json(rows);
-
-    table(out, rows, [
-      { header: 'CASE', value: (row) => show(row.caseKey) },
-      { header: 'TITLE', value: (row) => show(row.title) },
-      // Null for a case nothing has ever executed, and printed as such: three nulls is a real
-      // state the contract requires be distinguishable from an endpoint that serves nothing.
-      { header: 'LAST RESULT', value: (row) => show(row.lastResultKind) },
-      { header: 'EXECUTED', value: (row) => showDate(row.lastExecutedAt) },
-      { header: 'VERSION', value: (row) => show(row.lastReleaseVersion) },
-    ]);
-
-    if (rows.length === 0) {
-      out.line();
-      out.line(`${key} has no linked test cases. Link them with: tcms issue cases set ${key} --case TC-311`);
+    let release: { name: string; results: components['schemas']['ReleaseIssueCases'] } | undefined;
+    if (stackName !== undefined && version !== undefined) {
+      const found = await releaseOf({ ...context, project: issue.projectId }, stackName, version);
+      release = {
+        name: `${found.stack.name} ${found.release.version}`,
+        results: await client.GET('/releases/{releaseId}/issues/{key}/cases', {
+          params: { path: { releaseId: found.release.id, key } },
+          tcms: request,
+        }),
+      };
     }
+
+    if (json) {
+      return out.json({
+        linked, waiting, proposed: proposals.items, ...(release ? { release: release.results } : {}),
+      });
+    }
+
+    if (release) printResults(out, key, release.name, release.results);
+    else printLinked(out, key, linked);
+    printWaiting(out, waiting, proposals.items);
   },
 };
 

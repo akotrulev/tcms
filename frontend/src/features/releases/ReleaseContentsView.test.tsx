@@ -5,14 +5,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, api } from '../../api/client'
 import type { PermissionKey, ReleaseContents } from '../../api/types'
 import {
+  aCaseCounts,
+  aCaseSuggestionRequest,
   aNeedLink,
   anAiJob,
   anAiJobPage,
   anAssistStatus,
   aPackWriteResult,
+  aRun,
   aReleaseArea,
   aReleaseContents,
   aReleaseIssue,
+  aReleaseIssueCases,
   aSmokeTest,
   aTestVerdictSummary,
   anIssueType,
@@ -71,6 +75,7 @@ function serve(served: ReleaseContents = cut(), keys: PermissionKey[] = MEMBER_K
     if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
     if (/^\/projects\/p1\/members$/.test(path)) return [MILO, NORA]
     if (/^\/releases\/rel1\/issues\/ACME-\d+\/verdicts$/.test(path)) return []
+    if (/^\/releases\/rel1\/issues\/ACME-\d+\/cases$/.test(path)) return aReleaseIssueCases()
     throw new Error(`unmocked read: ${path}`)
   }) as never)
   return vi.spyOn(api, 'put')
@@ -645,5 +650,112 @@ describe('writing sheets from the page (044, S1)', () => {
       'href',
       '/account/ai',
     )
+  })
+})
+
+describe('linked cases on the page (047, S3)', () => {
+  const counted = (n: number, counts: Parameters<typeof aCaseCounts>[0], overrides = {}) =>
+    issue(n, { cases: aCaseCounts(counts), ...overrides })
+  const chip = () => screen.getByTestId('ReleaseContents.CasesChip')
+  const suggestButtons = () => screen.queryAllByTestId('ReleaseContents.SuggestCasesButton')
+  const runButtons = () => screen.queryAllByTestId('ReleaseContents.RunCasesButton')
+
+  it.each([
+    ['one case, passed', { linked: 1, passed: 1 }, '1 case · 1 passed'],
+    ['a failure among them', { linked: 3, passed: 2, failed: 1 }, '3 cases · 2 passed, 1 failed'],
+    ['none run', { linked: 2, notRun: 2 }, '2 cases · 2 not run'],
+    [
+      'the other outcomes',
+      { linked: 3, passed: 1, blockedOrSkipped: 1, stale: 1 },
+      '3 cases · 1 passed, 1 blocked or skipped, 1 before the last change',
+    ],
+    ['only something to review', { toReview: 2 }, '2 to review'],
+    ['cases and something to review', { linked: 1, passed: 1, toReview: 1 }, '1 case · 1 passed · 1 to review'],
+  ])('counts %s in the row’s chip', async (_, counts, words) => {
+    serve(cut({ issues: [counted(1, counts)] }))
+    open()
+    await loaded()
+
+    expect(chip()).toHaveTextContent(words)
+    expect(chip()).toHaveAccessibleName(`${words}: test cases of ACME-1`)
+  })
+
+  it('shows no chip for an issue with nothing linked or waiting', async () => {
+    serve()
+    open()
+    await loaded()
+
+    expect(screen.queryByTestId('ReleaseContents.CasesChip')).not.toBeInTheDocument()
+  })
+
+  it('opens the cases from the chip on a closed release, with no verdict to record and no actions', async () => {
+    serve(cut({ status: 'CLOSED', issues: [counted(1, { linked: 1, passed: 1, caseIds: ['c1'] })] }))
+    const user = open()
+    await loaded()
+    expect(runButtons()).toHaveLength(0)
+    expect(suggestButtons()).toHaveLength(0)
+
+    await user.click(chip())
+
+    expect(await screen.findByTestId('Verdict.NoCases')).toBeInTheDocument()
+    expect(screen.queryByTestId('Verdict.SaveButton')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('Verdict.History')).not.toBeInTheDocument()
+  })
+
+  it('asks for the whole part whatever the filters show, and marks the rows it asks for', async () => {
+    serve(cut())
+    const served = vi.mocked(api.get).getMockImplementation()!
+    vi.mocked(api.get).mockImplementation((async (path: string) => {
+      if (path === '/assist') return anAssistStatus()
+      if (path.startsWith('/projects/p1/ai-jobs?')) return anAiJobPage({ items: [], total: 0 })
+      return served(path)
+    }) as never)
+    const post = vi
+      .spyOn(api, 'post')
+      .mockImplementation((async () => aCaseSuggestionRequest()) as never)
+    const user = open('?q=story+1')
+    await loaded()
+
+    await waitFor(() => expect(suggestButtons()).toHaveLength(1))
+    await user.click(suggestButtons()[0])
+
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(2))
+    expect(post.mock.calls.map(([path]) => path)).toEqual([
+      '/issues/ACME-1/case-suggestions/request',
+      '/issues/ACME-2/case-suggestions/request',
+    ])
+    expect(await screen.findByTestId('Story.LinkedCases.KeyPrompt')).toBeInTheDocument()
+  })
+
+  it('offers each part its own Run, over its issues’ cases', async () => {
+    serve({
+      ...split(),
+      issues: [
+        counted(1, { linked: 1, notRun: 1, caseIds: ['c1'] }),
+        counted(2, { linked: 1, notRun: 1, caseIds: ['c2'] }, { part: 2 }),
+      ],
+    })
+    const post = vi.spyOn(api, 'post').mockResolvedValue(aRun({ id: 'r9' }) as never)
+    const user = open()
+    await loaded()
+    const second = screen.getByRole('button', { name: 'Run cases for Checkout, part 2, Shoppers' })
+
+    await waitFor(() => expect(second).toBeEnabled())
+    await user.click(second)
+
+    await waitFor(() => expect(post).toHaveBeenCalled())
+    expect(post).toHaveBeenCalledWith(
+      '/projects/p1/runs',
+      expect.objectContaining({ name: '2.4 · Checkout, part 2', caseIds: ['c2'] }),
+      expect.anything(),
+    )
+  })
+
+  it('offers no Suggest with AI off', async () => {
+    serve()
+    open()
+    await loaded()
+
+    expect(suggestButtons()).toHaveLength(0)
   })
 })

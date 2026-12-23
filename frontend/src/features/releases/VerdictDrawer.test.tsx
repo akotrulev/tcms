@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, api } from '../../api/client'
 import type { ReleaseIssue, TestVerdict } from '../../api/types'
-import { aReleaseIssue, aTestVerdict, aTestVerdictSummary, aUserRef, anAttachment } from '../../test/fixtures'
+import { anAssistStatus, aReleaseContents, aReleaseIssue, aReleaseIssueCases, aTestVerdict, aTestVerdictSummary, aUserRef, anAttachment } from '../../test/fixtures'
 import { aFile, holdUploads, pasteFiles } from '../../test/files'
 import { MEMBER_KEYS, heldPermissions } from '../../test/permissions'
 import { createTestQueryClient } from '../../test/queryClient'
@@ -22,6 +22,7 @@ function open(props: Partial<VerdictDrawerProps> = {}) {
   const all: VerdictDrawerProps = {
     projectId: 'p1',
     releaseId: 'rel1',
+    release: aReleaseContents({ status: 'CUT' }),
     issue: ISSUE,
     saving: false,
     onRecord: vi.fn().mockResolvedValue(undefined),
@@ -56,6 +57,8 @@ beforeEach(() => {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) return heldPermissions(MEMBER_KEYS, {}, 'p1')
     if (path === '/releases/rel1/issues/SHP-1/verdicts') return history
+    if (path === '/releases/rel1/issues/SHP-1/cases') return aReleaseIssueCases()
+    if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
     throw new Error(`unmocked read: ${path}`)
   }) as never)
 })
@@ -238,6 +241,7 @@ describe('history and closing', () => {
         <VerdictDrawer
           projectId="p1"
           releaseId="rel1"
+          release={aReleaseContents({ status: 'CUT' })}
           issue={ISSUE}
           saving={false}
           onRecord={vi.fn()}

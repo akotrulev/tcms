@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Plan 047 Q4's acceptance tests, temporary (docs/specs/parallel-work-rules.md): B5 runs them, G1 folds them into
+       Tcms.IntegrationTests/Acceptance/CaseMapping and deletes this project. Not in Tcms.slnx. -->
+  <PropertyGroup>
+    <RootNamespace>Tcms.IntegrationTests</RootNamespace>
+    <!-- The name does not end in "Tests", so Directory.Build.props would not give it the test analyzers. -->
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="NUnit" />
+    <PackageReference Include="NUnit3TestAdapter" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Tcms.IntegrationTests/Tcms.IntegrationTests.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="NUnit.Framework" />
+  </ItemGroup>
+</Project>

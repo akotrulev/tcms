@@ -226,6 +226,15 @@ import type {
   ReleaseContents,
   ReleaseIssue,
   ReleasePartInput,
+  AiProposal,
+  AiProposalSummary,
+  CaseSuggestion,
+  CaseSuggestionsOutcome,
+  CaseSuggestionMaterial,
+  CaseSuggestionRequest,
+  ReleaseIssueCases,
+  ReleaseCase,
+  CaseCounts,
 } from '../api/types'
 
 /** A fixed instant, so a body carrying a timestamp does not carry a different one each run. */
@@ -1003,6 +1012,7 @@ export function aReleaseIssue(
     testState: 'TO_TEST',
     verdict: null,
     mergeWaiting: null,
+    cases: aCaseCounts(),
     ...rest,
     tasks: tasks.map((task) => ({ needs: [], mustTest: false, ...task })),
   }
@@ -1317,6 +1327,128 @@ export function anIssueTestCase(overrides: Partial<IssueTestCase> = {}): IssueTe
     lastResultKind: null,
     lastExecutedAt: null,
     lastReleaseVersion: null,
+    ...overrides,
+  }
+}
+
+/** A waiting suggestion of an existing case (plan 047). */
+export function aCaseSuggestion(overrides: Partial<CaseSuggestion> = {}): CaseSuggestion {
+  return {
+    id: 'sg1',
+    caseId: 'c1',
+    caseKey: 'TC-1',
+    caseTitle: 'A case',
+    reason: 'It checks the behaviour the issue changes.',
+    createdAt: AT,
+    createdBy: aUserRef(),
+    ...overrides,
+  }
+}
+
+export function aCaseSuggestionsOutcome(
+  overrides: Partial<CaseSuggestionsOutcome> = {},
+): CaseSuggestionsOutcome {
+  return { items: [{ caseKey: 'TC-1', added: true, skipped: null }], ...overrides }
+}
+
+/** An issue with no area, no sheet and nothing linked, decided or proposed. */
+export function aCaseSuggestionMaterial(
+  overrides: Partial<CaseSuggestionMaterial> = {},
+): CaseSuggestionMaterial {
+  return {
+    key: 'PRJ-1',
+    title: 'An issue',
+    type: anIssueType(),
+    summary: null,
+    description: null,
+    acceptanceCriteria: [],
+    comments: [],
+    parent: null,
+    tasks: [],
+    sheet: null,
+    areaId: null,
+    areaName: null,
+    candidates: [],
+    candidatesTruncated: false,
+    linked: [],
+    decided: [],
+    proposedTitles: [],
+    ...overrides,
+  }
+}
+
+export function aCaseSuggestionRequest(
+  overrides: Partial<CaseSuggestionRequest> = {},
+): CaseSuggestionRequest {
+  return { jobId: 'job1', ...overrides }
+}
+
+/** A linked case with no result for the release: the five result members are null together. */
+export function aReleaseCase(overrides: Partial<ReleaseCase> = {}): ReleaseCase {
+  return {
+    caseId: 'c1',
+    caseKey: 'TC-1',
+    title: 'A case',
+    lifecycleStatus: 'APPROVED',
+    outcome: 'NOT_RUN',
+    statusKind: null,
+    runId: null,
+    runKey: null,
+    executedBy: null,
+    executedAt: null,
+    ...overrides,
+  }
+}
+
+export function aReleaseIssueCases(overrides: Partial<ReleaseIssueCases> = {}): ReleaseIssueCases {
+  return { cases: [], suggestedResult: null, openRun: null, ...overrides }
+}
+
+/** Nothing linked and nothing to review. */
+export function aCaseCounts(overrides: Partial<CaseCounts> = {}): CaseCounts {
+  return {
+    linked: 0,
+    passed: 0,
+    failed: 0,
+    blockedOrSkipped: 0,
+    notRun: 0,
+    stale: 0,
+    toReview: 0,
+    caseIds: [],
+    ...overrides,
+  }
+}
+
+/** A proposal's row in the review queue, for no issue. */
+export function anAiProposalSummary(overrides: Partial<AiProposalSummary> = {}): AiProposalSummary {
+  return {
+    id: 'ap1',
+    title: 'A proposed case',
+    verdict: 'UNVERIFIED',
+    verdictSource: 'NONE',
+    status: 'PENDING',
+    createdAt: AT,
+    filedByAgent: true,
+    stepCount: 0,
+    issueKey: null,
+    reason: null,
+    ...overrides,
+  }
+}
+
+export function anAiProposal(overrides: Partial<AiProposal> = {}): AiProposal {
+  return {
+    id: 'ap1',
+    projectId: 'p1',
+    title: 'A proposed case',
+    verdict: 'UNVERIFIED',
+    verdictSource: 'NONE',
+    verifies: [],
+    status: 'PENDING',
+    createdAt: AT,
+    filedByAgent: true,
+    issueKey: null,
+    reason: null,
     ...overrides,
   }
 }

@@ -11,7 +11,13 @@ import {
   type UseFormRegister,
   type UseFormSetFocus,
 } from 'react-hook-form';
-import { Link as RouterLink, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import {
+  Link as RouterLink,
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom';
 import { ApiError } from '../../api/client';
 import {
   CaseSchema,
@@ -34,6 +40,9 @@ import { caseDimensions } from '../../lib/classification';
 import { ConditionEditDialog } from './ConditionEditDialog';
 import { ConditionsPanel } from './ConditionsPanel';
 import {
+  useAcceptProposal,
+  useAddIssueTestCases,
+  useAiProposal,
   useCase,
   useCaseDraft,
   useCaseFeature,
@@ -41,6 +50,7 @@ import {
   useClassification,
   useCreateCase,
   useCreateCondition,
+  useConditions,
   useDiscardCaseDraft,
   useParseGherkin,
   useRenderGherkin,
@@ -61,11 +71,13 @@ import { formatAge, plural } from '../../lib/format';
 import { useDebouncedValue } from '../../lib/useDebouncedValue';
 import { automationLabels, priorityLabels } from '../../lib/labels';
 import type {
+  AiProposal,
   CaseConditionRef,
   Condition,
   GherkinParseResult,
   StepSuggestion,
   TestCase,
+  TestCaseInput,
 } from '../../api/types';
 
 /**
@@ -259,6 +271,8 @@ function ErrorSummary({
 
 export function CaseEditorPage({ mode }: { mode: 'create' | 'edit' }) {
   const { projectId = '', caseId } = useParams();
+  const [searchParams] = useSearchParams();
+  const proposalId = mode === 'create' ? searchParams.get('proposal') : null;
   const existing = useCase(projectId, mode === 'edit' ? caseId : undefined);
 
   if (mode === 'edit') {
@@ -269,7 +283,69 @@ export function CaseEditorPage({ mode }: { mode: 'create' | 'edit' }) {
     );
   }
 
+  if (proposalId) {
+    return <ProposalCaseEditor key={proposalId} projectId={projectId} proposalId={proposalId} />;
+  }
+
   return <CaseEditorForm mode="create" projectId={projectId} existing={undefined} />;
+}
+
+/** A proposal still waiting, with a case that can be read: what the editor can be filled from. */
+type EditableProposal = AiProposal & { testCase: TestCaseInput };
+
+const isEditable = (proposal: AiProposal): proposal is EditableProposal =>
+  proposal.status === 'PENDING' && !!proposal.testCase;
+
+/**
+ * `?proposal=<id>` (plan 047, S2): the editor filled from a proposed case. Once open, the proposal is
+ * no longer read, so neither a refetch nor the accept itself replaces what is on screen.
+ */
+function ProposalCaseEditor({ projectId, proposalId }: { projectId: string; proposalId: string }) {
+  const [opened, setOpened] = useState<EditableProposal>();
+  const proposal = useAiProposal(projectId, opened ? undefined : proposalId);
+  if (!opened && proposal.data && isEditable(proposal.data)) setOpened(proposal.data);
+
+  if (opened) {
+    return (
+      <CaseEditorForm mode="create" projectId={projectId} existing={undefined} proposal={opened} />
+    );
+  }
+
+  return (
+    <DataRegion
+      testId={`${TestIdPrefix}.Proposal`}
+      state={{ ...proposal, refetch: () => void proposal.refetch() }}
+    >
+      {(row) => (
+        <div className="max-w-[74ch] px-4 py-6 md:px-8" data-testid={`${TestIdPrefix}.ProposalClosed`}>
+          <Banner tone="warn">
+            <span>
+              {row.status === 'PENDING'
+                ? 'This proposal can no longer be read as a test case, so it cannot be edited.'
+                : 'This proposal has already been decided.'}{' '}
+              <RouterLink
+                to={
+                  row.issueKey
+                    ? `/issues/${row.issueKey}`
+                    : `/projects/${projectId}/generated-cases/${row.id}`
+                }
+              >
+                {row.issueKey ? `Back to ${row.issueKey}` : 'Back to the proposal'}
+              </RouterLink>
+            </span>
+          </Banner>
+        </div>
+      )}
+    </DataRegion>
+  );
+}
+
+/** The filed case in the form's shape, by the reader a restored draft goes through. */
+function proposalValues(proposal: EditableProposal): CaseInput {
+  return fromCasePayload({
+    ...proposal.testCase,
+    suiteId: proposal.testCase.suiteId ?? proposal.suiteId,
+  });
 }
 
 /**
@@ -441,13 +517,26 @@ function CaseEditorForm({
   mode,
   projectId,
   existing,
+  proposal,
 }: {
   mode: 'create' | 'edit';
   projectId: string;
   existing: TestCase | undefined;
+  /** Plan 047: a new case filled from this proposal, saved by accepting it. */
+  proposal?: EditableProposal;
 }) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const from = (useLocation().state as { from?: string } | null)?.from;
+  const accept = useAcceptProposal(projectId);
+  const linkCases = useAddIssueTestCases(projectId);
+  /* Where the person came from; opened by address, the issue or else the proposal. */
+  const proposalReturn =
+    proposal &&
+    (from ??
+      (proposal.issueKey
+        ? `/issues/${proposal.issueKey}`
+        : `/projects/${projectId}/generated-cases/${proposal.id}`));
   const suites = useSuites(projectId);
   const dimensions = useClassification(projectId);
   const gate = useCan(projectId);
@@ -513,7 +602,7 @@ function CaseEditorForm({
   } = useForm<CaseInput>({
     resolver: zodResolver(CaseSchema),
     mode: 'onBlur',
-    defaultValues: {
+    defaultValues: proposal ? proposalValues(proposal) : {
       title: existing?.title ?? '',
       // '' is UNFILED, not "missing" (§96) — see caseSchema. The submit maps '' back to null.
       suiteId: existing?.suiteId ?? carriedSuiteId,
@@ -596,7 +685,8 @@ function CaseEditorForm({
 
   /** Where the raw text is buffered — one key per case, `new` included. See `caseTextBuffer`. */
   const textKey = caseTextKey(projectId, existing?.id ?? null);
-  const [bufferedText] = useState(() => readCaseText(textKey));
+  /* A proposal is never buffered: both buffers are the blank new case's, and neither may touch it. */
+  const [bufferedText] = useState(() => (proposal ? null : readCaseText(textKey)));
 
   /*
     The buffer is written from a DEBOUNCED copy of the text rather than on every keystroke: the
@@ -606,9 +696,9 @@ function CaseEditorForm({
   */
   const settledText = useDebouncedValue(documentText, 1000);
   useEffect(() => {
-    if (!seeded) return;
+    if (!seeded || proposal) return;
     writeCaseText(textKey, settledText);
-  }, [seeded, settledText, textKey]);
+  }, [seeded, proposal, settledText, textKey]);
 
   /*
     SEEDING THE DOCUMENT — once, and only in edit mode.
@@ -621,11 +711,13 @@ function CaseEditorForm({
     The `Feature:` line is lifted out into chrome — see `splitFeatureLine` and 003 C3.
   */
   const renderText = render.mutateAsync;
+  /** The form opened holding a case, so its document has to be rendered before it can be read. */
+  const startsFilled = (mode === 'edit' && !!existing) || !!proposal;
   useEffect(() => {
-    if (seeded || mode !== 'edit' || !existing) return;
+    if (seeded || !startsFilled) return;
     setSeeded(true);
     if (migrationBlocked) {
-      setDocumentText(existing.gherkinSource ?? '');
+      setDocumentText(existing?.gherkinSource ?? '');
       return;
     }
     void renderText(toCasePayload(getValues()))
@@ -640,12 +732,12 @@ function CaseEditorForm({
           first blur commit that guess over the case's real steps.
         */
       });
-  }, [seeded, mode, existing, migrationBlocked, renderText, getValues]);
+  }, [seeded, startsFilled, existing, migrationBlocked, renderText, getValues]);
 
   useEffect(() => {
-    if (mode !== 'create' || seeded) return;
+    if (startsFilled || mode !== 'create' || seeded) return;
     setSeeded(true);
-  }, [mode, seeded]);
+  }, [startsFilled, mode, seeded]);
 
   /** The standing corpus — one mount per page, its own key, its own hook. See `useStepCorpus`. */
   const corpus = useStepCorpus(projectId);
@@ -670,6 +762,16 @@ function CaseEditorForm({
     if (ref.conditionId) titleById.set(ref.conditionId, ref.title);
   }
   for (const condition of createdConditions) titleById.set(condition.id, condition.title);
+  /* A proposal names its preconditions by id alone; without their titles a commit creates copies. */
+  const proposedConditions = useConditions(
+    projectId,
+    '',
+    'PRE',
+    (proposal?.testCase.preconditions?.length ?? 0) > 0,
+  );
+  if (proposal) {
+    for (const condition of proposedConditions.data ?? []) titleById.set(condition.id, condition.title);
+  }
 
   const automationStatus = watch('automationStatus');
   const suiteId = watch('suiteId');
@@ -725,7 +827,7 @@ function CaseEditorForm({
         raced the server's render. The refusal for a render that actually failed is the alert above
         the document; this is the arm for the seconds before it lands.
       */
-      if (mode === 'edit' && committedText === null) return true;
+      if (startsFilled && committedText === null) return true;
       // Otherwise an empty document is not a refusal either — it is a case nobody has written yet,
       // and the schema's "Add at least one step" is the sentence that belongs to it, on Save.
       setRefusal(null);
@@ -760,6 +862,15 @@ function CaseEditorForm({
       refusal therefore lands AT THE LINE and names the permission, rather than at Save; and for a
       caller without the grant the block is read-only chrome rather than an invitation.
     */
+    if (proposedConditions.isLoading || proposedConditions.isError) {
+      setRefusal({
+        message:
+          'This proposal’s preconditions have not been read from the library yet, so the Background '
+          + 'cannot be checked. Try again in a moment.',
+        line: sectionLine(text, 'Background'),
+      });
+      return false;
+    }
     const wanted = result.background.map((entry) => entry.title);
     const current = getValues('preconditionIds').map((id) => titleById.get(id) ?? '');
     if (!sameLines(wanted, current)) {
@@ -840,7 +951,7 @@ function CaseEditorForm({
   const draftQuery = useCaseDraft(projectId, mode === 'edit' ? existing?.id : undefined);
   const saveDraft = useSaveCaseDraft(projectId, existing?.id ?? '');
   const discardDraft = useDiscardCaseDraft(projectId, existing?.id ?? '');
-  const newCaseDraft = useNewCaseDraft(projectId, mode === 'create');
+  const newCaseDraft = useNewCaseDraft(projectId, mode === 'create' && !proposal);
 
   const [restoreDecided, setRestoreDecided] = useState(false);
   const offeredDraft:
@@ -867,7 +978,12 @@ function CaseEditorForm({
   const draftSettled = mode === 'create' || draftQuery.isSuccess || draftQuery.isError;
 
   const autosaveEnabled =
-    (mode === 'create' || !!existing) && draftSettled && !promptOpen && isDirty && !isSubmitting;
+    !proposal &&
+    (mode === 'create' || !!existing) &&
+    draftSettled &&
+    !promptOpen &&
+    isDirty &&
+    !isSubmitting;
 
   const saveDraftContent = (content: Record<string, unknown>) =>
     mode === 'create'
@@ -902,7 +1018,21 @@ function CaseEditorForm({
     const payload = toCasePayload(data);
 
     try {
-      if (mode === 'edit' && existing) {
+      if (proposal) {
+        /* The filed case first: it may carry fields this editor has no control for. */
+        const testCase = { ...proposal.testCase, ...payload } as TestCaseInput;
+        const created = await accept.mutateAsync({ proposalId: proposal.id, testCase });
+        if (proposal.issueKey) {
+          /* The server links it too, a moment later, so a failure here is announced and passed by. */
+          await linkCases
+            .mutateAsync({ key: proposal.issueKey, input: { caseIds: [created.id] } })
+            .catch(() => {});
+        }
+        toast(`Created ${created.key}`, { variant: 'success' });
+        /* With nowhere to go back to, the case it made. */
+        const back = from ?? (proposal.issueKey ? `/issues/${proposal.issueKey}` : null);
+        navigate(back ?? `/projects/${projectId}/cases/${created.id}`);
+      } else if (mode === 'edit' && existing) {
         const saved = await updateCase.mutateAsync({ ...payload, lockVersion: existing.lockVersion });
 
         /*
@@ -939,6 +1069,14 @@ function CaseEditorForm({
         const entries = Object.entries(error.fieldErrors ?? {});
         for (const [field, messages] of entries) {
           setError(field as keyof CaseInput, { type: 'server', message: messages.join(' ') });
+        }
+        /* A filed case can be refused on a field this editor draws nowhere. */
+        const unseen = entries.filter(([field]) => !(field in FIELD_LABELS) && !field.startsWith('steps'));
+        if (proposal && unseen.length > 0) {
+          setError('root', {
+            type: 'server',
+            message: unseen.map(([field, messages]) => `${field}: ${messages.join(' ')}`).join(' '),
+          });
         }
         const first = entries[0]?.[0] as keyof CaseInput | undefined;
         if (first) setFocus(first);
@@ -985,7 +1123,8 @@ function CaseEditorForm({
     The browser-tab title and the arrival announcement, raised here rather than by `PageHeader`,
     because the strip is a bare `PageStrip` and the announcement is this screen's own.
   */
-  const pageTitle = mode === 'edit' ? `Edit ${existing?.key ?? 'case'}` : 'New test case';
+  const createTitle = proposal ? 'Proposed test case' : 'New test case';
+  const pageTitle = mode === 'edit' ? `Edit ${existing?.key ?? 'case'}` : createTitle;
   const announce = useAnnounce();
   useEffect(() => {
     announce(`${pageTitle} page loaded`);
@@ -1013,6 +1152,9 @@ function CaseEditorForm({
    */
   const automationRefused = !!errors.automationKey || !!errors.notAutomatableReason;
   const rowOpen = (key: string) => opened[key] === true || (key === 'automation' && automationRefused);
+
+  const createLabel = proposal ? 'Accept case' : 'Create case';
+  const submitLabel = mode === 'edit' ? 'Save changes' : createLabel;
 
   return (
     <form
@@ -1044,15 +1186,17 @@ function CaseEditorForm({
         actions={
         <div className="flex items-center gap-2" data-testid={`${TestIdPrefix}.CommitBar`}>
           <div className="hidden min-w-0 max-w-[420px] flex-1 md:block">
-            <CaseDraftStatus
-              control={control}
-              getValues={getValues}
-              enabled={autosaveEnabled}
-              save={saveDraftContent}
-              commitLabel={mode === 'edit' ? 'Save changes' : 'Create case'}
-              testId={`${TestIdPrefix}.DraftStatus`}
-              inline
-            />
+            {!proposal && (
+              <CaseDraftStatus
+                control={control}
+                getValues={getValues}
+                enabled={autosaveEnabled}
+                save={saveDraftContent}
+                commitLabel={mode === 'edit' ? 'Save changes' : 'Create case'}
+                testId={`${TestIdPrefix}.DraftStatus`}
+                inline
+              />
+            )}
           </div>
           {existing && (
             <span
@@ -1065,7 +1209,10 @@ function CaseEditorForm({
           <Button
             variant="ghost"
             onClick={() =>
-              navigate(existing ? `/projects/${projectId}/cases/${existing.id}` : `/projects/${projectId}/cases`)
+              navigate(
+                proposalReturn ??
+                  (existing ? `/projects/${projectId}/cases/${existing.id}` : `/projects/${projectId}/cases`),
+              )
             }
             data-testid={`${TestIdPrefix}.Cancel`}
           >
@@ -1084,9 +1231,9 @@ function CaseEditorForm({
                       ? 'Nothing has changed yet'
                       : undefined
                 }
-                data-testid={`${TestIdPrefix}.Submit`}
+                data-testid={`${TestIdPrefix}.${proposal ? 'AcceptProposal' : 'Submit'}`}
               >
-                {isSubmitting ? 'Saving…' : mode === 'edit' ? 'Save changes' : 'Create case'}
+                {isSubmitting ? 'Saving…' : submitLabel}
               </Button>
             )}
           </PermissionGate>
@@ -1145,6 +1292,25 @@ function CaseEditorForm({
             </div>
           )}
 
+          {proposal && (
+            <div className="mb-5 max-w-[74ch]" data-testid={`${TestIdPrefix}.FromProposal`}>
+              <Banner tone="steel">
+                <span>
+                  {proposal.issueKey ? (
+                    <>
+                      A case proposed for{' '}
+                      <RouterLink to={`/issues/${proposal.issueKey}`}>{proposal.issueKey}</RouterLink>
+                      {proposal.reason ? `: ${proposal.reason}` : '.'}
+                    </>
+                  ) : (
+                    'A proposed case.'
+                  )}{' '}
+                  Accepting creates what is on screen.
+                </span>
+              </Banner>
+            </div>
+          )}
+
           {errors.root && (
             <div className="mb-5 max-w-[74ch]" data-testid={`${TestIdPrefix}.Error`}>
               <Banner tone="bad">
@@ -1171,7 +1337,7 @@ function CaseEditorForm({
             the render draws three answers to it. On an EDIT there is already a case on screen, so
             offering to start from something else would be offering to overwrite it.
           */}
-          {mode === 'create' && started === null && !promptOpen && (
+          {mode === 'create' && !proposal && started === null && !promptOpen && (
             <CaseStarts
               projectId={projectId}
               onWrite={() => setStarted('WRITE')}
