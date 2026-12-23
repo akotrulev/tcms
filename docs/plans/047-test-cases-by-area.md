@@ -5,15 +5,15 @@ fits, a person decides, and in a cut release the linked cases' results stand bes
 in and can be run from there.
 Spec: `docs/specs/2026-12-20-test-cases-by-area-design.md` (system plan 024, F12).
 
-**Status:** Built 2026-12-23: C1, TD1, TD2, Q1–Q6, B1, B2, B3, B4, T1, FE1 and FE2 (the contract, the schema,
-suggestions and proposals for an issue and a release’s case results in the API, the MCP tools and the CLI command, both
-screens). Next: B5 (the suggestion job), then E1, G1 and DOC1. Not built: `requestCaseSuggestions` answers `501`. Built
-and unverified: the screens have met only the contract's fetch doubles, never the server; no test asserts the spans
-`tracker.cases.suggest` and `tracker.cases.release_read`, the counter `tcms.tracker.case_suggestions` or B3's log lines;
-B4 did not run plan 041’s or 043’s tests over the files it changed; each task's As built lists the rest. Red on this
-branch, left for G1 (its block): `TestingJourneys`, `PackJourneys`, `contractFixtures.test.ts`. The only metered work is
-the evaluation and one real run, both the owner's (`## Go-live checks`). Re-planned 2026-12-22 to plan format v7 (D11);
-runs after plan 044 (D8).
+**Status:** Built 2026-12-23: C1, TD1, TD2, Q1–Q6, B1–B5, T1, FE1 and FE2 (the contract, the schema, suggestions
+and proposals for an issue, a release’s case results and the request for suggestions with its `case.suggest` job in the
+API, the MCP tools and the CLI command, both screens). Next: E1, then G1 and DOC1. No operation of the contract is a
+stub. Built and unverified: the screens have met only the contract's fetch doubles, never the server; no model has read
+`SuggestCases.md`; no test asserts the spans `tracker.cases.suggest` and `tracker.cases.release_read`, the counter
+`tcms.tracker.case_suggestions` or B3's and B5's log lines; B4 did not run plan 041’s or 043’s tests over the files it
+changed; each task's As built lists the rest. Red on this branch, left for G1 (its block): `TestingJourneys`,
+`PackJourneys`, `contractFixtures.test.ts`. The only metered work is the evaluation and one real run, both the owner's
+(`## Go-live checks`). Re-planned 2026-12-22 to plan format v7 (D11); runs after plan 044 (D8).
 
 **Runs after:** 044
 
@@ -272,6 +272,15 @@ naming no stack is offered while one stack has the version; an aborted or delete
 results do not count. (4) A closed release serves `suggestedResult` and `openRun` as computed (OQ10). (5) An open
 release’s contents count cases by the same rule. Cost: B4 changed plan 043’s `TestVerdictService.cs`.
 
+**D30 — What B5 built beyond its three files (2026-12-23, B5).** The plan names `SuggestCasesJob.cs`,
+`SuggestCases.md` and `CaseSuggestionRequestEndpoints.cs`. The endpoint calls a service and reads no `DbContext` (the
+be-dotnet API rule), so there are also `CaseSuggestionRequestService.cs`, `CaseSuggestionRequestOutcome.cs` and
+`CaseSuggestionIssues.cs` (the SQL read of `issue`, D6). Outside `Tcms.Assist`: `ProblemResults.AssistDisabled()` in
+`Tcms.Http`, and the line in `backend/Dockerfile.dockerignore` that readmits `SuggestCases.md` to the image (without it
+`ImageContextTests` is red and `dotnet publish` in the image finds no file). The checks run reach, then person, then
+`project:contribute`, then AI on: a token on an instance with AI off reads `person-required`, not `assist-disabled`.
+Cost: none.
+
 ## Answered questions
 
 None: the interview asked no direction question; the spec's `## Defaults taken` and `## Engineering calls`
@@ -486,6 +495,17 @@ suggestions on a real issue and read what comes back.
 - `Tcms.Assist/Jobs/SuggestCasesJob.cs` and `SuggestCases.md` (embedded): kind `case.suggest`, the spec’s “What is suggested and what is proposed” as instructions, input `{issueKey}`, subject the issue, dedupe `case.suggest:{issueId}`.
 - `Tcms.Assist/CaseSuggestionRequestEndpoints.cs`: resolve the issue by SQL, require a session (`person-required`), `409 assist-disabled`, enqueue with the asker, not unattended.
 - **Not in B5:** the tools themselves (T1), the evaluation (E1).
+- **As built (2026-12-23):** `backend/src/Tcms.Assist/`: `Jobs/SuggestCasesJob.cs` (kind `case.suggest`, title “Suggest
+  test cases for an issue”, not unattended, the four tools; its end raises nothing), `Jobs/SuggestCases.md` (embedded;
+  the run appends `## This run` with the issue key, nothing a person wrote), `CaseSuggestionRequestEndpoints.cs`,
+  mapped from `MapAssistEndpoints`, and the three files of D30. One `Information` log per request (job, issue, project,
+  user ids); no span or counter of its own, F6 counts the jobs. The last stub is gone:
+  `ContractRouteTableTests.cs` asserts no stubbed operation, and the `…UntilPlan047…` rows are deleted. Unit tests:
+  `SuggestCasesJobTests`, `SuggestCasesRequestTests` (30 cases); eight deliberate breaks of the guards failed eight of
+  them. Q4 needed **no wiring repair**. Gate: build 0 warnings, 0 errors; format clean; `~SuggestCases` 30/30;
+  `Tcms.Acceptance.047Q4` 5/5; `Tcms.ContractTests` 47/47; `Tcms.ArchitectureTests` 158/158. **Unverified:** no model
+  has read the instructions (E1), no test asserts the log line, the image was not built, coverage not measured.
+
 
 ### Q5 — web journey tests: J1–J4, AI off and the closed release
 
@@ -705,62 +725,9 @@ they run beside B4 and B5; FE2 follows FE1, and E1 follows B5 and runs beside T1
 beside FE1 or FE2, Q6 never beside T1, and no two `fe` tasks or two `ts` tasks run together (D12). G1 waits
 for B5, T1, FE2 and E1, then DOC1.
 
-Every task is live. Landed: C1, TD1, TD2, Q6, Q5, T1, B1, FE1, Q2, Q1, Q4, Q3, B2, FE2, B3, B4.
+Every task is live. Landed: C1, TD1, TD2, Q6, Q5, T1, B1, FE1, Q2, Q1, Q4, Q3, B2, FE2, B3, B4, B5.
 
 ---
-
-### B5 — the suggestion job and its request (be-dotnet, be)
-
-````
-Depends on: Q4, B4
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B5 of docs/plans/047-test-cases-by-area.md: the suggestion job and its request.
-
-Deliverable: `requestCaseSuggestions` stores a `case.suggest` job for the asker, or answers the open one, and the job's claim carries `SuggestCases.md` and exactly §2's four tools. Q4's 5 acceptance tests pass, and unit tests of its own cover its branches.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. CLAUDE.md.
-2. `docs/specs/2026-12-20-test-cases-by-area-design.md`: `## Architecture`, `## Data flow`, `## Error handling`.
-3. The plan: §2, D6, D11, task B5.
-4. backend/tests/Tcms.Acceptance.047Q4/ (the tests you turn green; read-only).
-5. `backend/src/Tcms.Assist/`: `IAiJobKind`, `IAiJobs`, `Jobs/SortIssues.md`, the server-agent check endpoint.
-6. The plan’s “Close-out — every task”.
-
-Build:
-- `Tcms.Assist/Jobs/SuggestCasesJob.cs` and `SuggestCases.md` (embedded): kind `case.suggest`, the spec’s “What is suggested and what is proposed” as instructions, input `{issueKey}`, subject the issue, dedupe `case.suggest:{issueId}`.
-- `Tcms.Assist/CaseSuggestionRequestEndpoints.cs`: resolve the issue by SQL, require a session (`person-required`), `409 assist-disabled`, enqueue with the asker, not unattended.
-- Unit tests in `tests/Tcms.Assist.UnitTests/` named `SuggestCases…`, designed branch by branch (the 80% floor is G1’s to measure); measure no coverage here.
-
-Not in B5: the tools themselves (T1), the evaluation (E1).
-
-Traps:
-- Assist is a leaf module: it reads `issue` by SQL and references no Tracker type.
-- Text from an issue reaches the model only through the read tool, never pasted into the instructions.
-- Set the job’s `SubjectKey` to the issue key (D17): the web app matches a job to its issue by it.
-- B3: a `propose` can be refused with `409 already-proposed` (the title is waiting or rejected for the issue) or
-  `too-many-proposals` (10 waiting): the instructions say not to retry either under another spelling. A case naming no area
-  is filed with the issue's.
-- Where `SuggestCases.md` names tool inputs (Q6): both tools take `issue`; read `view`; write `action` `suggest` with `suggestions: [{caseKey, reason}]`, or `propose` with `testCase` and `reason`.
-- Q5 and Q6 may be running beside you in frontend/ and packages/, and T1, FE1 and FE2 may be: touch only backend/.
-
-- Q4: a CI token holds no `project:contribute`, and TP-033 wants `403 person-required` from it, not `forbidden`: check for a person before the permission (`ProblemResults.PersonRequired()` in `Tcms.Http`; Identity’s `RequireSession()` answers another type and Assist may not reference it).
-- B1 (D21): yours is the last stub. Delete `StubbedUntilPlan047` and its `.Except` in `ContractParameterBindingTests.cs` and the `StubbedUntilPlan047B5` row and constant in `ContractConventionTests.Pairing.cs`, and put `ContractRouteTableTests.cs` back to `Assert.That(stubbed, Is.Empty, "every operation of the contract has its own endpoint")`.
-
-Gate: own tests
-  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test tests/Tcms.Assist.UnitTests --filter "FullyQualifiedName~SuggestCases"
-  dotnet test tests/Tcms.Acceptance.047Q4
-  dotnet test tests/Tcms.ContractTests
-  dotnet test tests/Tcms.ArchitectureTests
-Do not run the unfiltered suites.
-
-Commit: `feat(assist): the case suggestion job (047 B5)`.
-
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### E1 — the evaluation (qa-llm-dotnet, qa)
 
@@ -787,6 +754,12 @@ Traps:
 - No key, no vendor call: the gate proves only that the assertions can fail.
 - Rows (test plan §10.3b): TP-074–TP-078. An issue with no area has no candidates (the job searches by words) and this evaluation has no tool: that example carries the search results as part of its input. Plant the instruction in the issue, a comment, the sheet and a candidate case.
 - You run beside T1, FE1 and FE2: touch only backend/evals/case-suggest/.
+- B5: `SuggestCases.md` holds the standing instructions only; the server appends a blank line, `## This run`, a blank
+  line and ``- `issue`: `KEY` `` (`SuggestCasesJob.Instructions`), so the prompt appends the same. The text tells the model
+  to work through four tools and the evaluation has none: the prompt says what stands in for them and asks for the JSON.
+- B5: if you reword `SuggestCases.md`, `SuggestCasesJobTests` pins phrases of it: also run
+  `cd backend && dotnet test tests/Tcms.Assist.UnitTests --filter "FullyQualifiedName~SuggestCases"`, and keep each
+  pinned rule, changing a test's phrase only to follow the wording.
 
 Gate: own tests — `cd backend/evals/case-suggest && npx promptfoo validate && npx promptfoo eval --providers echo` ends failed on the assertions (an echo answers nothing right), which proves they can fail.
 

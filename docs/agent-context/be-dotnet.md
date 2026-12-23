@@ -1,7 +1,8 @@
 <!-- orientation-cache v1 -->
 # be-dotnet — orientation cache
 
-**Last verified:** 2026-12-23 (047 B4; uncommitted at the time, the queue commits). Delta over 047 B3: the "Release case results" section at the end.
+**Last verified:** 2026-12-23 (047 B5; uncommitted at the time, the queue commits). Delta over 047 B4: the "Case suggestion request" section at the end.
+**Before that:** 2026-12-23 (047 B4; uncommitted at the time, the queue commits). Delta over 047 B3: the "Release case results" section at the end.
 **Before that:** 2026-12-23 (047 B3; uncommitted at the time, the queue commits). Delta over 047 B2: the "Proposals for an issue" section at the end.
 **Before that:** 2026-12-23 (047 B2; uncommitted at the time, the queue commits). Delta over 047 B1: the "Case suggestions" section at the end.
 **Before that:** 2026-12-23 (047 B1; uncommitted at the time, the queue commits). Delta over 044 G1: the "Case suggestions schema" section at the end.
@@ -1285,6 +1286,14 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `result = 'FAIL'` (plan 047 D29).
 - A release closes only with a passed smoke test: a test calls `StepClient.SmokeAsync` before `CloseAsync`.
 
+## Case suggestion request (047 B5, 2026-12-23)
+- `Tcms.Assist/`: `Jobs/SuggestCasesJob` (+ embedded `SuggestCases.md`), `CaseSuggestionRequestEndpoints` →
+  `CaseSuggestionRequestService` (reach → person → `project:contribute` → AI on), `CaseSuggestionIssues` (SQL over
+  `issue`). `ProblemResults.AssistDisabled()`. Every contract operation now has its own endpoint: no stubs, no
+  `…UntilPlan047…` rows.
+- A new embedded `.md` also needs `!backend/src/…` in `backend/Dockerfile.dockerignore` (`ImageContextTests`).
+- A new AI job kind: implement `IAiJobKind`, `TryAddEnumerable` it in `AddTcmsAssist`; `IAiJobs.EnqueueAsync` dedupes.
+
 ## Session log (047)
 - 2026-12-23 · BUILD (047 B1) · Cache verdict DELTA (044 committed; fingerprints unchanged). Build + format clean, 23
   contract-gen, 157 architecture, 157 `.Schema.` integration, 47 contract; every `*.UnitTests` green but one Storage test
@@ -1295,3 +1304,5 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   Q2's 7 on their first run, 47 contract, 157 architecture green; no wiring repair.
 - 2026-12-23 · BUILD (047 B4) · Cache verdict TRUST (B1–B3's seams). Build + format clean, 41 `CaseResultRules`, 6
   `RunReleaseStack`, Q3's 9 (one setup repair, TP-031), 47 contract, 157 architecture green.
+- 2026-12-23 · BUILD (047 B5) · Cache verdict TRUST (B1–B4's seams). Build + format clean, 30 `~SuggestCases`, Q4's 5 on
+  their first run, 47 contract, 158 architecture green; no wiring repair.

@@ -35,6 +35,7 @@ public static partial class AssistEndpoints
         api.MapPost(AgentRoute + "/check", CheckAgentAsync)
             .GateWhenAiIsOff(HttpMethods.Post, Agent + "/check").RequirePermission("project:settings");
         MapJobs(api);
+        api.MapCaseSuggestionRequestEndpoint();
         MapGateway(api);
         return api;
     }

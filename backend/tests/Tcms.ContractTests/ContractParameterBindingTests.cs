@@ -63,17 +63,10 @@ public sealed class ContractParameterBindingTests
             .ToList();
     }
 
-    private static readonly string[] StubbedUntilPlan047 =
-    [
-        // B5
-        "POST /issues/{key}/case-suggestions/request",
-    ];
-
     [Test]
     public void Should_ServeTheOperation_When_TheContractDeclaresIt()
     {
-        var unserved = _served.Where(served => served.Handler is null).Select(served => served.Operation.ToString())
-            .Except(StubbedUntilPlan047);
+        var unserved = _served.Where(served => served.Handler is null).Select(served => served.Operation.ToString());
 
         Assert.Multiple(() =>
         {

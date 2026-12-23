@@ -131,6 +131,11 @@ public static class ProblemResults
         409, "That job cannot be claimed", "It is already running or has ended. Reload the list to see where it stands.",
         type: "job-not-claimable");
 
+    /// <summary>Plan 047: AI work was asked for on an instance with AI switched off.</summary>
+    public static ProblemResult AssistDisabled() =>
+        Create(409, "AI is switched off", "This instance runs no AI work. Cases can still be linked by hand.",
+            type: "assist-disabled");
+
     /// <summary>Another release of the same stack has this version, in any case (plan 036).</summary>
     public static ProblemResult ReleaseVersionTaken(string version) =>
         Create(409, "That release already exists",
