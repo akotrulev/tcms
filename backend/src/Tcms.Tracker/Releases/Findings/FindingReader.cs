@@ -129,10 +129,38 @@ internal sealed class FindingReader(
             version: summary.Version);
     }
 
+    /// <summary>A finding by its id, for a read that has passed its own gate on the issue it names.</summary>
+    public async Task<FindingView> ReadAsync(Guid findingId, CancellationToken cancellationToken) =>
+        await ReadAsync(
+            await db.Set<ReleaseFindingRow>().AsNoTracking()
+                .SingleAsync(finding => finding.Id == findingId, cancellationToken),
+            cancellationToken);
+
+    /// <summary>The findings found in an issue and those logged to it, newest first.</summary>
+    public async Task<(IReadOnlyList<FindingSummary> FoundIn, IReadOnlyList<FindingSummary> LoggedTo)> OfIssueAsync(
+        Guid projectId, Guid issueId, CancellationToken cancellationToken)
+    {
+        var rows = await db.Set<ReleaseFindingRow>().AsNoTracking()
+            .Where(finding => finding.ProjectId == projectId
+                && (finding.FoundInIssueId == issueId || finding.IssueId == issueId))
+            .OrderByDescending(finding => finding.CreatedAt).ThenByDescending(finding => finding.Id)
+            .ToListAsync(cancellationToken);
+        var shown = await SummariesAsync(projectId, rows, cancellationToken);
+        var placed = rows.Zip(shown).ToList();
+        return (
+            [.. placed.Where(pair => pair.First.FoundInIssueId == issueId).Select(pair => pair.Second)],
+            [.. placed.Where(pair => pair.First.IssueId == issueId).Select(pair => pair.Second)]);
+    }
+
     /// <summary>Findings of one project as rows of a list, in the order given, read once for all of them.</summary>
     public async Task<IReadOnlyList<FindingSummary>> SummariesAsync(
         Guid projectId, IReadOnlyList<ReleaseFindingRow> findings, CancellationToken cancellationToken)
     {
+        if (findings.Count == 0)
+        {
+            return [];
+        }
+
         var context = await ContextAsync(findings, await AreasAsync(projectId, cancellationToken), [], cancellationToken);
         return findings.Select(finding => SummaryOf(finding, context)).ToList();
     }

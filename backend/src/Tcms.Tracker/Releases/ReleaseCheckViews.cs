@@ -4,11 +4,11 @@ using Tcms.Project;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 using Tcms.Tracker.Attachments;
+using Tcms.Tracker.Releases.Findings;
 using Tcms.Tracker.Releases.Runs;
 using AttachmentRow = Tcms.Storage.Persistence.Attachment;
 using AttachmentView = Tcms.Http.Contract.Attachment;
 using ReleaseCheckRow = Tcms.Tracker.Persistence.ReleaseCheck;
-using ReleaseFindingRow = Tcms.Tracker.Persistence.ReleaseFinding;
 using ReleaseRow = Tcms.Tracker.Persistence.Release;
 using StackRow = Tcms.Tracker.Persistence.Stack;
 
@@ -49,9 +49,7 @@ internal sealed class ReleaseCheckViews(
         var runIds = checks.Select(check => check.RunId).OfType<Guid>().Distinct().ToList();
         var runNumbers = await db.RunNumbersAsync(runIds, cancellationToken);
         var findingIds = checks.Select(check => check.FindingId).OfType<Guid>().Distinct().ToList();
-        var findingNumbers = await db.Set<ReleaseFindingRow>().AsNoTracking()
-            .Where(finding => findingIds.Contains(finding.Id))
-            .ToDictionaryAsync(finding => finding.Id, finding => finding.Number, cancellationToken);
+        var findingNumbers = await db.FindingNumbersAsync(findingIds, cancellationToken);
         var everyone = await RecordersAsync(checks, cancellationToken);
         var attached = await AttachedAsync(checks, file => IssueFiles.Url(issueKey, file.Id), cancellationToken);
         return checks

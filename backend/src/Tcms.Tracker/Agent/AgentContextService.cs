@@ -3,6 +3,7 @@ using Tcms.Project;
 using Tcms.Tracker.DocLinks;
 using Tcms.Tracker.Issues;
 using Tcms.Tracker.Releases;
+using Tcms.Tracker.Releases.Findings;
 using DocLinkView = Tcms.Http.Contract.IssueDocLink;
 using IssueView = Tcms.Http.Contract.Issue;
 
@@ -12,7 +13,8 @@ namespace Tcms.Tracker.Agent;
 /// One task with what is needed to work it — the Java <c>AgentContextService</c>. It composes the module's own gated reads and adds
 /// no gate, so a token scoped to one project answers nothing about another.
 /// </summary>
-internal sealed class AgentContextService(IssueService issues, DocLinkService docLinks, IProjectRepositories repositories)
+internal sealed class AgentContextService(
+    IssueService issues, DocLinkService docLinks, IProjectRepositories repositories, FindingReader findings)
 {
     /// <summary>Null for no such issue, or one in a project this caller or token cannot reach.</summary>
     public async Task<AgentTaskContext?> ContextAsync(Guid userId, string key, CancellationToken cancellationToken)
@@ -26,13 +28,19 @@ internal sealed class AgentContextService(IssueService issues, DocLinkService do
         var epic = issue.EpicKey is { } epicKey ? await issues.FindAsync(userId, epicKey, cancellationToken) : null;
         return new AgentTaskContext(
             epic: epic is null ? null : new AgentEpicContext(epic.Description, epic.Key, epic.Title),
-            failedVerdict: FailedVerdictOf(issue),
+            failedVerdict: await WithFindingAsync(FailedVerdictOf(issue), cancellationToken),
             issue: issue,
             needs: issue.Needs,
             repositories: await repositories.ForProjectAsync(issue.ProjectId, cancellationToken),
             specExcerpts: Excerpts(await docLinks.ListAsync(userId, key, cancellationToken) ?? []),
             story: story is null ? null : Story(story));
     }
+
+    /// <summary>The verdict with the report of the finding that recorded it, when one did.</summary>
+    private async Task<TestVerdict?> WithFindingAsync(TestVerdict? verdict, CancellationToken cancellationToken) =>
+        verdict is { FindingId: { } finding }
+            ? verdict with { Finding = await findings.ReadAsync(finding, cancellationToken) }
+            : verdict;
 
     /// <summary>Why a tester failed the task: its newest verdict, while that is a failure and the task is not done again.</summary>
     internal static TestVerdict? FailedVerdictOf(IssueView issue) =>

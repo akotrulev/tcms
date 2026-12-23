@@ -6,6 +6,7 @@ using Tcms.Tenancy.Persistence;
 using Tcms.Tracker.Attachments;
 using Tcms.Tracker.DocLinks;
 using Tcms.Tracker.Issues;
+using Tcms.Tracker.Releases.Findings;
 using Tcms.Tracker.Releases.Runbooks;
 using Tcms.Tracker.Releases.Runs;
 using CommentRow = Tcms.Tracker.Persistence.IssueComment;
@@ -184,10 +185,13 @@ internal sealed class PackMaterialReader(
             CompanyId, checks.Select(check => check.CreatedBy).ToHashSet(), cancellationToken);
         var runNumbers = await db.RunNumbersAsync(
             checks.Select(check => check.RunId).OfType<Guid>().Distinct().ToList(), cancellationToken);
+        var findingNumbers = await db.FindingNumbersAsync(
+            checks.Select(check => check.FindingId).OfType<Guid>().Distinct().ToList(), cancellationToken);
         return checks.ToDictionary(
             check => check.Id,
             check => ReleaseContentsReader.SummaryOf(
                 check, releases[check.ReleaseId].Release, releases[check.ReleaseId].StackName, attached[check.Id].Count(),
-                check.RunId is { } run ? runNumbers[run] : null, everyone));
+                check.RunId is { } run ? runNumbers[run] : null,
+                check.FindingId is { } finding ? findingNumbers[finding] : null, everyone));
     }
 }

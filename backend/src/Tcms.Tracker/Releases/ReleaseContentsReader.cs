@@ -5,11 +5,13 @@ using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 using Tcms.Tracker.Attachments;
 using Tcms.Tracker.Issues;
+using Tcms.Tracker.Releases.Findings;
 using Tcms.Tracker.Releases.Runs;
 using Tcms.Tracker.Sorting;
 using IssueRow = Tcms.Tracker.Persistence.Issue;
 using AttachmentRow = Tcms.Storage.Persistence.Attachment;
 using ReleaseCheckRow = Tcms.Tracker.Persistence.ReleaseCheck;
+using ReleaseFindingRow = Tcms.Tracker.Persistence.ReleaseFinding;
 using ReleasePackEntryRow = Tcms.Tracker.Persistence.ReleasePackEntry;
 using ReleaseAreaRow = Tcms.Tracker.Persistence.ReleaseArea;
 using ReleaseAreaView = Tcms.Http.Contract.ReleaseArea;
@@ -21,7 +23,8 @@ namespace Tcms.Tracker.Releases;
 
 /// <summary>
 /// One release as testers read it (plan 041): the counted issues in it with their values read live, the tasks under each, the
-/// release areas some issue reads as, and what runbook runs reported (plan 045). Ungated: the caller has passed the project gate.
+/// release areas some issue reads as, what runbook runs reported (plan 045) and what they found (plan 046). Ungated: the caller
+/// has passed the project gate.
 /// </summary>
 internal sealed class ReleaseContentsReader(
     TcmsDbContext db,
@@ -101,6 +104,9 @@ internal sealed class ReleaseContentsReader(
                 .Select(entry => entry.IssueId)
                 .ToListAsync(cancellationToken))
             .ToHashSet();
+        var findings = await db.FindingMarksAsync(finding => finding.ReleaseId == release.Id, cancellationToken);
+        var foundIn = findings.ToLookup(finding => finding.FoundInIssueId);
+        var findingNumbers = findings.ToDictionary(finding => finding.Mark.Id, finding => finding.Mark.Number);
         var rowsByArea = rows.ToDictionary(row => (Area: row.AreaId, Part: (int)row.Part));
         var stackName = await db.Set<StackRow>().AsNoTracking()
             .Where(stack => stack.Id == release.StackId)
@@ -111,7 +117,8 @@ internal sealed class ReleaseContentsReader(
             areaLimit: await limits.OfAsync(release.ProjectId, cancellationToken),
             areas: lists.Areas.Where(value => issues.Any(issue => issue.Area == value.Id)).ToList(),
             audiences: lists.Audiences.Where(value => issues.Any(issue => issue.Audience == value.Id)).ToList(),
-            carried: await CarriedAsync(release, stackName, verdicts, attached, runNumbers, everyone, cancellationToken),
+            carried: await CarriedAsync(
+                release, stackName, verdicts, attached, runNumbers, findingNumbers, everyone, cancellationToken),
             closedAt: Instant.Of(release.ClosedAt),
             closedBy: PersonOf(everyone, release.ClosedBy),
             cutAt: Instant.Of(release.CutAt),
@@ -124,11 +131,14 @@ internal sealed class ReleaseContentsReader(
                         issue.Row, issue.Area, issue.Audience, issue.Part, tasks[issue.Row.Id], states[issue.Row.Id],
                         check is null
                             ? null
-                            : SummaryOf(check, release, stackName, attached[check.Id].Count(), RunNumberOf(check, runNumbers), everyone),
+                            : SummaryOf(
+                                check, release, stackName, attached[check.Id].Count(), RunNumberOf(check, runNumbers),
+                                FindingNumberOf(check, findingNumbers), everyone),
+                        FindingsUnder(issue.Row.Id, tasks[issue.Row.Id], foundIn),
                         marks[issue.Row.Id], catalogue, vocabulary, everyone, needs);
                 })
                 .ToList(),
-            openFindingCount: 0,
+            openFindingCount: findings.Count(finding => finding.Mark.Status == FindingStatus.OPEN),
             productionAt: Instant.Of(release.ProductionAt),
             productionBy: PersonOf(everyone, release.ProductionBy),
             releaseAreas: release.Status == nameof(ReleaseStatus.OPEN)
@@ -159,6 +169,7 @@ internal sealed class ReleaseContentsReader(
         IEnumerable<IssueRow> tasks,
         IssueTestState testState,
         TestVerdictSummary? verdict,
+        IReadOnlyList<FindingMark> findings,
         RunMark? run,
         IssueCatalogue catalogue,
         SortingVocabulary vocabulary,
@@ -168,7 +179,7 @@ internal sealed class ReleaseContentsReader(
             areaId: area,
             assignee: PersonOf(everyone, issue.AssigneeId),
             audienceId: audience,
-            findings: [],
+            findings: findings,
             key: issue.IssueKey,
             mergeWaiting: IssueViews.MergeWaitingOf(issue),
             mustTest: issue.MustTest,
@@ -189,6 +200,14 @@ internal sealed class ReleaseContentsReader(
             title: issue.Title,
             type: IssueCatalogue.Ref(catalogue.Types[issue.TypeId]),
             verdict: verdict);
+
+    /// <summary>What was found in an issue and in the tasks under it, by number.</summary>
+    internal static IReadOnlyList<FindingMark> FindingsUnder(
+        Guid issueId, IEnumerable<IssueRow> tasks, ILookup<Guid?, PlacedFinding> foundIn) =>
+        [.. tasks.Select(task => task.Id).Prepend(issueId)
+            .SelectMany(id => foundIn[id])
+            .Select(finding => finding.Mark)
+            .OrderBy(mark => mark.Number)];
 
     /// <summary>One area or part that has issues; one nobody has written a row for has no owner, name or start.</summary>
     /// <param name="runStatuses">The status of each run started on the part, the abandoned ones included.</param>
@@ -214,6 +233,7 @@ internal sealed class ReleaseContentsReader(
         IReadOnlyDictionary<Guid, ReleaseCheckRow> verdicts,
         ILookup<Guid, AttachmentRow> attached,
         IReadOnlyDictionary<Guid, int> runNumbers,
+        IReadOnlyDictionary<Guid, int> findingNumbers,
         IReadOnlyDictionary<Guid, UserRef> everyone,
         CancellationToken cancellationToken)
     {
@@ -234,7 +254,9 @@ internal sealed class ReleaseContentsReader(
                 var now = issue.ReleaseId.GetValueOrDefault();
                 return new CarriedIssue(
                     issue.IssueKey, now, issue.Title,
-                    SummaryOf(check, release, stackName, attached[check.Id].Count(), RunNumberOf(check, runNumbers), everyone),
+                    SummaryOf(
+                        check, release, stackName, attached[check.Id].Count(), RunNumberOf(check, runNumbers),
+                        FindingNumberOf(check, findingNumbers), everyone),
                     versions[now]);
             })
             .ToList();
@@ -247,13 +269,14 @@ internal sealed class ReleaseContentsReader(
         string stackName,
         int fileCount,
         int? runNumber,
+        int? findingNumber,
         IReadOnlyDictionary<Guid, UserRef> everyone) =>
         new(
             byRun: check.ByRun,
             @checked: check.Surface,
             fileCount: fileCount,
-            findingId: null,
-            findingNumber: null,
+            findingId: check.FindingId,
+            findingNumber: findingNumber,
             id: check.Id,
             note: check.Note,
             recordedAt: Instant.Of(check.CreatedAt),
@@ -267,6 +290,10 @@ internal sealed class ReleaseContentsReader(
 
     private static int? RunNumberOf(ReleaseCheckRow check, IReadOnlyDictionary<Guid, int> runNumbers) =>
         check.RunId is { } run ? runNumbers[run] : null;
+
+    /// <summary>A check's finding is one of its release's, so it is among those read.</summary>
+    private static int? FindingNumberOf(ReleaseCheckRow check, IReadOnlyDictionary<Guid, int> findingNumbers) =>
+        check.FindingId is { } finding ? findingNumbers[finding] : null;
 
     private static UserRef? PersonOf(IReadOnlyDictionary<Guid, UserRef> everyone, Guid? userId) =>
         userId is { } id ? everyone.GetValueOrDefault(id) : null;

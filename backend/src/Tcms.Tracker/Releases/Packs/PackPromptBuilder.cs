@@ -34,7 +34,7 @@ internal static class PackPromptBuilder
             "",
             (data.TestProcedure ?? DefaultProcedure).ReplaceLineEndings("\n").TrimEnd(),
             "",
-            .. Report(area, $"{address}/projects/{data.ProjectId:D}/releases/{pack.ReleaseId:D}"),
+            .. Report(pack, area, $"{address}/projects/{data.ProjectId:D}/releases/{pack.ReleaseId:D}"),
             .. FixedRules(),
         ];
         return string.Join('\n', lines) + "\n";
@@ -190,18 +190,36 @@ internal static class PackPromptBuilder
         _ => throw new InvalidOperationException($"{reason} has no words."),
     };
 
-    private static IReadOnlyList<string> Report(string area, string releasePage) =>
-    [
-        "## Report",
-        "",
-        "Whatever the procedure says, report through the product:",
-        "",
-        $"1. Save what you added or changed in the runbook's notes and tests with `tcms_write_runbook` (`action` `save-notes` or `save-test`, `area` {area}).",
-        "2. Report each test's result as it finishes with `tcms_write_runbook_run` (`action` `result`): passed, failed or not run, whether you used the screen or only the API, and what you saw.",
-        "3. When all are reported, finish the run with `tcms_write_runbook_run` (`action` `finish`).",
-        $"4. Tell the tester what was recorded, what waits and the release page for this part: {releasePage}",
-        "",
-    ];
+    /// <summary>What goes back into the product, a stack's own procedure or not: the runbook, the results and the findings.</summary>
+    private static IReadOnlyList<string> Report(ReleasePack pack, string area, string releasePage)
+    {
+        var release = $"{pack.ReleaseId:D}";
+        return
+        [
+            "## Report",
+            "",
+            "Whatever the procedure says, report through the product:",
+            "",
+            $"1. Save what you added or changed in the runbook's notes and tests with `tcms_write_runbook` (`action` `save-notes` or `save-test`, `area` {area}).",
+            $"2. Before recording a finding, read what is there with `tcms_read_findings` (`view` `list`): {Recorded(pack.AreaId, release)}. "
+            + $"The same thing already there gets a note that says \"seen again\" (`tcms_write_finding`, `action` `note`, `release` `{release}`, `findingId`, `body`, `runId`), not a second finding.",
+            "3. Report each test's result as it finishes with `tcms_write_runbook_run` (`action` `result`): passed, failed or not run, whether you used the screen or only the API, and what you saw.",
+            $"4. Record one finding for each failed test, each known problem that showed and each thing that works wrong, with `tcms_write_finding` (`action` `create`, `release` `{release}`, `runId`). "
+            + "Make each report complete: the steps, what was expected and what decides it, what happened, the account, and evidence or why there is none. "
+            + "Where nothing written decides what was expected, record a question (`kind` `QUESTION`).",
+            "5. Never verify, log, rule or close a finding: a person does that.",
+            "6. When all are reported, finish the run with `tcms_write_runbook_run` (`action` `finish`).",
+            $"7. Tell the tester what was recorded, what waits and the release page for this part: {releasePage}. "
+            + $"Say how many findings there are and where they are: {releasePage}/findings",
+            "",
+        ];
+    }
+
+    /// <summary>The findings to read first. "No area" has no id to ask by, so its closed ones are among the release's.</summary>
+    private static string Recorded(Guid? areaId, string release) =>
+        areaId is { } area
+            ? $"this release's (`release` `{release}`) and the area's closed ones (`areaId` `{area:D}`, `status` `CLOSED`)"
+            : $"this release's (`release` `{release}`), the closed ones included";
 
     private static IReadOnlyList<string> FixedRules() =>
     [

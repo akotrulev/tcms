@@ -7,6 +7,7 @@ using Tcms.Tenancy.Persistence;
 using Tcms.Tracker.Attachments;
 using Tcms.Tracker.PullRequests;
 using Tcms.Tracker.Releases;
+using Tcms.Tracker.Releases.Findings;
 using Tcms.Tracker.Releases.Runs;
 using Tcms.Tracker.Sorting;
 using IssueRow = Tcms.Tracker.Persistence.Issue;
@@ -28,6 +29,7 @@ namespace Tcms.Tracker.Issues;
 internal sealed class IssueViews(
     TcmsDbContext db, IssueFiles files,
     FindingFiles findingFiles,
+    FindingReader findings,
     IssueNeedReader needReader,
     ReleaseCheckViews checkViews,
     RunReader runs,
@@ -63,6 +65,7 @@ internal sealed class IssueViews(
         var vocabulary = SortingVocabulary.Of(await classification.VocabularyAsync(project.Id, cancellationToken));
         var today = Today;
         var needs = await needReader.ReadAsync([issue.Id], cancellationToken);
+        var (foundHere, loggedHere) = await findings.OfIssueAsync(project.Id, issue.Id, cancellationToken);
         var completion = IssueCatalogue.LevelOf(type) == IssueLevel.EPIC
             ? Completion.Of(children
                 .Select(child => new CountedIssue(
@@ -91,9 +94,9 @@ internal sealed class IssueViews(
             epicKey: epic?.IssueKey,
             epicTitle: epic?.Title,
             estimateHours: (double?)issue.EstimateHours,
-            findings: [],
+            findings: foundHere,
             key: issue.IssueKey,
-            loggedFrom: [],
+            loggedFrom: loggedHere,
             mergeWaiting: MergeWaitingOf(issue),
             mustTest: issue.MustTest,
             neededBy: needs.NeededByOf(issue.Id),

@@ -6,6 +6,7 @@ using Tcms.Project;
 using Tcms.Storage;
 using Tcms.Tenancy.Persistence;
 using AttachmentRow = Tcms.Storage.Persistence.Attachment;
+using ReleaseFindingRow = Tcms.Tracker.Persistence.ReleaseFinding;
 using ReleaseRow = Tcms.Tracker.Persistence.Release;
 using RunbookRunResultRow = Tcms.Tracker.Persistence.RunbookRunResult;
 using RunbookRunRow = Tcms.Tracker.Persistence.RunbookRun;
@@ -61,7 +62,10 @@ internal sealed partial class RunFiles(
             : null;
     }
 
-    /// <summary>A hard delete, refused once the release is closed.</summary>
+    /// <summary>
+    /// A hard delete, refused while a logged finding cites the file's result (plan 046: the issue shows that file) and once the
+    /// release is closed.
+    /// </summary>
     public async Task<FileRemoval> RemoveAsync(
         Guid userId, Guid releaseId, Guid runId, Guid attachmentId, CancellationToken cancellationToken)
     {
@@ -75,6 +79,12 @@ internal sealed partial class RunFiles(
         if (file is null)
         {
             return FileRemoval.NotFound;
+        }
+
+        // The findings before the release, the order a log takes them in.
+        if (await CitedByLoggedFindingAsync(runId, file.OwnerId, cancellationToken))
+        {
+            return FileRemoval.Logged;
         }
 
         // Holds the release against a close until the delete commits.
@@ -122,6 +132,24 @@ internal sealed partial class RunFiles(
         }
 
         return mayRemove ? null : FileRemoval.Forbidden;
+    }
+
+    /// <summary>
+    /// Holds the findings that cite the result until the delete commits, so none of them is logged meanwhile; a log already
+    /// under way is waited for, and then seen.
+    /// </summary>
+    private async Task<bool> CitedByLoggedFindingAsync(Guid runId, Guid resultId, CancellationToken cancellationToken)
+    {
+        var testId = await db.Set<RunbookRunResultRow>()
+            .Where(result => result.Id == resultId)
+            .Select(result => result.TestId)
+            .SingleAsync(cancellationToken);
+        await db.Database.ExecuteSqlAsync(
+            $"SELECT id FROM release_finding WHERE run_id = {runId} AND test_id = {testId} FOR SHARE", cancellationToken);
+        return await db.Set<ReleaseFindingRow>().AnyAsync(
+            finding => finding.RunId == runId && finding.TestId == testId
+                && finding.Status == nameof(FindingStatus.LOGGED),
+            cancellationToken);
     }
 
     /// <summary>The run, when it is the release's and the caller may see its project.</summary>
