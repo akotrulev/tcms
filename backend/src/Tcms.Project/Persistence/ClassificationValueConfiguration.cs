@@ -13,6 +13,8 @@ internal sealed class ClassificationValueConfiguration : IEntityTypeConfiguratio
 
         builder.HasKey(e => e.Id).HasName("classification_value_pkey");
 
+        builder.HasIndex(e => new { e.CompanyId, e.DimensionId }, "classification_value_dimension_idx");
+
         builder.HasIndex(e => e.Path, "classification_value_path_idx").HasMethod("gist");
 
         builder.Property(e => e.Id)

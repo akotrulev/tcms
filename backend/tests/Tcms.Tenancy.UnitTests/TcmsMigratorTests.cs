@@ -33,7 +33,8 @@ public sealed class TcmsMigratorTests
         // 045 wrote V40 (its D13) and renumbered it to V41 when 048 took V40 (045's D39).
         // 047 pre-assigned V32 and its integration moved it past 045's V41, to V42; 046's findings followed, to V43.
         // 049 pre-assigned V34 (its D2); its integration moved it past 046's V43, to V44.
-        Assert.That(names, Is.EqualTo(Enumerable.Range(1, 25).Concat(Enumerable.Range(35, 10))));
+        // V45 is no plan's: two indexes, found while timing the integration suite (2026-12-23).
+        Assert.That(names, Is.EqualTo(Enumerable.Range(1, 25).Concat(Enumerable.Range(35, 11))));
     }
 
     [Test]

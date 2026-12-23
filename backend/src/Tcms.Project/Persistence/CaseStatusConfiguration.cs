@@ -13,6 +13,8 @@ internal sealed class CaseStatusConfiguration : IEntityTypeConfiguration<CaseSta
 
         builder.HasKey(e => e.Id).HasName("case_status_pkey");
 
+        builder.HasIndex(e => new { e.CompanyId, e.ProjectId }, "case_status_project_idx");
+
         builder.Property(e => e.Id)
             .HasColumnName("id")
             .ValueGeneratedNever();
