@@ -6,9 +6,9 @@ namespace Tcms.IntegrationTests.Operator;
 /// <c>migrate-gherkin-source</c> as an operator runs it (plan 033 Q1): the usage refusals, the refusals about its two
 /// arguments, a dry run and a run. The exit codes and sentences are Java <c>MigrateGherkinSourceCommand</c>'s.
 /// </summary>
-/// <remarks>Non-parallelizable for the reason <c>OperatorVerbTest</c> gives: an in-process verb writes to the process console.</remarks>
+/// <remarks>A database of its own, for the reason <c>OperatorVerbTest</c> gives.</remarks>
 [TestFixture]
-[NonParallelizable]
+[OwnDatabase]
 public sealed class MigrateGherkinSourceVerbTests : ApiTest
 {
     private OperatorVerbRunner? runner;

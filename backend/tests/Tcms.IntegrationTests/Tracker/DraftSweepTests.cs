@@ -12,9 +12,12 @@ namespace Tcms.IntegrationTests.Tracker;
 /// </summary>
 /// <remarks>
 /// The claim is raced against one company's sweep: a whole pass visits companies one at a time, oldest first, so reaching
-/// this test's company inside the lock's deadline would depend on how many companies the shared database holds.
+/// this test's company inside the lock's deadline would depend on how many companies the database holds.
+/// <para>A database of its own: a whole pass takes the expired drafts of every company, which on the run's database are
+/// other fixtures' rows, and visits each of the thousands of companies the run seeds.</para>
 /// </remarks>
 [TestFixture]
+[OwnDatabase]
 public sealed class DraftSweepTests : MediaTest
 {
     private DateTimeOffset DaysAgo(int minutesShort) => Suite.App.Time.GetUtcNow() - TimeSpan.FromMinutes(24 * 60 - minutesShort);

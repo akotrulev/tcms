@@ -7,10 +7,11 @@ namespace Tcms.IntegrationTests.Crm;
 
 /// <summary>
 /// The two negatives of the CRM (plan 032 Q1): a Company Member is refused, and a contact is never a login. The port of the Java
-/// <c>com.tcms.crm.CrmCreatesNoLoginTest</c>. Not parallel: one test counts the identity tables over the whole instance.
+/// <c>com.tcms.crm.CrmCreatesNoLoginTest</c>. A database of its own: one test counts the identity tables over the
+/// whole instance.
 /// </summary>
 [TestFixture]
-[NonParallelizable]
+[OwnDatabase]
 public sealed class CrmCreatesNoLoginTests : ApiTest
 {
     private static readonly string[] ClientKeys = ["client:create", "client:delete", "client:edit", "client:read"];

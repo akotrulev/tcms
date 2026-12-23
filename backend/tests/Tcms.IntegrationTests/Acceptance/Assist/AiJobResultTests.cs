@@ -519,7 +519,10 @@ public sealed class AiJobResultTests : AssistTest
         Assert.That(job.WaitingReason, Is.EqualTo(AiJobWaitingReason.NO_SERVER_AGENT));
     }
 
+    // Alone in the run: it asks for a measurement of each tcms.assist counter, and the meters are the process's and carry
+    // no id, so another fixture's report at the same moment would answer for this one's.
     [Test, Category("AC9"), Category("AC25"), Category("TP-224")]
+    [NonParallelizable]
     public async Task Should_EmitTheClaimAndResultSpansAndCounters_WithNothingSensitive()
     {
         var key = StagedKey("SPAN");

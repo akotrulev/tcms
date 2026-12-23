@@ -1,6 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>Tcms.IntegrationTests</RootNamespace>
+    <!-- A run builds hundreds of hosts, each compiling every endpoint's request delegate again: code run once, which
+         the JIT's profile instrumentation only slows (about 15% of a host start's CPU). -->
+    <TieredPGO>false</TieredPGO>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />

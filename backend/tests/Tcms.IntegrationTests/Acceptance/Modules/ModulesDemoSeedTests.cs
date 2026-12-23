@@ -6,10 +6,10 @@ namespace Tcms.IntegrationTests.Acceptance.Modules;
 
 /// <summary>
 /// AC18, on a database of its own: the demo companies have fixed slugs, and <c>SeedDemoDataTests</c> needs a database
-/// that does not hold them yet. Non-parallelizable: the verb writes to the process console.
+/// that does not hold them yet. Its own Postgres and host, and <see cref="FlowConsole"/> gives the verb its own writers,
+/// so it shares nothing with a fixture running beside it.
 /// </summary>
 [TestFixture]
-[NonParallelizable]
 public sealed class ModulesDemoSeedTests : ModulesTest
 {
     private const string Password = "tcms-demo-2026";

@@ -13,12 +13,12 @@ namespace Tcms.IntegrationTests.Project;
 /// <remarks>
 /// In process: it drives the allocator inside the host (<see cref="ProjectKeysFlow"/>), as the Java autowired
 /// <c>ProjectKeys</c>. Each project gets the defaults every creation path seeds, the counter among them. The test that
-/// deletes a counter registers it, and TearDown puts it back through the seed function (idempotent), because
-/// <see cref="ProjectKeyCounterSweepTests"/> reads every project of the run's database. The fixture is
-/// <c>[NonParallelizable]</c> so that sweep never runs while a counter is missing.
+/// deletes a counter registers it, and TearDown puts it back through the seed function (idempotent). The fixture has a
+/// database of its own, so <see cref="ProjectKeyCounterSweepTests"/>, which reads every project of the run's database,
+/// never meets a missing counter.
 /// </remarks>
 [TestFixture]
-[NonParallelizable]
+[OwnDatabase]
 public sealed class ProjectKeysTests : InProcessTest
 {
     private readonly List<(Guid CompanyId, Guid ProjectId)> countersToRestore = [];

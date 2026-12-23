@@ -11,10 +11,10 @@ namespace Tcms.IntegrationTests.Operator;
 /// <c>docker compose down -v</c>. The census is read right after the first run, so no later test changes what an earlier
 /// one asserts. The setup stops only on an unknown verb: a first run that failed part-way still wrote rows, and each
 /// fact is asserted on its own, with the run as evidence.</para>
-/// <para>Non-parallelizable for the reason <c>OperatorVerbTest</c> gives: an in-process verb writes to the process console.</para>
+/// <para>A database of its own, for the reason <c>OperatorVerbTest</c> gives.</para>
 /// </remarks>
 [TestFixture]
-[NonParallelizable]
+[OwnDatabase]
 public sealed class SeedDemoDataTests : ApiTest
 {
     private const string Northwind = "northwind";

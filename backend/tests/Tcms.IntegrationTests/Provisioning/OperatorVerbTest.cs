@@ -5,10 +5,10 @@ namespace Tcms.IntegrationTests.Provisioning;
 /// <summary>
 /// The base of plan 026 Q7's fixtures: one <see cref="OperatorVerbRunner"/> per fixture over the run's Postgres, and
 /// the flows and probes over it. In process: the verbs run in this one.
-/// Non-parallelizable: the verbs write to the process console and build hosts in this process, so
-/// a verb run never overlaps another fixture's host start.
+/// Each fixture has a database of its own: its verbs write and export whole companies and the instance's own rows. The
+/// console the verbs write to is the process's, and <see cref="FlowConsole"/> gives each run its own writers.
 /// </summary>
-[NonParallelizable]
+[OwnDatabase]
 public abstract class OperatorVerbTest : InProcessTest
 {
     private OperatorVerbRunner? runner;

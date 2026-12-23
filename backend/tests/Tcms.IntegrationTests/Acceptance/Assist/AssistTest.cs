@@ -36,10 +36,11 @@ public sealed record AssistWorld(
 
 /// <summary>
 /// The base of the plan 039 acceptance tests. Each test has its own host with AI on (its own fake clock and keys) and its own
-/// <see cref="AssistWorld"/>. Not parallel: the gateway's claim reads every company's jobs, so each test starts with none,
-/// and its hosts list only the companies created since it began (<see cref="OwnCompaniesOnly"/>).
+/// <see cref="AssistWorld"/>. The gateway's claim reads every company's jobs, so each fixture has a database of its own,
+/// where its tests run one after another: each starts with no jobs, and its hosts list only the companies created since it
+/// began (<see cref="OwnCompaniesOnly"/>).
 /// </summary>
-[NonParallelizable]
+[OwnDatabase]
 public abstract class AssistTest : ApiTest
 {
     protected const string GatewaySecret = "gateway-secret-for-the-039-acceptance-tests";

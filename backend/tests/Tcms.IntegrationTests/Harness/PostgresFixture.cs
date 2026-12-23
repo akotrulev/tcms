@@ -29,14 +29,20 @@ public sealed class PostgresFixture : IAsyncDisposable
 
     private const string RoleScriptInContainer = "/docker-entrypoint-initdb.d/10-tcms-roles.sql";
 
+    /// <summary>The migrated database nobody connects to, which <see cref="CloneAsync"/> copies.</summary>
+    private const string TemplateDatabase = "tcms_template";
+
     private readonly PostgreSqlContainer container;
     private readonly string superuserPassword;
     private readonly string ownerPassword;
     private readonly string appPassword;
+    private readonly string database;
 
-    private PostgresFixture(PostgreSqlContainer container, string superuserPassword, string ownerPassword, string appPassword)
+    private PostgresFixture(
+        PostgreSqlContainer container, string superuserPassword, string ownerPassword, string appPassword, string database)
     {
         this.container = container;
+        this.database = database;
         this.superuserPassword = superuserPassword;
         this.ownerPassword = ownerPassword;
         this.appPassword = appPassword;
@@ -71,10 +77,13 @@ public sealed class PostgresFixture : IAsyncDisposable
             .WithEnvironment("TCMS_OWNER_PASSWORD", ownerPassword)
             .WithEnvironment("TCMS_APP_PASSWORD", appPassword)
             .WithResourceMapping(await File.ReadAllBytesAsync(roleScript, cancellationToken), FilePath.Of(RoleScriptInContainer))
+            // The run's host, one database and host per fixture that has its own, and the hosts their tests build each
+            // keep a pool: the image's limit of 100 sessions is the deployment's, not this run's.
+            .WithCommand("-c", "max_connections=500")
             .Build();
         await container.StartAsync(cancellationToken);
 
-        var fixture = new PostgresFixture(container, superuserPassword, ownerPassword, appPassword);
+        var fixture = new PostgresFixture(container, superuserPassword, ownerPassword, appPassword, Database);
         var result = new TcmsMigrator(fixture.OwnerConnectionString, MigrateVerb.ScriptsDirectory, loggerFactory)
             .Run(cancellationToken);
         if (!result.Successful)
@@ -87,7 +96,33 @@ public sealed class PostgresFixture : IAsyncDisposable
         return fixture;
     }
 
+    /// <summary>Stops the container. A clone shares it and is not disposed.</summary>
     public ValueTask DisposeAsync() => container.DisposeAsync();
+
+    /// <summary>
+    /// Keeps a copy of <c>tcms</c> as it is now, for <see cref="CloneAsync"/>. Called once, straight after the migrator
+    /// and before any host connects: Postgres copies only a database nobody is connected to.
+    /// </summary>
+    public async Task SnapshotTemplateAsync(CancellationToken cancellationToken) =>
+        await RunAsSuperuserAsync($"CREATE DATABASE {TemplateDatabase} TEMPLATE {Database} OWNER {OwnerRole}", cancellationToken);
+
+    /// <summary>
+    /// A new database named <paramref name="name"/> in this container, holding what <c>tcms</c> held when the snapshot
+    /// was taken. The copy carries every object, grant and default privilege inside the database; the grants on the
+    /// database itself are not copied, so they are made again as <c>10-tcms-roles.sql</c> makes them for <c>tcms</c>.
+    /// </summary>
+    public async Task<PostgresFixture> CloneAsync(string name, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        await RunAsSuperuserAsync($"CREATE DATABASE \"{name}\" TEMPLATE {TemplateDatabase} OWNER {OwnerRole}", cancellationToken);
+        await RunAsSuperuserAsync(
+            $"""
+             REVOKE ALL ON DATABASE "{name}" FROM PUBLIC;
+             GRANT CONNECT ON DATABASE "{name}" TO {AppRole}, tcms_gateway
+             """,
+            cancellationToken);
+        return new PostgresFixture(container, superuserPassword, ownerPassword, appPassword, name);
+    }
 
     /// <summary>
     /// A new, empty database in this container, owned by <c>tcms_owner</c> as <c>tcms</c> is — for a test that
@@ -96,12 +131,7 @@ public sealed class PostgresFixture : IAsyncDisposable
     public async Task<ScratchDatabase> CreateScratchDatabaseAsync(string name, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        await using (var connection = new NpgsqlConnection(ConnectionString(SuperuserRole, superuserPassword, pooling: false, SuperuserRole)))
-        {
-            await connection.OpenAsync(cancellationToken);
-            await using var create = new NpgsqlCommand($"CREATE DATABASE \"{name}\" OWNER {OwnerRole}", connection);
-            await create.ExecuteNonQueryAsync(cancellationToken);
-        }
+        await RunAsSuperuserAsync($"CREATE DATABASE \"{name}\" OWNER {OwnerRole}", cancellationToken);
 
         return new ScratchDatabase(
             name,
@@ -112,12 +142,21 @@ public sealed class PostgresFixture : IAsyncDisposable
 
     private static string RandomPassword() => Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
 
-    private string ConnectionString(string role, string password, bool pooling, string database = Database) =>
+    private async Task RunAsSuperuserAsync(string sql, CancellationToken cancellationToken)
+    {
+        await using var connection = new NpgsqlConnection(
+            ConnectionString(SuperuserRole, superuserPassword, pooling: false, SuperuserRole));
+        await connection.OpenAsync(cancellationToken);
+        await using var command = new NpgsqlCommand(sql, connection);
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    private string ConnectionString(string role, string password, bool pooling, string? on = null) =>
         new NpgsqlConnectionStringBuilder
         {
             Host = container.Hostname,
             Port = container.GetMappedPublicPort(PostgreSqlBuilder.PostgreSqlPort),
-            Database = database,
+            Database = on ?? database,
             Username = role,
             Password = password,
             Pooling = pooling,

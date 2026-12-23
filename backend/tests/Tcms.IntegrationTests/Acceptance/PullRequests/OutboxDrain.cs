@@ -8,7 +8,8 @@ namespace Tcms.IntegrationTests.Acceptance.PullRequests;
 /// <summary>
 /// Runs the outbox the host's fake clock never fires (plan 038 D3). <see cref="CompanyAsync"/> is the dispatcher's pass over one company and is what a test
 /// does after each delivery; <see cref="EveryCompanyAsync"/> is <see cref="OutboxDispatcherService.RunOnceAsync"/>, the pass over every company the isolation
-/// rows need (test plan OQ18) — a slow one on a database every other test also fills, so only they take it.
+/// rows need (test plan OQ18). Its cost grows with the companies the database holds, so a fixture that takes it is
+/// <see cref="OwnDatabaseAttribute"/>.
 /// </summary>
 public static class OutboxDrain
 {

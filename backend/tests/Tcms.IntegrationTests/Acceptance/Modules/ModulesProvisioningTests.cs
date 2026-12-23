@@ -6,10 +6,10 @@ namespace Tcms.IntegrationTests.Acceptance.Modules;
 
 /// <summary>
 /// AC2: a company made by <c>provision-company</c> reads all four off, and one that existed before the modules'
-/// migration has all four on. Non-parallelizable: the verb writes to the process console.
+/// migration has all four on. A database of its own, for the reason <c>OperatorVerbTest</c> gives.
 /// </summary>
 [TestFixture]
-[NonParallelizable]
+[OwnDatabase]
 public sealed class ModulesProvisioningTests : ModulesTest
 {
     private OperatorVerbRunner? runner;

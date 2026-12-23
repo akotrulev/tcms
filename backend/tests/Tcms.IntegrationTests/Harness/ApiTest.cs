@@ -4,12 +4,15 @@ namespace Tcms.IntegrationTests.Harness;
 
 /// <summary>
 /// The base of the fixtures that test the HTTP surface, against the in-process host. Each test gets its own
-/// <see cref="ApiClient"/>, so its requests share one trace id; <see cref="Seed"/> writes to the run's database as
-/// <c>tcms_owner</c>.
+/// <see cref="ApiClient"/>, so its requests share one trace id; <see cref="Seed"/> writes to the fixture's database (the
+/// run's, or its own under <see cref="OwnDatabaseAttribute"/>) as <c>tcms_owner</c>.
 /// </summary>
-public abstract class ApiTest
+public abstract class ApiTest : ILeasesDatabase
 {
+    private readonly DatabaseLease lease = new();
     private ApiClient? api;
+
+    DatabaseLease ILeasesDatabase.Lease => lease;
 
     protected static IIdGenerator Ids { get; } = new UuidV7IdGenerator(TimeProvider.System);
 
@@ -93,6 +96,14 @@ public abstract class ApiTest
 
     /// <summary>A client over the host's in-memory handler.</summary>
     protected static ApiClient NewClient() => ApiClient.ForHost(Suite.App);
+
+    /// <summary>Before every derived one-time setup: NUnit runs a base class's first.</summary>
+    [OneTimeSetUp]
+    public Task TakeTheDatabaseAsync() => lease.TakeForAsync(this, Cancellation);
+
+    /// <summary>After every derived one-time teardown: NUnit runs a base class's last.</summary>
+    [OneTimeTearDown]
+    public void GiveTheDatabaseBack() => lease.GiveBack();
 
     [SetUp]
     public void OpenTheClient()

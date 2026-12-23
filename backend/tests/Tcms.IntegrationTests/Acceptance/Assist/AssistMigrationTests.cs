@@ -6,10 +6,10 @@ namespace Tcms.IntegrationTests.Acceptance.Assist;
 
 /// <summary>
 /// AC5, AC11 and AC22: <c>V24</c> over a <c>V23</c> database, with and without the role <c>tcms_gateway</c>, and its two
-/// partial unique indexes. Its own Postgres, because a role belongs to the whole server.
+/// partial unique indexes. Its own Postgres, because a role belongs to the whole server, so it shares nothing with a
+/// fixture running beside it.
 /// </summary>
 [TestFixture]
-[NonParallelizable]
 public sealed class AssistMigrationTests
 {
     private PostgresFixture? postgres;

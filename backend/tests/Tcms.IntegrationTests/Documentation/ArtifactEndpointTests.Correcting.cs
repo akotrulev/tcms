@@ -7,8 +7,10 @@ namespace Tcms.IntegrationTests.Documentation;
 
 public static partial class ArtifactEndpointTests
 {
-    /// <summary>Alone, because one test re-qualifies a built-in role's grant, which is instance-wide catalogue data.</summary>
-    [NonParallelizable]
+    /// <summary>
+    /// A database of its own, because one test re-qualifies a built-in role's grant, which is instance-wide catalogue data.
+    /// </summary>
+    [OwnDatabase]
     public sealed class Correcting : ArtifactFixture
     {
         private RoleQualifierOverride qualifiers = null!;

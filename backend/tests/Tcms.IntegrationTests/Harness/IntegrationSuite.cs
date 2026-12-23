@@ -3,8 +3,9 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Tcms.IntegrationTests.Harness;
 
 /// <summary>
-/// The run's shared state, created once by <see cref="Tcms.IntegrationTests.SuiteSetup"/>: one Postgres 17 and one
-/// host over it. Fixtures read it; nothing writes it afterwards.
+/// A database and a host over it. The run's own is created once by <see cref="Tcms.IntegrationTests.SuiteSetup"/>: one
+/// Postgres 17 and one host over its <c>tcms</c>. A fixture marked <see cref="OwnDatabaseAttribute"/> holds another, over
+/// a copy of the migrated database (<see cref="DatabasePool"/>). Fixtures read it; nothing writes it afterwards.
 /// </summary>
 public sealed class IntegrationSuite : IAsyncDisposable
 {
@@ -16,7 +17,7 @@ public sealed class IntegrationSuite : IAsyncDisposable
 
     public Target Target { get; } = new();
 
-    /// <summary>The run's database.</summary>
+    /// <summary>The database.</summary>
     public PostgresFixture Postgres { get; }
 
     /// <summary>The host as <c>tcms_app</c>.</summary>
@@ -40,11 +41,20 @@ public sealed class IntegrationSuite : IAsyncDisposable
     public static async Task<IntegrationSuite> StartAsync(CancellationToken cancellationToken)
     {
         var postgres = await PostgresFixture.StartAsync(NullLoggerFactory.Instance, cancellationToken);
+        await postgres.SnapshotTemplateAsync(cancellationToken);
+        return StartOn(postgres);
+    }
+
+    /// <summary>A host over <paramref name="postgres"/>, started.</summary>
+    public static IntegrationSuite StartOn(PostgresFixture postgres)
+    {
+        ArgumentNullException.ThrowIfNull(postgres);
         var app = new TcmsAppFactory(postgres.AppConnectionStringPooled);
         app.Start();
         return new IntegrationSuite(postgres, app);
     }
 
+    /// <summary>Stops the run: its host, then the container, which holds every database.</summary>
     public async ValueTask DisposeAsync()
     {
         await App.DisposeAsync();

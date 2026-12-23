@@ -12,7 +12,12 @@ namespace Tcms.IntegrationTests.Acceptance.PullRequests;
 /// <c>receiveGithubDelivery</c>; the isolation tests also need B3 to move a card. Q-13 (the order of refusals) and Q-14 (an ignored delivery stamps
 /// <c>last_delivery_at</c>) are planned as stated.
 /// </summary>
+/// <remarks>
+/// A database of its own: one test takes the outbox pass over every company, which on the run's database delivers every
+/// other fixture's waiting messages and costs a visit to each of the thousands of companies the run seeds.
+/// </remarks>
 [TestFixture]
+[OwnDatabase]
 public sealed class DeliverySignatureTests : PullRequestTest
 {
     [TestCase("a random GUID")]
