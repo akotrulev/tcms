@@ -27,6 +27,9 @@ public static class AssistServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IAiJobKind, WritePackJob>());
         services.AddOutboxHandler<PackWriteRequested, WritePackRequestedHandler>(OutboxEvents.PackWriteRequested);
         services.AddOutboxHandler<PackWriteCancelled, WritePackCancelledHandler>(OutboxEvents.PackWriteCancelled);
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IAiJobKind, RefineStoryJob>());
+        services.TryAddScoped<RefinableIssues>();
+        services.TryAddScoped<RefinementRequests>();
         services.TryAddScoped<AiJobKinds>();
         services.TryAddScoped<IAiJobs, AiJobQueue>();
         services.TryAddScoped<AiJobReader>();

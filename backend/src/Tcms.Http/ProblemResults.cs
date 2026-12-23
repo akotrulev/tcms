@@ -157,6 +157,12 @@ public static class ProblemResults
     public static ProblemResult NotRefinable(string detail) =>
         Create(422, "That issue is not refined", detail, type: "not-refinable");
 
+    /// <summary>Plan 048: a proposal was asked for on an instance with AI off. Nothing was stored.</summary>
+    public static ProblemResult AssistDisabled() =>
+        Create(409, "AI is switched off",
+            "AI is switched off on this instance, so no proposal can be asked for here. An assistant of your own can still file one.",
+            type: "assist-disabled");
+
     /// <summary>A newer round replaced an item of the request (plan 048).</summary>
     public static ProblemResult ProposalSuperseded() =>
         Create(409, "A newer proposal replaced that",

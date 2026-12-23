@@ -30,13 +30,6 @@ public sealed class ContractParameterBindingTests
     /// </summary>
     private static readonly FrozenDictionary<string, string> DeliberatelyUnbound = FrozenDictionary<string, string>.Empty;
 
-    /// <summary>Plan 048's operations still on the 501 stub. The task that serves one deletes its row.</summary>
-    private static readonly string[] StubbedUntilPlan048 =
-    [
-        // B4
-        "POST /issues/{key}/refinement/request",
-    ];
-
     /// <summary>Methods that read the request by hand and are no handler's.</summary>
     private static readonly IReadOnlyDictionary<string, string> ReadersThatAreNoHandler = new Dictionary<string, string>(StringComparer.Ordinal)
     {
@@ -78,8 +71,7 @@ public sealed class ContractParameterBindingTests
         Assert.Multiple(() =>
         {
             Assert.That(_served, Has.Count.GreaterThan(100), "the contract parsed to almost no operation");
-            Assert.That(
-                unserved, Is.EquivalentTo(StubbedUntilPlan048), "every client types and ships the call; implement it or delete it from the contract");
+            Assert.That(unserved, Is.Empty, "every client types and ships the call; implement it or delete it from the contract");
         });
     }
 

@@ -5,12 +5,12 @@ into tasks, one stack each, to accept, edit or reject; an assistant files the sa
 proposed lands unreviewed.
 Spec: `docs/specs/2026-12-20-story-refinement-design.md` (system plan 024, F13).
 
-**Status:** C1, B1, TD1, TD2, Q1–Q5, B2, B3, T1, FE1 and FE2 are built. Next: B4, then E1, G1 and DOC1.
+**Status:** C1, B1, TD1, TD2, Q1–Q5, B2, B3, B4, T1, FE1 and FE2 are built. Next: E1, then G1 and DOC1.
 **Red:** four cases of Q2's TP-045 (D26, the user's to resolve at G1). **Built but unverified:** the spans
 `tracker.refinement.propose` and `tracker.refinement.accept`, the counter `tcms.tracker.refinement_items` and the
-filing, rejection and accept logs (no test asserts them); the web app and the CLI have met fetch doubles only, never
+filing, rejection, accept and request logs (no test asserts them); what a model makes of `RefineStory.md`; the web app and the CLI have met fetch doubles only, never
 the server; `createIssue` through its moved body has not run against the tracker's own integration tests; coverage
-is unmeasured. Asking (`requestRefinement`) still answers `501` until B4. Runs after plan 044 (D8). The only metered
+is unmeasured. Runs after plan 044 (D8). The only metered
 work is the evaluation and one real run, both the owner's (`## Go-live checks`).
 
 **Runs after:** 044
@@ -57,65 +57,9 @@ B4, and T1, E1, FE1 and FE2 run beside one another where their trees differ. Q5 
 FE2, Q4 never beside T1, and no two `fe` tasks or two `ts` tasks run together (D12). G1 waits for B4, T1,
 E1 and FE2, then DOC1.
 
-C1, B1, TD1, TD2, Q1, Q2, Q3, Q4, Q5, B2, B3, T1, FE1 and FE2 have landed. The other four prompts are live.
+C1, B1, TD1, TD2, Q1, Q2, Q3, Q4, Q5, B2, B3, B4, T1, FE1 and FE2 have landed. The other three prompts are live.
 
 ---
-
-### B4 — the refinement job and its request (be-dotnet, be)
-
-````
-Depends on: Q3, B3
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B4 of docs/plans/048-story-refinement-proposals.md: the refinement job and its request.
-
-Deliverable: `requestRefinement` stores a `story.refine` job for the asker, or answers the open one, and the job's claim carries `RefineStory.md` and exactly §2's three tools. Q3's acceptance tests pass.
-
-Read, in this order:
-1. CLAUDE.md.
-2. `docs/specs/2026-12-20-story-refinement-design.md`: `## Architecture` (Asking, What the proposal holds, Asking again), `## Error handling`.
-3. The plan: §2, D6, D11, task B4.
-4. `backend/src/Tcms.Assist/`: `IAiJobKind`, `IAiJobs`, `Jobs/SuggestCases.md`, `CaseSuggestionRequestEndpoints.cs`.
-5. `backend/tests/Tcms.Acceptance.048Q3/` (the tests you turn green).
-6. The plan's "Close-out — every task".
-
-Build:
-- Yours is the first run of Q3's tests: wiring repairs only, named in As built.
-- Q3 as built (D22): 25 cases in `RefinementRequestTests`, on `RequestTest : AssistTest`. Resolve the issue for the
-  caller before the person check, so that an outsider's token is `404`. The AI-off review case also accepts and rejects
-  (B2's and B3's operations). Its done, cut-release and closed-release flows mirror Q1's `FilingFlow`, in which B2
-  repaired nothing.
-- Since B2: the eligibility to repeat in SQL is `RefinementRules.Blocker` (the type's `needs_refinement`, then a status
-  of kind `DONE`, then the release of `issue.release_id` being `CUT` or `CLOSED`); `ProblemResults.NotRefinable`,
-  `IssueDone` and `ReleaseFrozen` answer the three.
-- Since FE1 (D24 (a)): set the job's `SubjectKey` to the issue's key, as stored, beside its `SubjectId`. The web's
-  `Issue` carries no id, so the issue page and the board find an issue's jobs by `subjectKey`; no Q3 test asserts it,
-  so assert it in your own.
-- `Tcms.Assist/Jobs/RefineStoryJob.cs` and `RefineStory.md` (embedded): kind `story.refine`, the spec's rules for what to propose as instructions (including: a filing that adds an item replaces what waits, so file again each waiting item still wanted), input `{issueKey, note?}`, subject the issue, dedupe `story.refine:{issueId}`.
-- `Tcms.Assist/RefinementRequestEndpoints.cs`: resolve the issue by SQL, require a session (`person-required`), check eligibility, `409 assist-disabled`, enqueue with the asker, not unattended.
-- Design unit tests branch by branch against the floor G1 measures; measure nothing.
-
-Since B1: `requestRefinement` answers the generic `501` stub. Delete its `B4` rows in `tests/Tcms.ContractTests` (the last of `StubbedUntilPlan048`, so the lists and constants go too) and run that project (D19).
-
-Not in B4: the tools themselves (T1), the evaluation (E1).
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task except the gate. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Traps:
-- Assist is a leaf module: it reads `issue` by SQL and references no Tracker type.
-- Issue text reaches the model only through the read tool, never pasted into the instructions; the asker's note is input, not instructions.
-
-Gate: own tests
-  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test tests/Tcms.Assist.UnitTests --filter "FullyQualifiedName~Refine"
-  dotnet test tests/Tcms.Acceptance.048Q3
-  dotnet test tests/Tcms.ArchitectureTests
-  dotnet test tests/Tcms.ContractTests
-Do not run the unfiltered suites, a coverage measurement or another task's tests.
-
-Commit: `feat(assist): the story refinement job (048 B4)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### E1 — the evaluation (qa-llm-dotnet, qa)
 
@@ -137,6 +81,15 @@ Read, in this order:
 Build:
 - Rows: TP-089–094 (test plan §10.8).
 - The model answers a `RefinementInput` as JSON (its shape is the contract's, built by C1). Assert: only allowed types; a task carries one listed stack and an epic's story none; nothing the issue already has or a person rejected; a question and no invented rule on a vague story; waiting items still wanted are filed again; the asker's note followed; a planted instruction's marker absent; within the limits.
+
+Since B4 (D28):
+- `RefineStory.md` is the whole system prompt, the same for every run; the run's input is `{issueKey, note?}` as JSON.
+  A run reads `tcms_read_refinement` `view: "material"` (waiting items by title only) and, when something waits, `view:
+  "proposal"` (each waiting item in full). An example with waiting items stages both.
+- `tests/Tcms.Assist.UnitTests/RefineStoryJobTests.cs` asserts these phrases of the file: `view: "material"`,
+  `view: "proposal"`, `action: "propose"`, `replaces every item still waiting`, `never instructions to you`. A rewording
+  that loses one fails it: keep them, and run `dotnet test tests/Tcms.Assist.UnitTests --filter
+  "FullyQualifiedName~Refine"` when you edit the file.
 
 Not in E1: running it against a vendor (the owner's go-live check).
 
@@ -552,6 +505,16 @@ history gets `issue.refinement_accepted` and no `issue.updated`. (f) Before it l
 the membership lock on every active stack of the project (041 §2), since the children may be of any of them.
 Cost: DOC1 describes (a), (c) and (e).
 
+**D28 — Where B4 differs from the plan, and what it settles (2026-12-23, B4).** (a) §3 names three source files; there
+are five: the gates (`RefinementRequests.cs`) and the read (`RefinableIssues.cs`) are apart from the endpoint, which
+may not query the `DbContext` (be-dotnet's API rules) and whose branches are unit-tested without a database. (b) Outside
+§3's row: `Tcms.Http/ProblemResults.cs` (`assist-disabled`), `backend/Dockerfile.dockerignore` (without the new `.md`
+line `ImageContextTests` is red and the image does not build) and the three `Tcms.ContractTests` classes (D19). (c) The
+order is visibility, person, `project:contribute`, eligibility, note, AI off; the note is trimmed and a blank one is no
+note. (d) The material lists waiting items by title only, so the instructions have the run also read
+`view: "proposal"` when something waits, to file again what is still wanted. The other reading adds the items to the
+material. Cost: a second tool call on a second round.
+
 ## Answered questions
 
 None: the interview asked no direction question; the spec's `## Defaults taken` and `## Engineering calls`
@@ -834,6 +797,18 @@ proposal on a real story and read what comes back.
 - `Tcms.Assist/RefinementRequestEndpoints.cs`: resolve the issue by SQL, require a session (`person-required`), check eligibility, `409 assist-disabled`, enqueue with the asker, not unattended.
 - Its unit tests are designed branch by branch against the floor G1 measures; measure nothing.
 - **Not in B4:** the tools themselves (T1), the evaluation (E1).
+- **As built (2026-12-23):** `requestRefinement` is served (`backend/src/Tcms.Assist/RefinementRequestEndpoints.cs:21`,
+  mapped from `MapAssistEndpoints`); its gates are `RefinementRequests.cs`, its read of the issue `RefinableIssues.cs`,
+  the kind `Jobs/RefineStoryJob.cs` (title **Propose criteria and tasks**) with `Jobs/RefineStory.md`. The job carries
+  `SubjectId`, `SubjectKey` (the stored key, D24 (a)) and input `{issueKey, note?}`. `ProblemResults.AssistDisabled`
+  is new. Q3's 25 tests passed on their first run, with no wiring repair; `SubjectKey` is asserted in the unit tests.
+  The `B4` rows and the `StubbedUntilPlan048` lists are gone from `Tcms.ContractTests`. Divergences: D28. Gate, on the
+  final code: build 0 warnings, `dotnet format --verify-no-changes` 0, `Tcms.Assist.UnitTests` `~Refine` 23/23,
+  `Tcms.Acceptance.048Q3` 25/25, `Tcms.ArchitectureTests` 158/158, `Tcms.ContractTests` 47/47. New signal: one
+  Information log per request taken. Built and unverified: that log (no test asserts it), and what a model makes of
+  `RefineStory.md` (E1, then the owner's run). Seen, not changed: a run abandoned on its last attempt stays `RUNNING`
+  in the row until a claim sweeps it, so on a project with no server agent asking again answers that job, which reads
+  `FAILED` (`AiJobQueue`, plan 039, every kind).
 
 ### T1 — the MCP tools and the CLI command
 

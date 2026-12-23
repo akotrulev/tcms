@@ -1,7 +1,8 @@
 <!-- orientation-cache v1 -->
 # be-dotnet — orientation cache
 
-**Last verified:** 2026-12-23 (048 B3; uncommitted at the time, the queue commits). Delta over 048 B2: the "Refinement accept" section at the end.
+**Last verified:** 2026-12-23 (048 B4; uncommitted at the time, the queue commits). Delta over 048 B3: the "Refinement request" section at the end.
+**Before that:** 2026-12-23 (048 B3; uncommitted at the time, the queue commits). Delta over 048 B2: the "Refinement accept" section at the end.
 **Before that:** 2026-12-23 (048 B2; uncommitted at the time, the queue commits). Delta over 048 B1: the "Refinement service" section at the end.
 **Before that:** 2026-12-23 (048 B1; uncommitted at the time, the queue commits). Delta over 044 G1: the "Refinement schema" section at the end.
 **Before that:** 2026-12-23 (044 G1; uncommitted at the time, the queue commits). Delta over 044 B4: the "044 whole-set gate" section at the end.
@@ -1044,6 +1045,9 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - A new cause of an issue changing area or part in a cut release calls `ArrivedAsync` / `AreaChangedAsync`.
 
 ## Session log
+- 2026-12-23 · BUILD (048 B4) · Cache verdict DELTA (048 B1–B3; `Tcms.Assist.csproj` gained an embedded `.md`, no package or
+  TFM change). `requestRefinement` and `story.refine`; build + format clean, 23 `~Refine` unit, 25 048Q3, 158
+  architecture, 47 contract.
 - 2026-12-23 · BUILD (048 B3) · Cache verdict DELTA (048 B2 uncommitted; fingerprints unchanged). Accept, card count; build + format clean, 496 filtered tracker unit, 48 of 52 048Q2 (TP-045 reads a body on a bodiless 404, plan D26), 157 architecture, 47 contract.
 - 2026-12-23 · BUILD (048 B2) · Cache verdict DELTA (048 B1 uncommitted; fingerprints unchanged). Read, material, filing, reject; build + format clean, 92 `.Refinement.` unit, 81 048Q1, 157 architecture, 47 contract.
 - 2026-12-23 · BUILD (048 B1) · Cache verdict DELTA (044 G1; fingerprints unchanged). V33, two entities, contract models, 6 stubs; build + format clean, 23 contract-gen, 47 contract, 157 architecture, 211 tracker / 9 server / 5 tenancy unit filtered, 168 `.Schema.`, 27 export + company-filter integration.
@@ -1248,8 +1252,8 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
 - `V33__refinement.sql` (pre-assigned; 048 G1 renumbers it past the head): `refinement_proposal`, `refinement_item` (both forced
   RLS), 31 scripts, 121 policies. `Tcms.Tracker` scaffolds 27 tables (entities `RefinementProposal`, `RefinementItem`, with
   `*.Behaviour.cs` since B2). `criteria`, `needs` and `questions` scaffold as `string` (jsonb).
-- The refinement operations not yet served (only the request since B3) are automatic `501` stubs, exempted by name in the three `Tcms.ContractTests` classes
-  (`StubbedUntilPlan048`, `StubbedUntil048B2`…`B4`). The task that serves one deletes its rows; each rule fails on a stale row.
+- ~~The refinement operations not yet served are automatic `501` stubs, exempted by name in the three `Tcms.ContractTests`
+  classes (`StubbedUntilPlan048`, `StubbedUntil048B2`…`B4`).~~ → superseded 2026-12-23 (048 B4): all served, the lists are gone.
 - A new column whose name holds `token`, `hash`, `secret`, … must be redacted or listed in the harness's
   `ExportCoverage.KeptOnPurpose`, or `ExportRedactionSweepTests` is red; no `.Schema.` filter runs it.
 
@@ -1272,3 +1276,13 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   locked `FOR UPDATE` before they are read, so filing and rejecting wait for the accept.
 - A `404` has no body (`openapi.yaml` `components/responses/NotFound`): a test must compare `Content`, not read `Problem`.
 - `Guid.NewGuid()` is banned in unit tests too; `UuidV7IdGenerator` takes a `TimeProvider`.
+
+## Refinement request (048 B4, 2026-12-23)
+- `Tcms.Assist/`: `RefinementRequestEndpoints` → `RefinableIssues` (raw SQL over the Tracker's tables; RLS scopes it) →
+  `RefinementRequests` (gates, enqueue). Kind `Jobs/RefineStoryJob.cs`, instructions `Jobs/RefineStory.md`.
+- A new embedded `.md` under `backend/src/` needs a `!backend/src/…` line in `backend/Dockerfile.dockerignore`
+  (`ImageContextTests`, in `Tcms.ArchitectureTests`).
+- An operation outside `AssistSurface`'s prefixes is not switched off with AI: this one answers `409 assist-disabled`
+  itself (`ProblemResults.AssistDisabled`).
+- A `dotnet test` of a temporary acceptance project: `tests/Tcms.Acceptance.048Q3`, ~60 s, needs Docker.
+

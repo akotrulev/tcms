@@ -16,7 +16,6 @@ public sealed partial class ContractConventionTests
     private const string OmittedWhenNull = "Problem leaves this member off the wire when null, so a 409 without it sends the same body";
 
 
-    private const string StubbedUntil048B4 = "501 until plan 048 B4";
 
     /// <summary>
     /// Every type with members that a handler writes and that is not a generated model, and why it is not one. A request body
@@ -55,8 +54,6 @@ public sealed partial class ContractConventionTests
         ["Problem.permission (PlanHasDocumentProblem)"] = OmittedWhenNull,
         ["Problem.scope (PlanHasDocumentProblem)"] = OmittedWhenNull,
         ["POST /hooks/github/{hookId} (request)"] = "GitHub's payload is not modelled: the receiver checks the signature over the raw bytes before it parses any (plan 038 D18)",
-        ["POST /issues/{key}/refinement/request (202)"] = StubbedUntil048B4,
-        ["POST /issues/{key}/refinement/request (request)"] = StubbedUntil048B4,
     };
 
     /// <summary>
