@@ -152,7 +152,7 @@ Use it to work with the product from your own AI app.
 
 - The line above the list says whether the server agent is "Not set up", "Set up and on", "Switched off" or "Key refused".
 - A waiting piece gives its reason: "No server agent is set up", "The server agent is switched off", "The server agent’s key was refused" or "This month’s budget is spent".
-- [Writing you asked for](release-packs.md) waits with "It needs a person to run it".
+- [Writing](release-packs.md) or [a proposal](story-refinement.md) you asked for waits with "It needs a person to run it".
 - A check shows who started it under *Triggered by*.
 
 ### Run waiting work on your own key

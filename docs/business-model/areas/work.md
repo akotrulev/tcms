@@ -295,6 +295,7 @@ A pipeline signs in with a CI credential, for example to attach a log or a recor
 
 ## See also
 
+- [Story refinement](story-refinement.md) — proposed criteria and tasks for an epic or story.
 - [Disk space used by files](storage.md) — what administrators see, and how an upload is judged against the disk.
 - [Identity & Access](identity-access.md) — who is a Member or a Manager, assistants and CI credentials.
 - [Boards](boards.md) — the two boards, the six statuses, moving a card into a release, and Blocked.
@@ -320,7 +321,7 @@ These are questions for the product owner that the code cannot answer. Write the
 ## About this document
 
 **Created:** 2026-12-20
-**Last updated:** 2026-12-21
+**Last updated:** 2026-12-23
 **Describes:** the product as it was on 2026-12-20
 **Screenshots:** pending — the lab runs the main line, which does not yet hold these screens
 

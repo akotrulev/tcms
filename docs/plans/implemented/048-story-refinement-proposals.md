@@ -5,16 +5,17 @@ into tasks, one stack each, to accept, edit or reject; an assistant files the sa
 proposed lands unreviewed.
 Spec: `docs/specs/2026-12-20-story-refinement-design.md` (system plan 024, F13).
 
-**Status:** C1, B1, TD1, TD2, Q1–Q5, B2, B3, B4, T1, FE1, FE2, E1 and G1 are built; the whole set has run once on
-`master` as of `fc683af9`, and the migration is `V40__refinement.sql`. Next: DOC1. **Red:** TP-045's four cases (D26,
-the user's to resolve); 14 integration tests and web `AC7 TP-007` that earlier plans recorded (D29). Branch coverage
-over the plan's code: .NET 90.4%, web 91.6%, packages 100% of the changed lines. **Built but unverified:** J1–J3 are
-proven only by RTL tests over fetch doubles and were never driven against the server, nor was any screen (in a
-browser), the CLI command or an MCP tool; no test asserts the spans `tracker.refinement.propose` and
-`tracker.refinement.accept`, the counter `tcms.tracker.refinement_items` or the filing, rejection, accept and request
-logs; no real model has read `RefineStory.md` (TP-089–094 pass `validate` only); nothing tests that the in-app assistant
-files rather than creates issues when asked in chat. Runs after plan 044 (D8). The only metered
-work is the evaluation and one real run, both the owner's (`## Go-live checks`).
+**Status:** Delivered. A Member asks for a proposal on an epic or story, or an assistant files one over MCP, and a
+person accepts, edits or rejects each item; `tcms issue refinement KEY` reads it. All tasks are built, the whole set has
+run once on `master` as of `fc683af9`, the migration is `V40__refinement.sql`, and the guide and delivery note are
+written. **Red:** TP-045's four cases (D26, the user's to resolve); 14 integration tests and web `AC7 TP-007` that earlier
+plans recorded (D29). Branch coverage over the plan's code: .NET 90.4%, web 91.6%, packages 100% of the changed lines.
+**Built but unverified:** J1–J3 are proven only by RTL tests over fetch doubles and were never driven against the
+server, nor was any screen (in a browser), the CLI command or an MCP tool; no test asserts the spans
+`tracker.refinement.propose` and `tracker.refinement.accept`, the counter `tcms.tracker.refinement_items` or the filing,
+rejection, accept and request logs; no real model has read `RefineStory.md` (TP-089–094 pass `validate` only); nothing
+tests that the in-app assistant files rather than creates issues when asked in chat; the guide's screenshots are
+pending. The only metered work is the evaluation and one real run, both the owner's (`## Go-live checks`).
 
 **Runs after:** 044
 
@@ -60,50 +61,7 @@ B4, and T1, E1, FE1 and FE2 run beside one another where their trees differ. Q5 
 FE2, Q4 never beside T1, and no two `fe` tasks or two `ts` tasks run together (D12). G1 waits for B4, T1,
 E1 and FE2, then DOC1.
 
-C1, B1, TD1, TD2, Q1, Q2, Q3, Q4, Q5, B2, B3, B4, T1, FE1, FE2, E1 and G1 have landed. DOC1's prompt is live.
-
----
-
-### DOC1 — the documentation and the delivery note (documenter, docs)
-
-````
-Depends on: G1
-Agent: documenter · Stack: docs
-
-You are `documenter`. Task DOC1 of docs/plans/048-story-refinement-proposals.md: the documentation and the delivery note.
-
-Deliverable: `docs/features.md` and the issue and board guides in `docs/business-model/` describe asking, reviewing, what accepting creates, asking again and the MCP and CLI additions, as the code at HEAD does; `docs/deliveries/048-story-refinement-proposals.md` states what people can do now, what works differently and which acceptance criteria were not delivered.
-
-First (D9): `git merge --no-edit master`. Resolve a conflict in `docs/` keeping both sides; a conflict outside `docs/` → `PLAN_QUEUE: BLOCKED integration conflict in <files>`. Document only this plan's feature, as HEAD holds it after the merge.
-
-Read, in this order:
-1. CLAUDE.md.
-2. `docs/business-model/INDEX.md` and the guides; `docs/features.md`.
-3. The plan: every task's As built, D1–D7, D24–D27, D29.
-4. `docs/specs/2026-12-20-story-refinement-design.md`, as the source of purpose only: `## Goal`, `## Acceptance criteria`.
-5. The code those tasks wrote.
-6. The plan's "Close-out — every task".
-
-Build:
-- Glossary rows *Refinement proposal*, *Round* and *Proposed criterion / proposed issue* gain their "Called in code".
-- `docs/features.md`'s "an assistant cannot *propose* a breakdown" is struck through with "→ built".
-
-Not in DOC1: code.
-
-Traps:
-- Document what the code does, not what this plan intended.
-- The migration is `V40__refinement.sql` (G1 renumbered it from `V33`).
-- The delivery note carries the test plan's open §12 rows: OQ1 (AC20's history is the audit trail, which needs
-  `project:audit`, so a Member cannot see it), OQ3 (a job's writes are held by its three tools, not by the server),
-  OQ4 (no signed-in role lacks the permission; only CI is refused), OQ5 (nothing tests that the in-app assistant files
-  rather than creates issues when asked in chat).
-- It says what is red (D26, D29): TP-045, 14 older integration tests and web `AC7 TP-007`.
-
-Gate: own tests — the documenter's doc lint over the documents it touched and over `docs/deliveries/`.
-
-Commit: `docs: story refinement proposals (048 DOC1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
+C1, B1, TD1, TD2, Q1, Q2, Q3, Q4, Q5, B2, B3, B4, T1, FE1, FE2, E1, G1 and DOC1 have landed. No prompt is left.
 
 ## 1. What already exists, and what is missing
 
@@ -435,6 +393,11 @@ files. (c) The disk is under 5% free, so the integration suite ran with `Storage
 (d) The backend loop ran the unit projects first and did not stop at a red one; the full Vitest ran once, with
 coverage, in three shards merged, in place of `test:run` and a second run for coverage. Cost: the reds stay for the
 user; the CLI's whole files stay under the floor.
+
+**D30 — The refinement has a guide of its own (2026-12-23, DOC1).** The deliverable puts it in the issue and board
+guides. Both are within 20 words of the 2,500 the lint allows, so the account is `areas/story-refinement.md`; the board
+guide says what the card does and the issue guide links to it. The other reading splits or trims the two guides to fit
+the whole account. Cost: none.
 
 ## Answered questions
 
@@ -898,6 +861,16 @@ Then read "Branch coverage" in `backend/TestResults/coverage/Summary.txt`. The f
 - `docs/features.md`'s "an assistant cannot *propose* a breakdown" is struck through with "→ built".
 - **Not in DOC1:** code.
 - **First (D9):** `git merge --no-edit master`; a conflict in `docs/` keeps both sides, one outside it stops `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
+- **As built (2026-12-23):** `git merge --no-edit master` answered "Already up to date". New guide
+  `docs/business-model/areas/story-refinement.md` (AREA-021, D30), ENT-008 and DEC-005; `boards.md` says the card's ask
+  and states, `work.md` and `connect-ai.md` point at the guide; glossary F13 rows named in code; `INDEX.md`, system
+  overview, active context; `docs/features.md` has the section, the struck "cannot *propose*" line, 56 tools and 113
+  commands; delivery note `docs/deliveries/048-story-refinement-proposals.md`. Not delivered as written there: AC1 (who
+  pays for a waiting request, and why it waits), AC20 (no per-issue history) and AC21 (an open job hides the count).
+  Screenshots pending. Gate: `doc-lint.py --dir docs/business-model` 0 errors (warnings: screenshots pending, product
+  names, and the issue type **Bug** read as a judging word); `--dir docs/deliveries` 0 errors. Seen, not changed:
+  `docs/features.md`'s tool lists omit tools earlier plans added. Built and unverified: the guide was written from the
+  code, with no running product.
 
 ## Close-out — every task
 
