@@ -5,16 +5,20 @@ fits, a person decides, and in a cut release the linked cases' results stand bes
 in and can be run from there.
 Spec: `docs/specs/2026-12-20-test-cases-by-area-design.md` (system plan 024, F12).
 
-**Status:** Built and gated 2026-12-23: every task but DOC1, which is next. `master` is integrated at `41f73439`, plans
-048 and 045 included (D33), and the whole set is green on that tree bar 18 integration reds and one web red that earlier
-plans recorded (G1’s As built). No operation of the contract is a stub. Built and unverified: J1–J4 are proven only by
-fetch-double RTL tests, never driven against the server; no model has read `SuggestCases.md` (the evaluation’s 15
-examples have run only against an echo and hand-written answers); no test asserts the spans `tracker.cases.suggest` and
-`tracker.cases.release_read`, the counter `tcms.tracker.case_suggestions` or B3’s and B5’s log lines; the caps of 20 and
-10 under concurrent writes (the issue’s row is locked, no test holds it); the contents read’s fixed number of queries;
-`packages/gateway`’s tests (no `NODE_AUTH_TOKEN` here); the image build. Accepted minor: D28’s edge, where an edited
-accept that fails half way drops the edit. The only metered work is the evaluation and one real run, both the owner’s
-(`## Go-live checks`). Re-planned 2026-12-22 to plan format v7 (D11); runs after plan 044 (D8).
+**Status:** Delivered 2026-12-23. A Member asks for test cases on an issue, or an assistant files them, and a person
+accepts, edits or rejects each; a cut release shows how the linked cases did, fills a verdict from them on a press and
+runs them; `tcms issue cases` and two MCP tools read and file. All tasks are built, the whole set has run on the tree
+with `master` at `41f73439` (D33), the migration is `V42__case_suggestions.sql`, and the guide
+(`docs/business-model/areas/release-cases.md`) and delivery note are written. **Red, recorded by earlier plans:** 18
+integration tests and one web test (G1’s As built). **Built and unverified:** J1–J4 are proven only by fetch-double
+RTL tests, never driven against the server, nor was any screen (in a browser), command or tool; no model has read
+`SuggestCases.md` (the evaluation’s 15 examples have run only against an echo and hand-written answers); no test
+asserts the spans `tracker.cases.suggest` and `tracker.cases.release_read`, the counter `tcms.tracker.case_suggestions`
+or B3’s and B5’s log lines; the caps of 20 and 10 under concurrent writes (the issue’s row is locked, no test holds
+it); the contents read’s fixed number of queries; `packages/gateway`’s tests; the image build; screenshots pending.
+Accepted minor: D28’s edge, where an edited accept that fails half way drops the edit. The only metered work is the
+evaluation and one real run, both the owner’s (`## Go-live checks`). Re-planned 2026-12-22 to plan format v7 (D11);
+ran after plan 044 (D8).
 
 **Runs after:** 044
 
@@ -703,7 +707,19 @@ done
 - Glossary rows *Linked case*, *Case suggestion*, *Proposed case*, *Result for a release* and *Before the last change* gain their “Called in code”.
 - **Not in DOC1:** code.
 - **First (D9):** `git merge --no-edit master`; a conflict in `docs/` keeps both sides, one outside it stops `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
-
+- **As built (2026-12-23):** `git merge --no-edit master` answered “Already up to date” (G1 had merged `41f73439`). The
+  release guides are at or near their length limit, so the feature has a guide of its own,
+  `docs/business-model/areas/release-cases.md` (`AREA-024`), with `ENT-010`
+  (`entities/case-suggestion-lifecycle.md`) and `DEC-008` (`decisions/linked-case-result-rules.md`). Pointers or
+  corrected lines in `release-verdicts`, `release-testing`, `release-shipping`, `releases`, `connect-ai`,
+  `test-repository` and `test-execution` (the last two stay in their old shape: one capability added to each, not
+  re-traced). Glossary F12 rows named in code, `INDEX.md`, `system-overview.md`, `active-context.md`,
+  `docs/features.md` (*Test cases for issues*; assistant tools 59 → 61) and `docs/deliveries/047-test-cases-by-area.md`.
+  Gate, `doc-lint.py`: `--dir docs/business-model` 0 errors, 26 warnings (the 25 there before, plus the new guide’s
+  pending screenshots); `--dir docs/deliveries` 0 errors, the 2 warnings of 036; the 047 note alone clean; no
+  `fact-kept` against `HEAD`. **Screenshots pending:** no running installation holds these screens. Read in the code
+  and left as it is: the in-app help lists `issue cases` without `--stack` and `--release`. Not committed by the task:
+  the queue commits.
 
 ## Close-out — every task
 
@@ -776,44 +792,4 @@ they run beside B4 and B5; FE2 follows FE1, and E1 follows B5 and runs beside T1
 beside FE1 or FE2, Q6 never beside T1, and no two `fe` tasks or two `ts` tasks run together (D12). G1 waits
 for B5, T1, FE2 and E1, then DOC1.
 
-Every task is live. Landed: C1, TD1, TD2, Q6, Q5, T1, B1, FE1, Q2, Q1, Q4, Q3, B2, FE2, B3, B4, B5, E1, G1.
-
----
-
-### DOC1 — the documentation and the delivery note (documenter, docs)
-
-````
-Depends on: G1
-Agent: documenter · Stack: docs
-
-You are `documenter`. Task DOC1 of docs/plans/047-test-cases-by-area.md: the documentation and the delivery note.
-
-Deliverable: `docs/features.md` and the release and test-case guides in `docs/business-model/` describe suggestions, proposed cases, who decides, which result counts for a release, filling a verdict, running from the release and the MCP and CLI additions, as the code at HEAD does; `docs/deliveries/047-test-cases-by-area.md` states what people can do now, what works differently and which acceptance criteria were not delivered.
-
-First (D9): `git merge --no-edit master`. Resolve a conflict in `docs/` keeping both sides; a conflict outside `docs/` → `PLAN_QUEUE: BLOCKED integration conflict in <files>`. Document only this plan's feature, as HEAD holds it after the merge.
-
-Read, in this order:
-1. `docs/business-model/INDEX.md` and the guides; `docs/features.md`.
-2. The plan: `Status:`, every task’s As built, D1–D7, D19, D22, D27–D29 and D31–D33.
-3. `docs/specs/2026-12-20-test-cases-by-area-design.md`, as the source of purpose only: `## Goal`, `## Acceptance criteria`.
-4. The code those tasks wrote.
-5. The plan’s “Close-out — every task”.
-
-Build:
-- Glossary rows *Linked case*, *Case suggestion*, *Proposed case*, *Result for a release* and *Before the last change* gain their “Called in code”.
-
-Not in DOC1: code.
-
-Traps:
-- Document what the code does, not what this plan intended.
-- Which result counts, and what a verdict's own card move cuts off, is D29 as built.
-- The migration is `V42__case_suggestions.sql` (D33): `ls` before naming it.
-- The delivery note names what `Status:` lists as unverified, the one break of `issue cases --json` (D19), and
-  test plan §12’s open OQ3 (a suggestion whose case was deprecated after filing), OQ4 (the caps under concurrent
-  writes), OQ6 (AC15 rests on the job’s tool list) and OQ7 (no role can be refused the writes).
-
-Gate: own tests — the documenter's doc lint over the documents it touched and over `docs/deliveries/`.
-
-Commit: `docs: test cases by area (047 DOC1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
+Every task is live. Landed: C1, TD1, TD2, Q6, Q5, T1, B1, FE1, Q2, Q1, Q4, Q3, B2, FE2, B3, B4, B5, E1, G1, DOC1. No prompt is left.

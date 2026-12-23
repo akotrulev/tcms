@@ -1,6 +1,6 @@
 # AREA-003 — Test Repository
 
-**Created:** 2026-08-03 · **Last updated:** 2026-12-20 (project roles only) · **Owned by:** `be-shared-business-documentation`
+**Created:** 2026-08-03 · **Last updated:** 2026-12-23 (cases proposed for an issue) · **Owned by:** `be-shared-business-documentation`
 **Derived from:** code by `be-documenter` @ `93444b2` on 2026-08-03
 
 Covers the `repository` module: the suite tree, test cases, bulk case actions, the shared
@@ -63,6 +63,11 @@ consistent instead of copy-pasted.
     bulk edit. `#inferred` from orientation cache (§64).
 13. **View the project dashboard** — `DashboardController.java` (not independently traced this
     session; parked for a follow-up pass if needed).
+14. **Accept a case proposed for an issue.** A signed-in Member accepts it, as filed or edited: it
+    becomes a draft case in the issue's area, linked to the issue. A token cannot accept or reject.
+    An accepted case is one of the project's cases like any other. See
+    [Releases: test cases for each issue](release-cases.md).
+    `backend/src/Tcms.Repository/Proposals/AiProposalDecisionService.cs` `#observed` @ `e12dc2f2`.
 
 ## Business rules
 

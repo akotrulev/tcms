@@ -2,6 +2,15 @@
 
 ## Session log (newest first)
 
+- **2026-12-23 · `documenter` · plan 047 DOC1 (test cases by area) @ `e12dc2f2`.** New guide
+  [release-cases](areas/release-cases.md) (AREA-024), because the release guides are full or near it; ENT-010, DEC-008;
+  release-verdicts, release-testing, release-shipping, releases, connect-ai, test-repository and test-execution point
+  at it; glossary F12 rows named in code; features.md; delivery note 047. Screenshots pending. **Unverified:** nothing
+  ran against a real server or in a browser, and no real model has read the instructions. Not as the spec: a sub-task's
+  page has no Suggest (AC1), a result from before an earlier done can count after a verdict's own move (AC9), a
+  deprecated or relinked case can pass the AC7 limits. Open for the owner: the guide's Q1–Q8. No defect found while
+  tracing beyond those.
+
 - **2026-12-23 · `documenter` · plan 045 DOC1 (runbooks and runs) @ `4f341750`.** New guides
   [release-runs](areas/release-runs.md) (AREA-022) and [runbooks](areas/runbooks.md) (AREA-023); ENT-009, DEC-006,
   DEC-007, ENT-006 and ENT-007 rows; release-verdicts and release-packs no longer say only a person records a result;
@@ -161,6 +170,11 @@
   an open question here.
 
 ## Open questions for the business (consolidated)
+
+### Test cases for each issue (2026-12-23)
+Q1–Q8 of `areas/release-cases.md` (old results counting after a verdict's move, a deprecated suggestion, the 20 passed
+by relinking, sub-task pages, a closed release's "to review", a story's "to review", the waiting reason, rejecting
+without a note) are held in the guide.
 
 ### Story refinement (2026-12-23)
 Q1–Q6 of `areas/story-refinement.md` (a Member cannot read the record, who pays for another's waiting request, an edited
