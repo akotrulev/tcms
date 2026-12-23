@@ -80,6 +80,7 @@ import {
   aReleaseArea,
   aReleaseContents,
   aReleaseIssue,
+  aReleaseIssueCases,
   aReleaseReadiness,
   aReleaseStepResult,
   aReleaseSummary,
@@ -379,6 +380,7 @@ function read(path: string): unknown {
     if (rest === '/smoke-tests') return world.smokeTests
     const checked = /^\/issues\/([^/]+)\/verdicts$/.exec(rest)?.[1]
     if (checked) return world.history[checked] ?? []
+    if (/^\/issues\/[^/]+\/cases$/.test(rest)) return aReleaseIssueCases()
   }
 
   switch (/^\/projects\/p1\/(.+)$/.exec(bare)?.[1]) {

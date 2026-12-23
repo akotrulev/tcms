@@ -308,7 +308,7 @@ erDiagram
 
 ### Migrations
 
-`V32__case_suggestions.sql`, additive. No backfill: links made by hand stay as they are.
+~~`V32__case_suggestions.sql`~~ → `V41__case_suggestions.sql` (renumbered 2026-12-23 at plan 047's integration), additive. No backfill: links made by hand stay as they are.
 
 ### Open questions
 
@@ -601,4 +601,4 @@ otherwise have been asked.
 - The suggested verdict is computed by the server, so the web app and an assistant read one answer.
 - `acceptAiProposal` takes an optional case; **Edit** reuses the case editor.
 - A run made by hand can name its stack (`releaseStack`), as CI results do.
-- Migration `V32`; later features continue from `V33`.
+- Migration ~~`V32`; later features continue from `V33`~~ → `V41` (renumbered 2026-12-23 at plan 047's integration).

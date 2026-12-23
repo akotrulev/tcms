@@ -190,7 +190,7 @@ function answer(world: World, path: string): unknown {
   if (/^\/board\?/.test(path)) return [card]
 
   if (/^\/issues\/search(\?|$)/.test(path)) return []
-  if (/^\/issues\/[^/]+\/(comments|test-cases|doc-links)$/.test(path)) return []
+  if (/^\/issues\/[^/]+\/(comments|test-cases|doc-links|case-suggestions)$/.test(path)) return []
   if (/^\/issues\/[^/?]+$/.test(path)) return issue(path.split('/')[2])
   if (/^\/issues(\?|$)/.test(path)) {
     const epic = path.includes('level=EPIC')

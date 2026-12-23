@@ -1,7 +1,8 @@
 <!-- orientation-cache v1 -->
 # be-dotnet — orientation cache
 
-**Last verified:** 2026-12-23 (047 B5; uncommitted at the time, the queue commits). Delta over 047 B4: the "Case suggestion request" section at the end.
+**Last verified:** 2026-12-23 (047 G1; uncommitted at the time, the queue commits). Delta over 047 B5: the "047 whole-set gate" section at the end.
+**Before that:** 2026-12-23 (047 B5; uncommitted at the time, the queue commits). Delta over 047 B4: the "Case suggestion request" section at the end.
 **Before that:** 2026-12-23 (047 B4; uncommitted at the time, the queue commits). Delta over 047 B3: the "Release case results" section at the end.
 **Before that:** 2026-12-23 (047 B3; uncommitted at the time, the queue commits). Delta over 047 B2: the "Proposals for an issue" section at the end.
 **Before that:** 2026-12-23 (047 B2; uncommitted at the time, the queue commits). Delta over 047 B1: the "Case suggestions" section at the end.
@@ -1306,3 +1307,14 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `RunReleaseStack`, Q3's 9 (one setup repair, TP-031), 47 contract, 157 architecture green.
 - 2026-12-23 · BUILD (047 B5) · Cache verdict TRUST (B1–B4's seams). Build + format clean, 30 `~SuggestCases`, Q4's 5 on
   their first run, 47 contract, 158 architecture green; no wiring repair.
+
+## 047 whole-set gate (G1, 2026-12-23)
+- 047's API acceptance tests are `Tcms.IntegrationTests/Acceptance/CaseMapping/`; the four Q projects are gone. Its
+  migration is `V41__case_suggestions.sql` (`V40` is 048's, on `master`; plan 047 D33).
+- A new column whose name holds `token`, `hash`, `secret`… needs `ExportRedactions` or a row in the harness's
+  `ExportCoverage.KeptOnPurpose`: only the whole integration run (`ExportRedactionSweepTests`) notices.
+- `Tcms.IntegrationTests`: 6,128 tests, about 22 min alone here (~~over an hour~~); 14 standing reds (038 D17/D20, 040
+  D26/D27/D29, 043 D27). Web: `AC7 TP-007` (050 D17).
+- Merge `.NET` coverage from OpenCover (`-- DataCollectionRunSettings…Format=cobertura,opencover`); Cobertura merges lose
+  branches.
+

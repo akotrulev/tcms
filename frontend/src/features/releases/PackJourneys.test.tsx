@@ -63,6 +63,7 @@ import {
   aReleaseArea,
   aReleaseContents,
   aReleaseIssue,
+  aReleaseIssueCases,
   aReleasePack,
   aReleaseReadiness,
   aReleaseTesting,
@@ -182,6 +183,7 @@ function releaseRead(rest: string | undefined, url: URL): unknown {
   if (rest === '/pack') return world.packs[partAsked(url)]
   if (rest === '/pack/prompt') return aPackPrompt({ text: PROMPTS[partAsked(url)] })
   if (/^\/issues\/[^/]+\/verdicts$/.test(rest)) return []
+  if (/^\/issues\/[^/]+\/cases$/.test(rest)) return aReleaseIssueCases()
   return undefined
 }
 

@@ -1,9 +1,8 @@
 -- =============================================================================
--- V32 — test cases for an issue: a suggested existing case, and the issue a proposed one is for (plan 047 B1)
+-- V41 — test cases for an issue: a suggested existing case, and the issue a proposed one is for (plan 047 B1)
 --
--- Schema only, and additive: links made by hand stay as they are, so there is nothing to back-fill. It depends on V1 and
--- V3 alone, so the numbers it sits between do not matter to it: a fresh database runs it before V35, one that already
--- holds V39 runs it last.
+-- Additive: links made by hand stay as they are, so there is nothing to back-fill. It was written as V32 and moved past
+-- V40 (plan 048) when plan 047 was integrated.
 -- =============================================================================
 
 
@@ -58,6 +57,12 @@ COMMENT ON COLUMN ai_proposal.reason IS
     'Why the case is proposed, or NULL.';
 CREATE INDEX ix_ai_proposal_issue ON ai_proposal (company_id, issue_id, status)
     WHERE issue_id IS NOT NULL;
+
+-- Since plan 047 (its D29) every verdict's own card move writes release_check.moved_at, not a FAIL's alone as V38 says.
+COMMENT ON COLUMN release_check.moved_at IS
+    'The issue.status_entered_at a verdict gave the issue when it moved its card (pass, fail, clear or not tested), or '
+    'NULL where it moved none. A FAIL''s move is told apart by result = ''FAIL''. A move to Done that a verdict made '
+    'cuts no test result off (plan 047).';
 
 
 -- -----------------------------------------------------------------------------

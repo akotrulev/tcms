@@ -21,6 +21,7 @@ import {
   projectSettings,
   aStack,
   anIssuePullRequest,
+  anAssistStatus,
 } from '../../test/fixtures'
 import { BoardCardFace } from '../board/BoardCardFace'
 import { DndContext } from '@dnd-kit/core'
@@ -102,6 +103,9 @@ function mockReads(arms: Arms) {
     // 013 T6's `LinkedCasesPanel`, on every story. Anchored ahead of the detail arm like its
     // siblings, or `/issues/ACME-118/test-cases` would be served an `Issue`.
     if (/^\/issues\/[^/]+\/test-cases$/.test(path)) return arms.testCases ?? []
+    if (/^\/issues\/[^/]+\/case-suggestions$/.test(path)) return []
+    if (/^\/projects\/[^/]+\/ai-proposals\?/.test(path)) return { items: [], page: 0, size: 20, total: 0 }
+    if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
     if (/^\/issues\/[^/]+\/doc-links$/.test(path)) {
       if (arms.failDocLinks) throw new Error('the doc links read failed')
       return arms.docLinks ?? []

@@ -114,7 +114,7 @@ function answer(modules: EffectivePermissions['modules'], path: string): unknown
   if (/^\/cases\/search/.test(path)) return { items: [], page: 0, size: 25, total: 0 }
   if (path.includes('/ai-proposals')) return { items: [], page: 0, size: 20, total: 0 }
   if (/^\/board\?/.test(path)) return [CARD]
-  if (/^\/issues\/[^/]+\/(comments|test-cases|doc-links)$/.test(path)) return []
+  if (/^\/issues\/[^/]+\/(comments|test-cases|doc-links|case-suggestions)$/.test(path)) return []
   if (/^\/issues\/search/.test(path)) return []
   if (/^\/issues\/ACME-101$/.test(path)) return anIssue({ key: 'ACME-101', type: EPIC, projectId: 'p1' })
   if (/^\/issues\/ACME-118$/.test(path)) return anIssue({ key: 'ACME-118', type: STORY, projectId: 'p1' })

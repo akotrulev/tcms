@@ -1020,7 +1020,7 @@ function CaseEditorForm({
     try {
       if (proposal) {
         /* The filed case first: it may carry fields this editor has no control for. */
-        const testCase = { ...proposal.testCase, ...payload } as TestCaseInput;
+        const testCase: TestCaseInput = { ...proposal.testCase, ...payload };
         const created = await accept.mutateAsync({ proposalId: proposal.id, testCase });
         if (proposal.issueKey) {
           /* The server links it too, a moment later, so a failure here is announced and passed by. */
