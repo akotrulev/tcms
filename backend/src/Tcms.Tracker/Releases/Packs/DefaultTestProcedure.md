@@ -6,4 +6,3 @@
 6. Show the tester the new and changed tests and wait for their go.
 7. Run every test that carries an issue of this part and every "every run" test of this stack. Report each as it finishes, with files for what a screen showed.
 8. Finish: evidence-only issues, assumptions with the tester's answers, deviations, what stays changed.
-9. Draft bugs for the tester to read. Log nothing yourself.

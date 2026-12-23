@@ -14,7 +14,6 @@ import {
   RUN_OUTCOMES,
   RUN_REPORT_RULE,
   RUN_SURFACES,
-  isUuid,
   packAreaId,
   requireRunbookId,
   runFinishInput,
@@ -23,10 +22,20 @@ import {
   uploadRunFiles,
 } from '@tcms/client';
 
-import { InputError, num, requireStr, str, strings } from './input.js';
+import {
+  InputError,
+  num,
+  oneOf,
+  onlyArguments,
+  picked,
+  releaseIdOf,
+  requireStr,
+  str,
+  strings,
+} from './input.js';
 import type { ToolDefinition } from './tool.js';
 import type { Session } from './session.js';
-import { curlLine, linkArguments } from './uploadLink.js';
+import { projectUploadLink } from './uploadLink.js';
 
 const VIEWS = ['runbook', 'runs', 'run'] as const;
 const NOTES_ACTIONS = ['save-notes', 'save-test'] as const;
@@ -53,41 +62,6 @@ const RELEASE = {
 } as const;
 const PART = { type: 'integer', minimum: 1, description: 'Which part of the area. Default 1.' } as const;
 const RUN_ID = { type: 'string', format: 'uuid', description: 'The run\'s id, as `start` and `view: runs` answer it.' } as const;
-
-/** The members of the input that are named, and only those the caller gave. */
-function picked(input: Record<string, unknown>, members: readonly string[]): Record<string, unknown> {
-  return Object.fromEntries(members.filter((name) => input[name] !== undefined).map((name) => [name, input[name]]));
-}
-
-/** A misspelled argument of a whole-body save would be dropped, and so would clear what it named. */
-function onlyArguments(input: Record<string, unknown>, members: readonly string[]): void {
-  const unknown = Object.keys(input).filter((name) => !members.includes(name));
-  if (unknown.length > 0) {
-    throw new InputError(
-      `No argument ${unknown.map((name) => `'${name}'`).join(', ')} here. This action takes: `
-        + `${members.join(', ')}. Nothing was sent.`,
-    );
-  }
-}
-
-function oneOf<T extends string>(input: Record<string, unknown>, name: string, values: readonly T[]): T {
-  const value = requireStr(input, name);
-  if (!(values as readonly string[]).includes(value)) {
-    throw new InputError(`'${name}' must be one of: ${values.join(', ')}.`);
-  }
-  return value as T;
-}
-
-function releaseIdOf(input: Record<string, unknown>): string {
-  const release = requireStr(input, 'release');
-  if (!isUuid(release)) {
-    throw new InputError(
-      `'release' is the release's id, not '${release}'. The part's prompt gives it, and `
-        + 'tcms_read_release with `stack` and `version` answers it as `id`.',
-    );
-  }
-  return release;
-}
 
 function partOf(input: Record<string, unknown>): number {
   const part = num(input, 'part') ?? 1;
@@ -276,20 +250,7 @@ async function startRun(session: Session, input: Record<string, unknown>): Promi
 }
 
 async function uploadLink(session: Session, input: Record<string, unknown>): Promise<unknown> {
-  const { filename, contentType } = linkArguments(input);
-  const link = await session.client.POST('/projects/{projectId}/upload-links', {
-    params: { path: { projectId: session.projectId() } }, tcms: session.request,
-  });
-  return {
-    url: link.url,
-    expiresAt: link.expiresAt,
-    curl: curlLine(link.url, filename, contentType),
-    next: 'Run the curl line where the file is, then call tcms_write_runbook_run with '
-      + '`action: result` and `draftIds: [<the id it answers>]`. The link takes one file, until '
-      + '`expiresAt`, and is a secret: put it nowhere else. A file over 100 MB, or a nearly full '
-      + 'disk, may show only a closed connection: no id means it was not stored. Get a new link '
-      + 'before trying again.',
-  };
+  return projectUploadLink(session, input, 'call tcms_write_runbook_run with `action: result`');
 }
 
 async function saveResult(session: Session, input: Record<string, unknown>): Promise<unknown> {

@@ -24,6 +24,7 @@ public sealed class TrackerRegistrationTests
             "issue_case_suggestion", "issue_comment", "issue_dependency", "issue_doc_link", "issue_fact", "issue_label", "issue_label_assignment", "issue_link", "issue_status",
             "issue_pull_request", "issue_transition", "issue_type", "issue_watcher", "refinement_item", "refinement_proposal", "release", "release_area", "release_check", "release_pack_entry", "stack", "upload_link", "upload_link_lookup",
             "runbook", "runbook_test", "runbook_revision", "runbook_run", "runbook_run_result", "runbook_run_issue", "runbook_run_assumption",
+            "release_finding", "release_finding_note",
         }));
     }
 }

@@ -1,8 +1,15 @@
-/** Plan 045, S4 — each test of a run with its result and files, and **Remove** for who may. */
+/**
+ * Plan 045, S4 — each test of a run with its result and files, and **Remove** for who may. A failed one
+ * offers **Write finding** while the release is cut (plan 046).
+ */
 import { useRef } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
 import { useRemoveRunFile } from '../../api/queries';
 import type { RunbookRun, RunResult } from '../../api/types';
+import { useCan } from '../../auth/useCan';
 import { Panel } from '../../components/PageHeader';
+import { Button } from '../../components/ui';
+import { findingPath } from '../../lib/findingPaths';
 import { FileRemoveButton } from '../tracker/RemoveFileButton';
 import { RunResultView } from './RunResultView';
 
@@ -20,6 +27,14 @@ export function RunResults({
   editable: boolean;
 }) {
   const remove = useRemoveRunFile(releaseId, run.id);
+  const gate = useCan(projectId);
+  const findingOf = (result: RunResult) =>
+    editable && !gate.pending && result.outcome === 'FAILED'
+      ? {
+          to: `${findingPath(projectId, releaseId, 'new')}?${new URLSearchParams({ runId: run.id, testId: result.testId })}`,
+          disabledReason: gate.reason('project:contribute'),
+        }
+      : undefined;
 
   return (
     <Panel title="Tests">
@@ -36,6 +51,7 @@ export function RunResults({
               projectId={projectId}
               result={result}
               remove={editable ? remove.mutateAsync : undefined}
+              finding={findingOf(result)}
             />
           ))}
         </ul>
@@ -48,11 +64,14 @@ function Result({
   projectId,
   result,
   remove,
+  finding,
 }: {
   projectId: string;
   result: RunResult;
   /** Absent on a closed release. */
   remove?: (attachmentId: string) => Promise<unknown>;
+  /** Where a finding is written from this result, where one is offered. */
+  finding?: { to: string; disabledReason: string | undefined };
 }) {
   const row = useRef<HTMLLIElement>(null);
 
@@ -87,6 +106,38 @@ function Result({
           ))}
         </ul>
       )}
+      {finding && <WriteFinding {...finding} testKey={result.key} />}
     </RunResultView>
+  );
+}
+
+function WriteFinding({
+  to,
+  disabledReason,
+  testKey,
+}: {
+  to: string;
+  disabledReason: string | undefined;
+  testKey: string;
+}) {
+  const label = `Write finding for ${testKey}`;
+
+  return disabledReason ? (
+    <Button
+      size="sm"
+      className="self-start"
+      disabled
+      title={disabledReason}
+      aria-label={label}
+      data-testid={`${TEST_ID}.WriteFindingButton`}
+    >
+      Write finding
+    </Button>
+  ) : (
+    <Button size="sm" className="self-start" asChild>
+      <RouterLink to={to} aria-label={label} data-testid={`${TEST_ID}.WriteFindingButton`}>
+        Write finding
+      </RouterLink>
+    </Button>
   );
 }

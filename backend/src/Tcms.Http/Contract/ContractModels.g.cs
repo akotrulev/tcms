@@ -4686,7 +4686,8 @@ namespace Tcms.Http.Contract
     /// <br/>definition (`attachment.owner_type = 'CASE'`), a documentation page (`DOC_PAGE`), or
     /// <br/>an artifact's bytes (`ARTIFACT`) — and, since plan 035, to an issue (`ISSUE`), a comment
     /// <br/>(`ISSUE_COMMENT`), or nothing yet (`DRAFT`, an upload no save has claimed), and since plan
-    /// <br/>045 to a result of a runbook run (`RUN_RESULT`), whose `url` is `getRunFile`.
+    /// <br/>045 to a result of a runbook run (`RUN_RESULT`), whose `url` is `getRunFile`, and since plan
+    /// <br/>046 to a finding (`FINDING`), whose `url` is `getFindingFile`.
     /// <br/>
     /// <br/>**One schema for all three, and that is a decision.** The shapes are identical field
     /// <br/>for field *and* meaning for meaning — only the value of `url` differs, and the server
@@ -11978,11 +11979,13 @@ namespace Tcms.Http.Contract
     public partial record Issue
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public Issue(System.Collections.Generic.IReadOnlyList<AcceptanceCriteria>? @acceptanceCriteria, bool @agentEligible, System.Collections.Generic.IReadOnlyList<IssueStatusRef> @allowedTransitions, IssueSortingValue? @area, UserRef? @assignee, System.Collections.Generic.IReadOnlyList<Attachment> @attachments, IssueSortingValue? @audience, IssueBlock? @blocked, string @branchName, System.Collections.Generic.IReadOnlyList<IssueSummary> @children, IssueCompletion? @completion, System.DateTimeOffset @createdAt, string? @description, System.DateTimeOffset? @doneAt, System.DateTimeOffset? @dueDate, string? @epicKey, string? @epicTitle, double? @estimateHours, string @key, MergeWaitingReason? @mergeWaiting, bool @mustTest, System.Collections.Generic.IReadOnlyList<NeedLink> @neededBy, System.Collections.Generic.IReadOnlyList<NeedLink> @needs, bool? @overdue, string? @parentKey, string? @parentTitle, Priority? @priority, System.Guid @projectId, string @projectKey, string? @proposedArea, string? @prUrl, System.Collections.Generic.IReadOnlyList<IssuePullRequest> @pullRequests, ReleaseRef? @release, IssueReleaseState? @releaseState, UserRef? @reporter, long @seq, bool @sortingPending, StackRef? @stack, System.Guid? @stackId, System.DateTimeOffset? @startDate, IssueStatusRef @status, System.DateTimeOffset? @statusEnteredAt, System.Collections.Generic.IReadOnlyList<SortingField> @suggested, string? @summary, System.DateTimeOffset? @targetDate, string @title, IssueTypeRef @type, System.DateTimeOffset? @updatedAt, System.Collections.Generic.IReadOnlyList<TestVerdict> @verdicts, System.Collections.Generic.IReadOnlyList<UserRef> @watchers)
+        public Issue(System.Collections.Generic.IReadOnlyList<AcceptanceCriteria>? @acceptanceCriteria, bool @agentEligible, System.Collections.Generic.IReadOnlyList<IssueStatusRef> @allowedTransitions, IssueSortingValue? @area, UserRef? @assignee, System.Collections.Generic.IReadOnlyList<Attachment> @attachments, IssueSortingValue? @audience, IssueBlock? @blocked, string @branchName, System.Collections.Generic.IReadOnlyList<IssueSummary> @children, IssueCompletion? @completion, System.DateTimeOffset @createdAt, string? @description, System.DateTimeOffset? @doneAt, System.DateTimeOffset? @dueDate, string? @epicKey, string? @epicTitle, double? @estimateHours, System.Collections.Generic.IReadOnlyList<FindingSummary> @findings, string @key, System.Collections.Generic.IReadOnlyList<FindingSummary> @loggedFrom, MergeWaitingReason? @mergeWaiting, bool @mustTest, System.Collections.Generic.IReadOnlyList<NeedLink> @neededBy, System.Collections.Generic.IReadOnlyList<NeedLink> @needs, bool? @overdue, string? @parentKey, string? @parentTitle, Priority? @priority, System.Guid @projectId, string @projectKey, string? @proposedArea, string? @prUrl, System.Collections.Generic.IReadOnlyList<IssuePullRequest> @pullRequests, ReleaseRef? @release, IssueReleaseState? @releaseState, UserRef? @reporter, long @seq, bool @sortingPending, StackRef? @stack, System.Guid? @stackId, System.DateTimeOffset? @startDate, IssueStatusRef @status, System.DateTimeOffset? @statusEnteredAt, System.Collections.Generic.IReadOnlyList<SortingField> @suggested, string? @summary, System.DateTimeOffset? @targetDate, string @title, IssueTypeRef @type, System.DateTimeOffset? @updatedAt, System.Collections.Generic.IReadOnlyList<TestVerdict> @verdicts, System.Collections.Generic.IReadOnlyList<UserRef> @watchers)
         {
             this.Key = @key;
             this.MustTest = @mustTest;
             this.Verdicts = @verdicts;
+            this.Findings = @findings;
+            this.LoggedFrom = @loggedFrom;
             this.Seq = @seq;
             this.Title = @title;
             this.Description = @description;
@@ -12050,6 +12053,20 @@ namespace Tcms.Http.Contract
         public System.Collections.Generic.IReadOnlyList<TestVerdict> Verdicts { get; init; }
 
         /// <summary>
+        /// Plan 046. The findings found in this issue, of every release, newest first.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("findings")]
+        public System.Collections.Generic.IReadOnlyList<FindingSummary> Findings { get; init; }
+
+        /// <summary>
+        /// Plan 046. **Found by testing**: the findings logged to this issue, newest first. Their
+        /// <br/>files are in `attachments`.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("loggedFrom")]
+        public System.Collections.Generic.IReadOnlyList<FindingSummary> LoggedFrom { get; init; }
+
+        /// <summary>
         /// The number behind the key, and **the only column that may order issue keys**.
         /// <br/>Sorting on the key string puts `ACME-100` before `ACME-2`.
         /// <br/>
@@ -12070,7 +12087,9 @@ namespace Tcms.Http.Contract
 
         /// <summary>
         /// The files of the issue and of its comments, oldest upload first. Empty when there are
-        /// <br/>none.
+        /// <br/>none. Plan 046: the files of the findings logged to this issue are listed too, the cited
+        /// <br/>results' included, with a null `commentId` and the issue's attachment path as `url`, so a
+        /// <br/>text that names one shows it. They cannot be removed here (`422` `finding-logged`).
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("attachments")]
@@ -15322,7 +15341,7 @@ namespace Tcms.Http.Contract
     public partial record ReleaseContents
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public ReleaseContents(int? @areaLimit, System.Collections.Generic.IReadOnlyList<IssueSortingValue> @areas, System.Collections.Generic.IReadOnlyList<IssueSortingValue> @audiences, System.Collections.Generic.IReadOnlyList<CarriedIssue> @carried, System.DateTimeOffset? @closedAt, UserRef? @closedBy, System.DateTimeOffset? @cutAt, UserRef? @cutBy, System.Collections.Generic.IReadOnlyList<ReleaseIssue> @issues, System.DateTimeOffset? @productionAt, UserRef? @productionBy, System.Collections.Generic.IReadOnlyList<ReleaseArea> @releaseAreas, System.Guid @releaseId, SmokeTest? @smokeTest, System.Guid @stackId, string @stackName, ReleaseStatus @status, ReleaseTesting @testing, string @version, int @waitingCount)
+        public ReleaseContents(int? @areaLimit, System.Collections.Generic.IReadOnlyList<IssueSortingValue> @areas, System.Collections.Generic.IReadOnlyList<IssueSortingValue> @audiences, System.Collections.Generic.IReadOnlyList<CarriedIssue> @carried, System.DateTimeOffset? @closedAt, UserRef? @closedBy, System.DateTimeOffset? @cutAt, UserRef? @cutBy, System.Collections.Generic.IReadOnlyList<ReleaseIssue> @issues, int @openFindingCount, System.DateTimeOffset? @productionAt, UserRef? @productionBy, System.Collections.Generic.IReadOnlyList<ReleaseArea> @releaseAreas, System.Guid @releaseId, SmokeTest? @smokeTest, System.Guid @stackId, string @stackName, ReleaseStatus @status, ReleaseTesting @testing, string @version, int @waitingCount)
         {
             this.ReleaseId = @releaseId;
             this.StackId = @stackId;
@@ -15342,6 +15361,7 @@ namespace Tcms.Http.Contract
             this.SmokeTest = @smokeTest;
             this.Testing = @testing;
             this.WaitingCount = @waitingCount;
+            this.OpenFindingCount = @openFindingCount;
             this.Carried = @carried;
             this.Issues = @issues;
         }
@@ -15430,6 +15450,12 @@ namespace Tcms.Http.Contract
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("waitingCount")]
         public int WaitingCount { get; init; }
+
+        /// <summary>
+        /// Plan 046. The release's findings still to verify (`OPEN`). They never stop a close.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("openFindingCount")]
+        public int OpenFindingCount { get; init; }
 
         /// <summary>
         /// Plan 043. **Carried to the next release**: issues with a verdict in this release that
@@ -15583,7 +15609,7 @@ namespace Tcms.Http.Contract
     public partial record ReleaseIssue
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public ReleaseIssue(System.Guid? @areaId, UserRef? @assignee, System.Guid? @audienceId, CaseCounts @cases, string @key, MergeWaitingReason? @mergeWaiting, bool @mustTest, System.Collections.Generic.IReadOnlyList<NeedLink> @needs, int @part, Priority @priority, string? @proposedArea, RunMark? @run, bool @sortingPending, IssueStatusRef @status, System.Collections.Generic.IReadOnlyList<SortingField> @suggested, string? @summary, System.Collections.Generic.IReadOnlyList<Tasks> @tasks, IssueTestState @testState, string @title, IssueTypeRef @type, TestVerdictSummary? @verdict)
+        public ReleaseIssue(System.Guid? @areaId, UserRef? @assignee, System.Guid? @audienceId, CaseCounts @cases, System.Collections.Generic.IReadOnlyList<FindingMark> @findings, string @key, MergeWaitingReason? @mergeWaiting, bool @mustTest, System.Collections.Generic.IReadOnlyList<NeedLink> @needs, int @part, Priority @priority, string? @proposedArea, RunMark? @run, bool @sortingPending, IssueStatusRef @status, System.Collections.Generic.IReadOnlyList<SortingField> @suggested, string? @summary, System.Collections.Generic.IReadOnlyList<Tasks> @tasks, IssueTestState @testState, string @title, IssueTypeRef @type, TestVerdictSummary? @verdict)
         {
             this.Cases = @cases;
             this.Key = @key;
@@ -15606,6 +15632,7 @@ namespace Tcms.Http.Contract
             this.Verdict = @verdict;
             this.MergeWaiting = @mergeWaiting;
             this.Run = @run;
+            this.Findings = @findings;
         }
 
         /// <summary>
@@ -15721,6 +15748,14 @@ namespace Tcms.Http.Contract
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("run")]
         public RunMark? Run { get; init; }
+
+        /// <summary>
+        /// Plan 046. The findings of this release found in the issue or in a task of `tasks`, by
+        /// <br/>number; empty when none.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("findings")]
+        public System.Collections.Generic.IReadOnlyList<FindingMark> Findings { get; init; }
 
     }
 
@@ -16291,7 +16326,7 @@ namespace Tcms.Http.Contract
     public partial record TestVerdict
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public TestVerdict(System.Collections.Generic.IReadOnlyList<Attachment> @attachments, bool @byRun, CheckedSurface? @checked, System.Guid @id, string? @note, System.DateTimeOffset @recordedAt, UserRef @recordedBy, System.Guid @releaseId, TestVerdictResult @result, RunEvidence? @runEvidence, System.Guid? @runId, int? @runNumber, string @stackName, string @version)
+        public TestVerdict(System.Collections.Generic.IReadOnlyList<Attachment> @attachments, bool @byRun, CheckedSurface? @checked, Finding? @finding, System.Guid? @findingId, int? @findingNumber, System.Guid @id, string? @note, System.DateTimeOffset @recordedAt, UserRef @recordedBy, System.Guid @releaseId, TestVerdictResult @result, RunEvidence? @runEvidence, System.Guid? @runId, int? @runNumber, string @stackName, string @version)
         {
             this.Id = @id;
             this.ReleaseId = @releaseId;
@@ -16307,6 +16342,9 @@ namespace Tcms.Http.Contract
             this.RunNumber = @runNumber;
             this.ByRun = @byRun;
             this.RunEvidence = @runEvidence;
+            this.FindingId = @findingId;
+            this.FindingNumber = @findingNumber;
+            this.Finding = @finding;
         }
 
         [System.Text.Json.Serialization.JsonPropertyName("id")]
@@ -16382,6 +16420,26 @@ namespace Tcms.Http.Contract
         [System.Text.Json.Serialization.JsonPropertyName("runEvidence")]
         public RunEvidence? RunEvidence { get; init; }
 
+        /// <summary>
+        /// Plan 046. The finding whose logging recorded the verdict. Null otherwise.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("findingId")]
+        public System.Guid? FindingId { get; init; }
+
+        /// <summary>
+        /// Plan 046. That finding's number in the release. Null exactly when `findingId` is.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("findingNumber")]
+        public int? FindingNumber { get; init; }
+
+        /// <summary>
+        /// Plan 046. That finding's report, set on `AgentTaskContext.failedVerdict` only; its files
+        /// <br/>are read with `getFindingFile`. Null everywhere else.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("finding")]
+        public Finding? Finding { get; init; }
+
     }
 
     /// <summary>
@@ -16391,7 +16449,7 @@ namespace Tcms.Http.Contract
     public partial record TestVerdictSummary
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public TestVerdictSummary(bool @byRun, CheckedSurface? @checked, int @fileCount, System.Guid @id, string? @note, System.DateTimeOffset @recordedAt, UserRef @recordedBy, System.Guid @releaseId, TestVerdictResult @result, System.Guid? @runId, int? @runNumber, string @stackName, string @version)
+        public TestVerdictSummary(bool @byRun, CheckedSurface? @checked, int @fileCount, System.Guid? @findingId, int? @findingNumber, System.Guid @id, string? @note, System.DateTimeOffset @recordedAt, UserRef @recordedBy, System.Guid @releaseId, TestVerdictResult @result, System.Guid? @runId, int? @runNumber, string @stackName, string @version)
         {
             this.Id = @id;
             this.ReleaseId = @releaseId;
@@ -16406,6 +16464,8 @@ namespace Tcms.Http.Contract
             this.RunId = @runId;
             this.RunNumber = @runNumber;
             this.ByRun = @byRun;
+            this.FindingId = @findingId;
+            this.FindingNumber = @findingNumber;
         }
 
         [System.Text.Json.Serialization.JsonPropertyName("id")]
@@ -16461,6 +16521,18 @@ namespace Tcms.Http.Contract
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("byRun")]
         public bool ByRun { get; init; }
+
+        /// <summary>
+        /// Plan 046. As `TestVerdict.findingId`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("findingId")]
+        public System.Guid? FindingId { get; init; }
+
+        /// <summary>
+        /// Plan 046. As `TestVerdict.findingNumber`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("findingNumber")]
+        public int? FindingNumber { get; init; }
 
     }
 
@@ -17994,7 +18066,7 @@ namespace Tcms.Http.Contract
     public partial record RunbookRun : RunSummary
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public RunbookRun(System.Guid? @areaId, string? @assistant, System.Collections.Generic.IReadOnlyList<RunAssumption> @assumptions, string @build, System.Collections.Generic.IReadOnlyList<RunDeviation> @deviations, string @environment, System.DateTimeOffset? @finishedAt, System.Guid @id, System.Collections.Generic.IReadOnlyList<RunIssue> @issues, string? @leftBehind, int @number, int @part, System.Guid @releaseId, System.Collections.Generic.IReadOnlyList<RunResult> @results, System.DateTimeOffset @startedAt, UserRef @startedBy, RunbookRunStatus @status)
+        public RunbookRun(System.Guid? @areaId, string? @assistant, System.Collections.Generic.IReadOnlyList<RunAssumption> @assumptions, string @build, System.Collections.Generic.IReadOnlyList<RunDeviation> @deviations, string @environment, System.Collections.Generic.IReadOnlyList<FindingMark> @findings, System.DateTimeOffset? @finishedAt, System.Guid @id, System.Collections.Generic.IReadOnlyList<RunIssue> @issues, string? @leftBehind, int @number, int @part, System.Guid @releaseId, System.Collections.Generic.IReadOnlyList<RunResult> @results, System.DateTimeOffset @startedAt, UserRef @startedBy, RunbookRunStatus @status)
             : base(areaId, assistant, build, environment, finishedAt, id, number, part, startedAt, startedBy, status)
         {
             this.ReleaseId = @releaseId;
@@ -18003,6 +18075,7 @@ namespace Tcms.Http.Contract
             this.Assumptions = @assumptions;
             this.Deviations = @deviations;
             this.LeftBehind = @leftBehind;
+            this.Findings = @findings;
         }
 
         [System.Text.Json.Serialization.JsonPropertyName("releaseId")]
@@ -18031,6 +18104,12 @@ namespace Tcms.Http.Contract
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("leftBehind")]
         public string? LeftBehind { get; init; }
+
+        /// <summary>
+        /// Plan 046. The findings recorded on this run, by number.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("findings")]
+        public System.Collections.Generic.IReadOnlyList<FindingMark> Findings { get; init; }
 
     }
 
@@ -18622,6 +18701,941 @@ namespace Tcms.Http.Contract
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("results")]
         public System.Collections.Generic.IReadOnlyList<RunResult> Results { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 046. `BUG`: something written decides what was expected. `QUESTION`: nothing does.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum FindingKind
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"BUG")]
+        [System.Runtime.Serialization.EnumMember(Value = @"BUG")]
+        BUG = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"QUESTION")]
+        [System.Runtime.Serialization.EnumMember(Value = @"QUESTION")]
+        QUESTION = 1,
+
+
+    }
+
+    /// <summary>
+    /// Plan 046. `OPEN` is **To verify**.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum FindingStatus
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"OPEN")]
+        [System.Runtime.Serialization.EnumMember(Value = @"OPEN")]
+        OPEN = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"LOGGED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"LOGGED")]
+        LOGGED = 1,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"CLOSED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"CLOSED")]
+        CLOSED = 2,
+
+
+    }
+
+    /// <summary>
+    /// Plan 046. What a logged finding became: a new bug, a failed verdict on the found-in issue, or a
+    /// <br/>comment on an issue that already described it.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum FindingOutcome
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"NEW_BUG")]
+        [System.Runtime.Serialization.EnumMember(Value = @"NEW_BUG")]
+        NEW_BUG = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"RETURNED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"RETURNED")]
+        RETURNED = 1,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"EXISTING")]
+        [System.Runtime.Serialization.EnumMember(Value = @"EXISTING")]
+        EXISTING = 2,
+
+
+    }
+
+    /// <summary>
+    /// Plan 046. Why a finding was closed without logging.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum FindingCloseReason
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"NOT_A_BUG")]
+        [System.Runtime.Serialization.EnumMember(Value = @"NOT_A_BUG")]
+        NOT_A_BUG = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"CANNOT_REPRODUCE")]
+        [System.Runtime.Serialization.EnumMember(Value = @"CANNOT_REPRODUCE")]
+        CANNOT_REPRODUCE = 1,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"DUPLICATE")]
+        [System.Runtime.Serialization.EnumMember(Value = @"DUPLICATE")]
+        DUPLICATE = 2,
+
+
+    }
+
+    /// <summary>
+    /// Plan 046. A part the report still needs before it can be verified. `EXPECTED` and `DECIDED_BY`
+    /// <br/>are asked of a `BUG` only; `EVIDENCE` is a file, its own or the cited result's, or
+    /// <br/>`noFileReason`.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum FindingMissing
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"STEPS")]
+        [System.Runtime.Serialization.EnumMember(Value = @"STEPS")]
+        STEPS = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"EXPECTED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"EXPECTED")]
+        EXPECTED = 1,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"DECIDED_BY")]
+        [System.Runtime.Serialization.EnumMember(Value = @"DECIDED_BY")]
+        DECIDED_BY = 2,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"ACTUAL")]
+        [System.Runtime.Serialization.EnumMember(Value = @"ACTUAL")]
+        ACTUAL = 3,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"ENVIRONMENT")]
+        [System.Runtime.Serialization.EnumMember(Value = @"ENVIRONMENT")]
+        ENVIRONMENT = 4,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"BUILD")]
+        [System.Runtime.Serialization.EnumMember(Value = @"BUILD")]
+        BUILD = 5,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"ACCOUNT")]
+        [System.Runtime.Serialization.EnumMember(Value = @"ACCOUNT")]
+        ACCOUNT = 6,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"EVIDENCE")]
+        [System.Runtime.Serialization.EnumMember(Value = @"EVIDENCE")]
+        EVIDENCE = 7,
+
+
+    }
+
+    /// <summary>
+    /// Plan 046. A finding as a row of another page names it.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record FindingMark
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public FindingMark(System.Guid @id, string? @issueKey, FindingKind @kind, int @number, System.Guid @releaseId, FindingStatus @status, string @title)
+        {
+            this.Id = @id;
+            this.Number = @number;
+            this.ReleaseId = @releaseId;
+            this.Title = @title;
+            this.Kind = @kind;
+            this.Status = @status;
+            this.IssueKey = @issueKey;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("id")]
+        public System.Guid Id { get; init; }
+
+        /// <summary>
+        /// 1, 2, … per release.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("number")]
+        public int Number { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("releaseId")]
+        public System.Guid ReleaseId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("title")]
+        public string Title { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("kind")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<FindingKind>))]
+        public FindingKind Kind { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("status")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<FindingStatus>))]
+        public FindingStatus Status { get; init; }
+
+        /// <summary>
+        /// The issue it became. Null unless `LOGGED`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("issueKey")]
+        public string? IssueKey { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 046. A finding as a list shows it.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record FindingSummary : FindingMark
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public FindingSummary(System.Guid? @areaId, string? @areaName, bool @byAssistant, FindingCloseReason? @closeReason, System.DateTimeOffset @createdAt, string? @foundInKey, System.Guid @id, string? @issueKey, FindingKind @kind, System.Collections.Generic.IReadOnlyList<FindingMissing> @missing, int @number, FindingOutcome? @outcome, UserRef? @owner, System.Guid @releaseId, System.Guid @runId, int @runNumber, Priority @severity, System.Guid? @stackId, string @stackName, FindingStatus @status, string @title, string @version)
+            : base(id, issueKey, kind, number, releaseId, status, title)
+        {
+            this.Severity = @severity;
+            this.Missing = @missing;
+            this.Outcome = @outcome;
+            this.CloseReason = @closeReason;
+            this.FoundInKey = @foundInKey;
+            this.StackId = @stackId;
+            this.AreaId = @areaId;
+            this.AreaName = @areaName;
+            this.Owner = @owner;
+            this.RunId = @runId;
+            this.RunNumber = @runNumber;
+            this.StackName = @stackName;
+            this.Version = @version;
+            this.CreatedAt = @createdAt;
+            this.ByAssistant = @byAssistant;
+        }
+
+        /// <summary>
+        /// A new bug takes it as its priority.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("severity")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<Priority>))]
+        public Priority Severity { get; init; }
+
+        /// <summary>
+        /// Empty when the report is complete.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("missing")]
+        // TODO(system.text.json): Add ItemConverterType with enum converter when supported
+        public System.Collections.Generic.IReadOnlyList<FindingMissing> Missing { get; init; }
+
+        /// <summary>
+        /// Set exactly when `LOGGED`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("outcome")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<FindingOutcome>))]
+        public FindingOutcome? Outcome { get; init; }
+
+        /// <summary>
+        /// Set exactly when `CLOSED`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("closeReason")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<FindingCloseReason>))]
+        public FindingCloseReason? CloseReason { get; init; }
+
+        /// <summary>
+        /// The issue of the release whose test found it.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("foundInKey")]
+        public string? FoundInKey { get; init; }
+
+        /// <summary>
+        /// The fix side. Null is not sure.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("stackId")]
+        public System.Guid? StackId { get; init; }
+
+        /// <summary>
+        /// The found-in issue's area, else the run's. Null is "No area".
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("areaId")]
+        public System.Guid? AreaId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("areaName")]
+        public string? AreaName { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("owner")]
+        public UserRef? Owner { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("runId")]
+        public System.Guid RunId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("runNumber")]
+        public int RunNumber { get; init; }
+
+        /// <summary>
+        /// The stack of the release.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("stackName")]
+        public string StackName { get; init; }
+
+        /// <summary>
+        /// The version of the release. The concurrency member is `rowVersion`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("version")]
+        public string Version { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("createdAt")]
+        public System.DateTimeOffset CreatedAt { get; init; }
+
+        /// <summary>
+        /// Recorded with a token.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("byAssistant")]
+        public bool ByAssistant { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 046. One finding: the report, its files and notes, and who decided.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record Finding : FindingSummary
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public Finding(string? @account, string? @actual, System.Guid? @areaId, string? @areaName, System.Collections.Generic.IReadOnlyList<Attachment> @attachments, string? @build, bool @byAssistant, System.DateTimeOffset? @closedAt, UserRef? @closedBy, string? @closeNote, FindingCloseReason? @closeReason, System.DateTimeOffset @createdAt, UserRef @createdBy, string? @decidedBy, FindingMark? @duplicateOf, string? @environment, string? @expected, string? @foundInKey, System.Guid @id, string? @issueKey, FindingKind @kind, System.Collections.Generic.IReadOnlyList<FindingMissing> @missing, string? @noFileReason, System.Collections.Generic.IReadOnlyList<FindingNote> @notes, int @number, FindingOutcome? @outcome, UserRef? @owner, System.Guid @releaseId, bool @returnable, int @rowVersion, System.DateTimeOffset? @ruledAt, UserRef? @ruledBy, System.Guid @runId, int @runNumber, string? @sameAsKey, Priority @severity, System.Guid? @stackId, string @stackName, FindingStatus @status, string? @steps, bool @stillFails, System.Guid? @testId, string? @testKey, string @title, System.DateTimeOffset? @verifiedAt, UserRef? @verifiedBy, string @version)
+            : base(areaId, areaName, byAssistant, closeReason, createdAt, foundInKey, id, issueKey, kind, missing, number, outcome, owner, releaseId, runId, runNumber, severity, stackId, stackName, status, title, version)
+        {
+            this.Steps = @steps;
+            this.Expected = @expected;
+            this.DecidedBy = @decidedBy;
+            this.Actual = @actual;
+            this.Environment = @environment;
+            this.Build = @build;
+            this.Account = @account;
+            this.NoFileReason = @noFileReason;
+            this.TestId = @testId;
+            this.TestKey = @testKey;
+            this.StillFails = @stillFails;
+            this.SameAsKey = @sameAsKey;
+            this.Attachments = @attachments;
+            this.Notes = @notes;
+            this.CreatedBy = @createdBy;
+            this.VerifiedBy = @verifiedBy;
+            this.VerifiedAt = @verifiedAt;
+            this.RuledBy = @ruledBy;
+            this.RuledAt = @ruledAt;
+            this.ClosedBy = @closedBy;
+            this.ClosedAt = @closedAt;
+            this.CloseNote = @closeNote;
+            this.DuplicateOf = @duplicateOf;
+            this.Returnable = @returnable;
+            this.RowVersion = @rowVersion;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("steps")]
+        public string? Steps { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("expected")]
+        public string? Expected { get; init; }
+
+        /// <summary>
+        /// The criterion, comment, page or ruling that decides `expected`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("decidedBy")]
+        public string? DecidedBy { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("actual")]
+        public string? Actual { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("environment")]
+        public string? Environment { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("build")]
+        public string? Build { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("account")]
+        public string? Account { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("noFileReason")]
+        public string? NoFileReason { get; init; }
+
+        /// <summary>
+        /// The runbook test whose result it cites.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("testId")]
+        public System.Guid? TestId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("testKey")]
+        public string? TestKey { get; init; }
+
+        /// <summary>
+        /// The reporter says the found-in bug's own expected result still fails.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("stillFails")]
+        public bool StillFails { get; init; }
+
+        /// <summary>
+        /// An issue the reporter thinks already describes it.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("sameAsKey")]
+        public string? SameAsKey { get; init; }
+
+        /// <summary>
+        /// Its own files and the cited result's, oldest upload first. Their `url` is `getFindingFile`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("attachments")]
+        public System.Collections.Generic.IReadOnlyList<Attachment> Attachments { get; init; }
+
+        /// <summary>
+        /// Oldest first.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("notes")]
+        public System.Collections.Generic.IReadOnlyList<FindingNote> Notes { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("createdBy")]
+        public UserRef CreatedBy { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("verifiedBy")]
+        public UserRef? VerifiedBy { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("verifiedAt")]
+        public System.DateTimeOffset? VerifiedAt { get; init; }
+
+        /// <summary>
+        /// Who ruled a question a bug.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("ruledBy")]
+        public UserRef? RuledBy { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("ruledAt")]
+        public System.DateTimeOffset? RuledAt { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("closedBy")]
+        public UserRef? ClosedBy { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("closedAt")]
+        public System.DateTimeOffset? ClosedAt { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("closeNote")]
+        public string? CloseNote { get; init; }
+
+        /// <summary>
+        /// Set exactly when `closeReason` is `DUPLICATE`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("duplicateOf")]
+        public FindingMark? DuplicateOf { get; init; }
+
+        /// <summary>
+        /// `RETURNED` is offered: the found-in issue is a bug counted for testing and the release is not closed.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("returnable")]
+        public bool Returnable { get; init; }
+
+        /// <summary>
+        /// Raised by every change. What a write sends back.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("rowVersion")]
+        public int RowVersion { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 046. The whole report. Texts are trimmed and an empty one is absent.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record FindingReport
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public FindingReport(string? @account, string? @actual, string? @build, string? @decidedBy, System.Collections.Generic.IReadOnlyList<System.Guid>? @draftIds, string? @environment, string? @expected, string? @foundInKey, FindingKind @kind, string? @noFileReason, string? @sameAsKey, Priority? @severity, System.Guid? @stackId, string? @steps, bool? @stillFails, System.Guid? @testId, string @title)
+        {
+            this.Title = @title;
+            this.Kind = @kind;
+            this.Severity = @severity;
+            this.Steps = @steps;
+            this.Expected = @expected;
+            this.DecidedBy = @decidedBy;
+            this.Actual = @actual;
+            this.Environment = @environment;
+            this.Build = @build;
+            this.Account = @account;
+            this.NoFileReason = @noFileReason;
+            this.FoundInKey = @foundInKey;
+            this.TestId = @testId;
+            this.StillFails = @stillFails;
+            this.StackId = @stackId;
+            this.SameAsKey = @sameAsKey;
+            this.DraftIds = @draftIds;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("title")]
+        public string Title { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("kind")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<FindingKind>))]
+        public FindingKind Kind { get; init; }
+
+        /// <summary>
+        /// Left out on a create it is `MEDIUM`; on an update it stays.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("severity")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<Priority>))]
+        public Priority? Severity { get; init; }
+
+        /// <summary>
+        /// Numbered, with preconditions and record ids.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("steps")]
+        public string? Steps { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("expected")]
+        public string? Expected { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("decidedBy")]
+        public string? DecidedBy { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("actual")]
+        public string? Actual { get; init; }
+
+        /// <summary>
+        /// The environment's name. Left out on a create, the run's.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("environment")]
+        public string? Environment { get; init; }
+
+        /// <summary>
+        /// Left out on a create, the run's.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("build")]
+        public string? Build { get; init; }
+
+        /// <summary>
+        /// The test user and record ids, or that there is no sign-in. Never a password, PIN or token.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("account")]
+        public string? Account { get; init; }
+
+        /// <summary>
+        /// Why there is no file.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("noFileReason")]
+        public string? NoFileReason { get; init; }
+
+        /// <summary>
+        /// An issue of the release.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("foundInKey")]
+        public string? FoundInKey { get; init; }
+
+        /// <summary>
+        /// A runbook test with a result in the run.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("testId")]
+        public System.Guid? TestId { get; init; }
+
+        /// <summary>
+        /// Absent is `false`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("stillFails")]
+        public bool? StillFails { get; init; }
+
+        /// <summary>
+        /// The fix side, a stack of the project. Null or absent is not sure.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("stackId")]
+        public System.Guid? StackId { get; init; }
+
+        /// <summary>
+        /// An issue of the project.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("sameAsKey")]
+        public string? SameAsKey { get; init; }
+
+        /// <summary>
+        /// Drafts to add to the files. A finding holds at most 20 files of 100 MB.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("draftIds")]
+        public System.Collections.Generic.IReadOnlyList<System.Guid>? DraftIds { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 046. A finding to record.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record FindingInput : FindingReport
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public FindingInput(string? @account, string? @actual, string? @build, string? @decidedBy, System.Collections.Generic.IReadOnlyList<System.Guid>? @draftIds, string? @environment, string? @expected, string? @foundInKey, FindingKind @kind, string? @noFileReason, System.Guid @runId, string? @sameAsKey, Priority? @severity, System.Guid? @stackId, string? @steps, bool? @stillFails, System.Guid? @testId, string @title)
+            : base(account, actual, build, decidedBy, draftIds, environment, expected, foundInKey, kind, noFileReason, sameAsKey, severity, stackId, steps, stillFails, testId, title)
+        {
+            this.RunId = @runId;
+        }
+
+        /// <summary>
+        /// A runbook run of the release.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("runId")]
+        public System.Guid RunId { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 046. The report as it should now be.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record FindingUpdate : FindingReport
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public FindingUpdate(string? @account, string? @actual, string? @build, string? @decidedBy, System.Collections.Generic.IReadOnlyList<System.Guid>? @draftIds, string? @environment, string? @expected, string? @foundInKey, FindingKind @kind, string? @noFileReason, int @rowVersion, string? @sameAsKey, Priority? @severity, System.Guid? @stackId, string? @steps, bool? @stillFails, System.Guid? @testId, string @title)
+            : base(account, actual, build, decidedBy, draftIds, environment, expected, foundInKey, kind, noFileReason, sameAsKey, severity, stackId, steps, stillFails, testId, title)
+        {
+            this.RowVersion = @rowVersion;
+        }
+
+        /// <summary>
+        /// `Finding.rowVersion` as read. Another is `409` `finding-changed`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("rowVersion")]
+        public int RowVersion { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 046. One remark on a finding. Never edited.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record FindingNote
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public FindingNote(string @body, bool @byAssistant, System.DateTimeOffset @createdAt, UserRef @createdBy, System.Guid @id, System.Guid? @runId, int? @runNumber)
+        {
+            this.Id = @id;
+            this.Body = @body;
+            this.RunId = @runId;
+            this.RunNumber = @runNumber;
+            this.CreatedBy = @createdBy;
+            this.CreatedAt = @createdAt;
+            this.ByAssistant = @byAssistant;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("id")]
+        public System.Guid Id { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("body")]
+        public string Body { get; init; }
+
+        /// <summary>
+        /// A later run that saw it again.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("runId")]
+        public System.Guid? RunId { get; init; }
+
+        /// <summary>
+        /// That run's number. Null exactly when `runId` is.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("runNumber")]
+        public int? RunNumber { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("createdBy")]
+        public UserRef CreatedBy { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("createdAt")]
+        public System.DateTimeOffset CreatedAt { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("byAssistant")]
+        public bool ByAssistant { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 046. A note to add.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record FindingNoteInput
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public FindingNoteInput(string @body, System.Guid? @runId)
+        {
+            this.Body = @body;
+            this.RunId = @runId;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("body")]
+        public string Body { get; init; }
+
+        /// <summary>
+        /// A run of this release that saw the same thing again.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("runId")]
+        public System.Guid? RunId { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 046. Who is to verify.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record FindingAssign
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public FindingAssign(System.Guid? @ownerId, int @rowVersion)
+        {
+            this.OwnerId = @ownerId;
+            this.RowVersion = @rowVersion;
+        }
+
+        /// <summary>
+        /// Null or absent leaves no owner.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("ownerId")]
+        public System.Guid? OwnerId { get; init; }
+
+        /// <summary>
+        /// `Finding.rowVersion` as read. Another is `409` `finding-changed`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("rowVersion")]
+        public int RowVersion { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 046. What a verified finding becomes. `checked` and `replaces` go with `RETURNED`, `issueKey`
+    /// <br/>with `EXISTING`, and `title`, `priority`, `stackId` and `areaId` shape a `NEW_BUG`.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record FindingLog
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public FindingLog(System.Guid? @areaId, FindingLogChecked? @checked, string? @issueKey, FindingOutcome @outcome, Priority? @priority, System.Guid? @replaces, int @rowVersion, System.Guid? @stackId, string? @title)
+        {
+            this.RowVersion = @rowVersion;
+            this.Outcome = @outcome;
+            this.Title = @title;
+            this.Priority = @priority;
+            this.StackId = @stackId;
+            this.AreaId = @areaId;
+            this.Checked = @checked;
+            this.Replaces = @replaces;
+            this.IssueKey = @issueKey;
+        }
+
+        /// <summary>
+        /// `Finding.rowVersion` as read. Another is `409` `finding-changed`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("rowVersion")]
+        public int RowVersion { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("outcome")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<FindingOutcome>))]
+        public FindingOutcome Outcome { get; init; }
+
+        /// <summary>
+        /// The bug's title. Absent is the finding's.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("title")]
+        public string? Title { get; init; }
+
+        /// <summary>
+        /// Absent is the finding's `severity`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("priority")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<Priority>))]
+        public Priority? Priority { get; init; }
+
+        /// <summary>
+        /// The bug's stack. Absent is none.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("stackId")]
+        public System.Guid? StackId { get; init; }
+
+        /// <summary>
+        /// The bug's area. Absent is none.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("areaId")]
+        public System.Guid? AreaId { get; init; }
+
+        /// <summary>
+        /// Required for `RETURNED` and a `400` otherwise. No default.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("checked")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<FindingLogChecked>))]
+        public FindingLogChecked? Checked { get; init; }
+
+        /// <summary>
+        /// As `TestVerdictInput.replaces`, for `RETURNED`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("replaces")]
+        public System.Guid? Replaces { get; init; }
+
+        /// <summary>
+        /// The open issue that already describes it. Required for `EXISTING` and a `400` otherwise.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("issueKey")]
+        public string? IssueKey { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 046. Why a finding is closed without logging.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record FindingClosure
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public FindingClosure(System.Guid? @duplicateOfId, string? @note, FindingCloseReason @reason, int @rowVersion)
+        {
+            this.RowVersion = @rowVersion;
+            this.Reason = @reason;
+            this.Note = @note;
+            this.DuplicateOfId = @duplicateOfId;
+        }
+
+        /// <summary>
+        /// `Finding.rowVersion` as read. Another is `409` `finding-changed`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("rowVersion")]
+        public int RowVersion { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("reason")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<FindingCloseReason>))]
+        public FindingCloseReason Reason { get; init; }
+
+        /// <summary>
+        /// Required for `NOT_A_BUG` and `CANNOT_REPRODUCE`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("note")]
+        public string? Note { get; init; }
+
+        /// <summary>
+        /// Given exactly for `DUPLICATE`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("duplicateOfId")]
+        public System.Guid? DuplicateOfId { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 046. `SAME_SOURCE`: logged from a finding of the same found-in issue. `REPORTER`: the
+    /// <br/>finding's `sameAsKey`. `TITLE`: an open issue with a word of the title.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum SimilarReason
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"SAME_SOURCE")]
+        [System.Runtime.Serialization.EnumMember(Value = @"SAME_SOURCE")]
+        SAME_SOURCE = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"REPORTER")]
+        [System.Runtime.Serialization.EnumMember(Value = @"REPORTER")]
+        REPORTER = 1,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"TITLE")]
+        [System.Runtime.Serialization.EnumMember(Value = @"TITLE")]
+        TITLE = 2,
+
+
+    }
+
+    /// <summary>
+    /// Plan 046. An issue that may describe the same defect.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record SimilarIssue
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public SimilarIssue(string @key, SimilarReason @reason, string @statusName, string @title)
+        {
+            this.Key = @key;
+            this.Title = @title;
+            this.StatusName = @statusName;
+            this.Reason = @reason;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("key")]
+        public string Key { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("title")]
+        public string Title { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("statusName")]
+        public string StatusName { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("reason")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<SimilarReason>))]
+        public SimilarReason Reason { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 046. What may be the same defect as a finding.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record SimilarToFinding
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public SimilarToFinding(System.Collections.Generic.IReadOnlyList<FindingSummary> @findings, System.Collections.Generic.IReadOnlyList<SimilarIssue> @issues)
+        {
+            this.Issues = @issues;
+            this.Findings = @findings;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("issues")]
+        public System.Collections.Generic.IReadOnlyList<SimilarIssue> Issues { get; init; }
+
+        /// <summary>
+        /// Other open findings with the same found-in issue.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("findings")]
+        public System.Collections.Generic.IReadOnlyList<FindingSummary> Findings { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 046. One page of findings.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record FindingSummaryPage : PageMeta
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public FindingSummaryPage(System.Collections.Generic.IReadOnlyList<FindingSummary> @items, int @page, int @size, int @total)
+            : base(page, size, total)
+        {
+            this.Items = @items;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("items")]
+        public System.Collections.Generic.IReadOnlyList<FindingSummary> Items { get; init; }
 
     }
 
@@ -22425,7 +23439,8 @@ namespace Tcms.Http.Contract
 
         /// <summary>
         /// Plan 043. Why a tester failed it: the latest verdict when that is `FAIL` and the task is not
-        /// <br/>done, with its note and files. Null otherwise.
+        /// <br/>done, with its note and files. Null otherwise. Plan 046: `finding` is the report, when a
+        /// <br/>finding recorded the verdict.
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("failedVerdict")]
@@ -27848,6 +28863,22 @@ namespace Tcms.Http.Contract
 
         [System.Text.Json.Serialization.JsonPropertyName("part")]
         public int Part { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum FindingLogChecked
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"SCREEN")]
+        [System.Runtime.Serialization.EnumMember(Value = @"SCREEN")]
+        SCREEN = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"API_ONLY")]
+        [System.Runtime.Serialization.EnumMember(Value = @"API_ONLY")]
+        API_ONLY = 1,
+
 
     }
 

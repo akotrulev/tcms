@@ -177,6 +177,16 @@ export {
   runbookTestInput,
   uploadRunFiles,
 } from './core/runbook.js';
+export {
+  FINDING_REPORT_MEMBERS,
+  FINDING_REPORT_RULE,
+  FINDING_STATUSES,
+  MAX_FINDING_FILES,
+  findingNumbered,
+  findingReportInput,
+  requireFindingId,
+  uploadFindingFiles,
+} from './core/finding.js';
 export type { SortingList } from './core/sorting.js';
 
 export { resolveId } from './core/resolve.js';

@@ -4,6 +4,7 @@ using Tcms.Project;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 using Tcms.Tracker.Attachments;
+using Tcms.Tracker.Releases.Findings;
 using Tcms.Tracker.Releases.Runbooks;
 using IssueRow = Tcms.Tracker.Persistence.Issue;
 using RunAssumptionView = Tcms.Http.Contract.RunAssumption;
@@ -18,7 +19,7 @@ using RunResultView = Tcms.Http.Contract.RunResult;
 
 namespace Tcms.Tracker.Releases.Runs;
 
-/// <summary>Runbook runs as they are read (plan 045). Ungated: the caller has passed the project gate.</summary>
+/// <summary>Runbook runs as they are read (plan 045), with what each found (plan 046). Ungated: the caller has passed the project gate.</summary>
 internal sealed class RunReader(
     TcmsDbContext db,
     RunbookReader runbooks,
@@ -56,6 +57,9 @@ internal sealed class RunReader(
             build: summary.Build,
             deviations: RunColumns.Deviations(run.Deviations),
             environment: summary.Environment,
+            findings: (await db.FindingMarksAsync(finding => finding.RunId == run.Id, cancellationToken))
+                .Select(finding => finding.Mark)
+                .ToList(),
             finishedAt: summary.FinishedAt,
             id: summary.Id,
             issues: await IssuesAsync(run, cancellationToken),

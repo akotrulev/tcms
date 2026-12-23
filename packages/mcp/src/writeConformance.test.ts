@@ -81,6 +81,8 @@ import {
   userRef,
   release as releaseFixture,
   releaseSummary,
+  finding,
+  findingNote,
   runbookNotes,
   runbookRun,
   runbookTest,
@@ -253,6 +255,12 @@ const CREATE_WITHOUT_A_KEY: Record<string, string> = {
   'tcms_write_runbook_run.start':
     'POST /releases/{releaseId}/runbook-runs declares no Idempotency-Key (plan 045). A lost answer '
     + 'sent again starts another run and abandons the first, which `view: runs` shows.',
+  'tcms_write_finding.update':
+    'PUT /releases/{releaseId}/findings/{findingId} declares no If-Match (plan 046); the version is '
+    + 'the body\'s `rowVersion`, refused as `409 finding-changed`.',
+  'tcms_write_finding.note':
+    'POST …/findings/{findingId}/notes declares no Idempotency-Key (plan 046). A lost answer sent '
+    + 'again adds the same note twice, and a note is never removed.',
   'tcms_write_runbook_run.result':
     'PUT …/results/{testId} declares no If-Match (plan 045): one result per run and test, written by '
     + 'the run\'s starter only. A repeat replaces the text and adds the files again.',
@@ -1045,6 +1053,41 @@ const INVOCATIONS: Record<string, Invocation> = {
     },
     path: '/finish',
     routes: { 'POST /finish': { status: 200, body: runbookRun() } },
+  },
+  'tcms_write_finding.create': {
+    tool: 'tcms_write_finding',
+    input: {
+      action: 'create', release: 'c4000000-0000-4000-8000-000000000001',
+      runId: 'd4500000-0000-4000-8000-000000000001', title: 'Total is wrong', kind: 'BUG',
+    },
+    path: '/releases/c4000000-0000-4000-8000-000000000001/findings',
+    routes: {
+      'POST /releases/c4000000-0000-4000-8000-000000000001/findings': { status: 201, body: finding() },
+    },
+  },
+  'tcms_write_finding.update': {
+    tool: 'tcms_write_finding',
+    input: {
+      action: 'update', release: 'c4000000-0000-4000-8000-000000000001',
+      findingId: 'f4600000-0000-4000-8000-000000000001', title: 'Total is wrong', kind: 'BUG', rowVersion: 1,
+    },
+    path: '/findings/f4600000-0000-4000-8000-000000000001',
+    routes: { 'PUT /findings/f4600000-0000-4000-8000-000000000001': { status: 200, body: finding() } },
+  },
+  'tcms_write_finding.note': {
+    tool: 'tcms_write_finding',
+    input: {
+      action: 'note', release: 'c4000000-0000-4000-8000-000000000001',
+      findingId: 'f4600000-0000-4000-8000-000000000001', body: 'Seen again.',
+    },
+    path: '/notes',
+    routes: { 'POST /notes': { status: 201, body: findingNote() } },
+  },
+  'tcms_write_finding.upload-link': {
+    tool: 'tcms_write_finding',
+    input: { action: 'upload-link' },
+    path: '/upload-links',
+    routes: { 'POST /upload-links': { status: 201, body: uploadLink() } },
   },
   'tcms_write_refinement.propose': {
     tool: 'tcms_write_refinement',

@@ -13,6 +13,9 @@
 
 A lead, not evidence. Code claims are `#volatile`: re-read the cited file every run.
 
+**Also verified:** 2026-12-23 (046 TD2; gate: DELTA — new suite, earlier suites' rows carried forward unchecked)
+**Also baseline:** `41f73439` (046's plan branch; C1 and TD files uncommitted on top, the queue commits them)
+
 ## Where things live
 - Suites `docs/test-cases/<NNN>-<slug>.md`, bases `<NNN>-<slug>-basis.md`; `NNN` is the implementation
   plan's number. Test plans `docs/test-plans/`, specs `docs/specs/YYYY-MM-DD-*-design.md`.
@@ -38,6 +41,7 @@ A lead, not evidence. Code claims are `#volatile`: re-read the cited file every 
 | `047-test-cases-by-area.md` (+ basis) | spec `docs/specs/2026-12-20-test-cases-by-area-design.md` (2026-12-20), sha256 5569cf92f67e; plan §2, D1–D14; test plan v1 (sha256 0f44d346ff68) | Setup (project PAY, data set W-1, R-LINK/R-CUT/R-RESULT/R-RUN, AI-KEY/NOKEY/AGENT/OFF) → Journeys, Rules, States, Data/Interactions, Field → Worked examples W-1…W-9 → Cleanup → J/AC/§8/TP matrices (generated from the Source column) → Review; `TC-CASEMAP-001`–`084` |
 | `045-runbooks-and-runs.md` (+ basis) | spec `docs/specs/2026-12-20-runbooks-and-runs-design.md` (2026-12-20); plan §2, D1–D15; test plan v1 | Setup (project DPT per case, stacks Backend/Frontend, CUT/BOOK/RUN1/CLOSE, tokens incl. purpose set by SQL) → Journeys, Rules, States, Data/Interactions, Field → Worked examples W-CL (literal `checkId`s), W-RUN1, W-O, W-R, W-HS, W-W, W-RA, W-P, W-L → Cleanup → J/AC/connection/TP matrices (generated from the Source column) → Review; `TC-RB-001`–`085` |
 | `048-story-refinement-proposals.md` (+ basis) | spec `docs/specs/2026-12-20-story-refinement-design.md` (2026-12-20), sha256 acfd1313b4b1; plan §2, D1–D18; test plan v1 (sha256 cbef90f20ed8) | Setup (project PAY per case, stack sets K0/K1/K2, filing F1, R-F1/R-RUN, E-DONE/E-FROZEN) → Journeys, Rules, States, Data/Interactions, Field → Worked examples W-1…W-15 → Cleanup → J/AC/§8/TP matrices (generated from the Source column) → Review; `TC-RFN-001`–`083` |
+| `046-findings.md` (+ basis) | spec `docs/specs/2026-12-20-findings-design.md` (2026-12-20); plan §2, D1–D17; test plan v1 | Setup (project FI per case, CUT/RUN1, findings F1–F4, credentials incl. purpose set by SQL) → Journeys, Rules, States, Data/Interactions, Field → Package arms → Worked numbers W-C1…3, W-L, W-NB, W-T1/2 (composed bug text), W-S, W-F, W-P, W-B → Cleanup → J/AC/TP/§8 matrices (generated from the Source column) → Review; `TC-FND-001`–`076` |
 
 ## Conventions
 - A project's task prompt asks for the spec path in every case's Source, written in full (write a placeholder, expand it with a script; build the AC and TP matrices from the Source column the same way).
@@ -67,7 +71,10 @@ A lead, not evidence. Code claims are `#volatile`: re-read the cited file every 
 - 045: basis Q-1–Q-14 and test plan OQ1–OQ13, owner; written before the behaviour. Q-10 (a waiting failure at close is carried by nothing) is the open major; Q-2 (a failed re-test) is designed to the spec's states.
 - 048: basis/suite Q-1–Q-14 and test plan OQ1–OQ11, owner; written before the behaviour. Q-5 (a need to a superseded item is dropped), Q-13 (a Member cannot read AC20's history) and Q-14 (no screen row for Accept all) are the open majors.
 
+- 046: basis Q-1–Q-9 and test plan OQ1–OQ11, owner; written before the behaviour. Q-1 (prompt wording) is asserted by substrings; Q-8 (two returns to one issue at once) is the open major.
+
 ## Session log
+- 2026-12-23 · BUILD · 046 findings suite (TD2).
 - 2026-12-23 · BUILD · 045 runbooks and runs suite (TD2).
 - 2026-12-23 · BUILD · 048 story refinement proposals suite (TD2).
 - 2026-12-22 · BUILD · 044 area packs suite (TD2).
@@ -77,5 +84,3 @@ A lead, not evidence. Code claims are `#volatile`: re-read the cited file every 
 - 2026-12-22 · BUILD · 050 operations modules suite (TD2).
 - 2026-12-22 · BUILD · 040 issue sorting suite (TD2).
 - 2026-12-21 · BUILD · 039 connect AI suite (TD2).
-- 2026-12-21 · BUILD · 038 cards follow pull requests suite (TD2).
-- 2026-12-20 · BUILD · 037 three-column board suite (TD2).

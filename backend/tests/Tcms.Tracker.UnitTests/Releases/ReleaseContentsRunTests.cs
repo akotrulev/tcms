@@ -123,7 +123,7 @@ public sealed class ReleaseContentsRunTests
         check.NameRun(RunOne, byRun);
 
         var summary = ReleaseContentsReader.SummaryOf(
-            check, release, "Backend", 0, 4, new Dictionary<Guid, UserRef> { [Nora.Id] = Nora });
+            check, release, "Backend", 0, 4, null, new Dictionary<Guid, UserRef> { [Nora.Id] = Nora });
 
         Assert.That((summary.ByRun, summary.RunId, summary.RunNumber), Is.EqualTo((byRun, (Guid?)RunOne, (int?)4)));
     }

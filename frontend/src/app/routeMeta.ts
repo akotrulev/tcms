@@ -296,6 +296,19 @@ export const ROUTE_META: Record<string, CrumbsOf> = {
     { label: 'Release', to: `/projects/${q.projectId}/releases/${q.releaseId}` },
     { label: 'Run' },
   ],
+  '/projects/:projectId/releases/:releaseId/findings': (q, ctx) => [
+    ...project(q.projectId, ctx),
+    { label: 'Releases', to: `/projects/${q.projectId}/releases` },
+    { label: 'Release', to: `/projects/${q.projectId}/releases/${q.releaseId}` },
+    { label: 'Findings' },
+  ],
+  '/projects/:projectId/releases/:releaseId/findings/:findingId': (q, ctx) => [
+    ...project(q.projectId, ctx),
+    { label: 'Releases', to: `/projects/${q.projectId}/releases` },
+    { label: 'Release', to: `/projects/${q.projectId}/releases/${q.releaseId}` },
+    { label: 'Findings', to: `/projects/${q.projectId}/releases/${q.releaseId}/findings` },
+    { label: 'Finding' },
+  ],
   '/projects/:projectId/runbooks': (q, ctx) => [
     ...project(q.projectId, ctx),
     { label: 'Releases', to: `/projects/${q.projectId}/releases` },

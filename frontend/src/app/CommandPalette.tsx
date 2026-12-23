@@ -433,6 +433,7 @@ function PaletteBody({
         {trimmed.length > 0 && (
           <CommandGroup heading="Search">
             <PaletteRow
+              testId="Palette.SearchRow"
               icon={<Search aria-hidden className="size-3.5" />}
               label={`Search all test cases for “${trimmed}”`}
               where="/search"
@@ -473,12 +474,15 @@ function PaletteRow({
   label,
   where,
   onSelect,
+  testId = 'Palette.Row',
 }: {
   icon: ReactNode;
   identifier?: string;
   label: string;
   where: string;
   onSelect: () => void;
+  /** The search action is no result, and names itself apart from the rows that are. */
+  testId?: string;
 }) {
   return (
     <CommandItem
@@ -486,7 +490,7 @@ function PaletteRow({
       // `Suites` would collapse into one selectable row in two places.
       value={`${where}:${identifier ?? ''}:${label}`}
       onSelect={onSelect}
-      data-testid="Palette.Row"
+      data-testid={testId}
     >
       <span className="shrink-0 text-ink-4">{icon}</span>
       {identifier && <span className="shrink-0 font-mono text-[12px] text-ink-4">{identifier}</span>}

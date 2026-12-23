@@ -32,6 +32,7 @@ import { IssueSummaryLine } from './IssueSummaryLine';
 import { NeedsPanel } from './NeedsPanel';
 import { SortingPanel } from './SortingPanel';
 import { MustTestSwitch, TestingSection } from './TestingSection';
+import { FoundByTesting } from './FoundByTesting';
 import { TypeIcon } from './TypeIcon';
 
 /**
@@ -182,9 +183,21 @@ function IssueBody({ issue }: { issue: ReturnType<typeof useIssue>['data'] & {} 
           {issue.type.level === 'TASK' && <TaskPanels issue={issue} />}
           {issue.type.level !== 'EPIC' && <NeedsPanel key={`needs-${issue.key}`} issue={issue} />}
           {issue.type.level !== 'EPIC' && <PullRequestsPanel issue={issue} />}
+          <FoundByTesting issue={issue} />
           <TestingSection key={`testing-${issue.key}`} issue={issue} />
 
-          <CommentFeed key={issue.key} issueKey={issue.key} projectId={issue.projectId} testId={`${TEST_ID}.Comments`} />
+          <CommentFeed
+            key={issue.key}
+            issueKey={issue.key}
+            projectId={issue.projectId}
+            testId={`${TEST_ID}.Comments`}
+            /* A comment a finding wrote names the finding's files, which the issue lists and the comment does not. */
+            findingFiles={
+              issue.loggedFrom.length > 0
+                ? issue.attachments.filter((file) => file.commentId === null)
+                : undefined
+            }
+          />
         </div>
 
         <aside className="flex flex-col gap-4">

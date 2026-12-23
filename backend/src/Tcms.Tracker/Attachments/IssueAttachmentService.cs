@@ -18,7 +18,8 @@ namespace Tcms.Tracker.Attachments;
 /// The gated file operations of an issue: upload a draft, attach drafts by id, remove, download. Adding a file costs
 /// <c>issue:write</c>; removing one costs <c>project:contribute</c> of its uploader and <c>project:settings</c> of anybody
 /// else; reading one costs no more than reading the issue. Removing and downloading also reach the files of the issue's
-/// verdicts (plan 043), which are not listed among its own.
+/// verdicts (plan 043), which are not listed among its own, and of the findings logged to it (plan 046), which are listed
+/// with the issue and never removed here.
 /// </summary>
 internal sealed class IssueAttachmentService(
     TcmsDbContext db,
@@ -26,6 +27,7 @@ internal sealed class IssueAttachmentService(
     IProjectAccess access,
     IssueFiles files,
     CheckFiles checkFiles,
+    FindingFiles findingFiles,
     IssueViews views,
     IAttachmentStore store,
     ICompanyContext companyContext,
@@ -100,7 +102,8 @@ internal sealed class IssueAttachmentService(
         var file = await files.RowsOf(issue.Id).AsNoTracking()
             .SingleOrDefaultAsync(row => row.Id == attachmentId, cancellationToken)
             ?? await checkFiles.RowsOf(issue.Id).AsNoTracking()
-                .SingleOrDefaultAsync(row => row.Id == attachmentId, cancellationToken);
+                .SingleOrDefaultAsync(row => row.Id == attachmentId, cancellationToken)
+            ?? (await findingFiles.LoggedToAsync(issue.Id, cancellationToken)).SingleOrDefault(row => row.Id == attachmentId);
         return file is not null && store.Open(file.StorageKey) is { } blob
             ? new IssueFileDownload(file.Filename, file.ContentType, blob)
             : null;
@@ -157,6 +160,11 @@ internal sealed class IssueAttachmentService(
         var file = await files.RowsOf(issue.Id).SingleOrDefaultAsync(row => row.Id == attachmentId, cancellationToken);
         if (file is null)
         {
+            if ((await findingFiles.LoggedToAsync(issue.Id, cancellationToken)).Any(row => row.Id == attachmentId))
+            {
+                return FileRemoval.Logged;
+            }
+
             file = await checkFiles.RowsOf(issue.Id).SingleOrDefaultAsync(row => row.Id == attachmentId, cancellationToken);
             if (file is null)
             {

@@ -55,6 +55,10 @@ import {
   rankResult,
   release as releaseFixture,
   releaseSummary,
+  finding,
+  findingNote,
+  findingSummary,
+  findingSummaryPage,
   runbookNotes,
   runbookRun,
   runResult,
@@ -173,6 +177,9 @@ const CREATE_WITHOUT_A_KEY: Record<string, string> = {
   'release run-result': 'PUT …/results/{testId} declares no If-Match (plan 045): one result per run and '
     + 'test, and only the run\'s starter writes it. A repeat replaces the text; files sent again are '
     + 'added again.',
+  'release finding-note': 'POST …/findings/{findingId}/notes declares no Idempotency-Key (plan 046). '
+    + 'A lost answer sent again adds the same note twice, and a note is never removed: `release finding` '
+    + 'shows them.',
   'stack rename': 'PATCH /stacks/{stackId} declares no If-Match and `Stack` carries no lockVersion '
     + '(plan 036). The body is one field and a name is unique per project in any case, so a raced '
     + 'rename costs the earlier of two names, and the loser of a clash gets a `409 stack-name-taken`.',
@@ -772,6 +779,22 @@ const INVOCATIONS: Record<string, Invocation> = {
     path: `/releases/rl-1/runbook-runs/${RUN_ID}/finish`,
     routes: {
       [`POST /releases/rl-1/runbook-runs/${RUN_ID}/finish`]: { status: 200, body: runbookRun() },
+    },
+  },
+  'release finding-save': {
+    argv: () => [
+      'release', 'finding-save', 'Backend', '2.4', '--run', RUN_ID,
+      '--report-file', tempJson('report.json', { title: 'Total is wrong', kind: 'BUG' }),
+    ],
+    path: '/releases/rl-1/findings',
+    routes: { 'POST /releases/rl-1/findings': { status: 201, body: finding() } },
+  },
+  'release finding-note': {
+    argv: () => ['release', 'finding-note', 'Backend', '2.4', '1', '--body', 'Seen again.'],
+    path: '/notes',
+    routes: {
+      'GET /findings': { status: 200, body: findingSummaryPage({ items: [findingSummary({ number: 1 })] }) },
+      'POST /notes': { status: 201, body: findingNote() },
     },
   },
   'release move-part': {

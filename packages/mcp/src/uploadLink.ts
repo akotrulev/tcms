@@ -5,6 +5,7 @@
 import { contentTypeOf } from '@tcms/client';
 
 import { InputError, str } from './input.js';
+import type { Session } from './session.js';
 
 /** One shell word, whatever it holds. */
 function quoted(value: string): string {
@@ -49,4 +50,28 @@ export function curlLine(
     ?? (filename === undefined ? '<its content type>' : contentTypeOf(filename));
   return `curl -X PUT --data-binary @${path} -H 'X-Filename: ${name}' `
     + `-H 'Content-Type: ${type}' ${quoted(url)}`;
+}
+
+/**
+ * A one-time link for one file of the project, and the `curl` line that sends it. `then` is the call
+ * that claims the draft the line answers.
+ */
+export async function projectUploadLink(
+  session: Session,
+  input: Record<string, unknown>,
+  then: string,
+): Promise<unknown> {
+  const { filename, contentType } = linkArguments(input);
+  const link = await session.client.POST('/projects/{projectId}/upload-links', {
+    params: { path: { projectId: session.projectId() } }, tcms: session.request,
+  });
+  return {
+    url: link.url,
+    expiresAt: link.expiresAt,
+    curl: curlLine(link.url, filename, contentType),
+    next: `Run the curl line where the file is, then ${then} and \`draftIds: [<the id it answers>]\`. `
+      + 'The link takes one file, until `expiresAt`, and is a secret: put it nowhere else. A file '
+      + 'over 100 MB, or a nearly full disk, may show only a closed connection: no id means it was '
+      + 'not stored. Get a new link before trying again.',
+  };
 }

@@ -50,6 +50,9 @@ export interface SentRequest {
 /** `bytes` is a download's answer: served as it is, and not compared with a JSON schema. */
 export type Answer = { status: number; body?: unknown; bytes?: Uint8Array };
 
+/** A route's answer, or one worked out from the address asked, for a read whose pages differ. */
+export type Route = Answer | ((url: URL) => Answer);
+
 export interface Api {
   fetch: typeof globalThis.fetch;
   readonly urls: string[];
@@ -65,7 +68,7 @@ export interface Api {
  * differently, which every edit command needs: it reads the resource for its `lockVersion` and
  * then writes to the same URL.
  */
-export function api(routes: Record<string, Answer>): Api {
+export function api(routes: Record<string, Route>): Api {
   const urls: string[] = [];
   const sent: SentRequest[] = [];
 
@@ -92,9 +95,10 @@ export function api(routes: Record<string, Answer>): Api {
     // Method-keyed routes win, so `'PATCH /cases/c-9'` can answer differently from the `GET` the
     // same command makes at the same URL for its lockVersion.
     const entries = Object.entries(routes).map(([key, answer]) => ({ ...parse(key), answer }));
-    const match =
+    const route =
       entries.find(({ method, suffix }) => method === request.method && url.pathname.endsWith(suffix))
       ?? entries.find(({ method, suffix }) => method === undefined && url.pathname.endsWith(suffix));
+    const match = route && { answer: typeof route.answer === 'function' ? route.answer(url) : route.answer };
 
     // Both directions against `openapi.yaml`, §203. The unstubbed 500 below is compared too — its
     // *request* half is the interesting one, and its answer is not a 2xx, so nothing goes looking

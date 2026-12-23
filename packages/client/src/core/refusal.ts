@@ -116,13 +116,14 @@ export function describeRefusal(error: unknown, operation: RefusedOperation): Re
         };
       }
       /*
-        A runbook run is a tester's to report (plan 045): no role changes what kind of token this is.
+        A runbook run and a finding are a tester's to write (plans 045, 046): no role changes what
+        kind of token this is.
       */
       if (error.type === 'assistant-not-allowed') {
         return {
           message: `Cannot ${operation.what}: only a tester's own assistant or a signed-in person `
-            + 'reports a runbook run, and this token is the in-app assistant\'s or the server '
-            + 'agent\'s. Use the tester\'s own API token.',
+            + 'writes a runbook run or a finding, and this token is the in-app assistant\'s or the '
+            + 'server agent\'s. Use the tester\'s own API token.',
           namesPermission: false,
         };
       }
@@ -225,6 +226,15 @@ export function describeRefusal(error: unknown, operation: RefusedOperation): Re
         return {
           message: `Could not ${operation.what}: the run is finished or abandoned, and such a run `
             + 'never changes. Read it to see what it holds, and start a new run to report more.',
+          namesPermission: false,
+        };
+      }
+      // A finding (plan 046) carries the number of its last change, and the whole report is replaced.
+      if (error.type === 'finding-changed') {
+        return {
+          message: `Could not ${operation.what}: it was changed since you read it, so nothing was `
+            + 'saved. Read the finding again, merge your change into the report there now, and save '
+            + 'with its new `rowVersion`.',
           namesPermission: false,
         };
       }

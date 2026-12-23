@@ -65,6 +65,11 @@ import {
   runbookTestInput,
   uploadRunFiles,
   MAX_RUN_FILES,
+  FINDING_REPORT_RULE,
+  MAX_FINDING_FILES,
+  findingNumbered,
+  findingReportInput,
+  uploadFindingFiles,
   RUN_REPORT_RULE,
   sortingValueToSet,
   stackForMove,
@@ -106,6 +111,7 @@ import {
 } from './reads.js';
 import { asData, fields, show, showAuthor, showDate, table, type Output } from './output.js';
 import { packQuestions } from './releasePack.js';
+import { findingNumberArg, printSaved, runIdOf } from './finding.js';
 import { areaIdOf, partFrom, printFinished, printResult, printStarted, wordFlag } from './runbook.js';
 import { cutNeeds, printCutNeeds, requireIssueKey, whereItStands } from './needs.js';
 import { AREA_STATE_WORDS, printCutPreview } from './releaseContents.js';
@@ -2729,6 +2735,126 @@ const releaseRunFinish: Command = {
   },
 };
 
+/* ----------------------------------------------------------------- findings ---- */
+
+/**
+ * `tcms release finding-save Backend 2.4 …` — plan 046. Without `N` it records a finding of a run,
+ * with `N` it replaces that one.
+ *
+ * The report file is read and checked before anything is sent, and is sent as given: the run and the
+ * new files are all that is added.
+ */
+const releaseFindingSave: Command = {
+  name: 'release finding-save',
+  summary: 'Record a finding of a runbook run, or replace an open one\'s report',
+  usage:
+    'tcms release finding-save Backend 2.4 --run RUN_ID --report-file F [--file PATH]...\n'
+    + '                          [--idempotency-key K]\n'
+    + 'tcms release finding-save Backend 2.4 N --report-file F [--file PATH]...\n\n'
+    + '--run          the runbook run that saw it; records a new finding\n'
+    + 'N              the finding\'s number (release findings); replaces its report\n'
+    + '--report-file  the report as JSON, or - for stdin:\n'
+    + '               {"title","kind":"BUG|QUESTION","severity","steps","expected","decidedBy",\n'
+    + '                "actual","environment","build","account","noFileReason","foundInKey",\n'
+    + '                "testId","stillFails","stackId","sameAsKey","draftIds"}; title and kind are\n'
+    + '               required. With N also "rowVersion", as release finding prints it\n'
+    + `--file         a screenshot, log or other file, 100 MB each, up to ${String(MAX_FINDING_FILES)} a finding\n\n`
+    + 'One finding per fault: read release findings first. BUG when something written decides what\n'
+    + 'was expected (name it in decidedBy), QUESTION when nothing does. Never write a password, PIN\n'
+    + 'or token into a report or a file. With N the file is the whole report: a member left out is\n'
+    + 'cleared (severity stays), environment and build included. On a new finding those two are\n'
+    + 'taken from the run when left out.',
+  options: {
+    run: { type: 'string' },
+    'report-file': { type: 'string' },
+    file: { type: 'string', multiple: true },
+    'idempotency-key': { type: 'string' },
+  },
+  write: { kind: 'create', permission: 'project:contribute', rule: FINDING_REPORT_RULE },
+  run: async (context) => {
+    const { client, out, json, options, request } = context;
+    const stackName = requireArg(context, 'stack', 0);
+    const version = requireArg(context, 'version', 1);
+    const number = context.args[2] === undefined ? undefined : findingNumberArg(context, 2);
+    const run = first(options['run']);
+    const key = first(options['idempotency-key']);
+    if ((number === undefined) === (run === undefined)) {
+      throw new UsageError(
+        'Record a finding with --run RUN_ID, or replace one by its number. One of the two, not both.',
+      );
+    }
+    if (number !== undefined && key !== undefined) {
+      throw new UsageError('--idempotency-key goes with --run: a replacement is refused by its rowVersion.');
+    }
+    const runId = run === undefined ? undefined : runIdOf(run);
+    const file = objectFrom(requireOption(context, 'report-file'), 'a finding report');
+    const paths = all(options['file']);
+    const projectId = () => projectOf(context);
+
+    if (runId !== undefined) {
+      const report = findingReportInput(file, 'create');
+      const intent = createIntent({ key });
+      const { release } = await releaseOf(context, stackName, version);
+      const sent = await uploadFindingFiles(client, projectId, report, paths, request);
+      const finding = await client.POST('/releases/{releaseId}/findings', {
+        params: { path: { releaseId: release.id } },
+        body: { ...sent, runId },
+        tcms: { ...request, ...intent },
+      });
+
+      if (json) return out.json(finding);
+      return printSaved(out, finding, outcome(intent, 'Recorded'));
+    }
+
+    const report = findingReportInput(file, 'update');
+    const { release } = await releaseOf(context, stackName, version);
+    const row = await findingNumbered(client, await projectOf(context), release.id, number ?? 0, request);
+    const sent = await uploadFindingFiles(client, projectId, report, paths, request);
+    const finding = await client.PUT('/releases/{releaseId}/findings/{findingId}', {
+      params: { path: { releaseId: release.id, findingId: row.id } },
+      body: sent,
+      tcms: request,
+    });
+
+    if (json) return out.json(finding);
+    printSaved(out, finding, 'Saved');
+  },
+};
+
+/** `tcms release finding-note Backend 2.4 3 --body …` — plan 046. A note is never edited. */
+const releaseFindingNote: Command = {
+  name: 'release finding-note',
+  summary: 'Add a note to a finding, such as that a later run saw it again',
+  usage:
+    'tcms release finding-note Backend 2.4 N --body TEXT [--run RUN_ID]\n\n'
+    + 'N       the finding\'s number (release findings)\n'
+    + '--body  the note; no password, PIN or token\n'
+    + '--run   a later run of this release that saw the same thing again\n\n'
+    + 'A note goes on a finding in any state and is never edited.',
+  options: { body: { type: 'string' }, run: { type: 'string' } },
+  write: { kind: 'create', permission: 'project:contribute' },
+  run: async (context) => {
+    const { client, out, json, options, request } = context;
+    const stackName = requireArg(context, 'stack', 0);
+    const version = requireArg(context, 'version', 1);
+    const number = findingNumberArg(context, 2);
+    const body = requireOption(context, 'body');
+    if (body.trim() === '') throw new UsageError('--body is the note.');
+    const run = first(options['run']);
+    const runId = run === undefined ? undefined : runIdOf(run);
+
+    const { release } = await releaseOf(context, stackName, version);
+    const row = await findingNumbered(client, await projectOf(context), release.id, number, request);
+    const note = await client.POST('/releases/{releaseId}/findings/{findingId}/notes', {
+      params: { path: { releaseId: release.id, findingId: row.id } },
+      body: { body, ...(runId === undefined ? {} : { runId }) },
+      tcms: request,
+    });
+
+    reportWrite(out, json, note, [['Noted', `finding ${String(number)}`]]);
+  },
+};
+
 /**
  * `tcms release edit Backend [1.4.0] --version … --date … --description …`.
  *
@@ -4124,6 +4250,8 @@ export const WRITES: readonly Command[] = [
   releaseMovePart,
   releasePackSave,
   releaseRunbookSave,
+  releaseFindingSave,
+  releaseFindingNote,
   releaseRunStart,
   releaseRunResult,
   releaseRunFinish,

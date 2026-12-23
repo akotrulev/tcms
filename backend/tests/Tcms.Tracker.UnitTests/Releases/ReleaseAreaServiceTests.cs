@@ -134,7 +134,7 @@ public sealed class ReleaseAreaServiceTests
             .SetArgDisplayNames("Set");
         yield return new TestCaseData(
             new ReleaseAreaOutcome.Moved(new ReleaseContents(
-                null, [], [], [], null, null, null, null, [], null, null, [], Guid.Empty, null, Guid.Empty, "Web", ReleaseStatus.CUT,
+                null, [], [], [], null, null, null, null, [], 0, null, null, [], Guid.Empty, null, Guid.Empty, "Web", ReleaseStatus.CUT,
                 new ReleaseTesting(0, [], 0, 0, 0, 0), "2.4.0", 0)),
             200).SetArgDisplayNames("Moved");
         yield return new TestCaseData(new ReleaseAreaOutcome.Invalid(FieldErrors.One("part", "no.")), 400)

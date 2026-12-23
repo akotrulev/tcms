@@ -10028,6 +10028,8 @@ paths:
 
         `404` when `attachmentId` is not a file of this issue, of one of its comments or of one of
         its verdicts.
+
+        Plan 046. A file of a finding logged to the issue is refused with `422` `finding-logged`.
       responses:
         '204': { description: Removed }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -10035,7 +10037,8 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '422':
           description: |
-            The file belongs to a verdict of a closed release (`type` `release-frozen`).
+            The file belongs to a verdict of a closed release (`type` `release-frozen`) or to a logged
+            finding (`finding-logged`).
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -10060,7 +10063,8 @@ paths:
         A `Range` header is honoured, so a video can seek.
 
         `404` when `attachmentId` is not a file of this issue, of one of its comments or of one of its
-        verdicts (plan 043), and when the row exists and its bytes do not.
+        verdicts (plan 043), and when the row exists and its bytes do not. Plan 046: the files of the
+        findings logged to the issue are served here too, the cited results' included.
       parameters:
         - name: Range
           in: header
@@ -12384,6 +12388,8 @@ paths:
 
         Plan 043 adds what testing needs: each issue's `testState` and latest `verdict`, each area's
         `testState`, the counts, the production mark, the current smoke test and the carried list.
+
+        Plan 046 adds each issue's `findings` and `openFindingCount`.
       responses:
         '200':
           description: The contents
@@ -12995,6 +13001,13 @@ paths:
         stored; the same text for the web app, the command line and MCP. It lists the part's issues and
         the rules to follow, not the text of the sheets. The procedure in it is the stack's
         `testProcedure`, else the built-in one.
+
+        Plan 046: the report part, which a stack's `testProcedure` never replaces, tells the assistant
+        to read the release's findings and the area's closed ones before recording, to add a note
+        "seen again" rather than a second finding, to record one complete finding for each failed
+        test, known problem that showed and thing that works wrong (a question where nothing decides),
+        never to verify, log, rule or close, and to tell the tester how many there are and where.
+
         A `part` the release does not have, or an area with no issues in it, is a `404`.
 
         Refusal: `422` `release-not-cut`.
@@ -13749,14 +13762,506 @@ paths:
         `project:settings`, which also removes the caller's own.
 
         Plan 045. A hard delete, as `deleteIssueFile`. The file goes from every issue its result's
-        test carries. Refused with `422` `release-frozen` once the release is `CLOSED`.
+        test carries. Refused with `422` `release-frozen` once the release is `CLOSED`, and with `422`
+        `finding-logged` when a logged finding cites the file's result (plan 046).
       responses:
         '204': { description: Removed }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '422':
-          description: The release is closed (`type` `release-frozen`).
+          description: The release is closed (`type` `release-frozen`) or a logged finding cites the file (`finding-logged`).
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  # ---------------------------------------------------- tracker.findings (046) ---
+  /projects/{projectId}/findings:
+    parameters:
+      - { $ref: '#/components/parameters/ProjectId' }
+    get:
+      tags: [tracker]
+      summary: The findings of a project
+      operationId: listFindings
+      description: |
+        Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member, an
+        assistant's credential included. A CI credential gets `403`. Neither tester-only nor
+        person-only. No problem types of its own.
+
+        Plan 046. Newest first; with `releaseId`, by number. Filters combine.
+      parameters:
+        - { name: releaseId, in: query, schema: { type: string, format: uuid } }
+        - name: areaId
+          in: query
+          description: 'As `FindingSummary.areaId`.'
+          schema: { type: string, format: uuid }
+        - { name: noArea, in: query, description: Only findings with no area., schema: { type: boolean } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/FindingStatus' } }
+        - { name: kind, in: query, schema: { $ref: '#/components/schemas/FindingKind' } }
+        - { name: ownerId, in: query, schema: { type: string, format: uuid } }
+        - { name: unowned, in: query, description: Only findings with no owner., schema: { type: boolean } }
+        - { name: stackId, in: query, description: 'The fix side, as `FindingSummary.stackId`.', schema: { type: string, format: uuid } }
+        - { name: issueKey, in: query, description: The issue the findings were found in., schema: { type: string } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200':
+          description: One page of findings.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FindingSummaryPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /releases/{releaseId}/findings:
+    parameters:
+      - { name: releaseId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [tracker]
+      summary: Record a finding of a run
+      operationId: createFinding
+      description: |
+        Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member. A CI
+        credential gets `403`.
+
+        **Tester only:** a signed-in person, or a token whose purpose is `API` (a person's own
+        assistant, connected by address or by token). A token of the in-app assistant or of the
+        server agent is `403` `assistant-not-allowed`. A token records only on a run its own
+        person started, else `403`.
+
+        Plan 046. A `CUT` release. `runId` is a runbook run of this release, else `404`. The report
+        may have parts missing (`Finding.missing`). `environment` and `build` left out are taken
+        from the run. An `attachment:` reference in `steps` or `actual`, and each of `draftIds`,
+        claims a draft of the caller's as a file of the finding.
+
+        `Idempotency-Key` behaves as on `createIssue`, scoped to the release: a replay answers
+        `200` with the finding the first call created.
+
+        Problem types: `409` `not-your-draft`; `422` `release-not-cut`, `release-frozen`,
+        `not-a-release-issue` (`foundInKey`), `not-a-run-result` (`testId`).
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FindingInput' }
+      responses:
+        '200':
+          description: A replay. This `Idempotency-Key` had already recorded the finding returned.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Finding' }
+        '201':
+          description: The finding recorded.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Finding' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: |
+            `type` is `not-your-draft`.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422':
+          description: |
+            `type` is `release-not-cut`, `release-frozen`, `not-a-release-issue` or `not-a-run-result`.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /releases/{releaseId}/findings/{findingId}:
+    parameters:
+      - { name: releaseId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { $ref: '#/components/parameters/FindingId' }
+    get:
+      tags: [tracker]
+      summary: One finding, with its report, files and notes
+      operationId: getFinding
+      description: |
+        Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member, an
+        assistant's credential included. A CI credential gets `403`. Neither tester-only nor
+        person-only. No problem types of its own.
+
+        Plan 046. A release in any state.
+      responses:
+        '200':
+          description: The finding.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Finding' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [tracker]
+      summary: Replace the report of an open finding
+      operationId: updateFinding
+      description: |
+        Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member. A CI
+        credential gets `403`.
+
+        **Tester only:** a signed-in person, or a token whose purpose is `API`. A token of the
+        in-app assistant or of the server agent is `403` `assistant-not-allowed`. A token edits
+        only a finding of a run its own person started, else `403`. **Changing `kind` is for a
+        signed-in person only:** a token is `403` `person-required`.
+
+        Plan 046. Replaces the whole report: an optional member left out, or null, is cleared,
+        except `severity`, which then stays. `draftIds` adds files and removes none. A person who
+        changes `kind` from `QUESTION` to `BUG`, with `expected` and `decidedBy`, **rules** the
+        question: who and when are recorded and the ruling is posted as a comment on the found-in
+        issue. A finding of a closed release can still be completed and ruled.
+
+        Problem types: `409` `finding-changed` (`rowVersion` is not current), `not-your-draft`;
+        `422` `finding-not-open`, `not-a-release-issue`, `not-a-run-result`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FindingUpdate' }
+      responses:
+        '200':
+          description: The finding as it now stands.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Finding' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ForbiddenOrPersonRequired' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: |
+            `type` is `finding-changed` or `not-your-draft`.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422':
+          description: |
+            `type` is `finding-not-open`, `not-a-release-issue` or `not-a-run-result`.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /releases/{releaseId}/findings/{findingId}/owner:
+    parameters:
+      - { name: releaseId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { $ref: '#/components/parameters/FindingId' }
+    put:
+      tags: [tracker]
+      summary: Set who is to verify a finding
+      operationId: assignFinding
+      description: |
+        Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member.
+
+        **A signed-in person only:** a request made with an API token, an assistant's or a CI
+        credential's, is `403` `person-required`.
+
+        Plan 046. `ownerId` is a user with `project:contribute` on the project, else `400`; null or
+        absent leaves the finding with no owner. In every state of the finding and the release.
+
+        Problem types: `409` `finding-changed`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FindingAssign' }
+      responses:
+        '200':
+          description: The finding as it now stands.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Finding' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ForbiddenOrPersonRequired' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: |
+            `type` is `finding-changed`.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /releases/{releaseId}/findings/{findingId}/notes:
+    parameters:
+      - { name: releaseId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { $ref: '#/components/parameters/FindingId' }
+    post:
+      tags: [tracker]
+      summary: Add a note to a finding
+      operationId: addFindingNote
+      description: |
+        Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member. A CI
+        credential gets `403`.
+
+        **Tester only:** a signed-in person, or a token whose purpose is `API`. A token of the
+        in-app assistant or of the server agent is `403` `assistant-not-allowed`. A token may add a
+        note to **any** finding, not only one of its person's runs.
+
+        Plan 046. In every state of the finding and the release. A note is never edited or removed.
+        `runId` names a later run that saw the same thing again: a run of this release, else `404`.
+
+        No problem types of its own.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FindingNoteInput' }
+      responses:
+        '201':
+          description: The note added.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FindingNote' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /releases/{releaseId}/findings/{findingId}/similar:
+    parameters:
+      - { name: releaseId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { $ref: '#/components/parameters/FindingId' }
+    get:
+      tags: [tracker]
+      summary: Issues and findings that may describe the same defect
+      operationId: listSimilarToFinding
+      description: |
+        Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member, an
+        assistant's credential included. A CI credential gets `403`. Neither tester-only nor
+        person-only. No problem types of its own.
+
+        Plan 046. At most 5 issues and 5 open findings; no done issue. A word match on titles, with
+        no model.
+      responses:
+        '200':
+          description: What looks like this finding.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SimilarToFinding' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /releases/{releaseId}/findings/{findingId}/log:
+    parameters:
+      - { name: releaseId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { $ref: '#/components/parameters/FindingId' }
+    post:
+      tags: [tracker]
+      summary: Verify a finding and log it
+      operationId: logFinding
+      description: |
+        Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member — and
+        `issue:write`.
+
+        **A signed-in person only:** a request made with an API token, an assistant's or a CI
+        credential's, is `403` `person-required`.
+
+        Plan 046. The caller has checked the finding and says what it becomes, in one transaction:
+        `NEW_BUG` creates an issue of the project's bug type from the report; `RETURNED` records a
+        `FAIL` verdict on the found-in issue; `EXISTING` comments the report on the issue named by
+        `issueKey`. An unknown issue, or another project's, is `404`. Allowed after the release
+        closed, except `RETURNED`.
+
+        Problem types: `409` `finding-changed`, `check-changed` (`replaces` is not the issue's
+        current verdict); `422`, checked in this order, `finding-not-open`, `finding-question`,
+        `finding-incomplete` (`detail` names the missing parts), `release-frozen`, `not-returnable`,
+        and `issue-not-open` (an epic or a done issue).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FindingLog' }
+      responses:
+        '200':
+          description: The finding, `LOGGED`, with the `issueKey` it became.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Finding' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ForbiddenOrPersonRequired' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: |
+            `type` is `finding-changed` or `check-changed`.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422':
+          description: |
+            `type` is `finding-not-open`, `finding-question`, `finding-incomplete`, `release-frozen`, `not-returnable` or `issue-not-open`.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /releases/{releaseId}/findings/{findingId}/closure:
+    parameters:
+      - { name: releaseId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { $ref: '#/components/parameters/FindingId' }
+    put:
+      tags: [tracker]
+      summary: Close a finding without logging it
+      operationId: closeFinding
+      description: |
+        Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member.
+
+        **A signed-in person only:** a request made with an API token, an assistant's or a CI
+        credential's, is `403` `person-required`.
+
+        Plan 046. An `OPEN` finding, whether or not the release closed. `note` is required for
+        `NOT_A_BUG` and `CANNOT_REPRODUCE`. `duplicateOfId` is given exactly for `DUPLICATE`: another
+        finding of the project that is not itself closed as a duplicate. Closing a question as
+        `NOT_A_BUG` posts the ruling as a comment on the found-in issue.
+
+        Problem types: `409` `finding-changed`; `422` `finding-not-open`, `not-a-duplicate-target`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FindingClosure' }
+      responses:
+        '200':
+          description: The finding, `CLOSED`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Finding' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ForbiddenOrPersonRequired' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: |
+            `type` is `finding-changed`.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422':
+          description: |
+            `type` is `finding-not-open` or `not-a-duplicate-target`.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+    delete:
+      tags: [tracker]
+      summary: Reopen a finding
+      operationId: reopenFinding
+      description: |
+        Requires `project:contribute` — Instance Admin, Company Admin, Manager and Member.
+
+        **A signed-in person only:** a request made with an API token, an assistant's or a CI
+        credential's, is `403` `person-required`.
+
+        Plan 046. Reopens a `CLOSED` finding, a `LOGGED` one with outcome `EXISTING`, or a `LOGGED`
+        one whose issue was deleted. Its log and close members are cleared; what the log wrote
+        stays.
+
+        Problem types: `409` `finding-changed`; `422` `finding-not-open`, a finding that cannot be
+        reopened.
+      parameters:
+        - name: rowVersion
+          in: query
+          required: true
+          description: '`Finding.rowVersion` as read.'
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: The finding, `OPEN` again.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Finding' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/ForbiddenOrPersonRequired' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: |
+            `type` is `finding-changed`.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422':
+          description: |
+            `type` is `finding-not-open`.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /releases/{releaseId}/findings/{findingId}/attachments/{attachmentId}/content:
+    parameters:
+      - { name: releaseId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { $ref: '#/components/parameters/FindingId' }
+      - { $ref: '#/components/parameters/AttachmentId' }
+    get:
+      tags: [tracker]
+      summary: Download or stream a file of a finding
+      operationId: getFindingFile
+      description: |
+        Requires `project:read`. Neither tester-only nor person-only. No problem types of its own.
+
+        Plan 046. What the `url` of a finding's `Attachment` points at: its own files and those of
+        the test result it cites. Served as `downloadIssueFile` serves an issue's file, with the
+        same headers.
+
+        `404` when `attachmentId` is not a file of this finding, and when the row exists and its
+        bytes do not.
+      parameters:
+        - name: Range
+          in: header
+          description: One byte range, such as `bytes=0-1023`.
+          schema: { type: string }
+      responses:
+        '200':
+          description: The whole file
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        '206':
+          description: The range asked for
+          headers:
+            Content-Range: { schema: { type: string }, description: 'Such as `bytes 0-1023/4096`.' }
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '416':
+          description: The range starts past the end of the file. No body.
+          headers:
+            Content-Range: { schema: { type: string }, description: 'The size of the file, as `bytes */4096`.' }
+
+  /releases/{releaseId}/findings/{findingId}/attachments/{attachmentId}:
+    parameters:
+      - { name: releaseId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { $ref: '#/components/parameters/FindingId' }
+      - { $ref: '#/components/parameters/AttachmentId' }
+    delete:
+      tags: [tracker]
+      summary: Remove a file from a finding
+      operationId: removeFindingFile
+      description: |
+        Requires `project:contribute` for a file the caller uploaded. Anybody else's file takes
+        `project:settings`, which also removes the caller's own. A token of the in-app assistant or
+        of the server agent is `403` `assistant-not-allowed`.
+
+        Plan 046. A hard delete, as `deleteIssueFile`, of a file of the finding's own. A file of
+        the test result it cites is not removed here: `404`.
+
+        Problem types: `422` `finding-logged`, `release-frozen`.
+      responses:
+        '204': { description: Removed }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422':
+          description: |
+            The finding is logged (`type` `finding-logged`) or the release closed (`release-frozen`).
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -13772,7 +14277,8 @@ paths:
         Requires `issue:write`.
 
         Plan 045. As `createUploadLink`, but tied to the caller and the project and to no issue, so
-        a runbook test that carries none can still get a file from a hosted assistant. The link
+        a runbook test that carries none, or a finding (plan 046), can still get a file from a hosted
+        assistant. The link
         takes **one** file, for **15 minutes**, with no other credential: treat it as a secret.
 
         Send the file with `PUT` to `url`, then pass the returned draft's `id` in
@@ -15545,6 +16051,11 @@ components:
         path identifier hands out an enumeration oracle (plan §6t). Resolve a key the
         user typed or pasted through the search endpoint, which returns not-found —
         never forbidden — for a key in a project the caller cannot reach.
+      schema: { type: string, format: uuid }
+    FindingId:
+      name: findingId
+      in: path
+      required: true
       schema: { type: string, format: uuid }
     RunId:
       name: runId
@@ -18894,7 +19405,8 @@ components:
         definition (`attachment.owner_type = 'CASE'`), a documentation page (`DOC_PAGE`), or
         an artifact's bytes (`ARTIFACT`) — and, since plan 035, to an issue (`ISSUE`), a comment
         (`ISSUE_COMMENT`), or nothing yet (`DRAFT`, an upload no save has claimed), and since plan
-        045 to a result of a runbook run (`RUN_RESULT`), whose `url` is `getRunFile`.
+        045 to a result of a runbook run (`RUN_RESULT`), whose `url` is `getRunFile`, and since plan
+        046 to a finding (`FINDING`), whose `url` is `getFindingFile`.
 
         **One schema for all three, and that is a decision.** The shapes are identical field
         for field *and* meaning for meaning — only the value of `url` differs, and the server
@@ -23422,7 +23934,7 @@ components:
         [key, title, type, status, projectId, projectKey, watchers, children,
          allowedTransitions, createdAt, seq, agentEligible, blocked, attachments,
          stackId, stack, releaseState, pullRequests, branchName, mergeWaiting, suggested,
-         sortingPending, needs, neededBy, mustTest, verdicts]
+         sortingPending, needs, neededBy, mustTest, verdicts, findings, loggedFrom]
       properties:
         key: { type: string, example: ACME-118 }
         mustTest:
@@ -23434,6 +23946,16 @@ components:
             Plan 043. Every verdict on this issue in every release, newest first, clears included;
             empty when none. `releaseId`, `stackName` and `version` group them by release.
           items: { $ref: '#/components/schemas/TestVerdict' }
+        findings:
+          type: array
+          description: Plan 046. The findings found in this issue, of every release, newest first.
+          items: { $ref: '#/components/schemas/FindingSummary' }
+        loggedFrom:
+          type: array
+          description: |
+            Plan 046. **Found by testing**: the findings logged to this issue, newest first. Their
+            files are in `attachments`.
+          items: { $ref: '#/components/schemas/FindingSummary' }
         seq:
           type: integer
           format: int64
@@ -23451,7 +23973,9 @@ components:
           type: array
           description: |
             The files of the issue and of its comments, oldest upload first. Empty when there are
-            none.
+            none. Plan 046: the files of the findings logged to this issue are listed too, the cited
+            results' included, with a null `commentId` and the issue's attachment path as `url`, so a
+            text that names one shows it. They cannot be removed here (`422` `finding-logged`).
           items: { $ref: '#/components/schemas/Attachment' }
         acceptanceCriteria:
           type: array
@@ -25065,7 +25589,7 @@ components:
       required:
         [releaseId, stackId, stackName, version, status, cutAt, cutBy, areaLimit, audiences, areas,
          releaseAreas, issues, productionAt, productionBy, closedAt, closedBy, smokeTest, testing,
-         carried, waitingCount]
+         carried, waitingCount, openFindingCount]
       properties:
         releaseId: { type: string, format: uuid }
         stackId: { type: string, format: uuid }
@@ -25123,6 +25647,10 @@ components:
           description: |
             Plan 045. The issues of `issues` whose `run.waiting` is set: waiting for somebody's
             check.
+        openFindingCount:
+          type: integer
+          minimum: 0
+          description: 'Plan 046. The release''s findings still to verify (`OPEN`). They never stop a close.'
         carried:
           type: array
           description: |
@@ -25200,7 +25728,7 @@ components:
       required:
         [key, title, type, priority, summary, assignee, areaId, audienceId, part, suggested,
          proposedArea, sortingPending, tasks, needs, status, mustTest, testState, verdict,
-         mergeWaiting, run, cases]
+         mergeWaiting, run, cases, findings]
       properties:
         cases:
           allOf: [{ $ref: '#/components/schemas/CaseCounts' }]
@@ -25277,6 +25805,12 @@ components:
           description: |
             Plan 045. What the newest finished runbook run that reported on the issue found. Null
             when none has.
+        findings:
+          type: array
+          description: |
+            Plan 046. The findings of this release found in the issue or in a task of `tasks`, by
+            number; empty when none.
+          items: { $ref: '#/components/schemas/FindingMark' }
 
     CutPreview:
       type: object
@@ -25536,7 +26070,7 @@ components:
         Plan 043. One verdict on one issue in one release, with its files. Never edited.
       required:
         [id, releaseId, stackName, version, result, checked, note, recordedBy, recordedAt, attachments,
-         runId, runNumber, byRun, runEvidence]
+         runId, runNumber, byRun, runEvidence, findingId, findingNumber, finding]
       properties:
         id: { type: string, format: uuid }
         releaseId: { type: string, format: uuid }
@@ -25583,13 +26117,29 @@ components:
             Plan 045. On `Issue.verdicts` and `AgentTaskContext.failedVerdict`, set when the verdict
             names a run; null when it names none. `listTestVerdicts` answers null: read the run with
             `getRunbookRun`.
+        findingId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Plan 046. The finding whose logging recorded the verdict. Null otherwise.
+        findingNumber:
+          type: integer
+          minimum: 1
+          nullable: true
+          description: Plan 046. That finding's number in the release. Null exactly when `findingId` is.
+        finding:
+          allOf: [{ $ref: '#/components/schemas/Finding' }]
+          nullable: true
+          description: |
+            Plan 046. That finding's report, set on `AgentTaskContext.failedVerdict` only; its files
+            are read with `getFindingFile`. Null everywhere else.
 
     TestVerdictSummary:
       type: object
       description: Plan 043. `TestVerdict` with the number of its files in place of the files.
       required:
         [id, releaseId, stackName, version, result, checked, note, recordedBy, recordedAt, fileCount,
-         runId, runNumber, byRun]
+         runId, runNumber, byRun, findingId, findingNumber]
       properties:
         id: { type: string, format: uuid }
         releaseId: { type: string, format: uuid }
@@ -25608,6 +26158,8 @@ components:
         runId: { type: string, format: uuid, nullable: true, description: 'Plan 045. As `TestVerdict.runId`.' }
         runNumber: { type: integer, minimum: 1, nullable: true, description: 'Plan 045. As `TestVerdict.runNumber`.' }
         byRun: { type: boolean, description: 'Plan 045. As `TestVerdict.byRun`.' }
+        findingId: { type: string, format: uuid, nullable: true, description: 'Plan 046. As `TestVerdict.findingId`.' }
+        findingNumber: { type: integer, minimum: 1, nullable: true, description: 'Plan 046. As `TestVerdict.findingNumber`.' }
 
     TestVerdictInput:
       type: object
@@ -26255,7 +26807,7 @@ components:
       allOf:
         - $ref: '#/components/schemas/RunSummary'
         - type: object
-          required: [releaseId, results, issues, assumptions, deviations, leftBehind]
+          required: [releaseId, results, issues, assumptions, deviations, leftBehind, findings]
           properties:
             releaseId: { type: string, format: uuid }
             results:
@@ -26273,6 +26825,10 @@ components:
               type: array
               items: { $ref: '#/components/schemas/RunDeviation' }
             leftBehind: { type: string, nullable: true, description: What stays changed on the environment. }
+            findings:
+              type: array
+              description: Plan 046. The findings recorded on this run, by number.
+              items: { $ref: '#/components/schemas/FindingMark' }
 
     RunResultInput:
       type: object
@@ -26516,6 +27072,256 @@ components:
           type: array
           description: The run's results whose test carries the issue.
           items: { $ref: '#/components/schemas/RunResult' }
+
+    # -------------------------------------------- tracker.findings (046) ---
+    FindingKind:
+      type: string
+      description: |
+        Plan 046. `BUG`: something written decides what was expected. `QUESTION`: nothing does.
+      enum: [BUG, QUESTION]
+
+    FindingStatus:
+      type: string
+      description: |
+        Plan 046. `OPEN` is **To verify**.
+      enum: [OPEN, LOGGED, CLOSED]
+
+    FindingOutcome:
+      type: string
+      description: |
+        Plan 046. What a logged finding became: a new bug, a failed verdict on the found-in issue, or a
+        comment on an issue that already described it.
+      enum: [NEW_BUG, RETURNED, EXISTING]
+
+    FindingCloseReason:
+      type: string
+      description: |
+        Plan 046. Why a finding was closed without logging.
+      enum: [NOT_A_BUG, CANNOT_REPRODUCE, DUPLICATE]
+
+    FindingMissing:
+      type: string
+      description: |
+        Plan 046. A part the report still needs before it can be verified. `EXPECTED` and `DECIDED_BY`
+        are asked of a `BUG` only; `EVIDENCE` is a file, its own or the cited result's, or
+        `noFileReason`.
+      enum: [STEPS, EXPECTED, DECIDED_BY, ACTUAL, ENVIRONMENT, BUILD, ACCOUNT, EVIDENCE]
+
+    FindingMark:
+      type: object
+      description: |
+        Plan 046. A finding as a row of another page names it.
+      required: [id, number, releaseId, title, kind, status, issueKey]
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: integer, minimum: 1, description: '1, 2, … per release.' }
+        releaseId: { type: string, format: uuid }
+        title: { type: string }
+        kind: { $ref: '#/components/schemas/FindingKind' }
+        status: { $ref: '#/components/schemas/FindingStatus' }
+        issueKey: { type: string, nullable: true, description: The issue it became. Null unless `LOGGED`. }
+
+    FindingSummary:
+      description: |
+        Plan 046. A finding as a list shows it.
+      allOf:
+        - $ref: '#/components/schemas/FindingMark'
+        - type: object
+          required: [severity, missing, outcome, closeReason, foundInKey, stackId, areaId, areaName,
+            owner, runId, runNumber, stackName, version, createdAt, byAssistant]
+          properties:
+            severity: { allOf: [{ $ref: '#/components/schemas/Priority' }], description: A new bug takes it as its priority. }
+            missing: { type: array, description: 'Empty when the report is complete.', items: { $ref: '#/components/schemas/FindingMissing' } }
+            outcome: { allOf: [{ $ref: '#/components/schemas/FindingOutcome' }], nullable: true, description: 'Set exactly when `LOGGED`.' }
+            closeReason: { allOf: [{ $ref: '#/components/schemas/FindingCloseReason' }], nullable: true, description: 'Set exactly when `CLOSED`.' }
+            foundInKey: { type: string, nullable: true, description: The issue of the release whose test found it. }
+            stackId: { type: string, format: uuid, nullable: true, description: The fix side. Null is not sure. }
+            areaId: { type: string, format: uuid, nullable: true, description: 'The found-in issue''s area, else the run''s. Null is "No area".' }
+            areaName: { type: string, nullable: true }
+            owner: { allOf: [{ $ref: '#/components/schemas/UserRef' }], nullable: true }
+            runId: { type: string, format: uuid }
+            runNumber: { type: integer, minimum: 1 }
+            stackName: { type: string, example: Backend, description: The stack of the release. }
+            version: { type: string, example: '2.4', description: 'The version of the release. The concurrency member is `rowVersion`.' }
+            createdAt: { type: string, format: date-time }
+            byAssistant: { type: boolean, description: Recorded with a token. }
+
+    Finding:
+      description: |
+        Plan 046. One finding: the report, its files and notes, and who decided.
+      allOf:
+        - $ref: '#/components/schemas/FindingSummary'
+        - type: object
+          required: [steps, expected, decidedBy, actual, environment, build, account, noFileReason,
+            testId, testKey, stillFails, sameAsKey, attachments, notes, createdBy, verifiedBy,
+            verifiedAt, ruledBy, ruledAt, closedBy, closedAt, closeNote, duplicateOf, returnable,
+            rowVersion]
+          properties:
+            steps: { type: string, nullable: true }
+            expected: { type: string, nullable: true }
+            decidedBy: { type: string, nullable: true, description: 'The criterion, comment, page or ruling that decides `expected`.' }
+            actual: { type: string, nullable: true }
+            environment: { type: string, nullable: true }
+            build: { type: string, nullable: true }
+            account: { type: string, nullable: true }
+            noFileReason: { type: string, nullable: true }
+            testId: { type: string, format: uuid, nullable: true, description: The runbook test whose result it cites. }
+            testKey: { type: string, nullable: true, example: T4 }
+            stillFails: { type: boolean, description: The reporter says the found-in bug's own expected result still fails. }
+            sameAsKey: { type: string, nullable: true, description: An issue the reporter thinks already describes it. }
+            attachments: { type: array, description: 'Its own files and the cited result''s, oldest upload first. Their `url` is `getFindingFile`.', items: { $ref: '#/components/schemas/Attachment' } }
+            notes: { type: array, description: Oldest first., items: { $ref: '#/components/schemas/FindingNote' } }
+            createdBy: { $ref: '#/components/schemas/UserRef' }
+            verifiedBy: { allOf: [{ $ref: '#/components/schemas/UserRef' }], nullable: true }
+            verifiedAt: { type: string, format: date-time, nullable: true }
+            ruledBy: { allOf: [{ $ref: '#/components/schemas/UserRef' }], nullable: true, description: 'Who ruled a question a bug.' }
+            ruledAt: { type: string, format: date-time, nullable: true }
+            closedBy: { allOf: [{ $ref: '#/components/schemas/UserRef' }], nullable: true }
+            closedAt: { type: string, format: date-time, nullable: true }
+            closeNote: { type: string, nullable: true }
+            duplicateOf: { allOf: [{ $ref: '#/components/schemas/FindingMark' }], nullable: true, description: 'Set exactly when `closeReason` is `DUPLICATE`.' }
+            returnable: { type: boolean, description: '`RETURNED` is offered: the found-in issue is a bug counted for testing and the release is not closed.' }
+            rowVersion: { type: integer, minimum: 1, description: Raised by every change. What a write sends back. }
+
+    FindingReport:
+      type: object
+      description: |
+        Plan 046. The whole report. Texts are trimmed and an empty one is absent.
+      required: [title, kind]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        kind: { $ref: '#/components/schemas/FindingKind' }
+        severity: { allOf: [{ $ref: '#/components/schemas/Priority' }], nullable: true, description: 'Left out on a create it is `MEDIUM`; on an update it stays.' }
+        steps: { type: string, nullable: true, maxLength: 10000, description: 'Numbered, with preconditions and record ids.' }
+        expected: { type: string, nullable: true, maxLength: 4000 }
+        decidedBy: { type: string, nullable: true, maxLength: 2000 }
+        actual: { type: string, nullable: true, maxLength: 10000 }
+        environment: { type: string, nullable: true, maxLength: 60, description: 'The environment''s name. Left out on a create, the run''s.' }
+        build: { type: string, nullable: true, maxLength: 100, description: 'Left out on a create, the run''s.' }
+        account: { type: string, nullable: true, maxLength: 500, description: 'The test user and record ids, or that there is no sign-in. Never a password, PIN or token.' }
+        noFileReason: { type: string, nullable: true, maxLength: 500, description: 'Why there is no file.' }
+        foundInKey: { type: string, nullable: true, description: An issue of the release. }
+        testId: { type: string, format: uuid, nullable: true, description: A runbook test with a result in the run. }
+        stillFails: { type: boolean, description: Absent is `false`. }
+        stackId: { type: string, format: uuid, nullable: true, description: 'The fix side, a stack of the project. Null or absent is not sure.' }
+        sameAsKey: { type: string, nullable: true, description: An issue of the project. }
+        draftIds: { type: array, maxItems: 20, description: 'Drafts to add to the files. A finding holds at most 20 files of 100 MB.', items: { type: string, format: uuid } }
+
+    FindingInput:
+      description: |
+        Plan 046. A finding to record.
+      allOf:
+        - $ref: '#/components/schemas/FindingReport'
+        - type: object
+          required: [runId]
+          properties:
+            runId: { type: string, format: uuid, description: A runbook run of the release. }
+
+    FindingUpdate:
+      description: |
+        Plan 046. The report as it should now be.
+      allOf:
+        - $ref: '#/components/schemas/FindingReport'
+        - type: object
+          required: [rowVersion]
+          properties:
+            rowVersion: { type: integer, minimum: 1, description: '`Finding.rowVersion` as read. Another is `409` `finding-changed`.' }
+
+    FindingNote:
+      type: object
+      description: |
+        Plan 046. One remark on a finding. Never edited.
+      required: [id, body, runId, runNumber, createdBy, createdAt, byAssistant]
+      properties:
+        id: { type: string, format: uuid }
+        body: { type: string }
+        runId: { type: string, format: uuid, nullable: true, description: A later run that saw it again. }
+        runNumber: { type: integer, minimum: 1, nullable: true, description: That run's number. Null exactly when `runId` is. }
+        createdBy: { $ref: '#/components/schemas/UserRef' }
+        createdAt: { type: string, format: date-time }
+        byAssistant: { type: boolean }
+
+    FindingNoteInput:
+      type: object
+      description: |
+        Plan 046. A note to add.
+      required: [body]
+      properties:
+        body: { type: string, minLength: 1, maxLength: 10000 }
+        runId: { type: string, format: uuid, nullable: true, description: A run of this release that saw the same thing again. }
+
+    FindingAssign:
+      type: object
+      description: |
+        Plan 046. Who is to verify.
+      required: [rowVersion]
+      properties:
+        ownerId: { type: string, format: uuid, nullable: true, description: Null or absent leaves no owner. }
+        rowVersion: { type: integer, minimum: 1, description: '`Finding.rowVersion` as read. Another is `409` `finding-changed`.' }
+
+    FindingLog:
+      type: object
+      description: |
+        Plan 046. What a verified finding becomes. `checked` and `replaces` go with `RETURNED`, `issueKey`
+        with `EXISTING`, and `title`, `priority`, `stackId` and `areaId` shape a `NEW_BUG`.
+      required: [rowVersion, outcome]
+      properties:
+        rowVersion: { type: integer, minimum: 1, description: '`Finding.rowVersion` as read. Another is `409` `finding-changed`.' }
+        outcome: { $ref: '#/components/schemas/FindingOutcome' }
+        title: { type: string, nullable: true, maxLength: 200, description: The bug's title. Absent is the finding's. }
+        priority: { allOf: [{ $ref: '#/components/schemas/Priority' }], nullable: true, description: 'Absent is the finding''s `severity`.' }
+        stackId: { type: string, format: uuid, nullable: true, description: The bug's stack. Absent is none. }
+        areaId: { type: string, format: uuid, nullable: true, description: The bug's area. Absent is none. }
+        checked: { type: string, nullable: true, enum: [SCREEN, API_ONLY], description: 'Required for `RETURNED` and a `400` otherwise. No default.' }
+        replaces: { type: string, format: uuid, nullable: true, description: 'As `TestVerdictInput.replaces`, for `RETURNED`.' }
+        issueKey: { type: string, nullable: true, description: 'The open issue that already describes it. Required for `EXISTING` and a `400` otherwise.' }
+
+    FindingClosure:
+      type: object
+      description: |
+        Plan 046. Why a finding is closed without logging.
+      required: [rowVersion, reason]
+      properties:
+        rowVersion: { type: integer, minimum: 1, description: '`Finding.rowVersion` as read. Another is `409` `finding-changed`.' }
+        reason: { $ref: '#/components/schemas/FindingCloseReason' }
+        note: { type: string, nullable: true, maxLength: 2000, description: 'Required for `NOT_A_BUG` and `CANNOT_REPRODUCE`.' }
+        duplicateOfId: { type: string, format: uuid, nullable: true, description: 'Given exactly for `DUPLICATE`.' }
+
+    SimilarReason:
+      type: string
+      description: |
+        Plan 046. `SAME_SOURCE`: logged from a finding of the same found-in issue. `REPORTER`: the
+        finding's `sameAsKey`. `TITLE`: an open issue with a word of the title.
+      enum: [SAME_SOURCE, REPORTER, TITLE]
+
+    SimilarIssue:
+      type: object
+      description: |
+        Plan 046. An issue that may describe the same defect.
+      required: [key, title, statusName, reason]
+      properties:
+        key: { type: string, example: ACME-124 }
+        title: { type: string }
+        statusName: { type: string }
+        reason: { $ref: '#/components/schemas/SimilarReason' }
+
+    SimilarToFinding:
+      type: object
+      description: |
+        Plan 046. What may be the same defect as a finding.
+      required: [issues, findings]
+      properties:
+        issues: { type: array, maxItems: 5, items: { $ref: '#/components/schemas/SimilarIssue' } }
+        findings: { type: array, maxItems: 5, description: Other open findings with the same found-in issue., items: { $ref: '#/components/schemas/FindingSummary' } }
+
+    FindingSummaryPage:
+      description: Plan 046. One page of findings.
+      allOf:
+        - $ref: '#/components/schemas/PageMeta'
+        - type: object
+          required: [items]
+          properties:
+            items: { type: array, items: { $ref: '#/components/schemas/FindingSummary' } }
 
     # --------------------------------------------------- story refinement ---
     RefinementBlocker:
@@ -28292,7 +29098,8 @@ components:
           nullable: true
           description: |
             Plan 043. Why a tester failed it: the latest verdict when that is `FAIL` and the task is not
-            done, with its note and files. Null otherwise.
+            done, with its note and files. Null otherwise. Plan 046: `finding` is the report, when a
+            finding recorded the verdict.
         story:
           allOf: [{ $ref: '#/components/schemas/AgentStoryContext' }]
           nullable: true

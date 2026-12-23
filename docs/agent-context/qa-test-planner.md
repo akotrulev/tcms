@@ -8,7 +8,8 @@
 **Last verified:** 2026-12-23 (048 TD1)
 **Baseline commit:** `fc683af9` (merge of plan 044; 048 C1 and TD1 files uncommitted on top, the queue commits them)
 **Fingerprints (sha256, first 12):** `backend/global.json` d0f5d4db736c · `backend/Directory.Packages.props` 771abf07523b · `frontend/package.json` e51ca813e349 · `docs/specs/2026-12-20-cut-a-release-design.md` 4262cc4ab1ba · `docs/specs/2026-12-20-issues-that-ship-together-design.md` 4896b598de45 · `docs/specs/2026-12-20-test-and-close-a-release-design.md` ef646ab59463 · `docs/specs/2026-12-20-area-packs-design.md` e18457ed04a7 · `docs/specs/2026-12-20-runbooks-and-runs-design.md` 44abd3c95ebe
-**Last verified:** 2026-12-23 (045 TD1)
+**Last verified:** 2026-12-23 (046 TD1)
+**Latest baseline:** `41f73439` (merge of plan 045; 046 C1 and TD1 files uncommitted on top) · `docs/specs/2026-12-20-findings-design.md` 046 TD1
 **Baseline commit:** `fc683af9` (merge of plan 044; 045 C1 and TD1 files uncommitted on top, the queue commits them)
 **Also fingerprints:** `backend/global.json` d0f5d4db736c · `backend/Directory.Packages.props` 771abf07523b · `frontend/package.json` e51ca813e349 · `docs/specs/2026-12-20-cut-a-release-design.md` 4262cc4ab1ba · `docs/specs/2026-12-20-issues-that-ship-together-design.md` 4896b598de45 · `docs/specs/2026-12-20-test-and-close-a-release-design.md` ef646ab59463 · `docs/specs/2026-12-20-area-packs-design.md` e18457ed04a7 · `docs/specs/2026-12-20-story-refinement-design.md` acfd1313b4b1
 **Also verified:** 2026-12-23 (048 TD1)
@@ -35,7 +36,7 @@ A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the c
   `042-issues-that-ship-together.md` (`TP-001`–`TP-064`),
   `043-test-and-close-a-release.md` (`TP-001`–`TP-085`), `044-area-packs.md` (`TP-001`–`TP-099`), `047-test-cases-by-area.md` (`TP-001`–`TP-078`). 050's is `050-operations-modules.md`.
   `043-test-and-close-a-release.md` (`TP-001`–`TP-085`), `044-area-packs.md` (`TP-001`–`TP-099`),
-  `045-runbooks-and-runs.md` (`TP-001`–`TP-102`). 050's is `050-operations-modules.md`.
+  `045-runbooks-and-runs.md` (`TP-001`–`TP-102`), `046-findings.md` (`TP-001`–`TP-091`).
   `048-story-refinement-proposals.md` (`TP-001`–`TP-101`). 050's is `050-operations-modules.md`.
 - Gate skills and `qa/` skills: the `qa-dotnet` plugin cache.
 
@@ -139,7 +140,17 @@ A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the c
   history read: audit events only (`project:audit`). `issue:write` is held by every role, CI too. `packages/gateway` reads
   `tools.generated.json` and only `ci.yml`'s `gateway` job runs its tests. `Acceptance/CaseMapping/` is 047's, not on this base.
 
+- Runbooks and runs (045 merged; supersedes "server planned" above): `Acceptance/Runbooks/{RunStartTest,RunStartAiTest,RunRdAcceptanceTest}.cs`
+  and the `RunStart…`/`RunFin…`/`RunRd…` clients; migrations end at `V41__runbooks.sql`, so a feature spec's low number
+  (046 said `V31`) sorts before the tables it alters. `ApiTokenPrincipal.Purpose` exists (`Tcms.Tenancy/ApiTokenPrincipal.cs`).
+  Issue delete is soft. `frontend/src/features/settings/defaultTestProcedure.ts` copies `Releases/Packs/DefaultTestProcedure.md`
+  and nothing compares them; `PackPromptLiterals.cs:39`, `RunRdPrompt.cs:42`, `PackPromptBuilderRunbookTests.cs:156` pin its step 9.
+- Findings (046 TD1; contract in flight, server planned): no finding client. A Q task's tests may call only the operations
+  its own implementation task builds, or its gate meets `501`.
+
 ## Known unknowns
+- 046 test plan §12: OQ1–OQ11; for the spec owner: the loser of two logs reads `finding-not-open` (OQ1), the unreachable
+  `403` (OQ3), who ruled a not-a-bug (OQ5), adding a file after the close (OQ7), a token removing its own upload (OQ11).
 - 047 test plan §12: OQ1–OQ10; first: plan §2's cut-off exception never fires, so a cleared FAIL would stale earlier results (plan D14);
   for the spec owner: OQ3, OQ6, OQ7, OQ8.
 - 045 test plan §12: OQ1–OQ13 (7 and 9 settled by the contract); for the spec owner: evidence-only with no result given (OQ3), a given
@@ -181,6 +192,7 @@ A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the c
 - Supported-browser matrix is stated nowhere.
 
 ## Session log
+- 2026-12-23 · BUILD · 046 findings test plan (TD1): 91 rows, AC1–AC18 and J1–J4 traced; C1 ran beside it. Found `V31` sorting before `V38`/`V41` (plan D13).
 - 2026-12-23 · BUILD · 047 test cases by area test plan (TD1): 78 rows, 10 open questions, AC1–AC18 and J1–J4 traced; C1 ran beside it.
 - 2026-12-23 · BUILD · 045 runbooks and runs test plan (TD1): 102 rows, AC1–AC23 and J1–J4 traced; C1 ran beside it. Found `V30` sorting before `V36`/`V38`/`V39` (plan D13).
 - 2026-12-23 · BUILD · 048 story refinement test plan (TD1): 101 rows, 11 open questions, AC1–AC23 and J1–J3 traced; C1 landed while it ran (D14). Found Q3's claim path wrong and the gateway tests in no gate (D16).
@@ -191,5 +203,3 @@ A lead, not evidence. Coverage and harness claims are `#volatile`: re-read the c
 - 2026-12-22 · BUILD · 040 issue sorting test plan (TD1): 91 rows, 10 open questions, AC1–AC21 and J1–J3 traced. 039 merged while it ran.
 - 2026-12-22 · BUILD · 050 operations modules test plan (TD1): 75 rows, 8 open questions, AC1–AC18 and J1–J3 traced.
 - 2026-12-21 · BUILD · 039 connect AI test plan (TD1): 238 rows, 27 open questions, AC1–AC25 and J1–J4 traced; generated from one row list so the matrix and risk table cannot drift. T1 and H1 landed while it ran and the harness sections were re-read after.
-- 2026-12-21 · BUILD · 038 cards follow pull requests test plan (TD1): 161 rows, 24 open questions, AC1–AC21 and J1–J3 traced.
-- 2026-12-20 · BUILD · 037 three-column board test plan (TD1): 157 rows, 22 open questions.

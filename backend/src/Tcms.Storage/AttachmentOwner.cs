@@ -41,4 +41,7 @@ public enum AttachmentOwner
 
     /// <summary>Evidence of one test's result in a runbook run.</summary>
     RunResult,
+
+    /// <summary>A file of a finding's report.</summary>
+    Finding,
 }

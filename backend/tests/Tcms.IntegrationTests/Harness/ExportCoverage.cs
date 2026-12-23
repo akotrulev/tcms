@@ -38,6 +38,8 @@ public sealed class ExportCoverage(DbConnectionFactory connections)
         ["ai_proposal.created_token_id"] = "an api_token id",
         ["issue_case_suggestion.created_token_id"] = "an api_token id",
         ["runbook_revision.by_token"] = "a yes or no: whether an assistant or a script wrote the text",
+        ["release_finding.by_token"] = "a yes or no: whether an assistant or a script recorded the finding",
+        ["release_finding_note.by_token"] = "a yes or no: whether an assistant or a script wrote the note",
         ["refinement_proposal.created_token_id"] = "an api_token id",
         ["ai_job.input_tokens"] = "a count of model tokens spent, not a credential",
         ["ai_job.output_tokens"] = "a count of model tokens spent, not a credential",

@@ -439,6 +439,72 @@ public static class ProblemResults
             "That is not a test of this area's runbook for this release's stack, or it has been retired.",
             type: "not-a-runbook-test");
 
+    /// <summary>Plan 046: a finding is found in an issue of its release, a task listed under its story included.</summary>
+    public static ProblemResult NotAnIssueOfTheRelease() =>
+        Create(422, "That issue is not in this release",
+            "A finding is found in an issue of the release whose test found it. Choose one of them, or leave it out.",
+            type: "not-a-release-issue");
+
+    /// <summary>Plan 046: findings are written by a person or their own assistant.</summary>
+    public static ProblemResult FindingAssistantNotAllowed() =>
+        Create(403, "Not allowed for this assistant",
+            "Findings are written by a signed-in person or by their own assistant, not by the in-app or the server "
+            + "assistant or a CI credential.",
+            type: "assistant-not-allowed");
+
+    /// <summary>Plan 046: the finding was changed since the caller read it.</summary>
+    public static ProblemResult FindingChanged() =>
+        Create(409, "The finding changed",
+            "Somebody else changed it since you read it, so nothing was saved. Read it again, then save.",
+            type: "finding-changed");
+
+    /// <summary>Plan 046: a logged or closed finding's report is not edited.</summary>
+    public static ProblemResult FindingNotOpen() =>
+        Create(422, "That finding is not open",
+            "It has been logged or closed, so its report no longer changes. Add a note, or reopen it first where that is "
+            + "offered.",
+            type: "finding-not-open");
+
+    /// <summary>Plan 046: what a logged finding shows stays.</summary>
+    public static ProblemResult FindingLogged() =>
+        Create(422, "That finding is logged", "A logged finding keeps its files: the issue shows them.", type: "finding-logged");
+
+    /// <summary>Plan 046: nothing written decides a question, so there is nothing to log yet.</summary>
+    public static ProblemResult FindingQuestion() =>
+        Create(422, "That finding is a question",
+            "Rule it a bug, with the expected result and what decides it, or close it as not a bug.",
+            type: "finding-question");
+
+    /// <summary>Plan 046: a finding is logged once its report is complete.</summary>
+    /// <param name="detail">What the report still lacks.</param>
+    public static ProblemResult FindingIncomplete(string detail) =>
+        Create(422, "The report is not complete", detail, type: "finding-incomplete");
+
+    /// <summary>Plan 046: "still fails" is offered on a found-in bug counted for testing in the release.</summary>
+    public static ProblemResult FindingNotReturnable() =>
+        Create(422, "That finding cannot return an issue",
+            "Only a finding found in a bug this release holds for testing can fail it. Log it as a new bug or as already "
+            + "known.",
+            type: "not-returnable");
+
+    /// <summary>Plan 046: a finding is added to an open issue that is no epic.</summary>
+    public static ProblemResult FindingIssueNotOpen() =>
+        Create(422, "That issue is not open",
+            "Choose an open issue, not an epic and not a finished one, or log the finding as a new bug.",
+            type: "issue-not-open");
+
+    /// <summary>Plan 046: a duplicate names another finding that is not itself a duplicate.</summary>
+    public static ProblemResult NotADuplicateTarget() =>
+        Create(422, "That finding cannot be duplicated",
+            "Name another finding of this project that is not itself closed as a duplicate.",
+            type: "not-a-duplicate-target");
+
+    /// <summary>Plan 046: a finding cites a test by the result the run holds for it.</summary>
+    public static ProblemResult NotARunResult() =>
+        Create(422, "That test has no result in this run",
+            "A finding cites a test this run has a result for. Save the result first, or leave the test out.",
+            type: "not-a-run-result");
+
     /// <summary>The 410 of an upload link past its 15 minutes or already used (plan 035 D19).</summary>
     public static ProblemResult LinkExpired() =>
         Create(410, "Upload link expired",

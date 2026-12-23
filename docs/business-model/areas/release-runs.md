@@ -54,7 +54,7 @@ For each part you test.
 
 **What happens next**
 
-- The assistant is told to read the sheet and the runbook, start a run, extend the runbook, report each test and finish.
+- The assistant is told to read the sheet and the runbook, start a run, extend the runbook, report each test, record [findings](release-findings.md) and finish.
 - Starting the run makes you the owner of an unowned part, and the part reads In test.
 - A running run of the same part reads Abandoned once the new one starts.
 - The prompt also says how many tests the runbook holds, how the last finished run came out and what waits.
@@ -120,6 +120,7 @@ Run 3 of Checkout in Backend 2.4.0. ACME-12 has three check lines: T1 carries th
 - A running run reads “Still running. This page refreshes every 10 seconds.” and has no outcomes.
 - An abandoned run keeps its results and reports no outcome.
 - A closed release's run reads “The release is closed, so this record is read only.”
+- *Findings* lists what the run found, and a failed result offers [**Write finding**](release-findings.md#write-a-finding-from-a-failed-result).
 
 ### Confirm or correct an assumption
 
@@ -146,6 +147,7 @@ For each question the run could not settle and assumed an answer to.
 **What happens next**
 
 - The file is deleted for everyone, from every issue the test carries. The result stays.
+- A file of a result that a logged finding cites stays: “A logged finding keeps its files: the issue shows them.”
 
 ### Report a run from the command line or your assistant
 
@@ -287,7 +289,7 @@ No. Start a new run. Each issue shows the newest finished run that reported on i
 
 ### Does a run log what it finds as issues?
 
-No. The default steps have the assistant draft them for you to read. It is told to create no issue itself.
+No. It records [findings](release-findings.md), which a person verifies and logs.
 
 ## See also
 
@@ -295,7 +297,7 @@ No. The default steps have the assistant draft them for you to read. It is told 
 - [Releases: what to check in each area](release-packs.md) — the sheet and the check lines.
 - [Releases: test a cut release](release-verdicts.md) — results recorded by a person.
 - [Releases: put a release into production and close it](release-shipping.md) — what closing carries.
-- [Stacks: set up and retire](stacks-setup.md) — each stack's test procedure.
+- [Releases: findings from testing](release-findings.md) — what a run found, and logging it.
 - [Connect AI](connect-ai.md) — connecting your own assistant.
 
 ## Open questions
@@ -312,7 +314,8 @@ Questions for the product owner. Write the answer in the last column.
 ## About this document
 
 **Created:** 2026-12-23
+**Last updated:** 2026-12-23
 **Describes:** the product as it was on 2026-12-23
 **Screenshots:** pending — no running installation holds these screens yet
 
-<!-- guide · id: AREA-022 · owner: product:doc-business-model · source: documenter @ 4f341750 · models: ENT-009, DEC-006, DEC-007, ENT-007 · spec: 2026-12-20-runbooks-and-runs-design · audience: shareable -->
+<!-- guide · id: AREA-022 · owner: product:doc-business-model · source: documenter @ e28afccf · models: ENT-009, DEC-006, DEC-007, ENT-007 · spec: 2026-12-20-runbooks-and-runs-design, 2026-12-20-findings-design · audience: shareable -->

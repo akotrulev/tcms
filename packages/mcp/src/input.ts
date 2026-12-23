@@ -6,7 +6,7 @@
  * value is read through one of these, which coerce nothing silently: a string where a number was
  * declared is a refusal naming the field, not `NaN` sent to the server as a page number.
  */
-import { TcmsClientError } from '@tcms/client';
+import { TcmsClientError, isUuid } from '@tcms/client';
 
 /** A mistake in how the tool was called, as opposed to a refusal from the server. */
 export class InputError extends TcmsClientError {}
@@ -59,6 +59,42 @@ export function strings(input: Record<string, unknown>, name: string): string[] 
     throw new InputError(`'${name}' must be an array of strings.`);
   }
   return value as string[];
+}
+
+/** The members of the input that are named, and only those the caller gave. */
+export function picked(input: Record<string, unknown>, members: readonly string[]): Record<string, unknown> {
+  return Object.fromEntries(members.filter((name) => input[name] !== undefined).map((name) => [name, input[name]]));
+}
+
+/** A misspelled argument of a whole-body save would be dropped, and so would clear what it named. */
+export function onlyArguments(input: Record<string, unknown>, members: readonly string[]): void {
+  const unknown = Object.keys(input).filter((name) => !members.includes(name));
+  if (unknown.length > 0) {
+    throw new InputError(
+      `No argument ${unknown.map((name) => `'${name}'`).join(', ')} here. This action takes: `
+        + `${members.join(', ')}. Nothing was sent.`,
+    );
+  }
+}
+
+export function oneOf<T extends string>(input: Record<string, unknown>, name: string, values: readonly T[]): T {
+  const value = requireStr(input, name);
+  if (!(values as readonly string[]).includes(value)) {
+    throw new InputError(`'${name}' must be one of: ${values.join(', ')}.`);
+  }
+  return value as T;
+}
+
+/** `release` as an id: it becomes a path segment. */
+export function releaseIdOf(input: Record<string, unknown>): string {
+  const release = requireStr(input, 'release');
+  if (!isUuid(release)) {
+    throw new InputError(
+      `'release' is the release's id, not '${release}'. The part's prompt gives it, and `
+        + 'tcms_read_release with `stack` and `version` answers it as `id`.',
+    );
+  }
+  return release;
 }
 
 /**

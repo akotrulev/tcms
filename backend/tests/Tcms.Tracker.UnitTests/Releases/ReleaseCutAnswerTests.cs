@@ -10,7 +10,7 @@ namespace Tcms.Tracker.UnitTests.Releases;
 public sealed class ReleaseCutAnswerTests
 {
     private static readonly ReleaseContents Contents = new(
-        null, [], [], [], null, null, null, null, [], null, null, [], Guid.Empty, null, Guid.Empty, "Web", ReleaseStatus.OPEN,
+        null, [], [], [], null, null, null, null, [], 0, null, null, [], Guid.Empty, null, Guid.Empty, "Web", ReleaseStatus.OPEN,
         new ReleaseTesting(0, [], 0, 0, 0, 0), "2.4.0", 0);
 
     private static TrackerGate<CutOutcome> Allowed(CutOutcome outcome) => new TrackerGate<CutOutcome>.Allowed(outcome);

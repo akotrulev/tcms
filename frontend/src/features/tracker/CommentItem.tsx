@@ -17,17 +17,22 @@ import { describeError } from '../../lib/describeError';
 import { commentAuthor, formatDateTime } from '../../lib/format';
 import { RemoveFileButton } from './RemoveFileButton';
 
+const NO_FILES: Attachment[] = [];
+
 export function CommentItem({
   issueKey,
   projectId,
   comment,
   testId,
+  findingFiles = NO_FILES,
   onDelete,
 }: {
   issueKey: string;
   projectId: string;
   comment: IssueComment;
   testId: string;
+  /** Shown where the text names one; only the comment's own files are offered for removal. */
+  findingFiles?: Attachment[];
   onDelete: (comment: IssueComment) => void;
 }) {
   const me = useCurrentUserId();
@@ -44,17 +49,22 @@ export function CommentItem({
   const mayDelete = gate.can('project:settings') || (mine && gate.can('project:contribute'));
   const named = `comment by ${commentAuthor(comment)}, ${formatDateTime(comment.createdAt)}`;
 
+  const readable = [
+    ...comment.attachments,
+    ...findingFiles.filter((file) => !comment.attachments.some((own) => own.id === file.id)),
+  ];
   const inText = useCallback(
-    (file: Attachment) => (
-      <RemoveFileButton
-        issueKey={issueKey}
-        projectId={projectId}
-        attachment={file}
-        testId="Comment.Remove"
-        afterRemove={row}
-      />
-    ),
-    [issueKey, projectId],
+    (file: Attachment) =>
+      comment.attachments.some((own) => own.id === file.id) && (
+        <RemoveFileButton
+          issueKey={issueKey}
+          projectId={projectId}
+          attachment={file}
+          testId="Comment.Remove"
+          afterRemove={row}
+        />
+      ),
+    [issueKey, projectId, comment.attachments],
   );
   const inList = useCallback(
     (file: Attachment) => (
@@ -122,7 +132,7 @@ export function CommentItem({
 
       <div className="mt-1">
         {draft === null ? (
-          <MarkdownText text={comment.body} attachments={comment.attachments} actions={inText} />
+          <MarkdownText text={comment.body} attachments={readable} actions={inText} />
         ) : (
           <form className="flex flex-col gap-2" onSubmit={save}>
             <MarkdownEditor

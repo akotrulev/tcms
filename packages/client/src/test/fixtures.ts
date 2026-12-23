@@ -619,6 +619,9 @@ export function issue(overrides: Partial<Schemas['Issue']> = {}): Schemas['Issue
     sortingPending: false,
     // Plan 042: it needs nothing and nothing needs it.
     needs: [],
+    // Plan 046: no finding was found in it and none was logged to it.
+    findings: [],
+    loggedFrom: [],
     neededBy: [],
     // Plan 043: not must-test, and no tester has recorded anything on it.
     mustTest: false,
@@ -1366,6 +1369,7 @@ export function releaseIssue(
     mergeWaiting: null,
     cases: caseCounts(),
     run: null,
+    findings: [],
     ...rest,
     tasks: tasks.map((task) => ({ needs: [], mustTest: false, ...task })),
   };
@@ -1396,6 +1400,7 @@ export function releaseContents(
     testing: releaseTesting(),
     carried: [],
     waitingCount: 0,
+    openFindingCount: 0,
     ...overrides,
   };
 }
@@ -1523,19 +1528,23 @@ export function testVerdict(
     runNumber: null,
     byRun: false,
     runEvidence: null,
+    findingId: null,
+    findingNumber: null,
+    finding: null,
     ...overrides,
   };
 }
 
 /**
  * {@link testVerdict} as a release's contents carry it: a count in place of the files.
- * A summary made by spreading a whole verdict drops `runEvidence`, which only a whole verdict carries.
+ * A summary made by spreading a whole verdict drops `runEvidence` and `finding`, which only a whole
+ * verdict carries.
  */
 export function testVerdictSummary(
-  overrides: Partial<Schemas['TestVerdictSummary']> & { runEvidence?: unknown } = {},
+  overrides: Partial<Schemas['TestVerdictSummary']> & { runEvidence?: unknown; finding?: unknown } = {},
 ): Schemas['TestVerdictSummary'] {
-  const { attachments, runEvidence: _, ...verdict } = testVerdict();
-  const { runEvidence: __, ...rest } = overrides;
+  const { attachments, runEvidence: _, finding: __, ...verdict } = testVerdict();
+  const { runEvidence: ___, finding: ____, ...rest } = overrides;
   return { ...verdict, fileCount: attachments.length, ...rest };
 }
 
@@ -2801,6 +2810,7 @@ export function runbookRun(overrides: Partial<Schemas['RunbookRun']> = {}): Sche
     assumptions: [],
     deviations: [],
     leftBehind: null,
+    findings: [],
     ...overrides,
   };
 }
@@ -3234,6 +3244,196 @@ export function refinementRequest(
 ): Schemas['RefinementRequest'] {
   return {
     jobId: 'aj-1',
+    ...overrides,
+  };
+}
+
+/* ----------------------------------------------------------- findings (046) ---- */
+
+/** A finding as a row names it: a bug still to verify. */
+export function findingMark(overrides: Partial<Schemas['FindingMark']> = {}): Schemas['FindingMark'] {
+  return {
+    id: 'fn-1',
+    number: 1,
+    releaseId: IDS.release,
+    title: 'Session survives sign-out',
+    kind: 'BUG',
+    status: 'OPEN',
+    issueKey: null,
+    ...overrides,
+  };
+}
+
+/** {@link findingMark} as a list shows it: only a title, so not complete. Environment and build come
+ * from the run. */
+export function findingSummary(
+  overrides: Partial<Schemas['FindingSummary']> = {},
+): Schemas['FindingSummary'] {
+  return {
+    ...findingMark(),
+    severity: 'MEDIUM',
+    missing: ['STEPS', 'ACTUAL', 'ACCOUNT', 'EVIDENCE', 'EXPECTED', 'DECIDED_BY'],
+    outcome: null,
+    closeReason: null,
+    foundInKey: null,
+    stackId: null,
+    areaId: null,
+    areaName: null,
+    owner: userRef(),
+    runId: 'rr-1',
+    runNumber: 1,
+    stackName: 'Backend',
+    version: '2.4',
+    createdAt: NOW,
+    byAssistant: false,
+    ...overrides,
+  };
+}
+
+/** {@link findingSummary} opened: no other part of the report, no file and no note. */
+export function finding(overrides: Partial<Schemas['Finding']> = {}): Schemas['Finding'] {
+  return {
+    ...findingSummary(),
+    steps: null,
+    expected: null,
+    decidedBy: null,
+    actual: null,
+    environment: 'staging',
+    build: '2.4.0+118',
+    account: null,
+    noFileReason: null,
+    testId: null,
+    testKey: null,
+    stillFails: false,
+    sameAsKey: null,
+    attachments: [],
+    notes: [],
+    createdBy: userRef(),
+    verifiedBy: null,
+    verifiedAt: null,
+    ruledBy: null,
+    ruledAt: null,
+    closedBy: null,
+    closedAt: null,
+    closeNote: null,
+    duplicateOf: null,
+    returnable: false,
+    rowVersion: 1,
+    ...overrides,
+  };
+}
+
+/** The least a report holds: its title and kind. */
+export function findingReport(overrides: Partial<Schemas['FindingReport']> = {}): Schemas['FindingReport'] {
+  return {
+    title: 'Session survives sign-out',
+    kind: 'BUG',
+    ...overrides,
+  };
+}
+
+/** {@link findingReport} to record against a run. */
+export function findingInput(overrides: Partial<Schemas['FindingInput']> = {}): Schemas['FindingInput'] {
+  return {
+    ...findingReport(),
+    runId: 'rr-1',
+    ...overrides,
+  };
+}
+
+/** {@link findingReport} replacing the report as first read. */
+export function findingUpdate(overrides: Partial<Schemas['FindingUpdate']> = {}): Schemas['FindingUpdate'] {
+  return {
+    ...findingReport(),
+    rowVersion: 1,
+    ...overrides,
+  };
+}
+
+/** A note a person added, naming no later run. */
+export function findingNote(overrides: Partial<Schemas['FindingNote']> = {}): Schemas['FindingNote'] {
+  return {
+    id: 'fnn-1',
+    body: 'Seen again.',
+    runId: null,
+    runNumber: null,
+    createdBy: userRef(),
+    createdAt: NOW,
+    byAssistant: false,
+    ...overrides,
+  };
+}
+
+/** A note to add. */
+export function findingNoteInput(
+  overrides: Partial<Schemas['FindingNoteInput']> = {},
+): Schemas['FindingNoteInput'] {
+  return {
+    body: 'Seen again.',
+    ...overrides,
+  };
+}
+
+/** Leaves the finding with no owner. */
+export function findingAssign(overrides: Partial<Schemas['FindingAssign']> = {}): Schemas['FindingAssign'] {
+  return {
+    rowVersion: 1,
+    ...overrides,
+  };
+}
+
+/** Logged as a new bug, taking the finding's title and severity. */
+export function findingLog(overrides: Partial<Schemas['FindingLog']> = {}): Schemas['FindingLog'] {
+  return {
+    rowVersion: 1,
+    outcome: 'NEW_BUG',
+    ...overrides,
+  };
+}
+
+/** Closed as not a bug, with the reason. */
+export function findingClosure(
+  overrides: Partial<Schemas['FindingClosure']> = {},
+): Schemas['FindingClosure'] {
+  return {
+    rowVersion: 1,
+    reason: 'NOT_A_BUG',
+    note: 'Works as written.',
+    ...overrides,
+  };
+}
+
+/** An open issue with a word of the finding's title. */
+export function similarIssue(overrides: Partial<Schemas['SimilarIssue']> = {}): Schemas['SimilarIssue'] {
+  return {
+    key: 'ACME-124',
+    title: 'Sign-out clears the session',
+    statusName: 'To do',
+    reason: 'TITLE',
+    ...overrides,
+  };
+}
+
+/** Nothing looks like the finding. */
+export function similarToFinding(
+  overrides: Partial<Schemas['SimilarToFinding']> = {},
+): Schemas['SimilarToFinding'] {
+  return {
+    issues: [],
+    findings: [],
+    ...overrides,
+  };
+}
+
+/** An empty page of findings. */
+export function findingSummaryPage(
+  overrides: Partial<Schemas['FindingSummaryPage']> = {},
+): Schemas['FindingSummaryPage'] {
+  return {
+    items: [],
+    page: 0,
+    size: 50,
+    total: 0,
     ...overrides,
   };
 }

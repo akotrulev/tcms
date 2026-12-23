@@ -376,6 +376,20 @@ export {
   useRunbookRun,
   useRunbookRuns,
 } from './runbookRuns';
+/* Findings (plan 046): what a run found, read, completed, noted, closed and reopened. */
+export {
+  useAddFindingNote,
+  useAssignFinding,
+  useCloseFinding,
+  useCreateFinding,
+  useFinding,
+  useFindings,
+  useRemoveFindingFile,
+  useReopenFinding,
+  useUpdateFinding,
+  useLogFinding,
+  useSimilarToFinding,
+} from './findings';
 /* Runbooks (plan 045): the notes and tests of each area. */
 export {
   useAddRunbookTest,

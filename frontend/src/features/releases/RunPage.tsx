@@ -18,6 +18,7 @@ import {
   runbookRunStatusLabels,
   runWaitingReasonLabels,
 } from '../../lib/labels';
+import { IssueFindings } from './IssueFindings';
 import { packPath } from './packView';
 import { RunAssumptions } from './RunAssumptions';
 import { OutcomeMark } from './RunMarks';
@@ -140,6 +141,13 @@ function RunRecord({
       <Facts run={run} areaName={nameOfArea(contents, run.areaId)} />
       <Issues run={run} />
       <RunResults projectId={projectId} releaseId={releaseId} run={run} editable={editable} />
+      <Panel title="Findings">
+        {run.findings.length === 0 ? (
+          <p className="m-0 text-[12.5px] text-ink-3">None recorded.</p>
+        ) : (
+          <IssueFindings projectId={projectId} findings={run.findings} testId={`${TEST_ID}.Findings`} />
+        )}
+      </Panel>
       <RunAssumptions releaseId={releaseId} run={run} editable={editable} />
 
       <Panel title="Deviations">

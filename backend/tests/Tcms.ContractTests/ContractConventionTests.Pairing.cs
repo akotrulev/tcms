@@ -41,6 +41,8 @@ public sealed partial class ContractConventionTests
     {
         ["AiProposal.testCase (JsonNode)"] = "the case an agent filed is stored and served unvalidated",
         ["CaseDraft.content (JsonNode)"] = "a draft is served as stored, and need not be a whole case yet",
+        ["FindingInput.rowVersion (FindingReportBody)"] = "one body binds a create and a replacement; a create reads no rowVersion (plan 046 D32)",
+        ["FindingUpdate.runId (FindingReportBody)"] = "one body binds a create and a replacement; a replacement reads no runId (plan 046 D32)",
         ["IssueStatusRef.position (WorkflowStatusBody)"] = "a submitted list's order is the position; the Java binds and ignores it",
         ["ProjectWorkflow.projectId (WorkflowBody)"] = "the path names the project; the Java binds and ignores it",
         ["Problem.pageId (PlanHasDocumentProblem)"] = "an RFC 7807 extension member, as the Java's (029 D16)",

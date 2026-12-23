@@ -1,6 +1,11 @@
 <!-- orientation-cache v1 -->
 # be-dotnet — orientation cache
 
+**Last verified:** 2026-12-23 (046 G1, after integrating 047; baseline the merge `196644b5` plus G1’s uncommitted changes, the queue commits them). Delta over 046 B4 and 047 G1: the "046 whole-set gate" section at the end.
+**Last verified:** 2026-12-23 (046 B4; uncommitted at the time, the queue commits). Delta over 046 B3: the "Findings on the reads" section at the end.
+**Before that:** 2026-12-23 (046 B3; uncommitted at the time, the queue commits). Delta over 046 B2: the "Findings log" section at the end.
+**Before that:** 2026-12-23 (046 B2; uncommitted at the time, the queue commits). Delta over 046 B1: the "Findings service" section at the end.
+**Before that:** 2026-12-23 (046 B1; uncommitted at the time, the queue commits). Delta over 045 G1: the "Findings schema" section at the end.
 **Last verified:** 2026-12-23 (047 G1, after integrating 048 and 045; baseline `48bebe79` plus G1’s close-out commit). Delta over 047 B5 and 045 G1: the "047 whole-set gate" section.
 **Before that:** 2026-12-23 (047 G1; uncommitted at the time, the queue commits). Delta over 047 B5: the "047 whole-set gate" section at the end.
 **Before that:** 2026-12-23 (047 B5; uncommitted at the time, the queue commits). Delta over 047 B4: the "Case suggestion request" section at the end.
@@ -1449,3 +1454,63 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   D28 and 048 D26's four). Web: `AC7 TP-007` (050 D17), deterministic. Full Vitest is about 3 min in three `--shard`s with
   `--reporter=blob`, merged by `--merge-reports --coverage`.
 - .NET coverage: the 23 other projects take 5 min; collect `Format=cobertura,opencover` in one run.
+
+## Findings schema (046 B1, 2026-12-23)
+- Migration head `V42__findings.sql` (33 scripts, 130 policies). `release_finding`, `release_finding_note` in
+  `Tcms.Tracker/Persistence/`, scaffolded, no behaviour partial yet; `release_check.finding_id`, `issue_type.is_defect`,
+  `AttachmentOwner.Finding`. `tcms_seed_project_defaults` latest body is V42's.
+- `release_finding.row_version` is **not** an EF concurrency token (the template keys on `lock_version`): a writer locks
+  the row and compares it.
+- `tools/scaffold.sh Tracker` takes the 36 tables of `TrackerRegistrationTests` (`issue_link`, not `verification_link`).
+- ~~The twelve finding operations are automatic `501` stubs~~ → superseded 2026-12-23 (046 B2): eight are served; ~~similar,
+  log, close and reopen are stubs until B3~~ → all twelve served (046 B3).
+- ~~C1's new members are served empty or null in `IssueViews` (`findings`, `loggedFrom`), `ReleaseContentsReader`
+  (`openFindingCount`, `findings`, `findingId`, `findingNumber`), `RunReader` (`findings`) and `ReleaseCheckViews`
+  (`finding`, `findingId`, `findingNumber`) until 046 B4.~~ → superseded 2026-12-23 (046 B4): all served.
+- Disk under 5% free (2026-12-23, this Mac): `Storage__MinFreePercent=1` for integration tests; `Tcms.Storage.UnitTests`
+  with `TMPDIR` on a sparse `hdiutil` image (177 green).
+
+## Findings service (046 B2, 2026-12-23)
+- `Tracker/Releases/Findings/`: `FindingService` (gate `OnReleaseAsync` with a `FindingCaller`: anyone, tester, person),
+  `FindingReader` (`ListAsync`, `ReadAsync`, `NoteAsync`, `SummariesAsync`, `IsReturnableAsync`),
+  `FindingRules` (pure: `Missing`, `IsReturnable`, `OpenRefusal` = state then `rowVersion`, `WriterRefusal`,
+  `MayWriteOnRun`), `FindingAnswer`, `FindingEndpoints`. Files: `Attachments/FindingFiles` (`OfAsync` = own + cited result's).
+- Writers: a record locks the release `FOR NO KEY UPDATE`; every later write locks the `release_finding` row `FOR UPDATE`
+  and compares `RowVersion`. A note and a removed file leave the version as it is.
+- `CommentService.StageAsync` adds one comment (row, watcher, audit) to the caller's unit of work, unsaved and ungated.
+- `ProblemResults`: `FindingChanged`, `FindingNotOpen`, `FindingLogged`, `NotARunResult`, `NotAnIssueOfTheRelease`,
+  `FindingAssistantNotAllowed`.
+- `TrackerTelemetry.FindingsAre(event)` feeds `tcms.tracker.releases.findings`; events `recorded`, `logged`, `closed`, `reopened`; `as` = the outcome or reason.
+- Q1's run: `Storage__MinFreePercent=1 dotnet test tests/Tcms.Acceptance.046Q1`, 22 tests, about 1 min.
+
+## Findings log (046 B3, 2026-12-23)
+- `Releases/Findings/`: `FindingLogService` (log, close, reopen; person only, gate and lock are `FindingService`'s
+  `OnReleaseAsync` / `LockedAsync`), `SimilarReader`, `BugReportText` (pure). Span `tracker.release.finding.log`.
+- A service joins a caller's transaction through `WriteTransaction.BeginAsync` (`TestVerdictService.RecordByFindingAsync`
+  does); a metric for work done inside it goes through `AfterCommit`.
+- A finding's verdict sets `release_check.finding_id`; `ReleaseCheckViews` serves `findingId`, `findingNumber`. Its
+  `run_id` is set only when the run has a `runbook_run_issue` row for the issue.
+- A logged issue's files: `FindingFiles.LoggedToAsync`, listed by `IssueViews` and served by `IssueAttachmentService`;
+  never in `IssueFiles.RowsOf`, whose rows the issue's delete removes.
+- Acceptance: `Storage__MinFreePercent=1 dotnet test tests/Tcms.Acceptance.046Q2`, 24 tests, about 1 min; one red (046 D28).
+
+## Findings on the reads (046 B4, 2026-12-23)
+- `Releases/Findings/FindingQueries.cs`: `db.FindingMarksAsync(predicate)` (marks by number, one query, with the
+  found-in id) and `db.FindingNumbersAsync(ids)`. `FindingReader.OfIssueAsync` = issue detail's two lists;
+  `ReadAsync(findingId)` = the agent context's report, ungated.
+- `removeRunFile` (`Attachments/RunFiles`) refuses `finding-logged`. Lock order where both are taken:
+  `release_finding` rows, then the `release` row.
+- The prompt's report part is `PackPromptBuilder.Report`; `DefaultTestProcedure.md` has eight steps.
+- `Storage__MinFreePercent=1 dotnet test tests/Tcms.Acceptance.046Q3`, 9 tests. Red until G1: the earlier prompt
+  tests (046 D31).
+
+## 046 whole-set gate (G1, 2026-12-23)
+- 046's API acceptance tests are `Tcms.IntegrationTests/Acceptance/Findings/`; the three Q projects are gone.
+  Migrations on the integrated tree: `V1`–`V25`, `V35`–`V43` (`V43` is 046's findings). Policies 131, scripts 34, MCP
+  tools 63, CLI commands 123.
+- `Tcms.IntegrationTests`: 6,435 tests, 31 min; the 18 standing reds (038, 040, 043, 048) plus 046 D31's five prompt
+  tests and D28's `TP-036`. Also red until the user decides: three `Tracker.UnitTests` (D31), `packages/cli`
+  `releasePack.test.ts` `TP-081` and two web tests of 044 (046 D33). ~~Web `AC7 TP-007`~~ is green (046 D34).
+- Run `Tcms.ContractTests` when a body record changes: no task's gate ran it, and a record bound to two schemas needs
+  `DivergenceByDecision` rows.
+

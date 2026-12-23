@@ -30,6 +30,7 @@ export interface AreaEditing {
  * issues. An area listed under two audiences has one owner and name, so changing either changes both.
  */
 export function ReleaseAreaGroup({
+  projectId,
   areaId,
   areaName,
   audienceName,
@@ -52,6 +53,7 @@ export function ReleaseAreaGroup({
   running = false,
   links,
 }: {
+  projectId: string;
   areaId: string | null;
   areaName: string;
   audienceName: string;
@@ -184,6 +186,7 @@ export function ReleaseAreaGroup({
         {issues.map((issue) => (
           <ReleaseContentsRow
             key={issue.key}
+            projectId={projectId}
             issue={issue}
             showResult={showTesting}
             actions={editing?.actionsOf(issue)}

@@ -189,7 +189,7 @@ For whoever fixes it.
 - Its stack and release cannot be changed while it is in a cut release.
 - A fix that waits reads on the release row, for example, “Fix merged, waiting for a second person”.
 - Your assistant, asked what it needs to work the issue, is told the failure with its note and files.
-- A result that names a run also shows that run's results and files.
+- A result that names a run shows that run's results and files; one recorded from a [finding](release-findings.md) links to it.
 
 ### Read results from the command line or your assistant
 
@@ -298,7 +298,7 @@ Not tested or cleared = back to Done, when a failure moved it and nothing has si
 - [Releases: cut a release and share out its testing](release-testing.md) — cutting, owners and parts.
 - [Releases: what to check in each area](release-packs.md) — the sheet and the prompt for testers.
 - [Releases: runs of a part](release-runs.md) — what an assistant ran and what waits.
-- [Releases: issues that ship together](release-needs.md) — needs between stacks.
+- [Releases: findings from testing](release-findings.md) — a failure recorded from what a run found.
 - [Pull requests: cards follow the code](pull-requests.md) — how a merged fix finishes an issue.
 
 ## Open questions
@@ -320,4 +320,4 @@ These are questions for the product owner that the code cannot answer. Write the
 **Describes:** the product as it was on 2026-12-23
 **Screenshots:** pending — no running installation holds these screens yet
 
-<!-- guide · id: AREA-018 · owner: product:doc-business-model · source: documenter @ e12dc2f2 · models: ENT-007, DEC-007 · spec: 2026-12-20-test-and-close-a-release-design, 2026-12-20-area-packs-design, 2026-12-20-runbooks-and-runs-design, 2026-12-20-test-cases-by-area-design · audience: shareable -->
+<!-- guide · id: AREA-018 · owner: product:doc-business-model · source: documenter @ e28afccf · models: ENT-007, DEC-007 · spec: 2026-12-20-test-and-close-a-release-design, 2026-12-20-area-packs-design, 2026-12-20-runbooks-and-runs-design, 2026-12-20-test-cases-by-area-design, 2026-12-20-findings-design · audience: shareable -->

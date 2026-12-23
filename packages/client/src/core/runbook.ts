@@ -9,7 +9,7 @@ import type { TcmsClient } from '../client.js';
 import { TcmsClientError } from '../errors.js';
 import type { TcmsRequestOptions } from '../http.js';
 import type { components } from '../schema.js';
-import { openLocalFiles, uploadDrafts } from './files.js';
+import { draftsBeside } from './files.js';
 import { isUuid } from './identifiers.js';
 
 type Schemas = components['schemas'];
@@ -139,11 +139,8 @@ export async function uploadRunFiles(
   request: TcmsRequestOptions,
 ): Promise<string[]> {
   for (const id of already) requireRunbookId(id, 'A draft id');
-  if (paths.length + already.length > MAX_RUN_FILES) {
-    throw new TcmsClientError(`A result takes at most ${String(MAX_RUN_FILES)} files.`);
-  }
-  if (paths.length === 0) return [...already];
-  const files = await openLocalFiles(paths);
-  const drafts = await uploadDrafts(client, await projectId(), files, request);
-  return [...already, ...drafts.map((draft) => draft.id)];
+  return draftsBeside(client, projectId, paths, already, {
+    max: MAX_RUN_FILES,
+    refusal: `A result takes at most ${String(MAX_RUN_FILES)} files.`,
+  }, request);
 }

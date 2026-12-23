@@ -163,6 +163,26 @@ export async function uploadDrafts(
 }
 
 /**
+ * Drafts for `paths`, beside the draft ids the caller already named, for a record that claims them as
+ * it is saved. More than `max` of the two together is refused, and every path is opened before the
+ * first byte is sent. `already` is taken as given: its ids are the caller's to check.
+ */
+export async function draftsBeside(
+  client: TcmsClient,
+  projectId: () => Promise<string> | string,
+  paths: readonly string[],
+  already: readonly string[],
+  limit: { max: number; refusal: string },
+  request: TcmsRequestOptions,
+): Promise<string[]> {
+  if (paths.length + already.length > limit.max) throw new TcmsClientError(limit.refusal);
+  if (paths.length === 0) return [...already];
+  const files = await openLocalFiles(paths);
+  const drafts = await uploadDrafts(client, await projectId(), files, request);
+  return [...already, ...drafts.map((draft) => draft.id)];
+}
+
+/**
  * Attaches drafts by id — all or nothing, so a repeat of a call that succeeded is a 409 too. The
  * refusal says so, because the natural reading of it is "send again".
  */

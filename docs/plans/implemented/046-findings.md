@@ -4,10 +4,22 @@
 turns it, with one confirmation, into a linked bug, a failed verdict or a link to the issue that already
 describes it. Spec: `docs/specs/2026-12-20-findings-design.md` (system plan 024, F17).
 
-**Status:** Nothing built; nothing is built but unverified. Re-planned 2026-12-22 to plan format v7 (D10).
-**Runs after plan 045** (D7): Plan Queue starts it when that plan merges, beside plans 047 and 048. Next after
-that: C1 and B1, with TD1 and TD2 beside them, then Q1. Every acceptance test is unwritten. No task calls a
-model vendor; the one real run is the owner's (`## Go-live checks`).
+**Status:** Delivered 2026-12-23 (C1 to G1, DOC1): findings in the API, the web app, the CLI and the MCP server, the
+prompt that records them, migration `V43` (D35), guide `release-findings.md` and delivery note
+`docs/deliveries/046-findings.md`. **Not as the spec (D36):** no found-in issue filter on screen, CLI or MCP (AC4); a
+developer's assistant working an issue failed by a finding is given the number, title and what happened, not the report
+(AC16). **Red, the user's to settle:** twelve tests that assert what this plan's spec changed or what D28 describes (D28,
+D31, D33), of which four run in `ci.yml` (three `Tracker.UnitTests`, one `packages/cli`): **as they stand a push to
+`master` fails `backend` and `packages`, and nothing is delivered to the lab.** Also red: 18 integration tests of plans
+038, 040, 043 and 048, as on `master`. **Built and unverified:** J1–J4 are proven only by fetch-double RTL tests, never
+driven against the server, nor was any screen (in a browser), command or tool; no real assistant has read the prompt or
+called the tools; no test asserts the spans `tracker.release.finding.create` and `tracker.release.finding.log`, their log
+lines or the counter `tcms.tracker.releases.findings`; two findings returned to one issue at once; two writes of one
+finding at once beyond TP-040's pair of logs, and a log beside a run file's removal (the row locks); the guides have no
+screenshots. **Open minor:** the issue page offers **Remove** on a logged finding's file and the press is refused
+(D26 c). Test plan §12's OQ1, OQ3, OQ5, OQ7 and OQ11 are asked in the delivery note. Re-planned 2026-12-22 to plan format v7 (D10).
+**Runs after plan 045** (D7): Plan Queue starts it when that plan merges, beside plans 047 and 048. No task calls a model
+vendor; the one real run is the owner's (`## Go-live checks`).
 
 **Runs after:** 045
 
@@ -230,6 +242,148 @@ do not fit one session. ~~Two tasks, Q1 and Q2.~~ → superseded 2026-12-22 by D
 
 **D12 — Client tasks bind to the contract, not to B4 (2026-12-22).** T1, FE1 and FE2 read `openapi.yaml` and the fixtures C1 built, and their tests use fetch doubles checked against it, so none waits for the server task behind its endpoint; each shares no file and no build tree with B4. G1 waits for B4, T1 and FE2. Cost: until G1 nothing shows the web app or the CLI working against the real server; `Tcms.ContractTests` and the whole set in G1 are what catch a drift between the contract and the server.
 
+**D13 — The migration is `V42__findings.sql` (2026-12-23, TD1).** D2 and the spec say `V31`; `release_finding` refers to `runbook_run` and the file alters `release_check`, which `V38` creates and `V41__runbooks.sql` alters, and it widens the `owner_type` CHECK that `V41` restates last. DbUp runs in number order, so `V31` fails on a fresh database. Wherever this plan says `V31`, read `V42`; D8's renumbering still holds. Cost: none.
+
+**D14 — FE2 changes the web's copy of the default procedure (2026-12-23, TD1).** `frontend/src/features/settings/defaultTestProcedure.ts` says it must read as the server's `DefaultTestProcedure.md`, which B4 changes; §3 gives the copy to no task, and no test compares the two. FE2 removes the "Draft bugs" step, with a test of its own (TP-085) added to its gate. Cost: none.
+
+**D15 — AC18 for similar, log, close and reopen is Q2's (2026-12-23, TD1).** D10 gives AC18 to Q1; Q1's tests run in B2's gate, where those four operations still answer `501`. Q1 asserts isolation over B2's eight operations, Q2 over B3's four, as arms of TP-045 and TP-051. The counts do not change. Cost: AC18 is read across two classes.
+
+**D16 — `finding` is a member of `TestVerdict` (2026-12-23, C1).** The spec gives it to the agent context's `failedVerdict` only. Built as plan 045 D16 built `runEvidence`: one schema, required and nullable, set on `AgentTaskContext.failedVerdict` and null everywhere else; `TestVerdictSummary` has `findingId` and `findingNumber` only. A separate `FailedVerdict` schema would redden earlier plans' package tests, which serve `testVerdict()` as the failed verdict. Cost: the history rows carry one more always-null member.
+
+**D17 — `Issue.attachments` lists the files of findings logged to the issue (2026-12-23, C1).** The spec says only that the issue's attachment `GET …/content` resolves them. The web resolves `attachment:<id>` against the list the read serves (`MarkdownText.tsx`), so without this the bug's description reads "File removed" (AC6). Built in the contract: listed with a null `commentId` and the issue's path as `url`, not removable there (`422 finding-logged`). They stay out of `IssueFiles.RowsOf`. The comment of an `EXISTING` log names the same files, and its renderer reads `comment.attachments`, which do not hold them: FE2 gives it the issue's. Cost: B3 adds them to the issue read.
+
+**D18 — The CLI flags and MCP argument names of findings (2026-12-23, Q5).** The spec and T1 name the commands, tools and arms and leave their flags and arguments open (TD2 Q-9). Q5's tests fix them. CLI: a finding is named by its number; `release finding-save STACK VERSION --run RUN_ID --report-file F [--file PATH]...` records and `release finding-save STACK VERSION N --report-file F [--file PATH]...` replaces; the report file holds the contract's report members, plus `rowVersion` on a replacement (as a test file holds `replaces`); `release finding-note STACK VERSION N --body TEXT [--run RUN_ID]`; `release finding` prints the `rowVersion`. MCP: `release`, `findingId` and `runId` are ids; the report members are arguments of their own, with `rowVersion` on `update`; files are `paths` or `draftIds`; a note is `body`; `upload-link` takes `filename`. `list` takes `areaId`, as T1's bullet says, where the runbook tools take `area` by name. Cost: T1 builds to these names.
+
+**D19 — What a new finding opened from a result is filled with (2026-12-23, Q4).** J4 says "filled from the
+test and what was seen" and names no field (TD2's Q-2). Built into Q4's "J4 step 2 …": title is the test's
+title, what happened is the result's `observed`, found in is the issue the result carries, and the form shows
+the run's environment and build (TC-FND-007). Steps are not asserted. Cost: FE1 builds these; a result carrying
+more than one issue is not covered.
+
+**D20 — Both `guideCopies.test.ts` are red after T1 (2026-12-23, T1).** They want the four commands, both
+tools and `61 tools` in `frontend/src/features/help/sections.tsx`; T1 writes nothing under `frontend/`, where
+FE1 was working beside it, and §3 gives the file to no task. G1 adds the lines, as plan 045 D20 did. Cost:
+`packages` tests are red until G1.
+
+**D21 — `release findings` needs a VERSION (2026-12-23, T1).** The spec's consumers table says `release
+findings STACK [VERSION]`; T1's prompt and D18's form take both. Without a version a command means the open
+release, which holds no finding, so the answer would always read as none. Cost: the version is typed.
+
+**D22 — Where Q1's data differs from TD2's (2026-12-23, Q1).** (a) TC-FND-057's `W-F` holds four findings, the
+fourth found in FI-14. `TP-017` has five: the fourth is found in a Checkout issue and the fifth comes from a run
+with no area, so "the found-in issue's area over the run's" and `noArea` each match something; its expected
+numbers are its own. (b) TD2 has Milo start the second run `R2`; an area part is its first tester's
+(`area-owned`), so `R2` is Nora's. Cost: those two cases and the tests are read side by side, not number for number.
+
+**D23 — Where Q2's data differs from TD2's (2026-12-23, Q2).** (a) TD2's `FI-15` is a bug under the story
+`FI-12`, which no operation can make (a Bug is a story-level type): Q2 files it and sets `issue.parent_id` by SQL
+before the cut. (b) `FI-13`, a task of `FI-12`, is filed as a `Sub-task`, the type that sits under a story. Cost:
+`TP-033`'s uncounted-bug arm stands on a shape only a direct write produces.
+
+**D24 — FE1 touches more than §3 lists, and draws Verify and log disabled (2026-12-23, FE1).** §3 gives FE1 the
+queries, three screens, the release view, the router and the labels. The row marks also need
+`ReleaseContentsRow.tsx` and `ReleaseAreaGroup.tsx` (a `projectId` prop), a route needs its `app/routeMeta.ts`
+row, the filters type is in `api/types.ts`, and the finding page is split into several files. S3 lists
+`Finding.VerifyButton`, whose dialog is FE2's: FE1 draws it disabled, not absent. Cost: none for FE2, which
+edits the button's place in `FindingPage.tsx`.
+
+**D25 — Where Q3's data differs from TD2's (2026-12-23, Q3).** (a) TD2's `F4` has no file, and `TP-060` (with
+`TC-FND-065`) asks for the finding's files: `TP-060` gives `F4` one of its own, `split-total.png`, and leaves
+`noFileReason` out. (b) Only `TP-061` cites a test result; elsewhere `F1` carries a `noFileReason` in place of
+`T4`'s file. (c) `TP-061` cites two results of one run, one by the open finding and one by the logged one, where
+`TC-FND-061` logs on a fresh run. (d) `TP-053` has a logged, a closed and an open finding (the third found in
+the task), as Q3's bullet asks, where `TC-FND-056` has `F1`, `F2` and one in `FI-13`. (e) As D23 (b), `FI-13`
+is a `Sub-task`; `FI-10` is not filed, since no row asserts an epic. Cost: cases and tests are read side by
+side, not number for number.
+
+**D26 — What S4 and S6 leave open, as FE2 built it (2026-12-23, FE2).** (a) The spec preselects an outcome only
+for a report that says it still fails; otherwise the dialog opens on **New bug**, the other reading being no
+outcome chosen. (b) **Already known** offers the similar issues and a search over the project's open
+non-epic issues; nothing is picked in either. (c) D17 lists a logged finding's files in `Issue.attachments`
+with nothing that tells them from the issue's own, so the issue page's description still offers **Remove** on
+them and the press is refused (`422 finding-logged`). The contract says they cannot be removed there; hiding
+the button needs a member that marks them. Cost: (c) is a refused press with a notification; the plan owner
+decides whether the contract should carry the mark.
+
+**D27 — What B2 settled where the plan and the spec are silent, or read two ways (2026-12-23, B2).** (a) The spec says
+`row_version` is "raised by every change". A note and a removed file do **not** raise it: neither answers the new version,
+a note is a row of its own, and raising it would refuse the next save of a person editing the report beside an assistant
+that notes. The other reading is every write that changes what `getFinding` shows. (b) `updateFinding` judges
+`foundInKey`, `testId` and `stackId` only when they differ from what the finding holds, so an issue that has left the
+release does not stop the report being completed; the other reading re-judges every replace. A deleted found-in or
+same-as issue reads as an absent key, so a replace then clears the link. (c) A finding turned back from `BUG` to
+`QUESTION` loses `ruled_by` and `ruled_at`. (d) `foundInKey` may be a task listed under a story of the release (§2's "a
+task's story's epic"); the refusal's detail says issue, not bug or story. (e) The own-run rule for a token covers removing
+a file as well as recording and editing. (f) `assignFinding` has no state rule: any finding, in any release state.
+
+**D28 — `TP-036` is red: the run it expects never reported on the bug (2026-12-23, B3).**
+`Should_FailTheFoundInBugAndSendItBack_When_ItStillFails` (`Tcms.Acceptance.046Q2/FindingLogTests.cs:245`) expects
+the returned verdict to name run 1; it reads null, and every other assertion of the test passes. Its setup gives the
+run one test, carrying the story, and finishes it naming no issue, so the run holds a `runbook_run_issue` row for the
+story and none for the found-in bug. (a) §2, as built: `run_id` only when the finding's run has a row for that issue.
+(b) The test: a finding's verdict names the finding's run. TD2's `TC-FND-029` asks for "run 1 finished, FI-14
+reported in it", which agrees with (a): the test's data lacks that precondition. Left as it is, red, for G1 to settle
+with the user: the test's finish names the bug, or §2 changes and a verdict can show a run that never reported on its
+issue.
+
+**D29 — What B3 did where the plan is silent or gave it to another task (2026-12-23, B3).** (a) A verdict's
+`findingId` and `findingNumber` are served now, not in B4: `TP-036` reads them. (b) The history of the found-in and
+the logged issue is a new action, `issue.finding_logged`. (c) A `NEW_BUG` whose stack cannot be used answers `400` on
+`stackId`; an `EXISTING` key that is no live issue of the project answers `404`. (d) A close as duplicate locks both
+rows, in id order. The target is judged when the close is made: it may itself be closed as a duplicate later.
+
+**D30 — What B4 did where the plan names another file or is silent (2026-12-23, B4).** (a) §3 gives the file removal
+to `RunService.cs`; `removeRunFile` is `RunFiles.RemoveAsync`, so the refusal is there, ahead of the closed-release and
+permission refusals, as `removeFindingFile` orders them. (b) The agent context's `finding` is served under the context's
+own reach, as the issue's `loggedFrom` and the finding's files are, not under `getFinding`'s `project:contribute`. (c)
+Pack material's verdict summaries carry `findingId` and `findingNumber` too: the schema is the same. (d) "No area" has
+no id `tcms_read_findings` can ask by, so its prompt reads the release's findings, closed ones included, and no closed
+ones of earlier releases.
+
+**D31 — Plan 044 and 045 tests still want the ninth default step and the four-step report (2026-12-23, B4).** The
+spec's "The prompt" removes "Draft bugs for the tester to read" and adds the findings to the report; the earlier tests
+assert the old text. Found by reading, not run. Acceptance: `PromptTests` (`Should_GiveTheCompletePrompt…`,
+`Should_ListEachIssue…`, `Should_NameNoArea…`) and `ProcedureAndNoteTests.Should_RestoreTheDefaultProcedure…` through
+`PackPromptLiterals.DefaultProcedure`, and `RunReadTests.Should_SetTheWholeTask…` through
+`RunRdPrompt.DefaultProcedure`. Unit: `PackPromptBuilderRunbookTests` (the report-and-rules text, twice, and
+`Should_CarryTheNineSteps…`). Left as they are; G1 settles them with the user. Dropping the ninth literal from the two
+lists would leave Q3's `TP-058` (first eight) and `TP-059` green.
+
+**D32 — One request body binds `FindingInput` and `FindingUpdate` (2026-12-23, G1).** `ContractConventionTests` reports
+`FindingInput.rowVersion` and `FindingUpdate.runId` as server-only: B2 bound both schemas to `FindingReportBody`, and no
+task before G1 ran that test. Readings: split the record in two, or record the two members as divergences by decision,
+as `WorkflowBody`'s bound-and-ignored members are. Recorded (`ContractConventionTests.Pairing.cs`); a create ignores
+`rowVersion`, a replacement ignores `runId`. Cost: the contract does not say the server ignores them.
+
+**D33 — Three more earlier-plan tests this plan turns red (2026-12-23, G1), left as they are.** Beside D31's eight:
+(a) `packages/cli/src/releasePack.test.ts` `TP-081` (044 T1) lists the commands matching `pack|procedure|note` to prove
+no command sets a procedure or note; `release finding-note`, the spec's own name, matches. The other reading of the test:
+leave `release finding-note` out of the filter. (b) `frontend/src/features/releases/PackJourneys.test.tsx` `J5` (044's
+journeys) and (c) `frontend/src/features/settings/StacksSettingsPage.test.tsx` "gives each active stack its own editor…"
+(044) expect `Log nothing yourself.` in the default procedure, the step D14 removed. Readings for (b), (c) and D31: the
+spec's "The prompt" removes the step, so the literals move (test plan §7 expects G1 to move them), or the earlier
+plans' assertions stand until the user says. The user decides (G1's prompt). Moving them is: drop the ninth line from
+`PackPromptLiterals.DefaultProcedure` and `RunRdPrompt.DefaultProcedure`; re-point `PackPromptBuilderRunbookTests` to
+the new report text and eight steps; end the two web tests on the eighth step; exclude `release finding-note` in (a).
+
+**D34 — The palette's search row has its own test id (2026-12-23, G1).** `ModulesJourneys.test.tsx` `AC7 TP-007`, red on
+`master` since plan 050 (its D17), is green: the row `Search all test cases for “…”` is `Palette.SearchRow`, not
+`Palette.Row`, one of D17's two readings. It is a search action, not a result. No test was changed. Cost: none.
+
+**D35 — What integrating `master` changed (2026-12-23, G1).** Plan 047 had landed with its own `V42`. This plan's
+migration is `V43__findings.sql` (D13 said `V42`), the ERD point is §7c 12, the surface spec section is §3.24, the MCP
+server holds 63 tools (D20 said 61) and the policy count is 131. Cost: earlier notes of this plan say `V42` and §3.23.
+
+**D36 — Where the findings are documented, and what reading the code found (2026-12-23, DOC1).** (a) The deliverable
+says "the release guide"; findings have a guide of their own, `release-findings.md`, because `release-runs.md` and the
+other release guides are at or near the 2,500-word limit. (b) AC16 says a developer's assistant working an issue failed
+by a finding is given the report. The API serves it (`Agent/AgentContextService.cs`), but the MCP `verdictDetail`
+(`packages/mcp/src/reads.ts`) and the CLI text `printFailedVerdict` (`packages/cli/src/reads.ts`) print the verdict's note
+only and drop `finding`; `--json` on the CLI carries it. The other reading: the finding number in the note, with
+`release finding` and `tcms_read_findings`, is how the report is given. (c) AC4 names a found-in issue filter: the API
+takes `issueKey`, and neither the screen, the CLI nor the MCP tool offers it. Both are listed under *Not delivered* in
+the delivery note; no code was changed. Cost: (b) is a few lines in two clients, the user's to ask for.
+
 ## Answered questions (2026-12-20)
 
 None: no direction question was open.
@@ -272,6 +426,26 @@ Changes 30k; test and build output 8k; read-back 10k; churn ×1.2.
   problem types.
 - `npm run gen:api` in `frontend/` and `packages/client/`.
 - **Not in C1:** server code (B1–B4), tools (T1), screens (FE1, FE2).
+- **As built (2026-12-23):** `docs/specs/openapi.yaml` carries the twelve operations (`listFindings` :13720 …
+  `removeFindingFile`), the `FindingId` parameter, 20 new schemas and the changed ones; `schema.d.ts` and
+  `schema.ts` regenerated. Where the spec was silent: `severity` and `priority` are `Priority`; a note takes
+  `FindingNoteInput` and answers `FindingNote`; the list answers `FindingSummaryPage`; `SimilarIssue` and
+  `SimilarReason` are named; assign and note are allowed in every state; a finding that cannot be reopened is
+  `422 finding-not-open`; `FindingLog.checked` is an inline `SCREEN | API_ONLY` (C# `FindingLogChecked`, not
+  `CheckedSurface`); `FindingLog.title` is at most 200; `removeFindingFile` answers `404` for a cited result's
+  file and `403 assistant-not-allowed` to the in-app and agent tokens. D16, D17. Also written, outside §3: 20
+  aliases in `frontend/src/api/types.ts`; 14 factories in each `fixtures.ts` (a bare finding: title only,
+  environment and build from the run, so `missing` lists the other six). Both `contractBodies.ts` and
+  `lib/labels.ts` untouched. Gate: client 3 files, 13 tests green; `npm run build` in `frontend/` green; the
+  releases and tracker tests 761 of 762. The red one, `RunbookJourneys.test.tsx` "J2 TP-002 AC6 …"
+  (`unmocked read: /issues/DPT-5/refinement`), fails the same way on a copy of `HEAD` without this task's
+  changes: plan 045's journey has no arm for plan 048's read. Left as it is. Also green: `npm run build` and
+  lint in `packages/`, frontend lint and `src/api` (868), the CLI and MCP `release*` and `issue*` tests
+  (115, 79), `responseCredentials` and `tierClaims`; a throwaway test found every new factory valid against
+  the contract. A scratch run of `Tcms.ContractGen` adds 20 types and removes or renames none;
+  `Tcms.Server` then has 6 compile errors, all in B1's view builders (`IssueViews.cs`,
+  `ReleaseCheckViews.cs`, `ReleaseContentsReader.cs` ×3, `Releases/Runs/RunReader.cs`). Unverified: no
+  server answers these operations yet. Not committed: the queue commits.
 
 ### B1 — V31, scaffolded entities, contract models, 501 stubs
 
@@ -299,6 +473,21 @@ churn ×1.2.
 - Entities through `tools/scaffold.sh`, never by hand. `docs/specs/2026-07-30-tcms-erd.md` gains the tables.
 - `AttachmentOwner.Finding` and the widened check, held equal by the existing test.
 - **Not in B1:** behaviour (B2–B4).
+- **As built (2026-12-23):** `backend/db/migrations/V42__findings.sql`: `release_finding`, `release_finding_note`
+  (both forced RLS; 130 policies, 33 scripts), `release_check.finding_id`, `issue_type.is_defect` (back-filled per
+  company), `FINDING` in the `owner_type` CHECK, the seed function restated from `V25`'s; one constraint beyond the
+  spec, `ck_release_finding_number` (`>= 1`). Entities scaffolded (`Tracker/Persistence/ReleaseFinding*.cs`), no
+  behaviour partial. `AttachmentOwner.Finding`. The stubs are automatic (`MapContractStubs`), so neither a stub
+  table nor `ContractStubEndpointsTests.cs` changed. The new members are served empty or null in `IssueViews`,
+  `ReleaseCheckViews`, `ReleaseContentsReader` and `RunReader`. Also written, outside §3: ERD §7c point 11; two
+  `by_token` rows in `Harness/ExportCoverage.KeptOnPurpose`; the pinned table, script and policy lists; positional
+  constructors in seven `Tracker.UnitTests` files; `Schema/FindingSchemaTests.cs` and
+  `Schema/DefectTypeMigrationTests.cs` (TP-071, TP-072). Gate: build 0 warnings, format clean; ContractGen 23,
+  Server unit filter 4, Storage unit 177, Architecture 158, `.Schema.` 186, all green. Storage ran with `TMPDIR` on
+  a scratch disk image: this Mac's disk is under the 5% floor, and one test is red without it. Also green: the
+  edited unit classes (Server 5, Tenancy 5, Tracker 326) and the two export sweeps (9). Not run:
+  `Tcms.ContractTests`, whose stub checks are expected red until B3 has served all twelve. Not committed: the queue
+  commits.
 
 ### TD1 — the test plan
 
@@ -317,6 +506,14 @@ the check.
   Q4 AC17's page and J1–J4; Q5 AC15 and AC3's upload paths. A scenario bound to Q1–Q3 names its class.
 - §2's "Complete" and "Logging" tables get their own rows, one per table row.
 - **Not in TD1:** cases (TD2) and tests (Q1–Q5, B2–B4, T1, FE1, FE2).
+- **As built (2026-12-23):** `docs/test-plans/046-findings.md`, 91 scenarios `TP-001`–`TP-091`: J1–J4 and the run
+  page `TP-001`–`006` (Q4), Q1 `007`–`028`, Q2 `029`–`052`, Q3 `053`–`061`, Q5 `062`–`070`, implementation
+  tasks' own and G1 `071`–`086`, existing coverage `087`–`091`. AC1–AC18 are traced in §10.1, §2's "Complete"
+  and "Logging" tables row by row in §10.3, the spec's errors in §10.4; Ready and Done are §11. Executors
+  `qa-api-dotnet`, `fe-react`, `tooling-engineer`, `be-dotnet`. No existing test covers findings (§7). Added
+  D13 (`V42`, not `V31`), D14 (the web's procedure copy), D15 (half of AC18 to Q2) and wrote the `TP-` rows
+  into the Q blocks. Open for the spec owner: §12 OQ1, OQ3, OQ5, OQ7, OQ11. No gate (a document); nothing was
+  run.
 
 ### TD2 — the test cases
 
@@ -331,6 +528,15 @@ for J1–J4, each citing the spec's `AC<k>` and its `TP-` row, with worked examp
 - Worked examples: every row of §2's "Complete" and "Logging" tables; the composed bug text of one report
   with an image and a log file, and of one with a no-file reason, both as literals.
 - **Not in TD2:** automation.
+- **As built (2026-12-23):** `docs/test-cases/046-findings.md`, 76 cases `TC-FND-001`–`076` (journeys 12,
+  rules 25, states and permissions 14, data, interaction and concurrency 20, field 5; P1 67, P2 9). J1–J4 are
+  `001`–`003`, `004`, `005`–`006`, `007`; "AC → TC" covers AC1–AC18 and "TP → TC" `TP-001`–`091` (086, 089–091
+  have no case, automation only). Literals are in "Worked numbers": `missing` arrays W-C1–W-C3, the six refusals
+  W-L, the composed bug text in full W-T1 (image and log) and W-T2 (no file), similar W-S, list filters W-F,
+  prompt substrings W-P. Also written, not in §3: the basis `docs/test-cases/046-findings-basis.md`, with
+  questions Q-1–Q-9. To read before writing tests: the prompt's wording is specified nowhere, so W-P's substrings
+  bind Q3 and B4 (Q-1); TP-038's "empty sections left out" cannot be reached through `logFinding` (Q-5);
+  `missing` follows §2's order, not the contract enum's (Q-3). No gate (a document); nothing was run.
 
 ### Q1 — API acceptance tests: recording, lists, notes, files
 
@@ -367,6 +573,18 @@ is set up), `Acceptance/Media/` as patterns ~22k. Project and shim 3k; two class
 - **Read-only from here:** B2 treats these tests as the spec and repairs wiring only.
 - **Not in Q1:** verifying, closing, reopening (Q2); what the release, run, issue and prompt reads show (Q3);
   UI (Q4); package tests (Q5); running anything.
+- **As built (2026-12-23):** `backend/tests/Tcms.Acceptance.046Q1/` holds the 22: `FindingReportTests.cs` (17,
+  `TP-007`–`023`) and `FindingAccessTests.cs` with two fixtures, `FindingAccessTests` (`TP-024`–`026`, on
+  `RunStartAiTest`) and `FindingIsolationTests` (`TP-027`, `028`, on `RunStartTest`); helpers `RecBodies`,
+  `RecFindingClient`, `RecSweep`; `QSuiteSetup`. Gate: build 0 warnings, 0 errors; `--list-tests` shows 22;
+  `dotnet format <project> --verify-no-changes` clean. **Built, never run.** Arranged by SQL: the `LOGGED` and
+  `CLOSED` rows of `TP-017`; `created_at` of findings, notes and a result file moved back (the clock stands still);
+  in `TP-022` a run row copied onto the open release, so the refusal does not depend on which check comes first.
+  Where the basis was silent or could not be staged: TD2's `R2` "started by Milo" is `409 area-owned` once Nora
+  owns the part, so `TP-019`'s is Nora's second run and `TP-024` uses Bo's assistant on Milo's run; `TP-018`
+  asserts the `400` for a stranger as owner by status only; `TP-020` expects `release.finding_ruled` for a ruling
+  with no found-in issue too; `TP-026` adds `removeFindingFile` (TC-FND-046) to record, update and note; `TP-017`
+  lists five findings (D22).
 
 ### B2 — recording a finding: report, completeness, notes, owner, files
 
@@ -397,6 +615,20 @@ Do not run the unfiltered suites.
 - Design the `FindingRules` and `FindingService` unit tests branch by branch against the floor G1 measures;
   measure nothing.
 - **Not in B2:** similar, log, close, reopen (B3); marks on other reads (B4).
+- **As built (2026-12-23):** the eight operations are served (`backend/src/Tcms.Server/TcmsApp.cs:204`,
+  `Releases/Findings/FindingEndpoints.cs`). Gate: `dotnet build Tcms.slnx` 0 warnings; `dotnet format Tcms.slnx
+  --verify-no-changes` exit 0; `…Releases.Findings` 84 passed; `Tcms.Acceptance.046Q1` 22 passed on its first run, so no
+  wiring repair (`Storage__MinFreePercent=1`: the disk here is 97% full); `Tcms.ArchitectureTests` 158 passed. Also run,
+  filtered, for the two existing things changed: `Tcms.IntegrationTests` `~Comment` 67 passed, `Tcms.ContractTests`
+  `~ErrorBodyPolicy` 18 passed. Code: `Releases/Findings/` (`FindingService`, `FindingReader`, `FindingRules`,
+  `FindingEndpoints`, `FindingAnswer`, `FindingCaller`, `FindingWrite`, `FindingContent` and the body records),
+  `Attachments/FindingFiles.cs`, `Persistence/ReleaseFinding*.Behaviour.cs`. Outside §3's list: six problem types in
+  `Tcms.Http/ProblemResults.cs`; `CommentService.StageAsync` (one comment added to the caller's unit of work, used by
+  the ruling); the DI rows, `TrackerTelemetry` and the route mapping. The 84 unit tests were each seen failing against a
+  mutated source. Unverified: no test asserts the span `tracker.release.finding.create`, the counter
+  `tcms.tracker.releases.findings` (`event=recorded`) or any of the five log lines; `FindingServiceTests` covers the
+  answer mapping, the entity's changes and the list's own decisions, while the service's writes are covered by Q1 alone;
+  `FindingReader`'s `duplicateOf` has no data until B3 closes a duplicate.
 
 ### Q2 — API acceptance tests: verifying, ruling, closing
 
@@ -428,6 +660,14 @@ Q1's project as the pattern ~8k. Project and shim 3k; two classes and helpers 22
 - **Read-only from here:** B3 treats these tests as the spec and repairs wiring only.
 - **Not in Q2:** recording, completing, listing, noting (Q1); the other reads and the prompt (Q3); UI (Q4);
   package tests (Q5); running anything.
+- **As built (2026-12-23):** `backend/tests/Tcms.Acceptance.046Q2/` holds the 24: `FindingLogTests.cs` (17,
+  `TP-029`–`045`) and `FindingRulingTests.cs` (7, `TP-046`–`052`) on `LogFindingTest` (over `RunStartTest`);
+  helpers `LogFindingClient`, `LogFindingBodies`, `LogFindingTexts`, `LogFindingShop`, `LogFindingRecords.cs`;
+  `QSuiteSetup`. Gate: build 0 warnings; `--list-tests` shows 24; `dotnet format <project> --verify-no-changes`
+  clean. **Built, never run.** Arranged by SQL: the uncounted bug's parent (D23) and the product-AI tokens'
+  `api_token.purpose`. Assumed where the contract names no key: a closure's `400` is keyed `note` or
+  `duplicateOfId`; `finding-incomplete`'s `detail` holds `account` and `decid`. `TP-038`'s "empty sections left
+  out" is not asserted (it cannot be reached through `logFinding`).
 
 ### B3 — verify and log, similar, close and reopen
 
@@ -455,6 +695,18 @@ Do not run the unfiltered suites.
   clears the log and close columns.
 - Design the unit tables branch by branch against the floor G1 measures; measure nothing.
 - **Not in B3:** the other reads and the prompt (B4).
+- **As built (2026-12-23):** the four operations are served: `Releases/Findings/FindingLogService.cs` (log, close,
+  reopen), `SimilarReader.cs`, `BugReportText.cs`, routes in `FindingEndpoints.cs`; new records `FindingLogBody`,
+  `FindingClosureBody`, `FindingLogging`, `FindingClosing`; span `tracker.release.finding.log`, counter events
+  `logged`, `closed`, `reopened` with tag `as`; problems `finding-question`, `finding-incomplete`, `not-returnable`,
+  `issue-not-open`, `not-a-duplicate-target`. Also written, beyond §3: `FindingService.cs`, `FindingReader.cs`
+  (`SummariesAsync` public), `FindingAnswer.cs`, `Attachments/FindingFiles.cs` (`LoggedToAsync`), `FileRemoval.cs`,
+  `IssueAttachmentEndpoints.cs`, `Issues/IssueViews.cs`, `ReleaseCheckViews.cs`, the two `.Behaviour.cs`,
+  `ProblemResults.cs`, `TrackerTelemetry.cs` and the DI registration; `IssueFiles.cs` is unchanged.
+  Gate: `dotnet build Tcms.slnx` 0 warnings, `dotnet format --verify-no-changes` clean, unit
+  `~Releases.Findings` 164/164 (the new ones each seen failing on broken code), `Tcms.ArchitectureTests` 158/158,
+  `Tcms.Acceptance.046Q2` **23/24**: TP-036 is red (D28). No wiring repair, no test edited. Built but unverified:
+  two writes of one finding at once (the row locks), and the span, log lines and counter, which no test asserts.
 
 ### Q3 — API acceptance tests: what every read shows, and the prompt
 
@@ -481,6 +733,16 @@ Q1's project as the pattern ~8k. Project and shim 3k; one class and helpers 12k;
   cases; a plan 045 prompt test that this contradicts is not yours to edit.
 - **Read-only from here:** B4 treats these tests as the spec and repairs wiring only.
 - **Not in Q3:** the findings' own operations (Q1, Q2); UI (Q4); package tests (Q5); running anything.
+- **As built (2026-12-23):** `backend/tests/Tcms.Acceptance.046Q3/`: the project file, `QSuiteSetup.cs`,
+  `FindingReadTests.cs` (9, `TP-053`–`061`), `ReadFindingTest.cs` (on `RunStartTest`), `ReadFindingClient.cs`,
+  `ReadFindingBodies.cs`, `ReadFindingShop.cs`. `dotnet build tests/Tcms.Acceptance.046Q3 --no-dependencies`:
+  0 warnings, 0 errors; `--no-build --list-tests` lists 9; `dotnet format … --verify-no-changes` on the project
+  exits 0. None has run. All but `TP-058` and `TP-059` set up through `createFinding`, `logFinding` and
+  `closeFinding`, so they need B2 and B3. Data differences from TD2 are D25. Order is asserted by number on the
+  contents rows and the run, and newest first on the found-in issue's `findings` (the first finding's
+  `created_at` moved back by SQL); `loggedFrom` holds one finding, so its order is not asserted. The prompt
+  tests assert `W-P`'s four substrings under `## Report` and no `Draft bugs`: "read the release's findings
+  first" and "tell the tester how many and where" have no literal in TD2, so no test proves them.
 
 ### B4 — what every read shows, and the prompt that records
 
@@ -508,6 +770,19 @@ Do not run the unfiltered suites.
   dated `D<n>` (the decision is the spec's "The prompt").
 - Design the prompt-report unit tests branch by branch against the floor G1 measures; measure nothing.
 - **Not in B4:** tools (T1), screens.
+- **As built (2026-12-23):** every read serves its members: `getReleaseContents` (`openFindingCount`, each row's
+  `findings`, the verdict summary's finding), `getRunbookRun`'s `findings`, issue detail's `findings` and
+  `loggedFrom` (`FindingReader.OfIssueAsync`, newest first) and the agent context's `failedVerdict.finding`; a pack's
+  material names the finding of a verdict too. Marks are one query: `Releases/Findings/FindingQueries.cs` (new:
+  `FindingMarksAsync`, `FindingNumbersAsync`). The `removeRunFile` refusal is in `Attachments/RunFiles.cs`, not
+  `RunService.cs`: it locks the citing findings before the release, the order a log takes them (D30). The report part
+  has seven steps; the default procedure has eight. `ReleaseContentsReader.SummaryOf` takes `findingNumber`, so one
+  plan 045 call in `ReleaseContentsRunTests.cs` gained a `null` (compile only). Gate: `dotnet build Tcms.slnx` 0
+  warnings; `dotnet format Tcms.slnx --verify-no-changes` exit 0; `~Releases.Findings` 169/169, the 5 new ones in
+  `PackPromptFindingsTests.cs` each seen failing on broken code; `Tcms.Acceptance.046Q3` 9/9 on its first run
+  (`Storage__MinFreePercent=1`), so no wiring repair and no test edited; `Tcms.ArchitectureTests` 158/158. Built but
+  unverified: a log and a run file's removal at once (the row locks). No new signals. Plan 044 and 045 prompt tests
+  that this contradicts were not run (D31). Not committed: the queue commits.
 
 ### Q4 — web journey tests: J1–J4 and the run page
 
@@ -535,6 +810,15 @@ the list shows 6 tests. It runs none.
 - **Read-only from here:** FE1 and FE2 treat these tests as the spec and repair wiring only (a label or a
   role name they chose differently from `## Experience`).
 - **Not in Q4:** component tests (FE1, FE2), package tests (Q5), the server.
+- **As built (2026-12-23):** `frontend/src/features/releases/FindingJourneys.test.tsx` holds the 6 tests (`J1` :520, `J2`
+  :630, `J3` :690, `J4 step 1` :779, `J4 step 2` :801, `AC17` :853). TD2's cases landed during
+  the task, so the data is theirs: FI-12, FI-14, T4, F1, F2, F4 and the ruling texts. `J1` sends three logs
+  (`finding-incomplete`, then completed in place, then `finding-changed`, then accepted). Not covered here:
+  TC-FND-003's conflict between two page edits (FE1's TP-081) and the ruling comments, which the server posts.
+  The controls assumed where `## Experience` names none are listed in the file's header. D19. Gate:
+  `npm ci && npx tsc -b && npm run lint` green, `npx vitest list` shows 6; `citedFiles` and `tierClaims` 10 of
+  10. Unverified: none of the 6 has run. `docs/agent-context/fe-react.md` not updated (the prompt allowed one
+  file). Not committed: the queue commits.
 
 ### Q5 — package acceptance tests: the CLI and the MCP server
 
@@ -560,6 +844,13 @@ the lists show 4 and 5 tests. It runs none.
 - Expected bodies are literals checked against `openapi.yaml`, never built by copying the CLI's own code.
 - **Read-only from here:** T1 treats these tests as the spec and repairs wiring only.
 - **Not in Q5:** the web (Q4), the server, T1's own unit tests.
+- **As built (2026-12-23):** `packages/cli/src/findings.acceptance.test.ts` holds 4 tests (TP-062–065, `describe` at
+  :158, :176, :209, :264) and `packages/mcp/src/findings.acceptance.test.ts` holds 5 (TP-066–070, :180, :234, :275,
+  :305, :337). Flags and argument names are D18's. TP-070 cites AC15; the test plan traces it to AC11. TP-062 also
+  accepts `open` or `to verify` for a finding's standing, and TP-063 expects the `rowVersion` printed. The gate is
+  green: `npm ci`, `npm run build` (which type-checks both files), lint in the three packages, and both `vitest list`
+  commands (4 and 5); `citedFiles` and `tierClaims` pass (10 tests). Built and unverified: neither acceptance file
+  has been run. `docs/agent-context/tooling-engineer.md` was not updated: the task's prompt allowed two files.
 
 ### T1 — the CLI and the MCP server
 
@@ -586,6 +877,19 @@ Do not run the unfiltered suites.
 - Regenerate `packages/gateway/src/tools.generated.json` (`npm run gen:tool-scopes -w @tcms/mcp`). The new
   tools are in no AI job's list.
 - **Not in T1:** verifying (a person's, on screen); the server (it binds to the contract).
+- **As built (2026-12-23):** `release findings` and `release finding` (`packages/cli/src/reads.ts:2053`,
+  `:2095`), `release finding-save` and `finding-note` (`packages/cli/src/writes.ts:2747`, `:2825`),
+  `tcms_read_findings` and `tcms_write_finding` (`packages/mcp/src/finding.ts:93`, `:232`). 123 commands, 61
+  tools. What both refuse before sending is `packages/client/src/core/finding.ts`; `draftsBeside` in
+  `core/files.ts` now serves it and `uploadRunFiles`. Beyond D18: `release findings` takes `--status`,
+  `--page`, `--size` (`view: list` the same, 25 a page); `release finding-save` takes `--idempotency-key` with
+  `--run`; `--json` of `release finding` is `{finding, similar}`; a report member nobody has, or `runId` in
+  the file, is refused. The `assistant-not-allowed` sentence now names runs and findings, and `409
+  finding-changed` has one of its own (`core/refusal.ts`). Surface spec §3.23. Q5's 9 tests passed on their
+  first run: no wiring repair. Gate green: build and lint in the three packages; CLI 268, MCP 34, client 10
+  tests. Also green: the MCP conformance, count, server, read and tool-scope tests, `citedFiles`,
+  `tierClaims`, the client's `core` tests. Red: both `guideCopies.test.ts` (D20). Built and unverified: the
+  tools and commands have met the contract's fetch doubles only, never a server or a real assistant.
 
 ### FE1 — the findings list, a finding, and the release page's marks
 
@@ -610,6 +914,26 @@ Do not run the unfiltered suites.
 - Design the component tests branch by branch against the floor G1 measures; measure nothing.
 - **Not in FE1:** the verify dialog, the run, close-dialog and issue-page changes (FE2); the journey tests
   (Q4 wrote them).
+- **As built (2026-12-23):** S1–S3 work apart from **Verify and log**, which is drawn disabled (title "Verifying on
+  this screen is not built yet.") for FE2 to wire. Routes `frontend/src/app/router.tsx:981` and `:989`; release
+  header and rows `ReleaseContentsView.tsx` (`FindingsBar`) and `ReleaseContentsRow.tsx:88`. New in
+  `features/releases/`: `FindingsPage.tsx` (with `findingFilters.ts`), `FindingPage.tsx`, `NewFinding.tsx`,
+  `IssueFindings.tsx`, `FindingReportForm.tsx`, `FindingReportView.tsx`, `FindingFiles.tsx`, `FindingNotes.tsx`,
+  `FindingDialogs.tsx`, `TheirChanges.tsx`, `findingReport.ts`, `findingPageState.ts`, `findingPageParts.tsx`,
+  `useFocusFirstError.ts`; also `api/queries/findings.ts` and `lib/findingPaths.ts`. Test ids: the spec's, plus
+  `Findings.{Content,Row,Link,IssueLink,Foot,PreviousPage,NextPage,Empty,NoMatch,ShowAll,BackToRelease}`,
+  `Finding.{Header,Content,Facts,Outcome,ClosedBanner,NoRun,NotABugButton,EditButton,CancelButton,TheirChanges,
+  RuleBugDialog,CloseDialog,NoteRunSelect}`. **Q4's "J3 …" and "J4 step 2 …" passed on their first run, with no
+  wiring repair.** Choices: **Seen again in** offers only later runs of the finding's own run part
+  (`listRunbookRuns` needs a part); S2 names no found-in filter, so there is none; **Remove** is offered on a
+  file only once the cited result is read and does not list it. Built and unverified: nothing was run against a
+  server or a browser. Gate: `npm ci`, `npm run build`, `npm run lint` clean; the three component prefixes 70 of
+  70; `-t "J3 |J4 step 2"` 2 passed, 4 skipped.
+- **As built (2026-12-23), outside the gate:** a slip in a file search ran the unfiltered frontend suite once,
+  4753 of 4759. The six red: Q4's four that are FE2's; `RunbookJourneys` "J2 TP-002 AC6 …" (C1's note,
+  `unmocked read: /issues/DPT-5/refinement`); and `ModulesJourneys` "AC7 TP-007 …", red alone too: it wants no
+  `Palette.Row` containing "Timesheet", and `app/CommandPalette.tsx:433` always draws `Search all test cases for
+  “Timesheet”`. FE1 touches neither file.
 
 ### FE2 — verify and log, and findings elsewhere
 
@@ -633,6 +957,23 @@ Do not run the unfiltered suites.
 - After a new bug, **Record a verdict on <KEY>** opens the existing verdict drawer.
 - Design the component tests branch by branch against the floor G1 measures; measure nothing.
 - **Not in FE2:** server code; the journey tests (Q4 wrote them).
+- **As built (2026-12-23):** S4–S6 work. **Verify and log** is `features/releases/VerifyFindingDialog.tsx:42`
+  (with `VerifyNewBug.tsx`, `useNewBug.ts`, `VerifyIssuePicker.tsx`, `VerifySimilar.tsx`), opened from
+  `FindingPage.tsx:253`; after a new bug it hands over to the release's `VerdictDrawer`. Hooks
+  `useSimilarToFinding` and `useLogFinding` (`api/queries/findings.ts:58`, `:76`). **Write finding**
+  `RunResults.tsx:114` and the run's findings `RunPage.tsx:144`; the close dialog's count
+  `ReleaseStepDialog.tsx:363`; the issue page's `tracker/FoundByTesting.tsx`, the findings and the verdict's link
+  in `TestingSection.tsx`, and D17's files handed to `CommentFeed`. D14: step 9 is gone from
+  `settings/defaultTestProcedure.ts`. D26. Test ids: the spec's, plus
+  `VerifyFinding.{Dialog,TitleInput,PrioritySelect,AreaSelect,IssueRadio,IssueSearchInput,MissingList,NoLonger,
+  Replaces,CancelButton,DoneButton,IssueLink}`, `ReleaseStep.FindingsLink`,
+  `IssueDetail.VerdictFindingLink`. **Q4's "J1 …", "J2 …", "J4 step 1 …" and "AC17 …" passed on their first
+  run, with no wiring repair** (all 6 of the file pass). Gate: `npm run build` and `npm run lint` clean;
+  `VerifyFindingDialog` and `defaultTestProcedure` 25 of 25; `FindingJourneys.test.tsx` 6 of 6. TP-084 is in
+  `releases/RunFindings.test.tsx` and `tracker/IssueFindingsBlocks.test.tsx`, which the gate line does not name:
+  16 of 16. The existing tests of the other files touched (run page, close dialog, issue page, comments,
+  finding page) were not run: G1's full run is their first. Built and unverified: nothing was run against a
+  server or a browser.
 
 ### G1 — the whole set, once
 
@@ -680,6 +1021,27 @@ wrong stays red as a dated `D<n>` with both readings, and the user resolves it.
   starts the app, a browser or a stack.
 - **First (D8):** `scripts/plan-integrate.sh 046 start` — records this plan's own diff, merges `master` (contract resolved, the three copies regenerated), renumbers this plan's migration past `master`'s and lists the references to fix; exit 3 means conflicts wait. The coverage filters diff `refs/plan-queue/046/base` against `refs/plan-queue/046/head`. **Then the fold:** each Q project's tests and helpers move to `Tcms.IntegrationTests/Acceptance/Findings/` with no assertion changes (a helper-name clash is a rename, never a merge of two bodies), the `QSuiteSetup` shims and the three projects are deleted, and `grep -rn "Acceptance.046Q" backend` finds nothing. **Last:** `scripts/plan-integrate.sh 046 done`, also before stopping BLOCKED.
 
+- **As built (2026-12-23):** `scripts/plan-integrate.sh 046 start` merged `master` (`196644b5`); 19 files conflicted and
+  were resolved keeping both sides, the three contract copies regenerated; the migration renumbered (D35). The merge also
+  broke one thing silently: 047's `VerdictDrawer` requires `release`, which `FindingPage.tsx` now passes, and FE2's
+  `VerifyFindingDialog.test.tsx` needed doubles for the drawer's two new reads. The three Q projects are folded into
+  `Tcms.IntegrationTests/Acceptance/Findings/` (18 files moved, no assertion changed, no helper clash);
+  `grep -rn "Acceptance.046Q" backend` finds nothing. Fixed besides: the guide's commands and tools (D20); the pinned
+  script, policy and tool counts; `packages/cli/src/findings.test.ts` built its own `fetch`, so `test/harness.ts` routes
+  may now be a function of the address; D32; D34.
+  Results: build 0 warnings, `dotnet format --verify-no-changes` clean; 23 non-integration .NET projects green but
+  `Tracker.UnitTests` 2237 of 2240 (D31); `Tcms.IntegrationTests` 6411 of 6435 in 31 min (18 of 038, 040, 043, 048;
+  D31's five; TP-036, D28); packages build, lint, `pack:release` green, tests 1501 of 1502 (D33 a); frontend build,
+  lint, smoke 1903 of 1903 green, Vitest 4911 of 4913 (D33 b, c).
+  Branch coverage: .NET 87.8 % (1102 of 1254) over the changed files, 88.8 % on the lines this plan wrote
+  (`FindingLogService.cs` alone 71.6 %); web 93.1 % and packages 96.3 % on the lines this plan wrote (packages' whole
+  files read 77.9 %: `reads.ts` is mostly earlier plans' commands).
+  Definition of Done (test plan §11): Q1 22, Q3 9, Q4 6, Q5 4 + 5 green, Q2 23 of 24; no acceptance test skipped or
+  edited; every AC1–AC18 has a passing test. **Not met:** every test project green (the reds above); §10.3's `RETURNED`
+  outcome has no passing API row (TP-036, red on `runId` only, D28); no earlier plan's literal is changed (D33);
+  `Status:` names the minor of D26 (c) as open, nobody having accepted it; §12's OQ1, OQ3, OQ5, OQ7 and OQ11 go to DOC1.
+  Not committed beyond the merge: the queue commits.
+
 ### DOC1 — the documentation and the delivery note
 
 **Stack:** `docs` · **Agent:** `documenter`
@@ -697,6 +1059,15 @@ code at HEAD does; `docs/deliveries/046-findings.md` states what people can do n
   (2026-12-20) gain their "Called in code".
 - **Not in DOC1:** code.
 - **First (D8):** `git merge --no-edit master`; a conflict in `docs/` keeps both sides, one outside it stops `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
+- **As built (2026-12-23):** `git merge --no-edit master` answered "Already up to date" at `e28afccf`. New guide
+  `docs/business-model/areas/release-findings.md` (AREA-025, D36), `entities/finding-lifecycle.md` (ENT-011),
+  `decisions/finding-logging-rules.md` (DEC-009); corrected `release-runs.md`, `release-shipping.md`,
+  `release-verdicts.md`, `release-packs.md`; glossary F17 rows name their code; INDEX, system overview, active context;
+  `docs/features.md` "Findings from testing" with the command and tool counts (123, 63);
+  `docs/deliveries/046-findings.md`. `doc-lint.py --dir docs/business-model` and `--dir docs/deliveries`: 0 errors
+  (warnings: chiefly the word *bug*, and screenshots pending). The plan-related red tests number **twelve**, not the
+  eleven the status said: D28's one, D31's eight and D33's three; four of them run in `ci.yml`. No test was run and no
+  product was driven by this task.
 
 ## Close-out — every task
 
@@ -765,732 +1136,4 @@ landed, and both bind to the contract, not to B3 or B4 (D12), so they run beside
 runs beside FE1 and FE2. Q4 never runs beside FE1 or FE2, Q5 never beside T1, and no two `fe` tasks or two
 `ts` tasks run together (D11). G1 waits for B4, T1 and FE2, then DOC1.
 
-All seventeen prompts are live.
-
----
-
-
-### C1 — the contract: findings and the marks on every read (tooling-engineer, ts)
-
-````
-Depends on: none
-Agent: tooling-engineer · Stack: ts
-
-You are `tooling-engineer`. Task C1 of docs/plans/046-findings.md: put the findings contract into
-openapi.yaml and regenerate the two TypeScript copies.
-
-First: if `backend/db/migrations/V*__runbooks.sql` is missing, plan 045 is not built. Stop and end with
-`PLAN_QUEUE: BLOCKED plan 045 is not built`.
-
-Deliverable: `docs/specs/openapi.yaml` carries the spec's `## API surface`; both TypeScript copies are
-regenerated, both fixture factories build the new shapes, and the web app builds.
-
-Read, in this order:
-1. CLAUDE.md, "Working agreement" and "Test-harness rules the suites enforce".
-2. The plan: §2, D4, task C1.
-3. docs/specs/2026-12-20-findings-design.md: `## API surface`, `## Error handling`.
-4. The release, runbook-run, verdict, issue-detail and agent-context parts of docs/specs/openapi.yaml.
-
-Traps:
-- On a finding's shapes `version` is the release's version string; the concurrency member is `rowVersion`.
-- `required` does not descend: every new schema and inline object needs its own array.
-- `contractBodies.ts` has a marked region byte-identical across both copies: edit both.
-- Regenerate BOTH copies: `npm run gen:api` in frontend/ and in packages/client/. The C# models are B1's.
-
-Gate (own tests):
-  (cd packages && npm ci && npm run build -w @tcms/client && npx vitest run --root client src/test/contractPairing.test.ts src/test/shapesContract.test.ts src/test/citedFiles.test.ts)
-  (cd frontend && npm ci && npm run build && npx vitest run src/features/releases src/features/tracker)
-
-Read the plan's "Close-out — every task" last.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### B1 — V31, scaffolded entities, contract models, 501 stubs (be-dotnet, be)
-
-````
-Depends on: C1
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B1 of docs/plans/046-findings.md: the schema, the models and the stubs.
-
-First: if `backend/db/migrations/V*__runbooks.sql` is missing, stop and end with
-`PLAN_QUEUE: BLOCKED plan 045 is not built`.
-
-Deliverable: `V31__findings.sql` creates the spec's `## Data model` and applies after `V30`; the two new
-tables are forced-RLS, pass `SchemaConventionTests` and refuse a `LOGGED` row with no issue (a test in
-`Schema/`); every project's `Bug` type reads `is_defect`, a new project's included; the C# models are
-regenerated; the twelve operations answer `501`; new response members serve zero or empty; the build is
-green.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: §2 "Names", D2, D4, task B1.
-3. docs/specs/2026-12-20-findings-design.md `## Data model`.
-4. The newest definition of `tcms_seed_project_defaults` (grep backend/db/migrations), the V28 and V30
-   migrations as the pattern, backend/tools/scaffold.sh, and how the stub table and
-   ContractStubEndpointsTests list operations.
-
-Traps:
-- The concurrency column is `row_version`.
-- Restate the seed function from its newest definition, not V13's.
-- Never hand-edit a scaffolded entity.
-- `AttachmentOwner` and the column's CHECK are held equal by a test.
-
-Gate (own tests):
-  cd backend && dotnet run --project tools/Tcms.ContractGen && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test tests/Tcms.ContractGen.Tests
-  dotnet test tests/Tcms.Server.UnitTests --filter "FullyQualifiedName~ContractStub|FullyQualifiedName~ContractDocument"
-  dotnet test tests/Tcms.Storage.UnitTests
-  dotnet test tests/Tcms.ArchitectureTests
-  dotnet test tests/Tcms.IntegrationTests --filter "FullyQualifiedName~.Schema."
-
-Read the plan's "Close-out — every task" last.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### TD1 — the test plan (qa-test-planner, qa)
-
-````
-Depends on: none
-Agent: qa-test-planner · Stack: qa
-
-You are `qa-test-planner`. Task TD1 of docs/plans/046-findings.md: the test plan for findings.
-
-Deliverable: `docs/test-plans/046-findings.md` has a `TP-` scenario for each of AC1–AC18, each bound to its
-executor, the harness looked up from the repo, and Definition of Ready and Done.
-
-Read, in this order:
-1. CLAUDE.md, "Commands" and "Test-harness rules the suites enforce".
-2. The plan: §2, §4, D1, D3, D10, D11, task TD1.
-3. docs/specs/2026-12-20-findings-design.md: `## Acceptance criteria`, `## Testing`, `## API surface`.
-4. backend/tests/Tcms.IntegrationTests/Harness/, and the Acceptance/Runbooks/ and Acceptance/Testing/
-   folders.
-
-Bind each criterion to the Q task of the task that builds it (plan D10): Q1 (B2) AC1–AC5, AC18 and the
-recording halves of AC9, AC11, AC12, AC13; Q2 (B3) AC6–AC8, AC10, the deciding halves of AC9, AC11, AC12,
-AC13, and AC16's files; Q3 (B4) the findings on the reads, AC14, AC16's agent context and AC17's data; Q4
-AC17's page and J1–J4; Q5 AC15 and AC3's upload paths. A scenario bound to Q1–Q3 names its class. §2's
-"Complete" and "Logging" tables get one row each per table row.
-
-Gate: none — a document. Review it yourself: every criterion traced, every executor resolves.
-
-Read the plan's "Close-out — every task" last.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### TD2 — the test cases (qa-test-case-designer, qa)
-
-````
-Depends on: TD1
-Agent: qa-test-case-designer · Stack: qa
-
-You are `qa-test-case-designer`. Task TD2 of docs/plans/046-findings.md: the test cases for findings.
-
-Deliverable: `docs/test-cases/046-findings.md` holds a case for every one of AC1–AC18 and a journey case for
-J1–J4, each citing the spec's `AC<k>` and its `TP-` row, with worked examples as literals.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: §2, task TD2.
-3. docs/test-plans/046-findings.md.
-4. docs/specs/2026-12-20-findings-design.md: `## Architecture`, `## Error handling`, `## Acceptance
-   criteria`, `## Experience`.
-
-Worked examples: every row of §2's "Complete" and "Logging" tables; the composed bug text of one report with
-an image and a log file, and of one with a no-file reason, both written out in full.
-
-Traps: expected values are literals, never a formula or a second copy of the composer. TD2 blocks nothing: Q tasks read your cases only if they have landed.
-
-Gate: none — a suite of documents.
-
-Read the plan's "Close-out — every task" last.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q1 — API acceptance tests: recording, lists, notes, files (qa-api-dotnet, qa)
-
-````
-Depends on: TD1, B1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q1 of docs/plans/046-findings.md (skills include `qa-dotnet:test-first`): the
-acceptance tests for recording findings, written against the 501 stubs.
-
-Deliverable: `backend/tests/Tcms.Acceptance.046Q1/`, a temporary project, holds 22 acceptance tests in the
-namespace `Tcms.IntegrationTests.Acceptance.Findings`, each citing its `AC<k>` and `TP-` id, for what B2
-builds: AC1, AC2, AC3 (attach, the cited result's files, remove only its own), AC4's list and filters, AC5,
-AC9's ruling of a question a bug, the recording half of AC11 (with the refusals of assign, kind and
-ruling), AC12's stale update, AC13's no new finding and completing after the close, and AC18. They build and
-list, 22 of them; none is run and none asserts 501 or the not-implemented slug.
-
-Read, in this order:
-1. CLAUDE.md, "Commands" (the backend lines).
-2. docs/specs/parallel-work-rules.md: "Tests one task ahead of the code (plan format v7, 2026-12-22)".
-3. The plan: §2, D10, task Q1.
-4. docs/test-plans/046-findings.md, and docs/test-cases/046-findings.md if it has landed: the rows for those
-   criteria.
-5. docs/specs/2026-12-20-findings-design.md `## API surface`.
-6. backend/tests/Tcms.IntegrationTests/Harness/, Acceptance/Runbooks/ (how a run is set up) and
-   Acceptance/Media/ (files) as patterns.
-7. The plan: "Close-out — every task".
-
-Classes: FindingReportTests (17: AC1 x3 — a Member records, an assistant token records on its person's run
-and is flagged, an Idempotency-Key replay; AC2 x4; AC3 x3; AC4 x1; AC5 x2; AC9 x1; AC12 x1; AC13 x2) and
-FindingAccessTests (5: AC11 x3, AC18 x2).
-
-Traps:
-- The project references ../Tcms.IntegrationTests/Tcms.IntegrationTests.csproj, holds one QSuiteSetup
-  ([SetUpFixture] calling new SuiteSetup().StartAsync() and StopAsync()), keeps its helpers inside the
-  project named Rec…, is not in Tcms.slnx, and writes nothing under Harness/.
-- If the harness has no build output, build tests/Tcms.IntegrationTests once; never Tcms.slnx.
-- A scripted token plays the assistant; call no model.
-- AC11 uses four credentials: a session, an assistant token, the in-app assistant's, the server agent's.
-- Expected values are the literals of TD2's cases (the spec and plan §2's tables where TD2 has not landed),
-  never computed by a copy of the rules.
-- Assert behaviour a stub cannot give: never 501, never the not-implemented slug.
-- You run none of them: B2 is the first run. Verifying is Q2's; the other reads and the prompt are Q3's; UI
-  is Q4's; packages are Q5's.
-
-Gate: own tests
-  cd backend && dotnet build tests/Tcms.Acceptance.046Q1 --no-dependencies
-  dotnet test tests/Tcms.Acceptance.046Q1 --no-build --list-tests
-The list shows 22 tests. Run none of them.
-
-Commit: `test(findings): acceptance tests for recording findings (046 Q1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### B2 — recording a finding: report, completeness, notes, owner, files (be-dotnet, be)
-
-````
-Depends on: Q1, B1
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B2 of docs/plans/046-findings.md: record, complete, list, note and file findings.
-
-Deliverable: `listFindings`, `createFinding`, `getFinding`, `updateFinding`, `assignFinding`,
-`addFindingNote`, `getFindingFile` and `removeFindingFile` work; Q1's 22 acceptance tests pass, and
-`FindingRulesTests.cs` (the "Complete" table) and `FindingServiceTests.cs` cover the branches.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: §2, §4, D4, D10, task B2.
-3. docs/specs/2026-12-20-findings-design.md: `## Architecture` "A full report", `## API surface`,
-   `## Error handling`.
-4. backend/tests/Tcms.Acceptance.046Q1/ (the tests you turn green; read-only).
-5. backend/src/Tcms.Tracker/Releases/Runs/RunService.cs, Attachments/IssueFiles.cs, RunFiles.cs, the claim
-   and download code.
-6. The plan: "Close-out — every task".
-
-Build in `Releases/Findings/`: `FindingRules.cs` (pure), `FindingService.cs`, `FindingReader.cs`,
-`FindingEndpoints.cs`; `Attachments/FindingFiles.cs`.
-
-Traps:
-- Lock the release row, refuse by state, then take `max(number) + 1`.
-- `updateFinding` replaces the report: an absent optional member is cleared, `severity` excepted.
-- A session changing QUESTION to BUG with `expected` and `decidedBy` is a ruling: `ruled_by`, `ruled_at`,
-  and a comment on the found-in issue.
-- A token works only on runs its own person started; `kind` and owner are a person's.
-- A repository read outside a transaction returns zero rows under RLS, silently.
-- Design the unit tests branch by branch (the 80% floor is G1's to measure); measure no coverage here.
-- B3's Q2 project may be mid-edit beside you: build only Tcms.slnx and run only your own Q project.
-
-Gate: own tests
-  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test tests/Tcms.Tracker.UnitTests --filter "FullyQualifiedName~Releases.Findings"
-  dotnet test tests/Tcms.Acceptance.046Q1
-  dotnet test tests/Tcms.ArchitectureTests
-Do not run the unfiltered suites.
-
-Commit: `feat(findings): record, complete, note and file findings (046 B2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q2 — API acceptance tests: verifying, ruling, closing (qa-api-dotnet, qa)
-
-````
-Depends on: TD1, B1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q2 of docs/plans/046-findings.md (skills include `qa-dotnet:test-first`): the
-acceptance tests for verifying, ruling and closing, written against the 501 stubs.
-
-Deliverable: `backend/tests/Tcms.Acceptance.046Q2/`, a temporary project, holds 24 acceptance tests in the
-namespace `Tcms.IntegrationTests.Acceptance.Findings`, each citing its `AC<k>` and `TP-` id, for what B3
-builds: AC6 (the bug, its evidence, the link), AC7, AC8, AC9's question that cannot be logged and the close
-as not a bug, AC10, AC11's deciding half, AC12's concurrent log, AC13's ruling, closing and logging after
-the release closes, and AC16's files. They build and list, 24 of them; none is run and none asserts 501 or
-the not-implemented slug.
-
-Read, in this order:
-1. CLAUDE.md, "Commands" (the backend lines).
-2. docs/specs/parallel-work-rules.md: "Tests one task ahead of the code (plan format v7, 2026-12-22)".
-3. The plan: §2, D10, task Q2.
-4. docs/test-plans/046-findings.md, and docs/test-cases/046-findings.md if it has landed: the rows for those
-   criteria.
-5. docs/specs/2026-12-20-findings-design.md: `## Architecture`, `## API surface`, `## Error handling`.
-6. Q1's project (backend/tests/Tcms.Acceptance.046Q1/) as the pattern, and the harness's
-   Acceptance/Testing/ folder (verdicts and closing).
-7. The plan: "Close-out — every task".
-
-Classes: FindingLogTests (17: one per row of §2's "Logging" table (6) and of "What each outcome writes" (3);
-the bug's evidence and the link; the similar list; one concurrent pair of logFinding calls making one issue;
-finding-changed on a log; a log after the release closed; two for AC16; a non-person refused to verify) and
-FindingRulingTests (7: not a bug with a reason; cannot reproduce; duplicate, with not-a-duplicate-target;
-two reopens; a non-person refused to close and reopen; a close after the release closed).
-
-Traps:
-- Shape the project as Q1's, with helpers named Log…, so G1's fold meets no clash. B2 is mid-edit beside
-  you: build only this project (against the harness's last build, which Q1 left), never Tcms.slnx and never
-  Tcms.IntegrationTests.
-- Expected values are the literals of TD2's cases (the spec and plan §2's tables where TD2 has not landed).
-- Assert behaviour a stub cannot give: never 501, never the not-implemented slug.
-- You run none of them: B3 is the first run. Recording is Q1's; the other reads and the prompt are Q3's.
-
-Gate: own tests
-  cd backend && dotnet build tests/Tcms.Acceptance.046Q2 --no-dependencies
-  dotnet test tests/Tcms.Acceptance.046Q2 --no-build --list-tests
-The list shows 24 tests. Run none of them.
-
-Commit: `test(findings): acceptance tests for verifying, ruling and closing (046 Q2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### B3 — verify and log, similar, close and reopen (be-dotnet, be)
-
-````
-Depends on: Q2, B2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B3 of docs/plans/046-findings.md: verifying, which is logging.
-
-Deliverable: `listSimilarToFinding`, `logFinding`, `closeFinding` and `reopenFinding` work; a logged issue
-serves the finding's files; `FindingRules` passes every row of §2's tables in unit tests, and
-`BugReportTextTests.cs` and `SimilarReaderTests.cs` cover their branches. Q2's 24 acceptance tests pass.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: §2, D5, D10, task B3, and B2's "As built".
-3. docs/specs/2026-12-20-findings-design.md `## Architecture` from "Verifying is logging" to "What a
-   finding's files are".
-4. backend/tests/Tcms.Acceptance.046Q2/ (the tests you turn green; read-only).
-5. backend/src/Tcms.Tracker/Issues/IssueWriteService.cs and the create path, Comments/CommentService.cs,
-   Releases/TestVerdictService.cs, Attachments/IssueFiles.cs, IssueAttachmentService.cs.
-6. The plan: "Close-out — every task".
-
-Build: `BugReportText.cs` (pure), `FindingLogService.cs`, `SimilarReader.cs`.
-
-Traps:
-- One transaction per log, holding the finding's row: the issue, comment or verdict services must join it,
-  not commit their own (D5).
-- Do not add finding files to `IssueFiles.RowsOf`: deleting the issue deletes what it returns.
-- Reduce title words to letters and digits before building the text query.
-- A value a person chose (area) is confirmed, not suggested.
-- Design the unit tables branch by branch (the 80% floor is G1's to measure); measure no coverage here.
-- Q3's project may be mid-edit beside you: build only Tcms.slnx and run only your own Q project.
-
-Gate: own tests
-  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test tests/Tcms.Tracker.UnitTests --filter "FullyQualifiedName~Releases.Findings"
-  dotnet test tests/Tcms.Acceptance.046Q2
-  dotnet test tests/Tcms.ArchitectureTests
-Do not run the unfiltered suites.
-
-Commit: `feat(findings): verify and log, similar, close and reopen (046 B3)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q3 — API acceptance tests: what every read shows, and the prompt (qa-api-dotnet, qa)
-
-````
-Depends on: TD1, B1
-Agent: qa-api-dotnet · Stack: qa
-
-You are `qa-api-dotnet`. Task Q3 of docs/plans/046-findings.md (skills include `qa-dotnet:test-first`): the
-acceptance tests for what the reads show and the prompt, written against the 501 stubs.
-
-Deliverable: `backend/tests/Tcms.Acceptance.046Q3/`, a temporary project, holds 9 acceptance tests in the
-namespace `Tcms.IntegrationTests.Acceptance.Findings`, each citing its `AC<k>` and `TP-` id, for what B4
-builds: AC1 and AC4's findings on each issue of the release contents (a task's under its story), the run's
-findings (AC17's data), AC6's two issue pages (findings, loggedFrom, the verdict's finding), AC13's
-openFindingCount and a release that closes with open findings, AC14 twice (the prompt, and a stack's own
-procedure keeping it), AC16's agent context, and AC3's removeRunFile refusal. They build and list, 9 of
-them; none is run and none asserts 501 or the not-implemented slug.
-
-Read, in this order:
-1. CLAUDE.md, "Commands" (the backend lines).
-2. docs/specs/parallel-work-rules.md: "Tests one task ahead of the code (plan format v7, 2026-12-22)".
-3. The plan: §2, D10, task Q3.
-4. docs/test-plans/046-findings.md, and docs/test-cases/046-findings.md if it has landed: the rows for those
-   criteria.
-5. docs/specs/2026-12-20-findings-design.md: "The prompt", `## API surface` "Changed", `## Acceptance
-   criteria`.
-6. Q1's project (backend/tests/Tcms.Acceptance.046Q1/) as the pattern.
-7. The plan: "Close-out — every task".
-
-Class: FindingReadTests. A test sets its findings up through the API (a recorded, a logged and a closed
-finding), then asserts what the read serves.
-
-Traps:
-- Shape the project as Q1's, with helpers named Read…. B3 is mid-edit beside you: build only this project
-  (against the harness's last build), never Tcms.slnx and never Tcms.IntegrationTests.
-- The prompt tests assert the report instructions the spec's "The prompt" lists, as literals from TD2's
-  cases. A plan 045 prompt test that this contradicts is not yours to edit.
-- Assert behaviour a stub cannot give: never 501, never the not-implemented slug.
-- You run none of them: B4 is the first run. The findings' own operations are Q1's and Q2's.
-
-Gate: own tests
-  cd backend && dotnet build tests/Tcms.Acceptance.046Q3 --no-dependencies
-  dotnet test tests/Tcms.Acceptance.046Q3 --no-build --list-tests
-The list shows 9 tests. Run none of them.
-
-Commit: `test(findings): acceptance tests for the reads and the prompt (046 Q3)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### B4 — what every read shows, and the prompt that records (be-dotnet, be)
-
-````
-Depends on: Q3, B3
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task B4 of docs/plans/046-findings.md: findings on the other reads and in the prompt.
-
-Deliverable: `getReleaseContents` carries `openFindingCount` and each issue's findings; `getRunbookRun`
-carries its findings; issue detail carries `findings`, `loggedFrom` and verdicts' finding; agent context
-carries the finding of a failed verdict; `removeRunFile` refuses a file a logged finding cites;
-`getPackPrompt` and `DefaultTestProcedure.md` say what the spec's "The prompt" says. Q3's 9 acceptance tests
-pass, and `PackPromptFindingsTests.cs` covers the report part's branches.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: §2, D10, task B4, and B2 and B3's "As built".
-3. docs/specs/2026-12-20-findings-design.md: "The prompt", `## API surface` "Changed".
-4. backend/tests/Tcms.Acceptance.046Q3/ (the tests you turn green; read-only).
-5. Releases/ReleaseContentsReader.cs, Runs/RunReader.cs, Runs/RunService.cs, Packs/PackPromptBuilder.cs,
-   Issues/IssueViews.cs, Agent/AgentContextService.cs.
-6. The plan: "Close-out — every task".
-
-Traps:
-- One query for a release's findings, never one per row; a task's finding shows under its story.
-- The finding instructions go in the fixed Report text, so a stack's own procedure keeps them.
-- A plan 045 prompt test that this change contradicts is another plan's: you do not run it. G1 finds it, and
-  it stays red as a dated `D<n>` (the spec's "The prompt" decides).
-- Design the unit tests branch by branch (the 80% floor is G1's to measure); measure no coverage here.
-- Another task may be running in frontend/ or packages/: touch only backend/.
-
-Gate: own tests
-  cd backend && dotnet build Tcms.slnx && dotnet format Tcms.slnx --verify-no-changes
-  dotnet test tests/Tcms.Tracker.UnitTests --filter "FullyQualifiedName~Releases.Findings"
-  dotnet test tests/Tcms.Acceptance.046Q3
-  dotnet test tests/Tcms.ArchitectureTests
-Do not run the unfiltered suites.
-
-Commit: `feat(findings): findings on every read and in the prompt (046 B4)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q4 — web journey tests: J1–J4 and the run page (fe-react, fe)
-
-````
-Depends on: TD1, C1
-Agent: fe-react · Stack: fe
-
-You are `fe-react`. Task Q4 of docs/plans/046-findings.md.
-
-Deliverable: frontend/src/features/releases/FindingJourneys.test.tsx holds 6 Vitest + RTL journey tests, each
-citing its AC<k> or J<n> and its TP- id, titled "J3 …" (a Member rules a question a bug, or not a bug with a
-reason), "J4 step 2 …" (a new finding opened from new?runId=&testId= arrives filled in), "J1 …" (verify and
-log as a new bug, with a similar issue shown and finding-changed surviving), "J2 …" (a bug that still fails:
-<KEY> still fails, Screen checked, the row reads Failed), "J4 step 1 …" (Write finding on a failed result) and
-"AC17 …" (the run page lists the run's findings). They compile and list, 6 of them; none is run and none
-asserts a placeholder.
-
-Read, in this order:
-1. CLAUDE.md ("Frontend", "Test-harness rules the suites enforce").
-2. The plan: D10, D11, task Q4.
-3. docs/test-plans/046-findings.md, and docs/test-cases/046-findings.md if it has landed.
-4. docs/specs/2026-12-20-findings-design.md: `## Experience` (S1–S6, J1–J4), `## Acceptance criteria` AC17.
-5. An existing page test (frontend/src/features/releases/), src/test/fixtures.ts and the router-render
-   helper it uses, as patterns.
-6. The plan: "Close-out — every task".
-
-Traps:
-- You run beside backend and packages tasks only, never beside FE1 or FE2: tsc -b compiles the whole tree.
-- Drive the screens through the app's router at their routes (/projects/:projectId/releases/:releaseId/findings,
-  …/findings/:findingId, …/findings/new and the run's page) with the existing render helper; import no file
-  FE1 or FE2 creates, so the file compiles before they exist.
-- Fetch doubles come from src/test/fixtures.ts (C1 built the new shapes); anchor path-keyed arms
-  (/^\/findings\/[^/]+$/) so a sub-resource is not caught by a prefix.
-- Never build your own QueryClient; a render into an error boundary needs renderingIntoAnErrorBoundary().
-- You run none of them: FE1 turns the J3 and J4 step 2 tests green, FE2 the other four.
-- Touch only this one file.
-
-Gate: own tests
-  (cd frontend && npm ci && npx tsc -b && npm run lint && npx vitest list src/features/releases/FindingJourneys.test.tsx)
-The list shows 6 tests. Run none of them.
-
-Commit: `test(web): journey tests for verifying findings (046 Q4)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### Q5 — package acceptance tests: the CLI and the MCP server (tooling-engineer, ts)
-
-````
-Depends on: TD1, C1
-Agent: tooling-engineer · Stack: ts
-
-You are `tooling-engineer`. Task Q5 of docs/plans/046-findings.md.
-
-Deliverable: packages/cli/src/findings.acceptance.test.ts (4 tests: release findings lists; release finding
-reads one with its similar issues; finding-save creates, and updates, a finding with files by path;
-finding-note adds a note) and packages/mcp/src/findings.acceptance.test.ts (5 tests: tcms_read_findings list,
-finding and similar; tcms_write_finding create, update and note; upload-link over --http answers a project
-upload link and its curl line; stdio takes file paths; no log, close, reopen or assign arm is offered), each
-citing AC15 or AC3 and its TP- id, through the contract's fetch doubles. They build and list, 9 of them; none
-is run.
-
-Read, in this order:
-1. CLAUDE.md ("The TS client, the CLI and the MCP server").
-2. The plan: D10, D11, task Q5.
-3. docs/test-plans/046-findings.md, and docs/test-cases/046-findings.md if it has landed.
-4. docs/specs/2026-12-20-findings-design.md `## API surface`, AC15, AC3; docs/specs/2026-08-08-mcp-tool-and-command-surface.md.
-5. An existing CLI and MCP release test, and packages/client/src/test/fixtures.ts, as patterns.
-6. The plan: "Close-out — every task".
-
-Traps:
-- You never run beside T1: build in the root script's order (npm run build), never --workspaces.
-- Drive the commands and tools through their entry points with fetch doubles from the fixtures; import no
-  file T1 creates, so the files compile before it exists.
-- Expected bodies are literals checked against openapi.yaml, never built by copying the CLI's own code.
-- You run none of them: T1 is the first run. Touch only these two files.
-
-Gate: own tests
-  (cd packages && npm ci && npm run build && npm run lint --workspaces && npx vitest list --root cli src/findings.acceptance.test.ts && npx vitest list --root mcp src/findings.acceptance.test.ts)
-The lists show 4 and 5 tests. Run none of them.
-
-Commit: `test(cli,mcp): acceptance tests for findings (046 Q5)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### T1 — the CLI and the MCP server (tooling-engineer, ts)
-
-````
-Depends on: Q5, C1
-Agent: tooling-engineer · Stack: ts
-
-You are `tooling-engineer`. Task T1 of docs/plans/046-findings.md: the tools an assistant records findings
-with.
-
-Deliverable: `tcms_read_findings` and `tcms_write_finding` and the commands `release findings`,
-`release finding`, `finding-save`, `finding-note` work. Q5's 9 acceptance tests pass (AC15 and AC3's upload
-paths through the contract fixtures), findings.test.ts beside each package's sources covers the branches,
-and docs/specs/2026-08-08-mcp-tool-and-command-surface.md lists them.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: §2, D10, D12, task T1.
-3. docs/specs/2026-12-20-findings-design.md `## API surface`.
-4. packages/cli/src/findings.acceptance.test.ts and packages/mcp/src/findings.acceptance.test.ts (the tests
-   you turn green; read-only).
-5. packages/cli/src/reads.ts, writes.ts, commands.ts (release parts); packages/mcp/src/reads.ts, writes.ts,
-   tool.ts and how `tcms_write_runbook_run` answers an upload link.
-6. The plan: "Close-out — every task".
-
-Arms: read `view` `list`, `finding`, `similar`; write `create`, `update`, `note`, `upload-link`. No log,
-close, reopen or assign arm. `list` takes a release, or `areaId` with `status`.
-
-Traps:
-- You bind to the contract, not to the server: B4 may still be running; touch nothing under backend/.
-- `npm run build` at the packages root, not `--workspaces` (it builds in the wrong order).
-- Regenerate packages/gateway/src/tools.generated.json (`npm run gen:tool-scopes -w @tcms/mcp`).
-- Tool descriptions: one finding per fault, read the list first, never a password, PIN or token.
-- Another task may be running in frontend/: stage and touch only packages/ and the surface spec.
-- Design the unit tests branch by branch (the 80% floor is G1's to measure); measure no coverage here.
-
-Gate: own tests
-  (cd packages && npm ci && npm run build && npm run lint --workspaces && npx vitest run --root cli src/reads.test.ts src/writes.test.ts src/writeConformance.test.ts src/findings && npx vitest run --root mcp src/findings && npx vitest run --root client src/test/contractPairing.test.ts src/test/shapesContract.test.ts)
-Do not run the unfiltered suites.
-
-Commit: `feat(cli,mcp): read and record findings (046 T1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### FE1 — the findings list, a finding, and the release page's marks (fe-react, fe)
-
-````
-Depends on: Q4, C1
-Agent: fe-react · Stack: fe
-
-You are `fe-react`. Task FE1 of docs/plans/046-findings.md: read and write findings on screen.
-
-Deliverable: Spec screens S1–S3 work apart from **Verify and log**: the release page shows the count and each
-issue's findings, the list filters, and a finding is read, completed, written from `new?runId=&testId=`,
-assigned, noted, ruled, closed and reopened. Q4's "J3 …" and "J4 step 2 …" tests pass, and component tests of
-your own cover the list, the finding page and the release page's marks.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. CLAUDE.md, "Frontend" and "Test-harness rules the suites enforce".
-2. The plan: §3, D10, D11, D12, task FE1.
-3. docs/specs/2026-12-20-findings-design.md `## Experience` S1–S3 and J3, J4.
-4. frontend/src/features/releases/FindingJourneys.test.tsx (the tests you turn green; read-only).
-5. frontend/src/features/releases/ReleaseContentsView.tsx, src/app/router.tsx, the MarkdownEditor and
-   MarkdownText props, src/api/queries/ and lib/labels.ts.
-6. The plan: "Close-out — every task".
-
-Traps:
-- You bind to the contract, not to the server: B4 may still be running; touch nothing under backend/.
-- One `keys` factory; filters live in the address; the list opens on To verify.
-- Status, kind and Not complete are text with an icon, never colour alone.
-- `finding-changed` keeps what was typed and shows the other change.
-- A new enum member needs its label in `lib/labels.ts` or the build fails.
-- Never build your own `QueryClient` in a test.
-- You write no journey test: Q4 wrote them. A label or role Q4 names differently from what you built is a
-  wiring repair to name in As built, never a change of its assertion.
-- Another task may be running in packages/: touch only frontend/.
-
-Gate: own tests
-  (cd frontend && npm ci && npm run build && npm run lint && npx vitest run src/features/releases/FindingsPage src/features/releases/FindingPage src/features/releases/IssueFindings && npx vitest run src/features/releases/FindingJourneys.test.tsx -t "J3 |J4 step 2")
-Do not run the unfiltered suites.
-
-Commit: `feat(web): findings list, a finding and the release page's marks (046 FE1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### FE2 — verify and log, and findings elsewhere (fe-react, fe)
-
-````
-Depends on: Q4, FE1
-Agent: fe-react · Stack: fe
-
-You are `fe-react`. Task FE2 of docs/plans/046-findings.md: verify and log, and findings on the run, close
-dialog and issue page.
-
-Deliverable: Spec screens S4–S6 work: **Verify and log** with its three outcomes, **Write finding** on a
-failed result and the run's findings, the close dialog's count, and the issue page's two blocks. Q4's other
-four tests ("J1 …", "J2 …", "J4 step 1 …", "AC17 …") pass, and component tests of your own cover the dialog,
-the run's block and the issue page's blocks.
-
-The acceptance tests a `Q` task wrote are the spec, and they are **read-only** to every later task. Never edit, skip, delete or weaken one: not its assertion, its data or its timeout. Yours is their first run, so a test that never reaches your code (a compile error, a fixture that does not start, a path or a setup call the contract does not have) has a wiring defect: repair that and nothing else, and name the test and the repair in `As built`. A test you believe is wrong is a dated `D<n>` with both readings, and it stays red; the gate task resolves it with the user.
-
-Read, in this order:
-1. CLAUDE.md, "Frontend".
-2. The plan: §2 "What each outcome writes", D10, D11, D12, task FE2, FE1's "As built".
-3. docs/specs/2026-12-20-findings-design.md `## Experience` S4–S6, J1, J2, J4.
-4. frontend/src/features/releases/FindingJourneys.test.tsx (the tests you turn green; read-only).
-5. FindingPage.tsx as FE1 left it, RunPage.tsx, the close dialog, the Testing section of
-   features/tracker/IssueDetailPage.tsx, VerdictDrawer.tsx props.
-6. The plan: "Close-out — every task".
-
-Traps:
-- "<KEY> still fails" only when `returnable`, preselected when `stillFails`; Screen / API has no default.
-- Preselect nothing from the similar list.
-- Send `stackId` and `areaId` as shown; "Not sure" sends none.
-- You write no journey test: Q4 wrote them; a wiring repair is named in As built, never an assertion.
-- Another task may be running in packages/: touch only frontend/.
-
-Gate: own tests
-  (cd frontend && npm run build && npm run lint && npx vitest run src/features/releases/VerifyFindingDialog && npx vitest run src/features/releases/FindingJourneys.test.tsx)
-Do not run the unfiltered suites.
-
-Commit: `feat(web): verify and log, and findings on the run and issue pages (046 FE2)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### G1 — the whole set, once (be-dotnet, be)
-
-````
-Depends on: B4, T1, FE2
-Agent: be-dotnet · Stack: be
-
-You are `be-dotnet`. Task G1 of docs/plans/046-findings.md: the plan's one run of the whole set; fix what it
-finds. No feature work.
-
-Deliverable: after `scripts/plan-integrate.sh 046 start` and the fold of Tcms.Acceptance.046Q1, …Q2 and …Q3
-into backend/tests/Tcms.IntegrationTests/Acceptance/Findings/, locally these are green: the .NET build with
-warnings as errors and every test project (the folded acceptance tests included), the frontend build, lint,
-smoke suite and full Vitest run, and the packages build, lint, tests and release pack. Branch coverage ≥ 80%
-over the plan's changed files in each stack. TD1's Definition of Done is checked line by line. Status records
-what is built but unverified: J1–J4 proven only by fetch-double RTL tests, never driven against the server,
-and each telemetry signal (the spans tracker.release.finding.create and tracker.release.finding.log, their
-log lines, the counter tcms.tracker.releases.findings) that no test asserts.
-
-First (D8): `scripts/plan-integrate.sh 046 start`. It records this plan's own diff as refs/plan-queue/046/base..head, merges `master` into this branch and renumbers this plan's migration past `master`'s highest, listing the references to fix. Exit 3 means conflicts wait: resolve them as it prints — the contract by hand keeping both sides, then regenerate the three copies (never hand-merge a generated file); code keeps both sides' behaviour — and run it again. A conflict you cannot resolve keeping both: run `scripts/plan-integrate.sh 046 done`, then stop with `PLAN_QUEUE: BLOCKED integration conflict in <files>`.
-Every coverage filter diffs refs/plan-queue/046/base against refs/plan-queue/046/head, never against HEAD: after the merge HEAD holds other plans' files.
-Then the fold, before any test runs: each Q project's tests and helpers move to
-backend/tests/Tcms.IntegrationTests/Acceptance/Findings/ — a move, no assertion changes — and the QSuiteSetup
-shims and the three projects are deleted. A helper-name clash is a rename, never a merge of two bodies.
-`grep -rn "Acceptance.046Q" backend` finds nothing afterwards.
-Last, after your commit: `scripts/plan-integrate.sh 046 done`.
-
-Read, in this order:
-1. CLAUDE.md, "Commands".
-2. docs/specs/parallel-work-rules.md: "Plans in parallel", "Tests one task ahead of the code".
-3. The plan: §2, §3, §4, D3–D5, D10, task G1 (its gate commands), every "As built".
-4. TD1's Definition of Done in docs/test-plans/046-findings.md.
-5. The plan: "Close-out — every task".
-
-Traps:
-- The frontend gate is `npm run build`, never `tsc --noEmit`; lint is 0 warnings.
-- A render that trips an error boundary fails a Vitest test unless it says why; never build a QueryClient.
-- The packages build order is client → cli → mcp (`npm run build`).
-- BASE's diff also lists later plans' files: hold the floor to this plan's (§3).
-- Never run the whole set to check one fix.
-- In a Q test you repair wiring only, named in As built; a test you believe wrong stays red as a dated
-  D<n> with both readings.
-- A plan 045 prompt test that B4's change contradicts is found here: it stays red as a dated D<n>.
-- Check nothing by hand: no app, browser or stack is started; what no test proves goes in Status as built
-  but unverified.
-
-Gate (this is the last runnable task, so it runs the whole set once more across the plan, in run order):
-run the commands in task G1's block, then the coverage figures it names. Fix what you find by the fix
-loop: reproduce each failure with the narrowest filter, fix it there, rerun only what failed, then the
-whole set once to close; a failure that moves between runs is fixed in the code, never retried until
-green. A failure may belong to any earlier task.
-
-Commit: `chore: findings, gated whole (046 G1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
-
-### DOC1 — the documentation and the delivery note (documenter, docs)
-
-````
-Depends on: G1
-Agent: documenter · Stack: docs
-
-You are `documenter`. Task DOC1 of docs/plans/046-findings.md: document findings from the code that landed
-and write the delivery note.
-
-Deliverable: `docs/features.md` and the release guide in `docs/business-model/` describe findings, what a full
-report holds, verifying and what it creates, questions and rulings, and the tools and commands, as the code at
-HEAD does; `docs/deliveries/046-findings.md` states what people can do now, what works differently (the prompt
-records findings in the product) and which acceptance criteria were not delivered.
-
-First (D8): `git merge --no-edit master`. Resolve a conflict in `docs/` keeping both sides; a conflict outside `docs/` → `PLAN_QUEUE: BLOCKED integration conflict in <files>`. Document only this plan's feature, as HEAD holds it after the merge.
-
-Read, in this order:
-1. CLAUDE.md.
-2. The plan: every "As built", task DOC1.
-3. docs/business-model/INDEX.md and its release guide; docs/features.md release sections.
-4. docs/specs/2026-12-20-findings-design.md `## Goal` and `## Acceptance criteria`, as the source of
-   purpose, never as evidence of what was built.
-5. backend/src/Tcms.Tracker/Releases/Findings/ and the findings screens.
-
-Also: the glossary rows Finding, Question (of a run), Verify and log, Returned and Already known gain their
-"Called in code".
-
-Gate (own tests): the documenter's doc lint over the documents you touched and over docs/deliveries/.
-
-Read the plan's "Close-out — every task" last. You delete the last prompt, so you file the plan.
-Close out per the plan's "Close-out — every task" before you stop.
-````
+TD1, TD2, C1, B1, Q1, B2, Q2, B3, Q3, B4, Q5, Q4, T1, FE1, FE2, G1 and DOC1 have landed (2026-12-23); no prompt is left.

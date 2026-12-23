@@ -7,6 +7,7 @@ using Tcms.Tenancy.Persistence;
 using Tcms.Tracker.Attachments;
 using Tcms.Tracker.PullRequests;
 using Tcms.Tracker.Releases;
+using Tcms.Tracker.Releases.Findings;
 using Tcms.Tracker.Releases.Runs;
 using Tcms.Tracker.Sorting;
 using IssueRow = Tcms.Tracker.Persistence.Issue;
@@ -27,6 +28,8 @@ namespace Tcms.Tracker.Issues;
 /// </summary>
 internal sealed class IssueViews(
     TcmsDbContext db, IssueFiles files,
+    FindingFiles findingFiles,
+    FindingReader findings,
     IssueNeedReader needReader,
     ReleaseCheckViews checkViews,
     RunReader runs,
@@ -62,6 +65,7 @@ internal sealed class IssueViews(
         var vocabulary = SortingVocabulary.Of(await classification.VocabularyAsync(project.Id, cancellationToken));
         var today = Today;
         var needs = await needReader.ReadAsync([issue.Id], cancellationToken);
+        var (foundHere, loggedHere) = await findings.OfIssueAsync(project.Id, issue.Id, cancellationToken);
         var completion = IssueCatalogue.LevelOf(type) == IssueLevel.EPIC
             ? Completion.Of(children
                 .Select(child => new CountedIssue(
@@ -77,7 +81,7 @@ internal sealed class IssueViews(
             allowedTransitions: await AllowedTransitionsAsync(userId, issue, catalogue, cancellationToken),
             area: SortingValue(vocabulary.Areas, issue.AreaId),
             assignee: Person(everyone, issue.AssigneeId),
-            attachments: await files.OfIssueAsync(issue.Id, issue.IssueKey, cancellationToken),
+            attachments: await AttachmentsOfAsync(issue, cancellationToken),
             audience: SortingValue(vocabulary.Audiences, issue.AudienceId),
             blocked: Blocked(everyone, issue),
             branchName: BranchName.Of(issue.IssueKey, issue.Title),
@@ -90,7 +94,9 @@ internal sealed class IssueViews(
             epicKey: epic?.IssueKey,
             epicTitle: epic?.Title,
             estimateHours: (double?)issue.EstimateHours,
+            findings: foundHere,
             key: issue.IssueKey,
+            loggedFrom: loggedHere,
             mergeWaiting: MergeWaitingOf(issue),
             mustTest: issue.MustTest,
             neededBy: needs.NeededByOf(issue.Id),
@@ -127,6 +133,15 @@ internal sealed class IssueViews(
                 cancellationToken),
             watchers: await WatchersOfAsync(issue.Id, cancellationToken));
     }
+
+    /// <summary>The issue's own files and its comments', then those of the findings logged to it, at the issue's address.</summary>
+    private async Task<IReadOnlyList<Attachment>> AttachmentsOfAsync(IssueRow issue, CancellationToken cancellationToken) =>
+    [
+        .. await files.OfIssueAsync(issue.Id, issue.IssueKey, cancellationToken),
+        .. await files.ViewsAsync(
+            await findingFiles.LoggedToAsync(issue.Id, cancellationToken),
+            file => IssueFiles.Url(issue.IssueKey, file.Id), cancellationToken),
+    ];
 
     /// <summary>The pull requests that name one issue, the most recently updated first.</summary>
     public async Task<IReadOnlyList<IssuePullRequest>> PullRequestsOfAsync(Guid issueId, CancellationToken cancellationToken)
