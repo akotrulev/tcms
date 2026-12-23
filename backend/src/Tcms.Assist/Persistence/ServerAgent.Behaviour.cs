@@ -15,6 +15,7 @@ public sealed partial class ServerAgent
             KeyCiphertext = key.Ciphertext,
             KeyHint = key.Hint,
             Enabled = enabled,
+            DailyDigest = true,
             MonthlyTokenBudget = budget,
             CreatedAt = now.UtcDateTime,
             UpdatedAt = now.UtcDateTime,

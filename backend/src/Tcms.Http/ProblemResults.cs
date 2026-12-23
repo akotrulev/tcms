@@ -531,6 +531,12 @@ public static class ProblemResults
             "The request failed on the server and nothing about it is actionable from here. "
             + $"If it repeats, quote trace id {traceId}: the server log has the detail under it.");
 
+    /// <summary>
+    /// The 404 of a Home read narrowed to a project the caller cannot read (spec 049), with a body because its contract names
+    /// one. The same words for an ungranted, an archived, another company's and an unknown project, so it tells none apart.
+    /// </summary>
+    public static ProblemResult NoSuchProject() => Create(404, "Not found", "There is no such project.");
+
     internal static ProblemResult Create(
         int status,
         string title,

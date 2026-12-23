@@ -117,6 +117,23 @@ import type {
   User,
   UserInvitation,
   UserRef,
+  HomeActor,
+  NeedsYouItem,
+  NeedsYou,
+  HomeIssue,
+  HomeRelease,
+  HomeRun,
+  DoneItem,
+  AiWorkDone,
+  Digest,
+  DigestInput,
+  DigestRequestInput,
+  HomeActivity,
+  ChangeCounts,
+  ShareWeek,
+  Baseline,
+  ProjectAiShare,
+  AiShare,
   ImportRow,
   TestCase,
   TestStep,
@@ -1671,6 +1688,7 @@ export function aServerAgent(overrides: Partial<ServerAgent> = {}): ServerAgent 
     tokensThisMonth: 0,
     keyRefusedCode: null,
     updatedAt: null,
+    dailyDigest: true,
     ...overrides,
   }
 }
@@ -4052,6 +4070,232 @@ export function aFindingSummaryPage(overrides: Partial<FindingSummaryPage> = {})
     page: 0,
     size: 50,
     total: 0,
+    ...overrides,
+  }
+}
+
+/* ------------------------------------------------------------- home (049) ---- */
+
+/** A person did it. */
+export function aHomeActor(overrides: Partial<HomeActor> = {}): HomeActor {
+  return {
+    kind: 'PERSON',
+    user: aUserRef(),
+    ...overrides,
+  }
+}
+
+/** A failed issue that waits on the reader. */
+export function aNeedsYouItem(overrides: Partial<NeedsYouItem> = {}): NeedsYouItem {
+  return {
+    kind: 'VERDICT_FAILED',
+    owner: 'YOU',
+    projectId: 'p1',
+    projectKey: 'PRJ',
+    count: 1,
+    since: AT,
+    title: 'Sign-out clears the session',
+    issueKey: 'PRJ-1',
+    releaseId: 'rel1',
+    runId: null,
+    findingId: null,
+    reviewId: null,
+    waitingReason: null,
+    ...overrides,
+  }
+}
+
+/** Nothing waits. */
+export function aNeedsYou(overrides: Partial<NeedsYou> = {}): NeedsYou {
+  return {
+    items: [],
+    total: 0,
+    ...overrides,
+  }
+}
+
+/** An issue being worked, with no plain summary. */
+export function aHomeIssue(overrides: Partial<HomeIssue> = {}): HomeIssue {
+  return {
+    issueKey: 'PRJ-1',
+    title: 'Sign-out clears the session',
+    summary: null,
+    projectId: 'p1',
+    projectKey: 'PRJ',
+    role: 'WORKING',
+    assignee: aUserRef(),
+    blocked: false,
+    ...overrides,
+  }
+}
+
+/** A cut release with one issue still to test. */
+export function aHomeRelease(overrides: Partial<HomeRelease> = {}): HomeRelease {
+  return {
+    releaseId: 'rel1',
+    projectId: 'p1',
+    projectKey: 'PRJ',
+    stackName: 'Web',
+    version: '2.4',
+    passed: 0,
+    failed: 0,
+    toTest: 1,
+    inProduction: false,
+    ...overrides,
+  }
+}
+
+/** A runbook run that is running. */
+export function aHomeRun(overrides: Partial<HomeRun> = {}): HomeRun {
+  return {
+    runId: 'rr1',
+    releaseId: 'rel1',
+    projectKey: 'PRJ',
+    areaName: 'Sign-in',
+    part: 1,
+    startedBy: aUserRef(),
+    startedAt: AT,
+    ...overrides,
+  }
+}
+
+/** An issue a person finished, with no change by AI. */
+export function aDoneItem(overrides: Partial<DoneItem> = {}): DoneItem {
+  return {
+    kind: 'ISSUE_DONE',
+    projectId: 'p1',
+    projectKey: 'PRJ',
+    at: AT,
+    by: aHomeActor(),
+    title: 'Sign-out clears the session',
+    issueKey: 'PRJ-1',
+    releaseId: null,
+    runId: null,
+    testRunId: null,
+    findingId: null,
+    withAi: false,
+    ...overrides,
+  }
+}
+
+/** One finished AI job. */
+export function anAiWorkDone(overrides: Partial<AiWorkDone> = {}): AiWorkDone {
+  return {
+    projectId: 'p1',
+    projectKey: 'PRJ',
+    jobKind: 'story.refine',
+    count: 1,
+    ...overrides,
+  }
+}
+
+/** A digest of one day, written by the server agent. */
+export function aDigest(overrides: Partial<Digest> = {}): Digest {
+  return {
+    projectId: 'p1',
+    projectKey: 'PRJ',
+    body: 'PRJ-1 was finished by A. Person.',
+    periodFrom: '2025-12-31T00:00:00Z',
+    periodTo: AT,
+    writtenAt: AT,
+    payer: 'SERVER_AGENT',
+    writtenBy: aUserRef(),
+    ...overrides,
+  }
+}
+
+/** What the digest job writes. */
+export function aDigestInput(overrides: Partial<DigestInput> = {}): DigestInput {
+  return {
+    body: 'PRJ-1 was finished by A. Person.',
+    periodFrom: '2025-12-31T00:00:00Z',
+    periodTo: AT,
+    ...overrides,
+  }
+}
+
+/** An empty request: the last 7 days. */
+export function aDigestRequestInput(overrides: Partial<DigestRequestInput> = {}): DigestRequestInput {
+  return {
+    ...overrides,
+  }
+}
+
+/** Nothing in progress, nothing done in the last 7 days, no digest. */
+export function aHomeActivity(overrides: Partial<HomeActivity> = {}): HomeActivity {
+  return {
+    from: '2025-12-26T00:00:00Z',
+    to: AT,
+    issues: [],
+    issuesTotal: 0,
+    releases: [],
+    runs: [],
+    aiQueued: 0,
+    aiRunning: 0,
+    done: [],
+    doneTotal: 0,
+    aiWork: [],
+    digests: [],
+    ...overrides,
+  }
+}
+
+/** No change, so no percent: null, which is not 0. */
+export function aChangeCounts(overrides: Partial<ChangeCounts> = {}): ChangeCounts {
+  return {
+    ai: 0,
+    people: 0,
+    automatic: 0,
+    percent: null,
+    ...overrides,
+  }
+}
+
+/** One week with no change. */
+export function aShareWeek(overrides: Partial<ShareWeek> = {}): ShareWeek {
+  return {
+    weekStart: '2025-12-29',
+    counts: aChangeCounts(),
+    ...overrides,
+  }
+}
+
+/** The 12 weeks the contract serves, oldest first. */
+function twelveShareWeeks(): ShareWeek[] {
+  return Array.from({ length: 12 }, (_, index) =>
+    aShareWeek({
+      weekStart: new Date(Date.UTC(2025, 11, 29 - (11 - index) * 7)).toISOString().slice(0, 10),
+    }),
+  )
+}
+
+/** Day 1 of measuring. */
+export function aBaseline(overrides: Partial<Baseline> = {}): Baseline {
+  return {
+    day: 1,
+    counts: null,
+    ...overrides,
+  }
+}
+
+/** A project with no change yet. */
+export function aProjectAiShare(overrides: Partial<ProjectAiShare> = {}): ProjectAiShare {
+  return {
+    projectId: 'p1',
+    projectKey: 'PRJ',
+    last30Days: aChangeCounts(),
+    weeks: twelveShareWeeks(),
+    baseline: aBaseline(),
+    ...overrides,
+  }
+}
+
+/** No change in any project, and no project row. */
+export function anAiShare(overrides: Partial<AiShare> = {}): AiShare {
+  return {
+    last30Days: aChangeCounts(),
+    weeks: twelveShareWeeks(),
+    projects: [],
     ...overrides,
   }
 }

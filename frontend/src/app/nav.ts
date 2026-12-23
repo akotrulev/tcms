@@ -7,6 +7,7 @@ import {
   FileText,
   Folder,
   HardDrive,
+  House,
   Kanban,
   Key,
   LayoutDashboard,
@@ -163,6 +164,8 @@ export const NAV: NavZone[] = [
     id: 'you',
     label: 'You',
     entries: [
+      /* Plan 049: what waits and what happened, and where a sign-in lands. */
+      { label: 'Home', to: () => '/', icon: House, end: true, hint: 'What waits on you, what happened' },
       /*
         The personal board (§6l). It spans every project the caller can see, which is why it is in
         a zone of its own above the switcher rather than under it — listing it below would say that
@@ -176,13 +179,10 @@ export const NAV: NavZone[] = [
         The picker. ~~`All projects`~~ → **`Projects`** (§8.1) — the mockup's word, and the one the
         breadcrumb's first segment uses, so the rail and the trail now agree.
 
-        `end` states the intent — current on `/` and nowhere else. It is belt and braces rather
-        than load-bearing: `NavLink` already refuses a prefix match for `to="/"` because it
-        requires the next character of the location to be `/` and there is none. Kept because
-        relying on a special case in the router to make a nav item behave is a worse reason than
-        saying what you meant.
+        ~~At `/`, the landing screen.~~ → **superseded (049):** Home is `/`, and the picker is at
+        `/projects`.
       */
-      { label: 'Projects', to: () => '/', icon: LayoutGrid, end: true, hint: 'Every project you can open' },
+      { label: 'Projects', to: () => '/projects', icon: LayoutGrid, end: true, hint: 'Every project you can open' },
       /*
         ~~`Timesheets`, third in this block, because a period is personal and spans projects.~~ →
         **superseded (021 R11): it left the rail and is in the user menu**, with `Timesheet

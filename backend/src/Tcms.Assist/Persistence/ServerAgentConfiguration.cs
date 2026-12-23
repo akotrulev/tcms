@@ -65,5 +65,9 @@ internal sealed class ServerAgentConfiguration : IEntityTypeConfiguration<Server
         builder.Property(e => e.LockVersion)
             .HasColumnName("lock_version")
             .IsConcurrencyToken();
+
+        builder.Property(e => e.DailyDigest)
+            .HasColumnName("daily_digest")
+            .HasDefaultValue(true);
     }
 }

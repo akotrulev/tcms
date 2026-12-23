@@ -65,43 +65,6 @@ export function useBoards(projectId: string): UseQueryResult<BoardSummary[]> {
 }
 
 /**
- * Every board of **several** projects at once — My work's *Awaiting you* strip (021 §8.4, T8).
- *
- * `useBoards` under the same key, once per project, so a reader who then opens one of those
- * projects finds its board list already cached. The strip is the only caller: no other screen
- * spans projects and needs their boards, and a screen that did would want the same fan-out rather
- * than a cross-project endpoint nobody has asked the backend for.
- *
- * Flat, and each row carries the project it came from, because board ids are unique but board
- * NAMES are not — three projects all call one of their boards `QA board`, and a strip that grouped
- * on the name would merge them into one tile with somebody else's count.
- */
-export type ProjectBoard = { projectId: string; board: BoardSummary };
-
-export function useBoardsOf(
-  projectIds: readonly string[],
-  enabled = true,
-): readonly ProjectBoard[] {
-  return useQueries({
-    queries: projectIds.map((projectId) => ({
-      queryKey: keys.boards(projectId),
-      queryFn: ({ signal }: { signal: AbortSignal }) =>
-        api.get<BoardSummary[]>(`/projects/${projectId}/boards`, {
-          signal,
-          timeoutMs: TIMEOUTS.interactive,
-        }),
-      enabled: enabled && projectId !== '',
-    })),
-    combine: (results) =>
-      results.flatMap((result, index) => {
-        const projectId = projectIds[index];
-        if (result.data === undefined || projectId === undefined) return [];
-        return result.data.map((board) => ({ projectId, board }));
-      }),
-  });
-}
-
-/**
  * One board's **configuration** — its columns and its swimlane axis, and no cards.
  *
  * A read of its own rather than a member of the cards read, because the two have different

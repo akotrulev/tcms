@@ -18,6 +18,18 @@ internal static class WorkTelemetry
     /// <summary>One annotation written.</summary>
     public const string AnnotationPutSpan = "work.annotation.put";
 
+    /// <summary>What waits on one caller, read; tagged with how many items wait and its outcome.</summary>
+    public const string HomeNeedsYouSpan = "work.home.needs_you";
+
+    /// <summary>What is in progress and was done, read for one caller; tagged with how much was done and its outcome.</summary>
+    public const string HomeActivitySpan = "work.home.activity";
+
+    /// <summary>How many pieces of work were done in the period, those past the list's limit included.</summary>
+    public const string DoneTag = "tcms.work.home.done";
+
+    /// <summary>How many items wait, those past the list's limit included.</summary>
+    public const string ItemsTag = "tcms.work.home.items";
+
     /// <summary><c>project</c>, <c>personal</c> or <c>team</c>.</summary>
     public const string BoardTag = "tcms.work.board";
 

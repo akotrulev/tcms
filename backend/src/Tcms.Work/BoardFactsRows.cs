@@ -33,7 +33,8 @@ internal sealed record PendingReview(
     string SubjectKey,
     string SubjectTitle,
     Guid ReviewerId,
-    Guid? RequestedBy);
+    Guid? RequestedBy,
+    DateTimeOffset AskedAt);
 
 /// <summary>A case carrying at least one health signal, and which.</summary>
 internal sealed record FlaggedCase(Guid CaseId, Guid ProjectId, string CaseKey, string CaseTitle, Guid? OwnerId, string[] Signals);

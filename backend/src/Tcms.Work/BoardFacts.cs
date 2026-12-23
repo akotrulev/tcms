@@ -91,28 +91,32 @@ internal sealed class BoardFacts(TcmsDbContext db)
             """).ToListAsync(cancellationToken);
 
     /// <summary>
-    /// Review requests nobody has answered, one row per review and person: a team is expanded at read time, and a review
-    /// whose subject is soft-deleted is left out.
+    /// Review requests nobody has answered, one row per review, person and asker, with when that asker first named them: a
+    /// team is expanded at read time, and a review whose subject is soft-deleted is left out. The boards and Home read it.
     /// </summary>
     public async Task<IReadOnlyList<PendingReview>> PendingReviewsAsync(Guid[] projectIds, CancellationToken cancellationToken) =>
         // backend/src/main/java/com/tcms/work/BoardFacts.java:435
         await db.Database.SqlQuery<PendingReview>(
             $"""
             WITH asked AS (
-                SELECT DISTINCT a.review_id, a.assignee_user_id AS reviewer_id, a.assigned_by
-                  FROM review_assignment a
-                 WHERE a.assignee_user_id IS NOT NULL
-                UNION
-                SELECT DISTINCT a.review_id, m.user_id, a.assigned_by
-                  FROM review_assignment a
-                  JOIN team_membership m ON m.team_id = a.assignee_team_id
-                 WHERE a.assignee_team_id IS NOT NULL
+                SELECT review_id, reviewer_id, assigned_by, min(assigned_at) AS asked_at
+                  FROM (
+                        SELECT a.review_id, a.assignee_user_id AS reviewer_id, a.assigned_by, a.assigned_at
+                          FROM review_assignment a
+                         WHERE a.assignee_user_id IS NOT NULL
+                        UNION ALL
+                        SELECT a.review_id, m.user_id, a.assigned_by, a.assigned_at
+                          FROM review_assignment a
+                          JOIN team_membership m ON m.team_id = a.assignee_team_id
+                         WHERE a.assignee_team_id IS NOT NULL
+                       ) named
+                 GROUP BY review_id, reviewer_id, assigned_by
             )
             SELECT r.id AS "ReviewId", r.project_id AS "ProjectId", r.subject_type AS "SubjectType",
                    r.subject_id AS "SubjectId",
                    COALESCE(c.key, s.key, p.key) AS "SubjectKey",
                    COALESCE(c.title, s.name, p.name) AS "SubjectTitle",
-                   asked.reviewer_id AS "ReviewerId", asked.assigned_by AS "RequestedBy"
+                   asked.reviewer_id AS "ReviewerId", asked.assigned_by AS "RequestedBy", asked.asked_at AS "AskedAt"
               FROM review r
               JOIN asked ON asked.review_id = r.id
               LEFT JOIN test_case c ON r.subject_type = 'CASE'

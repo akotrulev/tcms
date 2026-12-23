@@ -32,7 +32,8 @@ public sealed class TcmsMigratorTests
         // 048 pre-assigned V33 (its D2); its gate task renumbered it past the head of master, to V40 (its D9).
         // 045 wrote V40 (its D13) and renumbered it to V41 when 048 took V40 (045's D39).
         // 047 pre-assigned V32 and its integration moved it past 045's V41, to V42; 046's findings followed, to V43.
-        Assert.That(names, Is.EqualTo(Enumerable.Range(1, 25).Concat(Enumerable.Range(35, 9))));
+        // 049 took the pre-assigned V34 (its D2), below the head.
+        Assert.That(names, Is.EqualTo(Enumerable.Range(1, 25).Concat(Enumerable.Range(34, 10))));
     }
 
     [Test]

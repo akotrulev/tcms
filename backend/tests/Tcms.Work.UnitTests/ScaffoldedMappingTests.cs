@@ -7,23 +7,24 @@ namespace Tcms.Work.UnitTests;
 
 /// <summary>
 /// The rules tools/Tcms.Scaffold's templates apply (plan 025 D16, D29), read back from the model built over the
-/// scaffolded annotation table. Whether the columns match the database is <c>SchemaModelTests</c>.
+/// scaffolded <c>work</c> tables. Whether the columns match the database is <c>SchemaModelTests</c>.
 /// </summary>
 [TestFixture]
 public sealed class ScaffoldedMappingTests
 {
-    [Test]
-    public async Task Should_FilterByCompany_When_TheAnnotationIsMapped()
+    [TestCase(typeof(CardAnnotation))]
+    [TestCase(typeof(ProjectDigest))]
+    public async Task Should_FilterByCompany_When_TheEntityIsMapped(Type entity)
     {
         await using var provider = WorkServices.Build();
         await using var scope = provider.CreateAsyncScope();
 
         var filters = scope.ServiceProvider.GetRequiredService<TcmsDbContext>().Model
-            .FindEntityType(typeof(CardAnnotation))?.GetDeclaredQueryFilters().Select(filter => filter.Key);
+            .FindEntityType(entity)?.GetDeclaredQueryFilters().Select(filter => filter.Key);
 
         Assert.Multiple(() =>
         {
-            Assert.That(typeof(ICompanyOwned).IsAssignableFrom(typeof(CardAnnotation)), Is.True);
+            Assert.That(typeof(ICompanyOwned).IsAssignableFrom(entity), Is.True);
             Assert.That(filters, Is.EqualTo(new[] { TcmsDbContext.CompanyFilterName }));
         });
     }

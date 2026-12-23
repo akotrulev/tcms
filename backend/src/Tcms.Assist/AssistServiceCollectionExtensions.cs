@@ -43,6 +43,7 @@ public static class AssistServiceCollectionExtensions
         services.TryAddSingleton<ClaimRotation>();
         services.TryAddSingleton<GatewayClaim>();
         services.TryAddSingleton<GatewayReport>();
+        services.TryAddSingleton<IDigestQueue, DigestQueue>();
         return services;
     }
 }

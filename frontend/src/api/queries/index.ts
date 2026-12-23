@@ -234,7 +234,6 @@ export {
   useAiProposal,
   useAiProposals,
   useIssueProposals,
-  usePendingProposalCounts,
   useRejectProposal,
 } from './proposals';
 export {
@@ -292,6 +291,8 @@ export {
 } from './admin';
 export { type AuditPage, useCompanyAuditEvents, useProjectAuditEvents } from './audit';
 export { useMyWork, usePutCardAnnotation, useTeamBoard } from './board';
+/* Home (plan 049): what waits on the reader, what is in progress and done, the AI share and the digest. */
+export { useAiShare, useAskForDigest, useHomeActivity, useNeedsYou } from './home';
 /*
   The PROJECT board (012 M2). `board.ts` above is the composite board, and the two are a different
   endpoint, a different card shape and a different set of columns (D-a) — which is why this module
@@ -306,7 +307,6 @@ export {
   useBoardCoverage,
   useBoardDoors,
   useBoards,
-  useBoardsOf,
   useCreateBoard,
   useCreateLabel,
   useDeleteBoard,
@@ -318,7 +318,6 @@ export {
   useUpdateBoard,
   useUpdateLabel,
   type BoardDoors,
-  type ProjectBoard,
   type RankPlacement,
 } from './projectBoards';
 /*
@@ -476,6 +475,7 @@ export { useConnectAssistant, useMyAssistants, useRevokeAssistant } from './acco
 export {
   AI_JOB_PAGE_SIZE,
   AI_JOB_POLL_MS,
+  inFlight,
   useAiJob,
   useAiJobAction,
   useAiJobs,

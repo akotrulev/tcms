@@ -1,0 +1,41 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Tcms.Http;
+
+namespace Tcms.Work.Home;
+
+/// <summary>
+/// The reads of Home (spec 049). Any signed-in user or token; a project they cannot read is left out, so there is no permission
+/// to require on the route.
+/// </summary>
+public static class HomeEndpoints
+{
+    public static RouteGroupBuilder MapHomeEndpoints(this RouteGroupBuilder api)
+    {
+        ArgumentNullException.ThrowIfNull(api);
+        api.MapGet("/home/needs-you", NeedsYouAsync);
+        api.MapGet("/home/activity", ActivityAsync);
+        return api;
+    }
+
+    private static async Task<IResult> NeedsYouAsync(
+        Guid? projectId, HttpContext http, NeedsYouService needsYou, CancellationToken cancellationToken) =>
+        await needsYou.ReadAsync(http.User.UserId(), projectId, cancellationToken) is { } list
+            ? Results.Ok(list)
+            : ProblemResults.NoSuchProject();
+
+    private static async Task<IResult> ActivityAsync(
+        Guid? projectId, string? since, HttpContext http, ActivityService activity, CancellationToken cancellationToken)
+    {
+        if (HomeRules.PeriodOf(since) is not { } period)
+        {
+            return ProblemResults.BadRequest(
+                new Dictionary<string, IReadOnlyList<string>> { ["since"] = ["The period must be 1d, 7d or 30d."] });
+        }
+
+        return await activity.ReadAsync(http.User.UserId(), projectId, period, cancellationToken) is { } read
+            ? Results.Ok(read)
+            : ProblemResults.NoSuchProject();
+    }
+}

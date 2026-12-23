@@ -1,6 +1,8 @@
 <!-- orientation-cache v1 -->
 # qa-api-dotnet — orientation cache
 
+**Last verified:** 2026-12-23 (049 Q2 and Q4: build, list and `dotnet format` only)
+**Baseline commit:** `b6f61062` (046 merged; 049's tasks sit uncommitted or on the plan branch on top).
 **Last verified:** 2026-12-23 (046 Q3: build, list and `dotnet format` only)
 **Baseline commit:** `41f73439` (045 merged; 046's tasks sit uncommitted on top).
 **Last verified:** 2026-12-23 (047 Q4: build and list only)
@@ -313,6 +315,20 @@ superseded 2026-12-19: the Java is deleted.
   `RunStartTest` seeds a cut (story and its sub-task, bug, receipt); `ReadFindingClient` (record, get, log, close, file),
   `ReadFindingBodies`. 9 tests, never run. `RunRdPrompt.Under(prompt, "## Report")` cuts one part out of a prompt. The agent
   context is `Api.Issues(token).AgentContextAsync(key)`; a release closes with `RunStartCloseAsync(notPassedKeys)`.
+- 049 Q2 Home: `tests/Tcms.Acceptance.049Q2/` (temporary, G1 folds it): `ProposalNeedsTest` on `AssistTest` (adds Nora;
+  arranges proposed areas, refinement rounds asked or server-agent-filed, suggested and proposed cases, a cut with a part
+  owner, plan reviews, AI jobs), `ProposalHomeClient` (`getNeedsYou`). 27 tests, never run. A plan's submitter cannot
+  approve it by default: decide with the second Manager.
+- 049 Q1 Home: `tests/Tcms.Acceptance.049Q1/` (temporary, G1 folds it): `ReleaseNeedsClient` (`getNeedsYou`, raw and typed),
+  `ReleaseNeedsTest` on `VerdictTest` (assign, block, part owner, instants by SQL, ship/smoke/close, hidden and archived
+  projects, a personal token), `ReleaseRunNeedsTest` on `RunStartTest` (a run started, reported and finished; age runs by SQL).
+  37 tests, never run. `StacksSeeder` grants Manager and Member on `STK` **and** `STO`, though `StacksWorld`'s comment says
+  `STK` only; a second verdict on an issue needs `replaces`, else `409 check-changed`; the harness leaves AI off, so no
+  sorting or pack job is queued by filing or cutting.
+- 049 Q4 Home: `tests/Tcms.Acceptance.049Q4/` (temporary, G1 folds it): `ShareTest` on `AssistTest` (adds Nora, sets
+  `ai_share_from` by SQL, comments/moves/cuts, a signed GitHub delivery, one staged multi-issue history row), `ShareClient`
+  (`getAiShare`, `writeDigest`, the digests of `getActivity`). 44 tests, never run. A new project's workflow lists every move
+  (V22), review-to-close is off; the CI role has `issue:write` (so it can comment) and no `project:contribute`.
 
 ## Facts the next run needs
 - 037 Q1: on the pre-B2 branch 171 tests run in ~10 s: 5 green guards (401s on block/unblock, 404 unknown board, Epic/Story start in the first status), 156 red
@@ -586,3 +602,8 @@ superseded 2026-12-19: the Java is deleted.
   `RefinementRequestTests` on `RequestTest : AssistTest`, `RequestClient`, `RequestBodies`. 25 cases, never run. A person's
   job: `claimAiJob` as the asker, the run's `Credential.Token` for its calls, `Result(…)` on the gateway secret to end it;
   the gateway claim never takes it. The AI-off cases use `ApiTest.Api` + `IssuedSessionAsync` over the same `AssistWorld`.
+- 049 Q5 digest job (2026-12-23, build, list and `dotnet format` only; harness output of 049 B1): `tests/Tcms.Acceptance.049Q5/`
+  (temporary, G1 folds it into `Acceptance/Home/`): `DigestJobTests` on `DigestTest : AssistTest`, `DigestClient`. 26 cases,
+  never run. A background pass (`IDigestQueue`) is resolved from `Host.Services`; a second host or an AI-off host is
+  `StartHost(SecretKey, …)`, each with its own clock. A host's scheduled job fires when its clock passes the hour, so assert
+  stored `ai_job` rows, never a pass's return. `OwnCompaniesOnly` also narrows a pass's company walk.

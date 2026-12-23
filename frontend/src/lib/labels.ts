@@ -95,6 +95,12 @@ import type {
   AiJobState,
   AiJobWaitingReason,
   RefinementBlocker,
+  DoneKind,
+  HomeActor,
+  HomeActorKind,
+  HomeIssueRole,
+  HomePeriod,
+  NeedsYouKind,
 } from '../api/types';
 
 /**
@@ -1764,3 +1770,83 @@ export const REFINEMENT_BLOCKER_LABELS = {
   DONE: 'This issue is done, so what waits can only be rejected.',
   RELEASE_FROZEN: 'Its release is cut, so what waits can only be rejected.',
 } satisfies Record<RefinementBlocker, string>;
+
+/* Home (plan 049). */
+
+/** One waiting item in plain words; which issue, release or project it is stands beside it. */
+export const needsYouLabels = {
+  VERDICT_FAILED: 'Testing failed',
+  RETEST: 'Ready to test again',
+  RUN_CHECK: 'A run result waits for a check',
+  RUN_ASSUMPTION: 'A run’s assumption waits to be confirmed',
+  FINDING: 'A bug finding is open',
+  FINDING_QUESTION: 'A question finding is open',
+  AREA_UNOWNED: 'A part of a release has no tester',
+  CLOSE_BLOCKED: 'A release in production cannot close yet',
+  ISSUE_BLOCKED: 'An issue is blocked',
+  MERGE_WAITING: 'A merged issue could not enter a release',
+  AREA_PROPOSED: 'AI proposed a new area',
+  REFINEMENT_ITEMS: 'Proposed criteria and tasks wait for a decision',
+  REFINEMENT_QUESTION: 'Questions about an issue have no answer',
+  CASE_REVIEW: 'Proposed test cases for an issue wait for review',
+  CASE_PROPOSAL: 'Test case proposals wait for review',
+  REVIEW_REQUESTED: 'A review is waiting',
+  AI_WAITING: 'AI work is waiting',
+  AI_FAILED: 'AI work failed',
+} satisfies Record<NeedsYouKind, string>;
+
+/** An `AI_WAITING` item, which says why it waits. */
+export const needsYouWaitingLabels = {
+  NEEDS_A_PERSON: 'AI work waits for a person to run it',
+  NO_SERVER_AGENT: 'AI work waits: no server agent is set up',
+  SERVER_AGENT_OFF: 'AI work waits: the server agent is switched off',
+  KEY_REFUSED: 'AI work waits: the server agent’s key was refused',
+  BUDGET_SPENT: 'AI work waits: this month’s budget is spent',
+} satisfies Record<AiJobWaitingReason, string>;
+
+/** Who did something, where no user is named. */
+export const homeActorLabels = {
+  PERSON: 'a person',
+  ASSISTANT: 'an assistant',
+  SERVER_AGENT: 'the server agent',
+  PULL_REQUEST: 'a pull request',
+  CI: 'CI',
+} satisfies Record<HomeActorKind, string>;
+
+/** Who did something: a person by name, and a person's assistant as theirs. */
+export function homeActorName({ kind, user }: HomeActor): string {
+  if (user === null) return homeActorLabels[kind];
+  if (kind === 'PERSON') return user.displayName;
+  if (kind === 'ASSISTANT') return `${user.displayName}’s assistant`;
+  return homeActorLabels[kind];
+}
+
+export const doneKindLabels = {
+  ISSUE_DONE: 'Finished',
+  RELEASE_CUT: 'Release cut',
+  RELEASE_CLOSED: 'Release closed',
+  RUNBOOK_RUN: 'Runbook run finished',
+  TEST_RUN: 'Test run completed',
+  FINDING_LOGGED: 'Finding logged',
+} satisfies Record<DoneKind, string>;
+
+export const homePeriodLabels = {
+  '1d': 'Today',
+  '7d': '7 days',
+  '30d': '30 days',
+} satisfies Record<HomePeriod, string>;
+
+export const homeIssueRoleLabels = {
+  WORKING: 'Working',
+  IN_REVIEW: 'In review',
+} satisfies Record<HomeIssueRole, string>;
+
+/** A finished AI job's kind. A bare string on the wire: read through {@link labelForKey}. */
+export const aiWorkKindLabels: Record<string, string> = {
+  'agent.check': 'Server agent checks',
+  'case.suggest': 'Test cases suggested',
+  'digest.write': 'Digests written',
+  'issues.sort': 'Issues sorted',
+  'pack.write': 'What to check written',
+  'story.refine': 'Criteria and tasks proposed',
+};

@@ -1,5 +1,21 @@
 # tooling-engineer — orientation cache
 
+2026-12-23, 049 T1 (on `b6f61062`, uncommitted tree): `tcms_read_home` / `tcms_write_digest` in `mcp/src/home.ts`,
+`tcms home` in `cli/src/{reads,home}.ts`, `HOME_PERIODS` in `client/src/core/home.ts`; 65 tools, 124 commands.
+`@modelcontextprotocol/sdk` 1.32.1. A new tool also moves: `writes.test.ts`'s tool count, `writeConformance`'s
+`INVOCATIONS`, `gen:tool-scopes`, the surface spec. Smoke entry: `npx vitest run --root mcp src/home src/writeConformance
+src/toolScopes src/server src/writes.test src/reads.test`. A refusal's `errors` is a map (field → messages); an array in a
+stub crashes `result.ts`. Not run: `packages/gateway` (private registry). Both `guideCopies.test.ts` red until G1.
+2026-12-23, 049 Q7 (on `b6f61062`, uncommitted tree): Home acceptance tests are `home.acceptance.test.ts` in `cli/src`
+and `mcp/src` (3 + 4, listed, type-checked, never run); T1 turns them green (plan 049 Q7 As built has the names they
+fix). Both `guideCopies.test.ts` will be red until G1 lists the new surface (049 D20). `tsc -p` builds leave test files
+out: check new ones with `npx tsc --ignoreConfig --noEmit --strict …` naming the file. SDK and parser not re-read.
+2026-12-23, 049 C1 (on `b6f61062`, uncommitted tree): `openapi.yaml` carries Home (`getNeedsYou`, `getActivity`,
+`getAiShare`, `writeDigest`, `requestDigest`; `ServerAgent.dailyDigest`). Adapters untouched (T1: `tcms_read_home`,
+`tcms_write_digest`, gated `project:contribute`, `tcms home`). Factories `needsYou…`, `homeActivity`, `aiShare`,
+`digest…` in the packages' fixtures (`aNeedsYou…` in the web's); list wrappers default empty. SDK and parser not re-read
+(no registration written). Red on arrival: `frontend` `StacksSettingsPage.test.tsx` default procedure and `PackJourneys`
+J5 (plan 046 D33). `HEAD`-only check of a red: `git archive HEAD` into a temp dir and link `node_modules`.
 2026-12-23, 046 T1 (on `41f73439`, uncommitted tree): findings are on both surfaces (surface spec ~~§3.23~~ §3.24): `release findings|finding|finding-save|finding-note`, `tcms_read_findings`, `tcms_write_finding`; no log, close, reopen or assign. **61 tools, 123 commands.** Shared rules (unknown report members refused, `rowVersion`, 20 files, number → id) in `client/src/core/finding.ts`; `draftsBeside` in `core/files.ts`; printing in `cli/src/finding.ts`; `mcp/src/finding.ts`. Argument helpers (`oneOf`, `onlyArguments`, `picked`, `releaseIdOf`) are in `mcp/src/input.ts`; `projectUploadLink` in `mcp/src/uploadLink.ts`. Entry: `npx vitest run --root <cli|mcp> src/findings`. Both `guideCopies.test.ts` red until the guide lists them (plan 046 D20, G1). `cd packages` in a subshell: a gate run from the repo root walks up out of the worktree. Unverified against a server.
 2026-12-23, 046 C1 (on `41f73439`, uncommitted tree): `openapi.yaml` carries findings (`listFindings`, `createFinding`, `getFinding`, `updateFinding`, `assignFinding`, `addFindingNote`, `listSimilarToFinding`, `logFinding`, `closeFinding`, `reopenFinding`, `getFindingFile`, `removeFindingFile`; 20 schemas; `rowVersion` is the concurrency member; plan 046 `As built` and D16/D17 have the readings). Adapters untouched (T1: no log, close or assign arm). `TestVerdict.finding` sits on the verdict itself, so `testVerdictSummary` drops it with `runEvidence`. Factories `finding…` / `similar…` in the packages' fixtures, `aFinding…` in the web's (`aUserRef`, not `anUserRef`). The walkers need no change. To add a large contract block, a script with one asserted replacement per anchor is quicker than many edits. Red on arrival: `frontend` `RunbookJourneys.test.tsx` J2 (no double for `/issues/{key}/refinement`).
 2026-12-23, 047 T1 (on `fc683af9`, uncommitted tree): `tcms_read_case_suggestions` (`mcp/src/reads.ts`) and `tcms_write_case_suggestions` (`writes.ts`); CLI `issue cases KEY [--stack --release]` (`cli/src/reads.ts`, printing `issueCases.ts`). 56 tools; `@modelcontextprotocol/sdk` 1.32.1; `issueKeyOf` is in `mcp/src/input.ts`. A new tool also moves: `writes.test.ts` count, `writeConformance.test.ts` `INVOCATIONS`, `gen:tool-scopes`, the surface spec, `frontend/src/features/help/sections.tsx` (`mcp` `guideCopies.test.ts`; red until it names these two, plan 047), and `reads.test.ts`/`server.test.ts` when it raises its result ceiling.

@@ -127,6 +127,18 @@ export function describeRefusal(error: unknown, operation: RefusedOperation): Re
           namesPermission: false,
         };
       }
+      /*
+        A digest is written with an AI credential only (plan 049), the opposite refusal to the one
+        above: a person's token is what is turned away, and no permission is missing.
+      */
+      if (error.type === 'ai-credential-required') {
+        return {
+          message: `Cannot ${operation.what}: only the in-app assistant or the server agent writes a `
+            + 'digest, not a person\'s token or an outside assistant\'s. Nothing was written. A person '
+            + 'asks for one with Summarise on Home.',
+          namesPermission: false,
+        };
+      }
       // Past the read gate. The caller can see the thing and may be told what was missing.
       if (operation.rule) {
         // No single key to report as missing: the rule names both arms of the decision.

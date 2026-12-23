@@ -120,6 +120,11 @@
     "deletes": false
   },
   {
+    "name": "tcms_read_home",
+    "write": false,
+    "deletes": false
+  },
+  {
     "name": "tcms_read_issue",
     "write": false,
     "deletes": false
@@ -243,6 +248,11 @@
     "name": "tcms_write_client",
     "write": true,
     "deletes": true
+  },
+  {
+    "name": "tcms_write_digest",
+    "write": true,
+    "deletes": false
   },
   {
     "name": "tcms_write_doc_page",

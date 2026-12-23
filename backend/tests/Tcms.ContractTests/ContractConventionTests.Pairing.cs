@@ -17,6 +17,11 @@ public sealed partial class ContractConventionTests
 
 
 
+
+    private const string StubbedUntil049B5 = "501 until plan 049 B5";
+
+    private const string StubbedUntil049B6 = "501 until plan 049 B6";
+
     /// <summary>
     /// Every type with members that a handler writes and that is not a generated model, and why it is not one. A request body
     /// needs no row: it is hand-written by rule, so that an absent member is told from a default, and is paired through its
@@ -56,6 +61,12 @@ public sealed partial class ContractConventionTests
         ["Problem.permission (PlanHasDocumentProblem)"] = OmittedWhenNull,
         ["Problem.scope (PlanHasDocumentProblem)"] = OmittedWhenNull,
         ["POST /hooks/github/{hookId} (request)"] = "GitHub's payload is not modelled: the receiver checks the signature over the raw bytes before it parses any (plan 038 D18)",
+        ["GET /home/ai-share (200)"] = StubbedUntil049B5,
+        ["PUT /projects/{projectId}/digest (200)"] = StubbedUntil049B5,
+        ["PUT /projects/{projectId}/digest (request)"] = StubbedUntil049B5,
+        ["POST /projects/{projectId}/digest/request (202)"] = StubbedUntil049B6,
+        ["POST /projects/{projectId}/digest/request (request)"] = StubbedUntil049B6,
+        ["ServerAgentInput.dailyDigest (ServerAgentBody)"] = "read by nothing until plan 049 B6 stores it: a save that sends it keeps the switch on",
     };
 
     /// <summary>

@@ -695,6 +695,7 @@ export function serverAgent(overrides: Partial<Schemas['ServerAgent']> = {}): Sc
     tokensThisMonth: 0,
     keyRefusedCode: null,
     updatedAt: null,
+    dailyDigest: true,
     ...overrides,
   };
 }
@@ -3434,6 +3435,236 @@ export function findingSummaryPage(
     page: 0,
     size: 50,
     total: 0,
+    ...overrides,
+  };
+}
+
+/* ------------------------------------------------------------- home (049) ---- */
+
+/** A person did it. */
+export function homeActor(overrides: Partial<Schemas['HomeActor']> = {}): Schemas['HomeActor'] {
+  return {
+    kind: 'PERSON',
+    user: userRef(),
+    ...overrides,
+  };
+}
+
+/** A failed issue that waits on the reader. */
+export function needsYouItem(overrides: Partial<Schemas['NeedsYouItem']> = {}): Schemas['NeedsYouItem'] {
+  return {
+    kind: 'VERDICT_FAILED',
+    owner: 'YOU',
+    projectId: IDS.project,
+    projectKey: 'OLB',
+    count: 1,
+    since: NOW,
+    title: 'Sign-out clears the session',
+    issueKey: 'OLB-12',
+    releaseId: IDS.release,
+    runId: null,
+    findingId: null,
+    reviewId: null,
+    waitingReason: null,
+    ...overrides,
+  };
+}
+
+/** Nothing waits. */
+export function needsYou(overrides: Partial<Schemas['NeedsYou']> = {}): Schemas['NeedsYou'] {
+  return {
+    items: [],
+    total: 0,
+    ...overrides,
+  };
+}
+
+/** An issue being worked, with no plain summary. */
+export function homeIssue(overrides: Partial<Schemas['HomeIssue']> = {}): Schemas['HomeIssue'] {
+  return {
+    issueKey: 'OLB-12',
+    title: 'Sign-out clears the session',
+    summary: null,
+    projectId: IDS.project,
+    projectKey: 'OLB',
+    role: 'WORKING',
+    assignee: userRef(),
+    blocked: false,
+    ...overrides,
+  };
+}
+
+/** A cut release with one issue still to test. */
+export function homeRelease(overrides: Partial<Schemas['HomeRelease']> = {}): Schemas['HomeRelease'] {
+  return {
+    releaseId: IDS.release,
+    projectId: IDS.project,
+    projectKey: 'OLB',
+    stackName: 'Web',
+    version: '2.4',
+    passed: 0,
+    failed: 0,
+    toTest: 1,
+    inProduction: false,
+    ...overrides,
+  };
+}
+
+/** A runbook run that is running. */
+export function homeRun(overrides: Partial<Schemas['HomeRun']> = {}): Schemas['HomeRun'] {
+  return {
+    runId: 'rr-1',
+    releaseId: IDS.release,
+    projectKey: 'OLB',
+    areaName: 'Sign-in',
+    part: 1,
+    startedBy: userRef(),
+    startedAt: NOW,
+    ...overrides,
+  };
+}
+
+/** An issue a person finished, with no change by AI. */
+export function doneItem(overrides: Partial<Schemas['DoneItem']> = {}): Schemas['DoneItem'] {
+  return {
+    kind: 'ISSUE_DONE',
+    projectId: IDS.project,
+    projectKey: 'OLB',
+    at: NOW,
+    by: homeActor(),
+    title: 'Sign-out clears the session',
+    issueKey: 'OLB-12',
+    releaseId: null,
+    runId: null,
+    testRunId: null,
+    findingId: null,
+    withAi: false,
+    ...overrides,
+  };
+}
+
+/** One finished AI job. */
+export function aiWorkDone(overrides: Partial<Schemas['AiWorkDone']> = {}): Schemas['AiWorkDone'] {
+  return {
+    projectId: IDS.project,
+    projectKey: 'OLB',
+    jobKind: 'story.refine',
+    count: 1,
+    ...overrides,
+  };
+}
+
+/** A digest of one day, written by the server agent. */
+export function digest(overrides: Partial<Schemas['Digest']> = {}): Schemas['Digest'] {
+  return {
+    projectId: IDS.project,
+    projectKey: 'OLB',
+    body: 'OLB-12 was finished by Ana Engineer.',
+    periodFrom: '2026-08-07T09:00:00Z',
+    periodTo: NOW,
+    writtenAt: NOW,
+    payer: 'SERVER_AGENT',
+    writtenBy: userRef(),
+    ...overrides,
+  };
+}
+
+/** What the digest job writes. */
+export function digestInput(overrides: Partial<Schemas['DigestInput']> = {}): Schemas['DigestInput'] {
+  return {
+    body: 'OLB-12 was finished by Ana Engineer.',
+    periodFrom: '2026-08-07T09:00:00Z',
+    periodTo: NOW,
+    ...overrides,
+  };
+}
+
+/** An empty request: the last 7 days. */
+export function digestRequestInput(
+  overrides: Partial<Schemas['DigestRequestInput']> = {},
+): Schemas['DigestRequestInput'] {
+  return {
+    ...overrides,
+  };
+}
+
+/** Nothing in progress, nothing done in the last 7 days, no digest. */
+export function homeActivity(overrides: Partial<Schemas['HomeActivity']> = {}): Schemas['HomeActivity'] {
+  return {
+    from: '2026-08-02T00:00:00Z',
+    to: NOW,
+    issues: [],
+    issuesTotal: 0,
+    releases: [],
+    runs: [],
+    aiQueued: 0,
+    aiRunning: 0,
+    done: [],
+    doneTotal: 0,
+    aiWork: [],
+    digests: [],
+    ...overrides,
+  };
+}
+
+/** No change, so no percent: null, which is not 0. */
+export function changeCounts(overrides: Partial<Schemas['ChangeCounts']> = {}): Schemas['ChangeCounts'] {
+  return {
+    ai: 0,
+    people: 0,
+    automatic: 0,
+    percent: null,
+    ...overrides,
+  };
+}
+
+/** One week with no change. */
+export function shareWeek(overrides: Partial<Schemas['ShareWeek']> = {}): Schemas['ShareWeek'] {
+  return {
+    weekStart: '2026-08-03',
+    counts: changeCounts(),
+    ...overrides,
+  };
+}
+
+/** The 12 weeks the contract serves, oldest first. */
+function twelveShareWeeks(): Schemas['ShareWeek'][] {
+  return Array.from({ length: 12 }, (_, index) =>
+    shareWeek({
+      weekStart: new Date(Date.UTC(2026, 7, 3 - (11 - index) * 7)).toISOString().slice(0, 10),
+    }),
+  );
+}
+
+/** Day 1 of measuring. */
+export function baseline(overrides: Partial<Schemas['Baseline']> = {}): Schemas['Baseline'] {
+  return {
+    day: 1,
+    counts: null,
+    ...overrides,
+  };
+}
+
+/** A project with no change yet. */
+export function projectAiShare(
+  overrides: Partial<Schemas['ProjectAiShare']> = {},
+): Schemas['ProjectAiShare'] {
+  return {
+    projectId: IDS.project,
+    projectKey: 'OLB',
+    last30Days: changeCounts(),
+    weeks: twelveShareWeeks(),
+    baseline: baseline(),
+    ...overrides,
+  };
+}
+
+/** No change in any project, and no project row. */
+export function aiShare(overrides: Partial<Schemas['AiShare']> = {}): Schemas['AiShare'] {
+  return {
+    last30Days: changeCounts(),
+    weeks: twelveShareWeeks(),
+    projects: [],
     ...overrides,
   };
 }

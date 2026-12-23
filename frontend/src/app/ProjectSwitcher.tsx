@@ -111,7 +111,7 @@ export function ProjectSwitcher() {
             <CommandGroup className="border-t border-line">
               <CommandItem
                 value="all projects"
-                onSelect={() => go('/')}
+                onSelect={() => go('/projects')}
                 data-testid="Nav.ProjectSwitcher.AllProjects"
               >
                 All projects

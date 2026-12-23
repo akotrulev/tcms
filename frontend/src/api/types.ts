@@ -1467,3 +1467,29 @@ export type SimilarToFinding = S['SimilarToFinding'];
 export type FindingSummaryPage = S['FindingSummaryPage'];
 /** The query of `listFindings`, from the contract's own operation. */
 export type FindingFilters = NonNullable<operations['listFindings']['parameters']['query']>;
+
+// --- home (plan 049) ---
+export type HomePeriod = S['HomePeriod'];
+export type HomeActorKind = S['HomeActorKind'];
+export type HomeActor = S['HomeActor'];
+export type NeedsYouKind = S['NeedsYouKind'];
+export type NeedsYouOwner = S['NeedsYouOwner'];
+export type NeedsYouItem = S['NeedsYouItem'];
+export type NeedsYou = S['NeedsYou'];
+export type HomeIssueRole = S['HomeIssueRole'];
+export type HomeIssue = S['HomeIssue'];
+export type HomeRelease = S['HomeRelease'];
+export type HomeRun = S['HomeRun'];
+export type DoneKind = S['DoneKind'];
+export type DoneItem = S['DoneItem'];
+export type AiWorkDone = S['AiWorkDone'];
+export type DigestPayer = S['DigestPayer'];
+export type Digest = S['Digest'];
+export type DigestInput = S['DigestInput'];
+export type DigestRequestInput = S['DigestRequestInput'];
+export type HomeActivity = S['HomeActivity'];
+export type ChangeCounts = S['ChangeCounts'];
+export type ShareWeek = S['ShareWeek'];
+export type Baseline = S['Baseline'];
+export type ProjectAiShare = S['ProjectAiShare'];
+export type AiShare = S['AiShare'];

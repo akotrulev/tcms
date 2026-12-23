@@ -64,6 +64,7 @@ using Tcms.Tracker.Releases.Runs;
 using Tcms.Tracker.Sorting;
 using Tcms.Tracker.Workflow;
 using Tcms.Work;
+using Tcms.Work.Home;
 
 namespace Tcms.Server;
 
@@ -211,6 +212,7 @@ public static class TcmsApp
             .MapCaseSuggestionEndpoints()
             .MapImportEndpoints()
             .MapBoardEndpoints()
+            .MapHomeEndpoints()
             .MapAnnotationEndpoints()
             .MapReportDefinitionEndpoints()
             .MapAnalyticsEndpoints()

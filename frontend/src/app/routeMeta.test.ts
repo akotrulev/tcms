@@ -84,7 +84,7 @@ describe('every route has a breadcrumb trail', () => {
     const trail = crumbsFor('/projects/p1/work', { projectKey: 'ACME', projectName: 'Acme Payments' })
 
     expect(trail.map((crumb: Crumb) => crumb.label)).toEqual(['Projects', 'ACME', 'Work'])
-    expect(trail[0]?.to).toBe('/')
+    expect(trail[0]?.to).toBe('/projects')
     expect(trail[1]?.to).toBe('/projects/p1')
     // The name is the hover, so a two-letter key is not the only thing on screen naming the frame.
     expect(trail[1]?.title).toBe('Acme Payments')

@@ -109,8 +109,9 @@ internal sealed partial class ServerAgentService(
     {
         var spent = await db.ServerAgentTokensAsync(projectId, time.GetUtcNow(), cancellationToken);
         return row is null
-            ? new AgentView(false, false, null, null, null, DefaultBudget, null, spent, null)
+            ? new AgentView(false, true, false, null, null, null, DefaultBudget, null, spent, null)
             : new AgentView(
+                true,
                 true,
                 row.Enabled,
                 maySeeHint ? row.KeyHint : null,

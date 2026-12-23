@@ -135,7 +135,7 @@ export const helpSections: HelpSection[] = [
             {
               term: 'My work',
               detail:
-                'An inbox icon in the bar, and the first entry under You in the launcher, so it is not scoped by the switcher: every issue, execution and review assigned to you, across every project you can see. It is also where you land after signing in, and it opens with an Awaiting you strip — reviews assigned to you, the boards with work waiting at their door, your blocked cards and any proposals waiting.',
+                'An inbox icon in the bar, and the first entry under You in the launcher, so it is not scoped by the switcher: every issue, execution and review assigned to you, across every project you can see. What waits on you across your projects is on Home, where you land after signing in.',
             },
           ]}
         />
@@ -547,7 +547,7 @@ export const helpSections: HelpSection[] = [
             {
               term: 'My work',
               detail:
-                'Everything assigned to you, across every project you can see, as two tables over one read: your issues in one, your executions and reviews in the other. Not a board — two projects name their statuses separately, so columns there would be a grouping the data cannot support. Above the tables, an Awaiting you strip: reviews assigned to you, the boards with work at their door that you can move, your blocked cards, proposals waiting, and a plain link to timesheet approvals, which deliberately carries no count. You can also keep a private note and a personal due date on any card, which no teammate sees.',
+                'Everything assigned to you, across every project you can see, as two tables over one read: your issues in one, your executions and reviews in the other. Not a board — two projects name their statuses separately, so columns there would be a grouping the data cannot support. Beside the tables, under This period, a plain link to timesheet approvals, which deliberately carries no count. You can also keep a private note and a personal due date on any card, which no teammate sees.',
             },
             {
               term: 'Team board',
