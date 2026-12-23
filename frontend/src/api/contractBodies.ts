@@ -25,15 +25,15 @@
  *
  * ## What it compares against
  *
- * `openapi.yaml` itself, read through Vite's `?raw` import rather than `node:fs`. The other contract
+ * `openapi.yaml` itself, imported through Vite rather than read with `node:fs`. The other contract
  * checks (`contractIntrospection.ts` and friends) read the file off disk and therefore need
  * `types: ["node"]`, which is exactly what `tsconfig.app.json` must not have — so they are excluded
  * from the app project and included in the node one. **This module cannot make that trade**: it is
  * imported by the test harness, which is imported by every test, so an exclusion would not keep it
  * out of the app program anyway (`exclude` drops a file from the root set, not from the graph of
- * what the roots import). The `?raw` import is the form that needs no node types, and
- * `vitest.config.ts` carries the one line of `server.fs.allow` that lets a file above the Vite root
- * be read.
+ * what the roots import). The `?parsed` import is the form that needs no node types: the plugin in
+ * `vitest.config.ts` answers it, and the same file's `server.fs.allow` line lets a file above the Vite
+ * root be read.
  *
  * ## What "violation" means here, and what it deliberately does not
  *
@@ -97,8 +97,7 @@
  * to compare, and the three sites that use it send one part called `file`. Comparing it would be a
  * second instrument, not this one with a wider argument.
  */
-import { parse } from 'yaml'
-import specText from '../../../docs/specs/openapi.yaml?raw'
+import specJson from '../../../docs/specs/openapi.yaml?parsed'
 
 /** A node of the parsed document. Untyped by intent — this walks a schema, it does not model one. */
 type Node = Record<string, unknown>
@@ -111,13 +110,13 @@ interface Document {
 /**
  * Parsed on **first use**, not on import.
  *
- * The module is reached through the test harness, so it is loaded once per test file — 99 of them —
- * and parsing 550 kB of YAML measures at ~110 ms each. Roughly forty of those files never build an
- * `api` double at all, and a lazy parse is the difference between charging them for this and not.
+ * The module is reached through the test harness, so it is loaded once per test file, and a file that
+ * never builds an `api` double should not pay for the document. The YAML itself is parsed once per run
+ * by the `tcms:contract-document` plugin in `vitest.config.ts`, which hands each file JSON.
  */
 let document: Document | undefined
 function spec(): Document {
-  document ??= parse(specText) as Document
+  document ??= JSON.parse(specJson) as Document
   return document
 }
 
@@ -125,7 +124,7 @@ function spec(): Document {
  *
  * This region exists **twice**, character for character: `frontend/src/api/contractBodies.ts` and
  * `packages/client/src/test/contractBodies.ts`. Two stacks double the same server against the same
- * contract, and neither can import the other — separate npm roots, a Vite-only `?raw` import on one
+ * contract, and neither can import the other — separate npm roots, a Vite-only contract import on one
  * side, and two CI jobs each of which installs a tree the other never sees.
  *
  * So it is copied, and **paired**: `packages/client/src/test/contractPairing.test.ts` compares the

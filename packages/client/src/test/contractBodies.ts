@@ -68,7 +68,7 @@ function spec(): Document {
  *
  * This region exists **twice**, character for character: `frontend/src/api/contractBodies.ts` and
  * `packages/client/src/test/contractBodies.ts`. Two stacks double the same server against the same
- * contract, and neither can import the other — separate npm roots, a Vite-only `?raw` import on one
+ * contract, and neither can import the other — separate npm roots, a Vite-only contract import on one
  * side, and two CI jobs each of which installs a tree the other never sees.
  *
  * So it is copied, and **paired**: `packages/client/src/test/contractPairing.test.ts` compares the

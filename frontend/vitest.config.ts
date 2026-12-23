@@ -1,5 +1,33 @@
-import { defineConfig, mergeConfig } from 'vitest/config'
+import { readFileSync } from 'node:fs'
+import { isDeepStrictEqual } from 'node:util'
+import { defineConfig, mergeConfig, type Plugin } from 'vitest/config'
+import { parse } from 'yaml'
 import viteConfig from './vite.config.ts'
+
+/**
+ * Parses `openapi.yaml` once per run instead of once per test file.
+ *
+ * Every test file runs in its own worker, so `api/contractBodies.ts` parsed the contract again in
+ * each file that doubles `api` (197 of 323 on 2026-12-23): about 0.3 CPU-seconds a file on a laptop,
+ * against about 10 ms for `JSON.parse` of the same document. The YAML is parsed here, in the one
+ * process that transforms modules, and workers receive JSON.
+ *
+ * The comparison below is what keeps this from weakening the contract check: a document that does not
+ * survive the JSON round trip unchanged (`.nan`, `.inf`) stops the run.
+ */
+const contractDocument: Plugin = {
+  name: 'tcms:contract-document',
+  enforce: 'pre',
+  load(id) {
+    if (!id.endsWith('/openapi.yaml?parsed')) return
+    const document: unknown = parse(readFileSync(id.slice(0, id.indexOf('?')), 'utf8'))
+    const json = JSON.stringify(document)
+    if (!isDeepStrictEqual(JSON.parse(json), document)) {
+      throw new Error('openapi.yaml holds a value that JSON cannot carry: see vitest.config.ts')
+    }
+    return `export default ${JSON.stringify(json)}`
+  },
+}
 
 /**
  * The test runner's config is SEPARATE from `vite.config.ts`, and merged into it.
@@ -19,6 +47,7 @@ import viteConfig from './vite.config.ts'
 export default mergeConfig(
   viteConfig,
   defineConfig({
+    plugins: [contractDocument],
     server: { fs: { allow: ['..'] } },
     test: {
       /**

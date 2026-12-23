@@ -3,7 +3,7 @@
  *
  * `contractBodies.ts` here and `frontend/src/api/contractBodies.ts` carry a region marked by two
  * sentinels, and between them the text must be **identical, character for character**. Neither stack
- * can import the other's — separate npm roots, a Vite-only `?raw` import on that side, and two CI
+ * can import the other's — separate npm roots, a Vite-only contract import on that side, and two CI
  * jobs each installing a tree the other never sees — so the choice was a copy or a third
  * implementation of "does this body match the schema". A copy nothing pairs is §196's two tsconfig
  * lists, which is the shape this repo keeps paying for; this is the pairing.
