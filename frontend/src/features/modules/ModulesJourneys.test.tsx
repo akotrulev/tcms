@@ -565,7 +565,7 @@ describe('Company module switches', () => {
     const user = userEvent.setup()
     serve({ clients: false, billing: false })
 
-    const projects = open('/')
+    const projects = open('/projects')
     await find('Projects.Card')
     expect(listing(await launcher(user), 'Clients')).toEqual([])
     gone('Projects.ClientFilter')

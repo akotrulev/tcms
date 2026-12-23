@@ -289,6 +289,7 @@ public sealed class SortingApplyTests : ApplyTest
     {
         var key = await Flow.WaitingStoryAsync();
         await Flow.FreezeAsync(key, status);
+        var before = await ReadAsync(key);
 
         var outcome = await Sorting.ApplyAsync(
             World.Alpha, [ApplyAnswers.Answer(key, "Payments", "Internal", "Web", "Frozen out")], Cancellation);
@@ -303,7 +304,8 @@ public sealed class SortingApplyTests : ApplyTest
             Assert.That(issue.Audience, Is.Null, "audience");
             Assert.That(issue.Summary, Is.Null, "summary");
             Assert.That(issue.ProposedArea, Is.Null, "proposedArea");
-            Assert.That(issue.Suggested, Is.Empty, "suggested");
+            Assert.That(issue.Stack?.Id, Is.EqualTo(before.Stack?.Id), "stack");
+            Assert.That(issue.Suggested, Is.EqualTo(before.Suggested), "suggested: what was unconfirmed before, and nothing more");
         });
     }
 

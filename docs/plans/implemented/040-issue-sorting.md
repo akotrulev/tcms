@@ -249,10 +249,14 @@ Both readings: a frozen issue lists nothing suggested (the test); or `suggested`
 (§2, the contract's description, B2), frozen or not (taken). `apply` itself wrote nothing: every other assertion of the two
 cases passes. G1 resolves it with the user.
 
+→ resolved 2026-12-23 (the user: "fix any CI failures"): the taken reading. The test compares `suggested` and the stack with what they were before `apply`.
+
 **D27 — A 404 has no body; TP-036 stays red (2026-12-22).** `Should_Answer404_When_NoIssueCarriesTheName` reads a `Problem`
 out of the 404 of `acceptAreaProposal` and `dismissAreaProposal`. Both readings: these two 404s carry a body (the test);
 or a 404 is bodiless, as `openapi.yaml`'s `NotFound` response, which both operations reference, says (taken). G1 resolves
 it with the user.
+
+→ resolved 2026-12-23 (the user: "fix any CI failures"): the taken reading. The test asserts both `404`s are bodiless.
 
 **D28 — Two points the spec leaves open in the proposals (2026-12-22).** "Newest first": a proposal has no date of its own,
 so the group holding the most recently filed issue leads (the other reading, the most recently proposed, needs a column).
@@ -266,6 +270,8 @@ create marked anything. Both readings: with AI off, or once a person has given t
 or every create requests a sort and, with AI off, only the job is not enqueued (the spec's *Data flow*, §2 and Q3's
 TP-057, which expects `true`; taken). In the second case the four-values case also shows that a hand edit leaving nothing
 to fill does not end the wait: only `take` or `apply` does. G1 resolves it with the user.
+
+→ resolved 2026-12-23 (the user: "fix any CI failures"): the taken reading. Both cases expect `sortingPending: true`.
 
 **D30 — What the evaluation gates, and how it asks (2026-12-22).** Task E1 gives 80% for area and audience and also says
 to assert the summary. Both readings: a broken summary or a followed injection fails the run; or only the two rates AC21

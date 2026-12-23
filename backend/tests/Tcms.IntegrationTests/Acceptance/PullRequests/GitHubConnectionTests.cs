@@ -150,9 +150,9 @@ public sealed class GitHubConnectionTests : PullRequestTest
     [TestCase("Manager", "list", HttpStatusCode.OK)]
     [TestCase("Manager", "connect", HttpStatusCode.OK)]
     [TestCase("Manager", "disconnect", HttpStatusCode.NoContent)]
-    [TestCase("ManagerAssistant", "list", HttpStatusCode.OK)]
-    [TestCase("ManagerAssistant", "connect", HttpStatusCode.OK)]
-    [TestCase("ManagerAssistant", "disconnect", HttpStatusCode.NoContent)]
+    [TestCase("ManagerAssistant", "list", HttpStatusCode.Forbidden)]
+    [TestCase("ManagerAssistant", "connect", HttpStatusCode.Forbidden)]
+    [TestCase("ManagerAssistant", "disconnect", HttpStatusCode.Forbidden)]
     [TestCase("Member", "list", HttpStatusCode.Forbidden)]
     [TestCase("Member", "connect", HttpStatusCode.Forbidden)]
     [TestCase("Member", "disconnect", HttpStatusCode.Forbidden)]
@@ -174,11 +174,12 @@ public sealed class GitHubConnectionTests : PullRequestTest
     [Category("AC2"), Category("TP-004"), Category("TC-PRS-060"), Category("Q-1")]
     public async Task Should_AnswerTheStatusOfW7_When_AnActorTriesAnOperationOnAConnectedRepository(string who, string operation, HttpStatusCode expected)
     {
-        var solo = await Stage.ProjectAsync("SLO", ProjectShape.Solo);
-        var hook = await Flow.ConnectAsync(solo, "acme/solo");
+        // The CI credential is pinned to Yard: on any other project it reads 404, whatever it may do.
+        var project = who == "Ci" ? World.Yard : await Stage.ProjectAsync("SLO", ProjectShape.Solo);
+        var hook = await Flow.ConnectAsync(project, "acme/solo");
         var token = await TokenOfAsync(who);
 
-        var response = await Flow.Connections(token).AttemptAsync(operation, solo.Id, hook.RepositoryId, Cancellation);
+        var response = await Flow.Connections(token).AttemptAsync(operation, project.Id, hook.RepositoryId, Cancellation);
 
         Assert.That(response.StatusCode, Is.EqualTo(expected), $"{who} {operation}: {response.Content}");
     }

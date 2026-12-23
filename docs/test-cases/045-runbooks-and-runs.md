@@ -339,8 +339,8 @@ failed 0; 2 + 2 + 6 = 10.
   to sign in. Keep both on their machine.` · `Start the run with the build and the environment's name.` · `Extend
   the runbook: every check of every issue that is not evidence only is carried by a test` · `Show the tester the new
   and changed tests and wait for their go.` · `Run every test that carries an issue of this part` · `Finish:
-  evidence-only issues, assumptions with the tester's answers, deviations, what stays changed.` · `Draft bugs for
-  the tester to read. Log nothing yourself.`
+  evidence-only issues, assumptions with the tester's answers, deviations, what stays changed.` · ~~`Draft bugs for
+  the tester to read. Log nothing yourself.`~~ → removed by plan 046 (2026-12-23), so eight steps
 - **W-P2, runbook and run 1 finished** — W-P1's tool names and rules, and `Runbook so far`; under it, up to the next
   heading: `9 tests` · `run 1` · `DPT-3` · `DPT-5` · `wait`. Absent: `BOOK-MARKER-77` (no note or body text).
 - **W-P3, own procedure** `` Follow `docs/testing/backend.md` in this repository. `` — present: that line ·

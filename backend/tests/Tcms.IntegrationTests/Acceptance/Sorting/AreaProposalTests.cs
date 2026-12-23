@@ -270,12 +270,11 @@ public sealed class AreaProposalTests : ApplyTest
         var dismiss = await ManagerSorting.DismissRawAsync(World.Alpha, "Nothing", Cancellation);
 
         var areas = await AreasAsync();
-        var refusals = new[] { ApiClient.Deserialize<Problem>(accept), ApiClient.Deserialize<Problem>(dismiss) };
         Assert.Multiple(() =>
         {
             Assert.That(accept.StatusCode, Is.EqualTo(HttpStatusCode.NotFound), accept.Content);
             Assert.That(dismiss.StatusCode, Is.EqualTo(HttpStatusCode.NotFound), dismiss.Content);
-            Assert.That(refusals.Select(problem => problem.Status), Is.All.EqualTo(404), "problem status");
+            Assert.That(new[] { accept.Content, dismiss.Content }, Is.All.Null.Or.Empty, "a 404 has no body");
             Assert.That(areas.Values, Has.Count.EqualTo(2), "areas");
         });
     }

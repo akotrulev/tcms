@@ -209,6 +209,8 @@ a repository of the `SLO` project: a pinned token reaches no other project (`Per
 be `403` (reasoned, not run). The six: `Should_AnswerTheStatusOfW7_When_AnActorTriesAnOperationOnAConnectedRepository` for `("ManagerAssistant", list|connect|disconnect)` and
 `("Ci", list|connect|disconnect)`. Left red and read-only. Fix for G1 or a test task: `ManagerAssistant` → `403`, and stage the `Ci` rows on Yard (or expect `404`). Cost: six reds in the B2 filter.
 
+→ resolved 2026-12-23 (the user: "fix any CI failures"): the built reading. `ManagerAssistant` expects `403`; the `Ci` rows run on Yard and expect `403`.
+
 **D18 — B2 (2026-12-21): one new row in `ContractConventionTests.Pairing.cs`'s `DivergenceByDecision`.** Plan reading (B1's As built): `Tcms.ContractTests`'
 `Should_NameTheSameMembers…` goes green when B2 serves the operations, with `DivergenceByDecision` holding nothing new. Built reading: the contract declares a JSON body for
 `receiveGithubDelivery` and the handler reads the raw bytes, not a type, so the test reported "declares a JSON body and the handler reads no type". Binding a
@@ -233,6 +235,8 @@ cause as D17's second half; reasoned, not run on Yard). (2) `SeveralPullRequestT
 built reading: spec and plan §2 say an open or draft link from a fork "holds nothing back", so the partner's merge completes at once, the person's move
 back to In review follows, and the fork's merge elsewhere has no held merge to complete (the card stays In review). The same arrangement for a non-fork changer
 (WS7 × H) is green. Fix for G1 or a test task: stage the held merge with a non-fork pull request, or expect `=`. Cost: two reds in B3's filter.
+
+→ resolved 2026-12-23 (the user: "fix any CI failures"): the built reading. The `Ci` read is staged on Yard; the WS8 cell is `=h`: an open fork held nothing, so nothing completes.
 
 **D21 — B3 (2026-12-21): an equal `updated_at` is a repeat, not only an older one.** Plan reading (§2, spec `## Error handling`): "an event whose `updated_at` is
 older than the link's is ignored". Built reading: `Should_IgnoreOlderTreatEqualAsARepeatAndApplyNewer_When_OpenedFollowsAClosedAtTen` (TC-PRS-052) expects a

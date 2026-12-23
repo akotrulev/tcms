@@ -201,7 +201,7 @@ public sealed class FindingReadTests : ReadFindingTest
             Assert.That(PackPromptText.Found(prompt, RemovedStep), Is.Empty, $"the step is gone\n{prompt}");
             Assert.That(
                 PackPromptText.Flat(prompt),
-                Does.Match(PackPromptText.InOrder(PackPromptLiterals.DefaultProcedure.Take(8))),
+                Does.Match(PackPromptText.InOrder(PackPromptLiterals.DefaultProcedure)),
                 "the eight other steps of the default procedure stay");
         });
     }

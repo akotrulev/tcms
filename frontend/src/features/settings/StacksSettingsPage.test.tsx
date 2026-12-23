@@ -615,7 +615,9 @@ describe('the test procedure (044, S3)', () => {
     expect(await editor('Backend')).toHaveValue('Run `make check`.')
     expect(await editor('Frontend')).toHaveValue('')
     expect(screen.queryByRole('textbox', { name: 'Test procedure for Mobile' })).not.toBeInTheDocument()
-    expect(screen.getByTestId('StackSettings.DefaultProcedure')).toHaveTextContent('Log nothing yourself.')
+    expect(screen.getByTestId('StackSettings.DefaultProcedure')).toHaveTextContent(
+      'Finish: evidence-only issues, assumptions with the tester\'s answers, deviations, what stays changed.',
+    )
     expect(save('Backend')).toBeDisabled()
   })
 

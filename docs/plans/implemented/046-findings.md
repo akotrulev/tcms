@@ -326,6 +326,8 @@ reported in it", which agrees with (a): the test's data lacks that precondition.
 with the user: the test's finish names the bug, or §2 changes and a verdict can show a run that never reported on its
 issue.
 
+→ resolved 2026-12-23 (the user: "fix any CI failures"): (a) stands. The test's finish names the bug as not tested, which is `TC-FND-029`'s precondition.
+
 **D29 — What B3 did where the plan is silent or gave it to another task (2026-12-23, B3).** (a) A verdict's
 `findingId` and `findingNumber` are served now, not in B4: `TP-036` reads them. (b) The history of the found-in and
 the logged issue is a new action, `issue.finding_logged`. (c) A `NEW_BUG` whose stack cannot be used answers `400` on
@@ -349,6 +351,8 @@ assert the old text. Found by reading, not run. Acceptance: `PromptTests` (`Shou
 `Should_CarryTheNineSteps…`). Left as they are; G1 settles them with the user. Dropping the ninth literal from the two
 lists would leave Q3's `TP-058` (first eight) and `TP-059` green.
 
+→ resolved 2026-12-23 (the user: "fix any CI failures"): the spec's "The prompt" stands. The ninth step left both literal lists, and the unit tests assert the new report.
+
 **D32 — One request body binds `FindingInput` and `FindingUpdate` (2026-12-23, G1).** `ContractConventionTests` reports
 `FindingInput.rowVersion` and `FindingUpdate.runId` as server-only: B2 bound both schemas to `FindingReportBody`, and no
 task before G1 ran that test. Readings: split the record in two, or record the two members as divergences by decision,
@@ -365,6 +369,8 @@ spec's "The prompt" removes the step, so the literals move (test plan §7 expect
 plans' assertions stand until the user says. The user decides (G1's prompt). Moving them is: drop the ninth line from
 `PackPromptLiterals.DefaultProcedure` and `RunRdPrompt.DefaultProcedure`; re-point `PackPromptBuilderRunbookTests` to
 the new report text and eight steps; end the two web tests on the eighth step; exclude `release finding-note` in (a).
+
+→ resolved 2026-12-23 (the user: "fix any CI failures"): as D31: both web tests end on the eighth step. (a) lists `release finding-note`, which writes no pack note.
 
 **D34 — The palette's search row has its own test id (2026-12-23, G1).** `ModulesJourneys.test.tsx` `AC7 TP-007`, red on
 `master` since plan 050 (its D17), is green: the row `Search all test cases for “…”` is `Palette.SearchRow`, not

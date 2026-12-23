@@ -233,6 +233,8 @@ contents keep 041's order in every state, so the assertion means the set (`Is.Eq
 release lists its issues by number; no spec line or contract text says so, and it would change a page 041 built. The
 test's other assertions pass. The user decides in G1.
 
+→ resolved 2026-12-23 (the user: "fix any CI failures"): plan 041's order stands. The test asserts it: 1, 5, 3, 9, 10, 8.
+
 **D28 — What B4 took where the plan and spec are silent (2026-12-22, B4).** (a) A carried issue keeps
 `release_included_at` by its status kind, as §2 says, so a `FAILED` one that is still done (the move back was refused)
 goes **in** the next release; the B4 prompt's "a carried `FAILED` issue has it cleared" holds for the usual case. (b) A

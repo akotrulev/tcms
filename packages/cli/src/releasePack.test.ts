@@ -312,8 +312,9 @@ describe('release pack-save: its branches — TP-079', () => {
 
 describe('what no command does — TP-081', () => {
   it('sets no note or procedure and asks for no writing', () => {
+    // `release finding-note` (plan 046) writes a note on a finding, not on the pack.
     const names = COMMANDS.map((command) => command.name).filter((name) => /pack|procedure|note/.test(name));
 
-    expect(names.sort()).toEqual(['release pack', 'release pack-save']);
+    expect(names.sort()).toEqual(['release finding-note', 'release pack', 'release pack-save']);
   });
 });

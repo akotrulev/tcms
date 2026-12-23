@@ -23,8 +23,9 @@ public static class PackPromptLiterals
     public const string SheetMarker = "SHEET-MARKER-42";
 
     /// <summary>
-    /// The default procedure's nine steps in order, as plan 045's spec has them
-    /// (<c>docs/specs/2026-12-20-runbooks-and-runs-design.md</c>, "The prompt"); they replace 044's <c>W-6</c>.
+    /// The default procedure's eight steps in order: plan 045's spec
+    /// (<c>docs/specs/2026-12-20-runbooks-and-runs-design.md</c>, "The prompt"), which replace 044's <c>W-6</c>, without the ninth, which
+    /// plan 046's removed (<c>docs/specs/2026-12-20-findings-design.md</c>, "The prompt").
     /// </summary>
     public static IReadOnlyList<string> DefaultProcedure { get; } =
     [
@@ -36,7 +37,6 @@ public static class PackPromptLiterals
         "Show the tester the new and changed tests and wait for their go.",
         "Run every test that carries an issue of this part and every \"every run\" test of this stack. Report each as it finishes, with files for what a screen showed.",
         "Finish: evidence-only issues, assumptions with the tester's answers, deviations, what stays changed.",
-        "Draft bugs for the tester to read. Log nothing yourself.",
     ];
 
     /// <summary>How the assistant connects, reads and writes the sheet, reads the runbook and starts a run, which takes the part.</summary>

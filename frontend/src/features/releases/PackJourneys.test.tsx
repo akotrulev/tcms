@@ -112,7 +112,8 @@ const PROMPTS: Record<string, string> = {
 /** The spec's default procedure, its first and last steps. */
 const DEFAULT_FIRST_STEP =
   'Read every entry of the sheet and each issue it names, comments included; write any missing entry.'
-const DEFAULT_LAST_STEP = 'Log nothing yourself.'
+const DEFAULT_LAST_STEP =
+  'Finish: evidence-only issues, assumptions with the tester\'s answers, deviations, what stays changed.'
 
 // ── staged records ──────────────────────────────────────────────────────────
 

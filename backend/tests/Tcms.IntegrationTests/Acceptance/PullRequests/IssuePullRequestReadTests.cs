@@ -20,9 +20,10 @@ public sealed class IssuePullRequestReadTests : PullRequestTest
     [Category("AC18"), Category("TP-109"), Category("TC-PRS-062")]
     public async Task Should_ServeThePullRequest_When_TheReaderCanReadTheIssue(string who)
     {
-        var solo = await Stage.ProjectAsync("SLO", ProjectShape.Solo);
-        var hook = await Flow.ConnectAsync(solo, "acme/solo");
-        var key = await Flow.TaskInAsync(solo, "To do");
+        // The CI credential is pinned to Yard, so the issue it can read is one of Yard's.
+        var project = who == "Ci" ? World.Yard : await Stage.ProjectAsync("SLO", ProjectShape.Solo);
+        var hook = await Flow.ConnectAsync(project, "acme/solo");
+        var key = await Flow.TaskInAsync(project, "To do");
         await Flow.DeliverAsync(hook, hook.Opened(6201, $"{key} a", 1));
         var token = await TokenOfAsync(who);
 

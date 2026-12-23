@@ -139,7 +139,8 @@ public static class StateGridTables
         yield return Fork(criteria, plans, GridChange.MergedDefault, "In review", "D", "held");
         yield return Fork(criteria, plans, GridChange.MergedDefault, "In review", "OF", "→D");
         yield return Fork(criteria, plans, GridChange.MergedElsewhere, "In review", "N", "=");
-        yield return Fork(criteria, plans, GridChange.MergedElsewhere, "In review", "H", "→D");
+        // An open fork holds nothing back, so the other merge completed at once and this one finds none held.
+        yield return Fork(criteria, plans, GridChange.MergedElsewhere, "In review", "H", "=h");
     }
 
     private static TestCaseData Fork(string[] criteria, string[] plans, GridChange change, string status, string column, string code)

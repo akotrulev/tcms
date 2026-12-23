@@ -32,7 +32,7 @@ public static class IssueValuesByHandTests
                 Assert.That(issue.Area?.Name, Is.EqualTo("Payments"));
                 Assert.That(issue.Audience?.Name, Is.EqualTo("Internal"));
                 Assert.That(issue.Suggested, Is.Empty);
-                Assert.That(issue.SortingPending, Is.False);
+                Assert.That(issue.SortingPending, Is.True, "a create asks for sorting; with AI off only the job is not enqueued");
             });
         }
 
@@ -62,7 +62,7 @@ public static class IssueValuesByHandTests
                 Assert.That(issue.Stack?.Name, Is.EqualTo("Web"));
                 Assert.That(issue.Summary, Is.EqualTo("Operators can refund part of an order again"));
                 Assert.That(issue.Suggested, Is.Empty);
-                Assert.That(issue.SortingPending, Is.False);
+                Assert.That(issue.SortingPending, Is.True, "a create asks for sorting; with AI off only the job is not enqueued");
             });
         }
 

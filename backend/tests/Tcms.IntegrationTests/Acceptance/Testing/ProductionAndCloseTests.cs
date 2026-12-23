@@ -412,7 +412,7 @@ public sealed class ProductionAndCloseTests : StepTest
         var webNext = (Guid?)web.Next.Id;
         Assert.Multiple(() =>
         {
-            Assert.That(Keys(closed), Is.EqualTo(shop.Of(1, 3, 5, 8, 9, 10)), "what failed has left");
+            Assert.That(Keys(closed), Is.EqualTo(shop.Of(1, 5, 3, 9, 10, 8)), "what failed has left; the rest by audience, area, part and number");
             Assert.That(
                 new[] { closed.Testing.Passed, closed.Testing.Failed, closed.Testing.Retest, closed.Testing.NotTested, closed.Testing.ToTest },
                 Is.EqualTo(new[] { 4, 0, 0, 1, 1 }),

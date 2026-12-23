@@ -248,9 +248,10 @@ public abstract class LogFindingTest : RunStartTest
         await RunStartCloseAsync(unpassed);
     }
 
-    /// <summary>The tester's assistant finishes run 1, which records a verdict for the issues it did not fail.</summary>
+    /// <summary>The tester's assistant finishes run 1, reporting the bug, which no test of the run carries, as not tested.</summary>
     protected Task<RunbookRun> LogFinishTheRunAsync() =>
-        new RunFinClient(Api, NoraAssistant.Token).FinishAsync(Release, RunId, RunFinBodies.Finish(), Cancellation);
+        new RunFinClient(Api, NoraAssistant.Token).FinishAsync(
+            Release, RunId, RunFinBodies.Finish(issues: [RunFinBodies.Issue(Shop.Bug, "NOT_TESTED", "no data")]), Cancellation);
 
     /// <summary>The status of the project's workflow that work goes back to.</summary>
     protected async Task<Guid> LogWorkingStatusAsync()

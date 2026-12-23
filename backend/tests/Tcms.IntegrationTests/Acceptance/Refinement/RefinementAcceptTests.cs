@@ -641,13 +641,7 @@ public sealed class RefinementAcceptTests : ApiTest
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound), response.Content);
         Assert.That(unknown.StatusCode, Is.EqualTo(HttpStatusCode.NotFound), unknown.Content);
-        var problem = ApiClient.Deserialize<Problem>(response);
-        var unknownProblem = ApiClient.Deserialize<Problem>(unknown);
-        Assert.Multiple(() =>
-        {
-            Assert.That(problem.Type, Is.EqualTo(unknownProblem.Type));
-            Assert.That(problem.Title, Is.EqualTo(unknownProblem.Title));
-        });
+        Assert.That(new[] { response.Content, unknown.Content }, Is.All.Null.Or.Empty, "a 404 has no body, so the two read alike");
         Assert.That(await StateAsync(Story), Is.EqualTo(before));
     }
 

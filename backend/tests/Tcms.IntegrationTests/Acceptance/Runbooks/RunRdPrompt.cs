@@ -28,7 +28,7 @@ public static class RunRdPrompt
         "finish the run",
     ];
 
-    /// <summary>W-P1's nine default steps, in order.</summary>
+    /// <summary>W-P1's default steps, in order, without the ninth, which plan 046 removed.</summary>
     public static IReadOnlyList<string> DefaultProcedure { get; } =
     [
         "Read every entry of the sheet and each issue it names, comments included",
@@ -39,7 +39,6 @@ public static class RunRdPrompt
         "Show the tester the new and changed tests and wait for their go.",
         "Run every test that carries an issue of this part",
         "Finish: evidence-only issues, assumptions with the tester's answers, deviations, what stays changed.",
-        "Draft bugs for the tester to read. Log nothing yourself.",
     ];
 
     /// <summary>The two default steps W-P3 names as absent beside a stack's own procedure.</summary>

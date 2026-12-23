@@ -357,6 +357,8 @@ so an outsider and an unknown key do answer alike. The last assertion (nothing c
 code, the `404` returns before any transaction. A repair would compare the two `response.Content` strings, which
 is an assertion change and so is G1's to agree with the user. Cost: four reds until then.
 
+→ resolved 2026-12-23 (the user: "fix any CI failures"): the contract's reading. The test asserts both `404`s are bodiless, and so alike.
+
 **D27 — What B3 settles where the spec is silent (2026-12-23, B3).** (a) A proposed issue retyped to a type that
 takes no stack drops the proposed stack; a stack *sent* with such a type is `400` naming `items[n].stackId`.
 (b) `needs` only takes away: an entry that was not proposed is ignored; one naming neither or both of `itemId`
