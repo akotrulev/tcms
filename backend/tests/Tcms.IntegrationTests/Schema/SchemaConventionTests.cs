@@ -129,7 +129,7 @@ public sealed class SchemaConventionTests : InProcessTest
 
         Assert.Multiple(() =>
         {
-            Assert.That(instanceLevel, Has.Count.EqualTo(17), "ERD §0.1 lists seventeen instance-level tables");
+            Assert.That(instanceLevel, Has.Count.EqualTo(20), "ERD §0.1 lists twenty instance-level tables");
             Assert.That(stale, Is.Empty, "ERD §0.1 exceptions that name no table: a silent hole once a table is renamed");
         });
     }

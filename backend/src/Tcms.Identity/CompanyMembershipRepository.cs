@@ -8,8 +8,8 @@ namespace Tcms.Identity;
 internal sealed class CompanyMembershipRepository(TcmsDbContext db) : ICompanyMembershipRepository
 {
     /// <summary>
-    /// Through <c>tcms_companies_for_user</c>, which walks the ACTIVE companies asking the ordinary policed question for
-    /// each and restores <c>app.current_company</c> before it returns — RLS stays in force, and no bypass exists.
+    /// Through <c>tcms_companies_for_user</c>, which asks each company that holds a membership of the account the ordinary
+    /// policed question and restores <c>app.current_company</c> before it returns — RLS stays in force, and no bypass exists.
     /// backend/src/main/java/com/tcms/identity/CompanyMembershipRepository.java:84
     /// </summary>
     public async Task<IReadOnlyList<Guid>> FindCompanyIdsForUserAsync(Guid userId, CancellationToken cancellationToken) =>

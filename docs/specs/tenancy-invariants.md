@@ -39,6 +39,12 @@ wraps the read in `nullif(…, '')` for exactly this; without it such a query ra
 spellings and `SchemaConventionTests` pins the one predicate on all 109 policies; a green suite alone
 does not.
 
+**What must be answered before a company is known goes through a lookup**: an instance-level table that
+holds a key and its `company_id` and nothing else (`api_token_lookup`, `github_hook_lookup`, and since
+`V46` the three sign-in lookups). It only chooses which company to open; every other fact is read from
+the policed row afterwards. Never loop over the companies in a request: the cost grows with the instance,
+and before sign-in anybody can make it pay.
+
 **A query from a scope with no company throws `CompanyContextMissingException`**, before any SQL runs.
 The interceptor sets the company when a connection opens, so a read needs no transaction.
 `RepositoryTransactionTests` pins both. Code that opens a connection from the data source directly,
