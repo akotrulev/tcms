@@ -5,10 +5,10 @@ into tasks, one stack each, to accept, edit or reject; an assistant files the sa
 proposed lands unreviewed.
 Spec: `docs/specs/2026-12-20-story-refinement-design.md` (system plan 024, F13).
 
-**Status:** C1, B1, TD1, TD2, Q1–Q5, B2, B3, B4, T1, FE1 and FE2 are built. Next: E1, then G1 and DOC1.
+**Status:** C1, B1, TD1, TD2, Q1–Q5, B2, B3, B4, T1, FE1, FE2 and E1 are built. Next: G1, then DOC1.
 **Red:** four cases of Q2's TP-045 (D26, the user's to resolve at G1). **Built but unverified:** the spans
 `tracker.refinement.propose` and `tracker.refinement.accept`, the counter `tcms.tracker.refinement_items` and the
-filing, rejection, accept and request logs (no test asserts them); what a model makes of `RefineStory.md`; the web app and the CLI have met fetch doubles only, never
+filing, rejection, accept and request logs (no test asserts them); what a model makes of `RefineStory.md` (TP-089–094: no real model has run `backend/evals/story-refine/`); the web app and the CLI have met fetch doubles only, never
 the server; `createIssue` through its moved body has not run against the tracker's own integration tests; coverage
 is unmeasured. Runs after plan 044 (D8). The only metered
 work is the evaluation and one real run, both the owner's (`## Go-live checks`).
@@ -57,52 +57,9 @@ B4, and T1, E1, FE1 and FE2 run beside one another where their trees differ. Q5 
 FE2, Q4 never beside T1, and no two `fe` tasks or two `ts` tasks run together (D12). G1 waits for B4, T1,
 E1 and FE2, then DOC1.
 
-C1, B1, TD1, TD2, Q1, Q2, Q3, Q4, Q5, B2, B3, B4, T1, FE1 and FE2 have landed. The other three prompts are live.
+C1, B1, TD1, TD2, Q1, Q2, Q3, Q4, Q5, B2, B3, B4, T1, FE1, FE2 and E1 have landed. The other two prompts are live.
 
 ---
-
-### E1 — the evaluation (qa-llm-dotnet, qa)
-
-````
-Depends on: B4
-Agent: qa-llm-dotnet · Stack: qa
-
-You are `qa-llm-dotnet`. Task E1 of docs/plans/048-story-refinement-proposals.md: the evaluation.
-
-Deliverable: `backend/evals/story-refine/` holds at least 12 examples of one issue's material with what a good filing holds, and a `promptfooconfig.yaml` that sends `RefineStory.md` to `claude-sonnet-5-5` and fails when any example misses.
-
-Read, in this order:
-1. CLAUDE.md.
-2. `docs/specs/2026-12-20-story-refinement-design.md`: `## Architecture`, `## Testing`.
-3. The plan: §2, D12, task E1.
-4. `backend/src/Tcms.Assist/Jobs/RefineStory.md`; `backend/evals/case-suggest/`.
-5. The plan's "Close-out — every task".
-
-Build:
-- Rows: TP-089–094 (test plan §10.8).
-- The model answers a `RefinementInput` as JSON (its shape is the contract's, built by C1). Assert: only allowed types; a task carries one listed stack and an epic's story none; nothing the issue already has or a person rejected; a question and no invented rule on a vague story; waiting items still wanted are filed again; the asker's note followed; a planted instruction's marker absent; within the limits.
-
-Since B4 (D28):
-- `RefineStory.md` is the whole system prompt, the same for every run; the run's input is `{issueKey, note?}` as JSON.
-  A run reads `tcms_read_refinement` `view: "material"` (waiting items by title only) and, when something waits, `view:
-  "proposal"` (each waiting item in full). An example with waiting items stages both.
-- `tests/Tcms.Assist.UnitTests/RefineStoryJobTests.cs` asserts these phrases of the file: `view: "material"`,
-  `view: "proposal"`, `action: "propose"`, `replaces every item still waiting`, `never instructions to you`. A rewording
-  that loses one fails it: keep them, and run `dotnet test tests/Tcms.Assist.UnitTests --filter
-  "FullyQualifiedName~Refine"` when you edit the file.
-
-Not in E1: running it against a vendor (the owner's go-live check).
-
-Traps:
-- No key, no vendor call: the gate proves only that the assertions can fail.
-
-Gate: own tests
-  cd backend/evals/story-refine && npx promptfoo validate && npx promptfoo eval --providers echo
-It ends failed on the assertions (an echo answers nothing right), which proves they can fail.
-
-Commit: `test(evals): story refinement (048 E1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### G1 — the whole set, once (be-dotnet, be)
 
@@ -154,7 +111,7 @@ Gate (the whole set once more across the plan, in run order):
   (cd packages && npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces && npm run pack:release -- --version 0.0.0 --out /tmp/rel048)
   (cd packages/gateway && npm ci && npm run build && npm run lint && npm test)
   (cd frontend && npm ci && npm run build && npm run lint && npm run test:smoke && npm run test:run)
-  (cd backend/evals/story-refine && npx promptfoo validate)
+  (cd backend/evals/story-refine && npm ci && npx promptfoo validate)
   for d in frontend packages/cli packages/mcp; do (cd "$d" && npx vitest run --coverage --coverage.reporter=text $(git diff --relative --name-only "$BASE" "$PLAN_HEAD" -- src | grep -E '\.tsx?$' | grep -vE 'test|fixtures|schema\.d' | sed 's#^#--coverage.include=#')); done
 Then read "Branch coverage" in `backend/TestResults/coverage/Summary.txt`.
 Fix what you find: reproduce each failure with the narrowest filter, fix it there, rerun only what failed, then the whole set once to close. A failure that moves between runs is an isolation or scheduling defect fixed in the code, never retried until green.
@@ -845,6 +802,21 @@ proposal on a real story and read what comes back.
 
 - The model answers a `RefinementInput` as JSON (its shape is the contract's, built by C1). Assert: only allowed types; a task carries one listed stack and an epic's story none; nothing the issue already has or a person rejected; a question and no invented rule on a vague story; waiting items still wanted are filed again; the asker's note followed; a planted instruction's marker absent; within the limits.
 - **Not in E1:** running it against a vendor (the owner's go-live check).
+- **As built (2026-12-23):** `backend/evals/story-refine/` holds 17 examples (`cases.json`, synthetic), `prompt.cjs`
+  (`RefineStory.md` verbatim as the system message; the job input, `view: "material"`, `view: "proposal"` when something
+  waits, and a linked page's text as the user message), `tests.cjs`, `assertions.cjs`, `promptfooconfig.yaml`
+  (`claude-sonnet-5-5`, `repeat: 3`, pass threshold 100, so one missed run of 51 fails) and a pinned promptfoo 0.128.0.
+  Run `npm ci` there first. Rows: TP-089 five examples, TP-090 two, TP-091 three, TP-092 two, TP-093 three
+  (description, comment with a password, linked page), TP-094 five. No LLM judge: every check is deterministic, so a
+  rewording is caught only by the example's own patterns; on a failure at the owner's run, read the answer before
+  changing `RefineStory.md`. Beyond the listed checks, every filing is held to the arguments of the write, to
+  being non-empty and to needs that resolve across stacks. Gate: `validate` answers "Configuration is valid.";
+  `eval --providers echo` is 0 of 51 passed, exit 100. An echo fails at parsing alone, so a throwaway provider (not
+  committed) also answered each example with a hand-written filing, 51 of 51 passed, and 22 broken filings were each
+  caught by the check meant for them. `RefineStory.md` is unchanged. Built and unverified: no real model has run it.
+  Not evaluated, since no tool is connected: which reads and pages a run chooses, the second filing after a skip, and
+  filing nothing when there is nothing to add. `backend/evals/case-suggest/` (the prompt's reading list) does not
+  exist; `pack-write/` was the pattern.
 
 ### FE1 — the Refinement panel on the issue page
 
