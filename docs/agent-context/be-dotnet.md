@@ -1077,6 +1077,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   or a redaction, or an excluded table.
 
 ## Session log
+- 2026-12-23 · GATE · 045 G1: `master` with 048 merged (`0b98f069`), compiled and linted, no test run (045 D40). Merged tree: 32 migrations (`V40` refinement, `V41` runbooks), 128 company-owned tables, 59 MCP tools; a `new ApiTokenPrincipal(...)` needs `Purpose`.
 - 2026-12-23 · GATE (045 G1) · Cache verdict DELTA (045 B5 and E1 committed; fingerprints unchanged). Fold, whole set, 044 prompt tests re-bound, V40→V41; 87.1% .NET, 95.0% web, 97.2% of changed package lines; no product code changed in `backend/src`.
 - 2026-12-23 · BUILD (045 B5) · Cache verdict DELTA (045 B4 committed; fingerprints unchanged). Run marks, pack checks, run evidence, reporting prompt, `noScreen` in `WritePack.md`; build + format clean, 61 filtered tracker unit (5 044 reds, D33), 30 `WritePack`, 9 045Q4, 157 architecture.
 - 2026-12-23 · BUILD (045 B4) · finish, confirm, verdict `runId`; `not_run` added to V40 (D29); 160 run unit, 24 Q3, 157 architecture; D29–D32.
