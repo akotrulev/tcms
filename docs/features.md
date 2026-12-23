@@ -210,6 +210,8 @@ these signals:
 - An agent can file a proposed test case for a person to review
 - Proposals are listed, reviewed, and then accepted into the repository or rejected — nothing an
   agent writes lands unreviewed
+- A proposal can name the issue it is for, with why (2026-12-23, plan 047): a reviewer accepts it as filed or edits it
+  first, and the accepted case is linked to the issue. See *Test cases for issues*
 
 ## Organising Cases
 
@@ -821,6 +823,36 @@ run the prompt; no test has run on this and the story refinement work together. 
 mark or count waiting issues; a test nobody reports does not count against a pass; a failure that waits stops no close
 and carries nothing unless the issue is must-test.
 
+### Test cases for issues
+
+(2026-12-23, plan 047. Guide: `docs/business-model/areas/release-cases.md`.)
+
+- **Ask.** A Member presses **Suggest cases** on a story-level issue's page, on a cut release's issue in the result
+  panel, or on a release area or part, which asks for each of its issues with no linked case and nothing to review.
+  Nothing is suggested by itself. One request at a time per issue; it runs on the asker's own key and waits without one.
+  Needs AI switched on
+- **What comes back** — existing cases of the issue's area (not deprecated, at most 200 looked at; with no area, the
+  whole project searched), each with a reason, and a proposed new case where an acceptance criterion or a sheet check
+  has no case. An issue holds at most 20 waiting suggestions and 10 waiting proposals
+- **Review.** A signed-in person accepts or rejects; a proposed case can be edited in the case editor before it is
+  accepted, and becomes a draft case. A rejected suggestion is not made again, and a proposal of a rejected title is
+  refused. Assistants and pipelines never decide. Cases are still linked by hand too
+- **On a cut release** each issue shows its case counts, a story counting its tasks' cases. A case's result is the
+  newest one for the release's version and stack (a result with no stack counts while one stack has that version),
+  and not from before the issue was last done; CI results count. A save or clear of a verdict that moves the issue to
+  done cuts nothing off
+- **Verdict.** On a done issue **Use these results** fills *Failed* (any case failed) or *Passed* (all passed) and a note;
+  the tester still picks what was checked and saves. A run never records a verdict
+- **Run** an issue's cases, or a part's, as one test run for the release's version and stack; an issue offers an
+  unfinished run that already holds them. The approved-cases rule and its override apply. A closed release shows cases
+  and results only
+- **Command line:** `issue cases KEY [--stack NAME --release V]` prints linked and waiting cases and, with a release,
+  results. Its `--json` is now an object of linked, waiting and proposed (plus the release) → ~~an array of linked
+  cases~~. **Assistants:** `tcms_read_case_suggestions` (`waiting`, `material`, `release`) and
+  `tcms_write_case_suggestions` (`suggest`, `propose`)
+- **Built but unverified:** nothing has been run against a running server or looked at in a browser, and no real model
+  has written a suggestion
+
 ## Delivery analytics
 
 Four figures on one screen, answering whether a project is converging on its next release. They are
@@ -1196,7 +1228,7 @@ re-deriving it, and the in-app guide is compared to the registry by a test in bo
 *Reading* — `whoami` · `format` (what a payload must look like, reaching no instance) ·
 `project list` · `case list` · `case show` · `library list` (the condition library) · `suite list` ·
 `suite show` · `plan list` · `run list` · `doc list` · `doc show` · `proposal list` ·
-`proposal show` · `issue list` (`--blocked`) · `issue show` · `issue files` · `issue file-get` · **`board list`** · **`board show`** ·
+`proposal show` · `issue list` (`--blocked`) · `issue show` · `issue cases` (with `--stack` and `--release`, 2026-12-23, plan 047) · `issue files` · `issue file-get` · **`board list`** · **`board show`** ·
 **`backlog`** · **`label list`** · `stack list` · `release list` · `release show` (by stack and version)
 
 *Writing* — `case edit` · `case propose` · `suite create` · `suite edit` · `suite status` ·
@@ -1236,7 +1268,7 @@ contract, which is the contract's shape and not a handler's answer.
 
 ## AI Agent Access (MCP Server)
 
-An MCP server exposing ~~**26 tools**~~ ~~→ **28**~~ ~~→ **45**~~ → ~~**51**~~ → ~~**56**~~ → **59** (2026-12-23, plan 045; ~~25 reading and 27 writing~~ 26 reading, 29 writing and 4 of orientation; the help guide's MCP
+An MCP server exposing ~~**26 tools**~~ ~~→ **28**~~ ~~→ **45**~~ → ~~**51**~~ → ~~**56**~~ → ~~**59**~~ → **61** (2026-12-23, plan 047; ~~25 reading and 27 writing~~ ~~26 reading, 29 writing~~ 27 reading, 30 writing and 4 of orientation; the help guide's MCP
 section is the pinned copy — `guideCopies.test.ts` compares it to the registry, and this paragraph
 went stale at 28 while the registry grew to 44), over stdio or HTTP, so an AI assistant can work with
 TCMS directly.
@@ -1247,21 +1279,21 @@ capabilities) · `tcms_shape` (what a payload of a given kind must look like, re
 report on it — also reaching no instance; the same five are MCP **prompts**, `tcms://process/*`
 resources and `tcms process` on the CLI)
 
-*Reading (~~21~~ → ~~23~~ → 26)* — `tcms_search_cases` · `tcms_open_case` · `tcms_list_suites` · `tcms_list_library` ·
+*Reading (~~21~~ → ~~23~~ → ~~26~~ → 27)* — `tcms_search_cases` · `tcms_open_case` · `tcms_list_suites` · `tcms_list_library` ·
 `tcms_list_artifacts` · `tcms_doc_tree` · `tcms_open_doc_page` · `tcms_list_plans` · `tcms_open_run` ·
 `tcms_read_issue` · `tcms_issue_files` · `tcms_issue_file_read` · `tcms_read_board` · `tcms_read_release` · `tcms_read_timesheet` ·
 `tcms_read_time_rollup` · `tcms_read_staffing` · `tcms_read_client` · `tcms_read_billing` ·
 `tcms_read_rate_card` · `tcms_read_analytics` · `tcms_list_proposals` · `tcms_triage` · `tcms_read_refinement`
-(plan 048) · `tcms_read_pack` (plan 044) · `tcms_read_runbook` (plan 045)
+(plan 048) · `tcms_read_pack` (plan 044) · `tcms_read_runbook` (plan 045) · `tcms_read_case_suggestions` (plan 047)
 
-*Writing (~~20~~ → ~~24~~ → 29)* — `tcms_write_case` · `tcms_write_suite` · `tcms_write_doc_page` · `tcms_write_plan` ·
+*Writing (~~20~~ → ~~24~~ → ~~29~~ → 30)* — `tcms_write_case` · `tcms_write_suite` · `tcms_write_doc_page` · `tcms_write_plan` ·
 `tcms_write_run` · `tcms_record_result` · `tcms_review_comment` · `tcms_review_verdict` ·
 `tcms_write_issue` (actions `block` and `unblock`, 2026-12-21; `move-card` takes a `stack`) · `tcms_issue_attach` · `tcms_issue_file_remove` · `tcms_comment_edit` ·
 `tcms_comment_delete` · `tcms_write_backlog` · `tcms_write_release` · `tcms_write_artifact` ·
 `tcms_write_timesheet` · `tcms_approve_timesheet` · `tcms_write_allocation` · `tcms_write_absence` ·
 `tcms_write_client` · `tcms_write_billing` · `tcms_write_rate_card` · `tcms_report` · `tcms_write_refinement` ·
 `tcms_write_sorting` (plan 040) · `tcms_write_pack` (plan 044) · `tcms_write_runbook` · `tcms_write_runbook_run` (plan 045)
-(plan 048)
+(plan 048) · `tcms_write_case_suggestions` (plan 047)
 
 **Story refinement over MCP** (2026-12-23, plan 048). `tcms_read_refinement` takes `view: proposal` (what waits and
 what was decided) or `material` (what a proposal is written from); `tcms_write_refinement` files a proposal and answers

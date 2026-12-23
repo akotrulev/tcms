@@ -1,6 +1,6 @@
 # AREA-004 — Test Execution
 
-**Created:** 2026-08-03 · **Last updated:** 2026-12-20 (project roles; upload limit) · **Owned by:** `be-shared-business-documentation`
+**Created:** 2026-08-03 · **Last updated:** 2026-12-23 (runs started from a release) · **Owned by:** `be-shared-business-documentation`
 **Derived from:** code by `be-documenter` @ `93444b2` on 2026-08-03
 
 Covers the `execution` module: test plans, test runs and their executions (per-case results),
@@ -52,6 +52,10 @@ run once it's done.
 9. **View a case's or suite's authored version history** — `CaseHistoryController.java`,
    `SuiteHistoryController.java` (not independently re-traced this session beyond what
    `CaseController.versions` already covers under AREA-003).
+10. **Start a run from a cut release**, over the cases linked to an issue or to a release area part,
+    for the release's version and stack. A project that runs only approved cases refuses it unless
+    overridden. See [Releases: test cases for each issue](release-cases.md#run-the-linked-cases).
+    `frontend/src/features/releases/useRunCases.ts` `#observed` @ `e12dc2f2`.
 
 ## Business rules
 

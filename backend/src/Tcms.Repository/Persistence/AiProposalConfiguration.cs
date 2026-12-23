@@ -21,6 +21,8 @@ internal sealed class AiProposalConfiguration : IEntityTypeConfiguration<AiPropo
             .IsDescending(false, false, true)
             .HasFilter("(status = 'PENDING'::text)");
 
+        builder.HasIndex(e => new { e.CompanyId, e.IssueId, e.Status }, "ix_ai_proposal_issue").HasFilter("(issue_id IS NOT NULL)");
+
         builder.Property(e => e.Id)
             .HasColumnName("id")
             .ValueGeneratedNever();
@@ -83,6 +85,12 @@ internal sealed class AiProposalConfiguration : IEntityTypeConfiguration<AiPropo
         builder.Property(e => e.Verifies)
             .HasColumnName("verifies")
             .HasColumnType("jsonb");
+
+        builder.Property(e => e.IssueId)
+            .HasColumnName("issue_id");
+
+        builder.Property(e => e.Reason)
+            .HasColumnName("reason");
 
         builder.HasOne<TestCase>().WithMany()
             .HasForeignKey(d => d.AcceptedCaseId)

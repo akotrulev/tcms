@@ -5,6 +5,7 @@ using Tcms.Http.Contract;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 using Tcms.Tracker.Issues;
+using Tcms.Tracker.Releases.Cases;
 using VerificationLinkRow = Tcms.Tracker.Persistence.VerificationLink;
 
 namespace Tcms.Tracker.Releases;
@@ -14,11 +15,11 @@ namespace Tcms.Tracker.Releases;
 /// the issue, so writing is <c>issue:write</c> and reading <c>project:read</c>; there is no <c>link:*</c> key.
 /// </summary>
 internal sealed class VerificationService(
-    TcmsDbContext db, ProjectScope scope, ReleaseFacts facts, ICompanyContext companyContext) : IVerificationService
+    TcmsDbContext db, ProjectScope scope, ReleaseFacts facts, IssueCaseLinks links, ICompanyContext companyContext)
+    : IVerificationService
 {
     private const string Read = "project:read";
     private const string WriteIssue = "issue:write";
-    private const string LinkKey = "issue_link_pkey";
 
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
 
@@ -27,7 +28,7 @@ internal sealed class VerificationService(
         await db.LiveByKeyAsync(key, cancellationToken) is { } issue
             ? await scope.GatedAsync(
                 userId, issue.ProjectId, Read,
-                project => LinkedCasesOfAsync(project.Id, issue.Id, cancellationToken), cancellationToken)
+                project => links.ViewsAsync(project.Id, issue.Id, cancellationToken), cancellationToken)
             : new TrackerGate<IReadOnlyList<IssueTestCase>>.Unreachable();
 
     public async Task<TrackerGate<VerificationOutcome>> ReplaceAsync(
@@ -36,6 +37,14 @@ internal sealed class VerificationService(
             ? await scope.GatedAsync(
                 userId, issue.ProjectId, WriteIssue,
                 project => ApplyReplaceAsync(project.Id, issue.Id, input, cancellationToken), cancellationToken)
+            : new TrackerGate<VerificationOutcome>.Unreachable();
+
+    public async Task<TrackerGate<VerificationOutcome>> AddAsync(
+        Guid userId, string key, IssueTestCasesInput input, CancellationToken cancellationToken) =>
+        await db.LiveByKeyAsync(key, cancellationToken) is { } issue
+            ? await scope.GatedAsync(
+                userId, issue.ProjectId, WriteIssue,
+                project => ApplyAddAsync(project.Id, issue.Id, input, cancellationToken), cancellationToken)
             : new TrackerGate<VerificationOutcome>.Unreachable();
 
     public Task<TrackerGate<IReadOnlyList<CaseVerification>>> VerificationsInAsync(
@@ -50,13 +59,9 @@ internal sealed class VerificationService(
         Guid projectId, Guid issueId, IssueTestCasesInput input, CancellationToken cancellationToken)
     {
         var wanted = input.CaseIds.Distinct().ToList();
-        var known = await facts.CasesOfAsync(projectId, wanted, cancellationToken);
-        var foreign = wanted.Count(caseId => !known.ContainsKey(caseId));
-        if (foreign > 0)
+        if (await RefusedAsync(projectId, wanted, cancellationToken) is { } refused)
         {
-            return new VerificationOutcome.Invalid(FieldErrors.One(
-                "caseIds",
-                $"{foreign} of those cases belong to another project, or have been deleted. Link only cases from this project."));
+            return refused;
         }
 
         await using var transaction = await WriteTransaction.BeginAsync(db, cancellationToken);
@@ -64,30 +69,51 @@ internal sealed class VerificationService(
             .Where(link => link.IssueId == issueId && link.TargetType == VerificationLinkRow.TestCase)
             .ExecuteDeleteAsync(cancellationToken);
         db.AddRange(wanted.Select(caseId => VerificationLinkRow.ToCase(CompanyId, issueId, caseId)));
+        return await SaveLinksAsync(transaction, projectId, issueId, cancellationToken);
+    }
+
+    /// <summary>The cases added to what is linked, one already linked kept; one foreign case refuses them all.</summary>
+    private async Task<VerificationOutcome> ApplyAddAsync(
+        Guid projectId, Guid issueId, IssueTestCasesInput input, CancellationToken cancellationToken)
+    {
+        var wanted = input.CaseIds.Distinct().ToList();
+        if (await RefusedAsync(projectId, wanted, cancellationToken) is { } refused)
+        {
+            return refused;
+        }
+
+        await using var transaction = await WriteTransaction.BeginAsync(db, cancellationToken);
+        await links.AddMissingAsync(issueId, wanted, cancellationToken);
+        return await SaveLinksAsync(transaction, projectId, issueId, cancellationToken);
+    }
+
+    private async Task<VerificationOutcome?> RefusedAsync(
+        Guid projectId, IReadOnlyCollection<Guid> wanted, CancellationToken cancellationToken)
+    {
+        var known = await facts.CasesOfAsync(projectId, wanted, cancellationToken);
+        var foreign = wanted.Count(caseId => !known.ContainsKey(caseId));
+        return foreign == 0
+            ? null
+            : new VerificationOutcome.Invalid(FieldErrors.One(
+                "caseIds",
+                $"{foreign} of those cases belong to another project, or have been deleted. Link only cases from this project."));
+    }
+
+    private async Task<VerificationOutcome> SaveLinksAsync(
+        WriteTransaction transaction, Guid projectId, Guid issueId, CancellationToken cancellationToken)
+    {
         try
         {
             await db.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException race) when (race.InnerException is PostgresException { ConstraintName: LinkKey })
+        catch (DbUpdateException race) when (race.InnerException is PostgresException { ConstraintName: IssueCaseLinks.LinkKey })
         {
             return new VerificationOutcome.Stale();
         }
 
-        var views = await LinkedCasesOfAsync(projectId, issueId, cancellationToken);
+        var views = await links.ViewsAsync(projectId, issueId, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return new VerificationOutcome.Replaced(views);
-    }
-
-    private async Task<IReadOnlyList<IssueTestCase>> LinkedCasesOfAsync(
-        Guid projectId, Guid issueId, CancellationToken cancellationToken)
-    {
-        var caseIds = await db.Set<VerificationLinkRow>()
-            .Where(link => link.IssueId == issueId && link.TargetType == VerificationLinkRow.TestCase)
-            .Select(link => link.TargetId)
-            .ToListAsync(cancellationToken);
-        var cases = await facts.CasesOfAsync(projectId, caseIds, cancellationToken);
-        var results = await facts.LastResultsOfAsync(cases.Keys.ToList(), cancellationToken);
-        return VerificationViews.LinkedCases(cases.Values, results);
     }
 
     private async Task<IReadOnlyList<CaseVerification>> VerificationsOfAsync(Guid projectId, CancellationToken cancellationToken)

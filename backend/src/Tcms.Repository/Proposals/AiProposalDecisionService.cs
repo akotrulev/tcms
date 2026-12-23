@@ -27,7 +27,8 @@ namespace Tcms.Repository.Proposals;
 /// <para>
 /// A claim is checked here and written elsewhere: a <c>doc_link</c> is the documentation module's row, so accept resolves every claim against the
 /// project before the create, as field errors on <c>verifies[n].blockId</c>, and records <c>repository.proposal_accepted</c> for that module's
-/// handler. A proposal either becomes a case with all of its links or stays a proposal.
+/// handler. A proposal either becomes a case with all of its links or stays a proposal. The same event names the issue a case was
+/// proposed for (plan 047), and the tracker module links the two.
 /// </para>
 /// <para>
 /// The create is handed a key derived from the proposal id, so two reviewers pressing Accept together produce one case. The create commits on its
@@ -57,8 +58,10 @@ internal sealed class AiProposalDecisionService(
 
     private Guid CompanyId => companyContext.CompanyId ?? throw new CompanyContextMissingException();
 
-    public Task<ProposalWrite> AcceptAsync(Guid userId, Guid projectId, Guid proposalId, CancellationToken cancellationToken) =>
-        DecideAsync(Accepted, userId, projectId, proposalId, (proposal, ct) => AcceptOneAsync(userId, proposal, ct), cancellationToken);
+    /// <param name="edited">The case the reviewer edited, created in place of the filed one, or null to accept it as filed.</param>
+    public Task<ProposalWrite> AcceptAsync(
+        Guid userId, Guid projectId, Guid proposalId, CaseRequest? edited, CancellationToken cancellationToken) =>
+        DecideAsync(Accepted, userId, projectId, proposalId, (proposal, ct) => AcceptOneAsync(userId, proposal, edited, ct), cancellationToken);
 
     public Task<ProposalWrite> RejectAsync(Guid userId, Guid projectId, Guid proposalId, string? note, CancellationToken cancellationToken) =>
         DecideAsync(Rejected, userId, projectId, proposalId, (proposal, ct) => RejectOneAsync(userId, proposal, note, ct), cancellationToken);
@@ -109,7 +112,8 @@ internal sealed class AiProposalDecisionService(
         return proposal is null ? new ProposalWrite.NotFound() : await decision(proposal, cancellationToken);
     }
 
-    private async Task<ProposalWrite> AcceptOneAsync(Guid userId, AiProposal proposal, CancellationToken cancellationToken)
+    private async Task<ProposalWrite> AcceptOneAsync(
+        Guid userId, AiProposal proposal, CaseRequest? edited, CancellationToken cancellationToken)
     {
         if (proposal.Status == AiProposal.Rejected)
         {
@@ -123,7 +127,7 @@ internal sealed class AiProposalDecisionService(
                 : new ProposalWrite.AlreadyDecided(AiProposal.Accepted);
         }
 
-        if (ReadPayload(proposal) is not { } payload)
+        if ((edited ?? ReadPayload(proposal)) is not { } payload)
         {
             return Invalid("testCase", "This proposal can no longer be read as a test case. Reject it.");
         }
@@ -140,31 +144,38 @@ internal sealed class AiProposalDecisionService(
             CaseWrite.NotFound => new ProposalWrite.NotFound(),
             CaseWrite.Forbidden => new ProposalWrite.Forbidden(),
             CaseWrite.Invalid invalid => new ProposalWrite.Invalid(invalid.Errors),
-            CaseWrite.Created created => new ProposalWrite.Accepted(await RecordAcceptedAsync(userId, proposal, claims, created.View, cancellationToken)),
-            CaseWrite.Replayed replayed => new ProposalWrite.Accepted(await RecordAcceptedAsync(userId, proposal, claims, replayed.View, cancellationToken)),
+            CaseWrite.Created created => new ProposalWrite.Accepted(await RecordAcceptedAsync(userId, proposal, claims, created.View, edited is not null, cancellationToken)),
+            CaseWrite.Replayed replayed => new ProposalWrite.Accepted(await RecordAcceptedAsync(userId, proposal, claims, replayed.View, edited is not null, cancellationToken)),
             var other => throw new InvalidOperationException($"A {other.Name} case write was mapped as an accept."),
         };
     }
 
     private async Task<CaseView> RecordAcceptedAsync(
-        Guid userId, AiProposal proposal, IReadOnlyList<ProposalClaim> claims, CaseView created, CancellationToken cancellationToken)
+        Guid userId, AiProposal proposal, IReadOnlyList<ProposalClaim> claims, CaseView created, bool edited,
+        CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         proposal.Accept(created.Id, userId, now);
+        var changes = new JsonObject { ["caseKey"] = created.Key, ["verdictSource"] = proposal.VerdictSource, ["verifies"] = claims.Count };
+        if (edited)
+        {
+            changes["edited"] = true;
+        }
+
         db.Add(AuditEventEntity.Record(
             ids.NewId(), CompanyId, proposal.ProjectId, userId, token.Token?.TokenId, "ai_proposal.accepted", AuditTarget, [proposal.Id],
-            new JsonObject { ["caseKey"] = created.Key, ["verdictSource"] = proposal.VerdictSource, ["verifies"] = claims.Count }.ToJsonString(), now));
+            changes.ToJsonString(), now));
 
-        // Nothing when nothing was claimed: an event whose handler would iterate an empty list is a whole delivery cycle to do nothing and a row per
-        // accepted proposal that says something happened. Recorded inside this transaction, so the notice and the decision commit together.
-        if (claims.Count > 0)
+        // Nothing when nothing was claimed and no issue is named: an event no handler has anything to do for is a whole delivery cycle and a row
+        // per accepted proposal that says something happened. Recorded inside this transaction, so the notice and the decision commit together.
+        if (claims.Count > 0 || proposal.IssueId is not null)
         {
             outbox.Record(
                 ProposalAcceptedEvent.Aggregate,
                 proposal.Id,
                 OutboxEvents.ProposalAccepted,
-                new ProposalAcceptedEvent(proposal.Id, proposal.ProjectId, created.Id, userId, claims));
+                new ProposalAcceptedEvent(proposal.Id, proposal.ProjectId, created.Id, userId, claims, proposal.IssueId));
         }
 
         await db.SaveChangesAsync(cancellationToken);

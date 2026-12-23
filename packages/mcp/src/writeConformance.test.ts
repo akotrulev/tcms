@@ -61,6 +61,7 @@ import {
   caseDetail,
   casePage,
   caseStatus,
+  caseSuggestionsOutcome,
   caseSummary,
   docPage,
   docPageSummary,
@@ -958,6 +959,27 @@ const INVOCATIONS: Record<string, Invocation> = {
         body: releaseContents({ status: 'CUT', issues: [releaseIssue({ part: 2 })] }),
       },
     },
+  },
+  'tcms_write_case_suggestions.suggest': {
+    tool: 'tcms_write_case_suggestions',
+    input: {
+      action: 'suggest', issue: 'ACME-124',
+      suggestions: [{ caseKey: 'TC-42', reason: 'Checks the refund.' }],
+    },
+    path: '/issues/ACME-124/case-suggestions',
+    routes: { 'POST /issues/ACME-124/case-suggestions': { status: 200, body: caseSuggestionsOutcome() } },
+  },
+  'tcms_write_case_suggestions.propose': {
+    tool: 'tcms_write_case_suggestions',
+    input: {
+      action: 'propose', issue: 'ACME-124', reason: 'No case covers support.',
+      testCase: {
+        title: 'Support cannot edit a refund', stepFormat: 'STRUCTURED', priority: 'MEDIUM',
+        automationStatus: 'MANUAL', steps: [{ action: 'Open the list.', expectedResult: 'Read only.' }],
+      },
+    },
+    path: '/ai-proposals',
+    routes: { 'POST /ai-proposals': { status: 201, body: proposal() } },
   },
   'tcms_write_pack.save': {
     tool: 'tcms_write_pack',

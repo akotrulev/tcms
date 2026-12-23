@@ -1,6 +1,6 @@
 # System Overview — TCMS
 
-**Created:** 2026-08-03 · **Last updated:** 2026-12-23 (area 21) · **Owned by:** `be-shared-business-documentation`
+**Created:** 2026-08-03 · **Last updated:** 2026-12-23 (area 24) · **Owned by:** `be-shared-business-documentation`
 **Derived from:** code by `be-documenter` @ `93444b2` on 2026-08-03
 
 ## What this system is, for whom
@@ -48,6 +48,7 @@ line this session).
 | AREA-021 | [Story refinement](areas/story-refinement.md) | A Member asks for acceptance criteria and a breakdown of an epic or story, or an assistant files them; a person accepts, edits or rejects each item |
 | AREA-022 | [Releases: runs of a part, and what waits for you](areas/release-runs.md) | A tester's assistant runs one part of a cut release and reports back; passes are recorded, failures and must-test screens wait for a person |
 | AREA-023 | [Runbooks: the tests kept for each area](areas/runbooks.md) | The notes and test scripts an assistant runs for an area, kept from release to release and corrected by Members |
+| AREA-024 | [Releases: test cases for each issue](areas/release-cases.md) | Cases are suggested or proposed for an issue and a person decides; a cut release shows how they did and they can be run from it |
 
 **Parked, not documented:** ~~the `work` module (kanban board / work items)~~ → its backlog and time (descriptions, comments and files are AREA-007, 2026-12-20; boards, statuses and Blocked are AREA-011, 2026-12-21; pull requests are AREA-012, 2026-12-21) — flagged by
 the requester as in-flight/uncommitted on 2026-08-03; and `/reports` — designed but not implemented
@@ -69,7 +70,7 @@ session).
 ## Project roles
 
 A project has two roles, Manager and Member (since 2026-12-20). A Member does the project's work; a
-Manager also runs its settings, stacks, people, CI credentials, time approval and audit trail. Releases are edited by a Member, and a Manager cuts them (plan 041); a Member records test results (a finished runbook run records passes too, plan 045), marks a release as in production and closes it (plan 043). A Member reads and
+Manager also runs its settings, stacks, people, CI credentials, time approval and audit trail. Releases are edited by a Member, and a Manager cuts them (plan 041); a Member records test results (a finished runbook run records passes too, plan 045), marks a release as in production and closes it (plan 043). A Member accepts or rejects the test cases suggested or proposed for an issue (plan 047). A Member reads and
 writes each area's sheet, and a Manager sets a stack's test procedure (plan 044). An AI
 assistant never has more than a Member's reach. See [Identity & Access](areas/identity-access.md).
 

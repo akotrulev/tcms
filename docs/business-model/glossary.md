@@ -317,16 +317,27 @@ question (which results a run records itself). ~~Not built yet~~ → built by pl
 
 ## Settled 2026-12-20 — plan 024 F12 (test cases mapped to issues by area)
 
+Built by plan 047 and read in code on 2026-12-23; guide `areas/release-cases.md`.
+
 - **Linked case** — a test case a person has accepted for an issue, or linked by hand. Avoid: mapped
-  case, coverage.
+  case, coverage. Called in code an `issue_link` row with target `TEST_CASE` (`IssueTestCase`; `listIssueTestCases`,
+  `putIssueTestCases`, `addIssueTestCases`). `backend/src/Tcms.Tracker/Releases/Cases/IssueCaseLinks.cs`. #observed
 - **Case suggestion** — an existing test case put forward for an issue, waiting for a person to accept or
-  reject it. Avoid: suggested (that is a sorted value nobody has confirmed).
+  reject it. Avoid: suggested (that is a sorted value nobody has confirmed). Called in code `CaseSuggestion`
+  (`issue_case_suggestion` table; `PENDING`, `ACCEPTED`, `REJECTED`; `suggestCases`, `acceptCaseSuggestion`,
+  `rejectCaseSuggestion`; tools `tcms_read_case_suggestions`, `tcms_write_case_suggestions`; job `case.suggest`,
+  titled *Suggest test cases for an issue*). `backend/src/Tcms.Tracker/Releases/Cases/CaseSuggestionService.cs`. #observed
 - **Proposed case** — a new test case filed for an issue, waiting for a person; not a test case until
-  accepted. Avoid: draft (an accepted case's first lifecycle state), generated case.
+  accepted. Avoid: draft (an accepted case's first lifecycle state), generated case. Called in code an AI proposal
+  that names an issue (`ai_proposal.issue_id` and `reason`; `issueKey` on `fileAiProposal` and `listAiProposals`);
+  the screens list them under **Proposals**. `backend/src/Tcms.Repository/Proposals/AiProposalService.cs`. #observed
 - **Result for a release** — what a linked case last did against that release's version and stack since
-  the issue was last done. It can fill a verdict in and is never one. Avoid: case verdict.
+  the issue was last done. It can fill a verdict in and is never one. Avoid: case verdict. Called in code
+  `ReleaseCase` with its `outcome`, and `suggestedResult` (`getReleaseIssueCases`; `CaseCounts` on a release issue).
+  `backend/src/Tcms.Tracker/Releases/Cases/CaseResultRules.cs`. #observed
 - **Before the last change** — a result older than the issue's last move to done; shown, not counted.
-  Avoid: stale (on screen).
+  Avoid: stale (on screen). Called in code the outcome `STALE`; the cut-off is `CaseResultRules.CutOffOf`, from the
+  issue's status time and `release_check.moved_at`. `backend/src/Tcms.Tracker/Releases/Cases/CaseResultRules.cs:33`. #observed
 
 ## Settled 2026-12-20 — plan 024 F13 (story refinement proposals)
 

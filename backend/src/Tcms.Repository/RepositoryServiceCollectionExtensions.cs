@@ -63,6 +63,7 @@ public static class RepositoryServiceCollectionExtensions
         services.AddScoped<CaseCloneService>();
         services.AddScoped<CaseAttachmentService>();
         services.AddScoped<ProposalClaims>();
+        services.AddScoped<ProposalIssues>();
         services.AddScoped<AiProposalService>();
         services.AddScoped<IAiProposalService>(provider => provider.GetRequiredService<AiProposalService>());
         services.AddScoped<AiProposalDecisionService>();

@@ -19,13 +19,14 @@ public sealed class ProposalAcceptedEventTests
             Guid.Parse("0193f000-0000-7000-8000-00000000f404"),
             Guid.Parse("0193f000-0000-7000-8000-00000000f405"),
             Guid.Parse("0193f000-0000-7000-8000-00000000f406"),
-            [new ProposalClaim(page, block, "VERIFIES")]);
+            [new ProposalClaim(page, block, "VERIFIES")],
+            Guid.Parse("0193f000-0000-7000-8000-00000000f407"));
 
         var json = JsonNode.Parse(JsonSerializer.Serialize(payload, TcmsJson.Options))!.AsObject();
 
         Assert.Multiple(() =>
         {
-            Assert.That(json.Select(member => member.Key), Is.EquivalentTo(new[] { "proposalId", "projectId", "caseId", "acceptedBy", "verifies" }));
+            Assert.That(json.Select(member => member.Key), Is.EquivalentTo(new[] { "proposalId", "projectId", "caseId", "acceptedBy", "verifies", "issueId" }));
             Assert.That(json["verifies"]![0]!.AsObject().Select(member => member.Key), Is.EquivalentTo(new[] { "pageId", "blockId", "relationship" }));
         });
     }

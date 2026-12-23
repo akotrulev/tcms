@@ -45,6 +45,9 @@ export function ReleaseAreaGroup({
   starting,
   editing,
   sheet,
+  caseActions,
+  looking,
+  onShowCases,
   runCount = 0,
   running = false,
   links,
@@ -67,6 +70,10 @@ export function ReleaseAreaGroup({
   editing?: AreaEditing;
   /** The part's sheet controls, under its heading. */
   sheet?: ReactNode;
+  /** Suggest and Run for the part, on a cut release. */
+  caseActions?: ReactNode;
+  looking: (issueKey: string) => boolean;
+  onShowCases: (issueKey: string, opener: HTMLElement) => void;
   /** The part's runbook runs (plan 045); a running one is number `runCount`. */
   runCount?: number;
   running?: boolean;
@@ -171,6 +178,7 @@ export function ReleaseAreaGroup({
           {refusal}
         </p>
       )}
+      {caseActions}
       {sheet}
       <ul className="m-0 list-none p-0">
         {issues.map((issue) => (
@@ -180,6 +188,8 @@ export function ReleaseAreaGroup({
             showResult={showTesting}
             actions={editing?.actionsOf(issue)}
             move={editing?.moveOf(issue)}
+            looking={looking(issue.key)}
+            onShowCases={(opener) => onShowCases(issue.key, opener)}
           />
         ))}
       </ul>

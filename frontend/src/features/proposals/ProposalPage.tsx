@@ -4,6 +4,7 @@ import { useAnnounce } from '../../a11y/useAnnounce';
 import { ApiError } from '../../api/client';
 import {
   useAcceptProposal,
+  useAddIssueTestCases,
   useAiProposal,
   useRejectProposal,
   useVerifiedRequirements,
@@ -71,6 +72,7 @@ export function ProposalPage() {
   const proposal = useAiProposal(projectId, proposalId);
   const accept = useAcceptProposal(projectId);
   const reject = useRejectProposal(projectId);
+  const link = useAddIssueTestCases(projectId);
 
   const [note, setNote] = useState('');
 
@@ -117,6 +119,20 @@ export function ProposalPage() {
                   repository until you accept it.
                 </span>
               </Banner>
+
+              {row.issueKey && (
+                <p className="mt-0 mb-4 text-[13px] leading-[1.55] text-ink-2" data-testid="Proposal.Issue">
+                  Proposed for{' '}
+                  <RouterLink
+                    to={`/issues/${row.issueKey}`}
+                    className="text-steel underline-offset-4 hover:underline"
+                    data-testid="Proposal.Issue.Link"
+                  >
+                    <Identifier>{row.issueKey}</Identifier>
+                  </RouterLink>
+                  {row.reason ? `: ${row.reason}` : '.'}
+                </p>
+              )}
 
               <div className="mb-4 flex flex-wrap items-center gap-2">
                 <VerdictChip verdict={row.verdict} source={row.verdictSource} />
@@ -256,8 +272,12 @@ export function ProposalPage() {
                         disabled={!allowed || accept.isPending}
                         data-testid="Proposal.Accept"
                         onClick={() => {
-                          accept.mutate(proposalId, {
+                          accept.mutate({ proposalId }, {
                             onSuccess: (created) => {
+                              /* The server links it too, a moment later; a failure here is announced. */
+                              if (row.issueKey) {
+                                link.mutate({ key: row.issueKey, input: { caseIds: [created.id] } });
+                              }
                               // Straight to the case. What the reviewer wanted was a case in the
                               // repository, and leaving them on a decided proposal makes them
                               // hunt for the thing they just made.

@@ -242,7 +242,7 @@ Where: epics are not counted, and an issue whose parent is in the same release i
 
 ### A release's readiness
 
-For an open release.
+For an open release. It counts the cases [linked to the issues](release-cases.md#link-test-cases-by-hand).
 
 - **Ready** — every counted issue is in, tests ran against the release, and none failed, is blocked or has not run.
 - **Not tested** — every counted issue is in and no test ran against the release.
@@ -286,4 +286,4 @@ These are questions for the product owner that the code cannot answer. Write the
 **Describes:** the product as it was on 2026-12-23
 **Screenshots:** pending — the lab runs the main line, which does not yet hold these screens
 
-<!-- guide · id: AREA-009 · owner: product:doc-business-model · source: documenter @ 4f341750 · spec: 2026-12-20-stacks-and-open-releases-design, 2026-12-20-test-and-close-a-release-design · audience: shareable -->
+<!-- guide · id: AREA-009 · owner: product:doc-business-model · source: documenter @ e12dc2f2 · spec: 2026-12-20-stacks-and-open-releases-design, 2026-12-20-test-and-close-a-release-design, 2026-12-20-test-cases-by-area-design · audience: shareable -->

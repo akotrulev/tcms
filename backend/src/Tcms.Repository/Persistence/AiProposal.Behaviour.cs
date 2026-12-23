@@ -31,6 +31,8 @@ public sealed partial class AiProposal
         Guid authorId,
         Guid? tokenId,
         string? idempotencyKey,
+        Guid? issueId,
+        string? reason,
         DateTimeOffset now) =>
         new()
         {
@@ -49,6 +51,8 @@ public sealed partial class AiProposal
             CreatedBy = authorId,
             CreatedTokenId = tokenId,
             CreatedIdempotencyKey = idempotencyKey,
+            IssueId = issueId,
+            Reason = reason,
         };
 
     internal void Accept(Guid caseId, Guid deciderId, DateTimeOffset now)

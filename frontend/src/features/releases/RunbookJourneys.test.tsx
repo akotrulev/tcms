@@ -61,10 +61,12 @@ import {
   aPackPrompt,
   aProject,
   aProjectWorkflow,
+  aRefinement,
   aRelease,
   aReleaseArea,
   aReleaseContents,
   aReleaseIssue,
+  aReleaseIssueCases,
   aReleasePack,
   aReleaseReadiness,
   aReleaseTesting,
@@ -345,6 +347,7 @@ function releaseRead(rest: string | undefined): unknown {
   if (rest === '/runbook-runs/rr1') return world.run
   const checked = /^\/issues\/([^/]+)\/verdicts$/.exec(rest)?.[1]
   if (checked) return world.history[checked] ?? []
+  if (/^\/issues\/[^/]+\/cases$/.test(rest)) return aReleaseIssueCases()
   return undefined
 }
 
@@ -388,7 +391,9 @@ function read(path: string): unknown {
   if (bare === '/projects') return [aProject({ id: 'p1' })]
   if (bare === '/projects/p1') return aProject({ id: 'p1' })
   if (bare === '/issues') return []
-  if (/^\/issues\/[^/]+\/(comments|doc-links|test-cases)$/.test(bare)) return []
+  if (/^\/issues\/[^/]+\/(comments|doc-links|test-cases|case-suggestions)$/.test(bare)) return []
+  if (/^\/issues\/[^/]+\/refinement$/.test(bare)) return aRefinement()
+  if (bare === '/projects/p1/ai-proposals') return { items: [], page: 0, size: 20, total: 0 }
   const issueKey = /^\/issues\/([^/]+)$/.exec(bare)?.[1]
   if (issueKey && world.issues[issueKey]) return world.issues[issueKey]
 

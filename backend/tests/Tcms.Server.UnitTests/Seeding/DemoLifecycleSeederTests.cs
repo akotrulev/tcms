@@ -84,7 +84,7 @@ public sealed class DemoLifecycleSeederTests
         world.Proposals.FileAsync(default, default, default, default, default).ReturnsForAnyArgs(new ProposalWrite.Filed(
             new AiProposalView(
                 default, default, null, "t", null, "GROUNDED", "SELF", [], null, "PENDING", default, null, false, null, null, null,
-                null)));
+                null, null, null)));
 
         await SeedAsync(DemoSeedPlan.Depth.Full);
 

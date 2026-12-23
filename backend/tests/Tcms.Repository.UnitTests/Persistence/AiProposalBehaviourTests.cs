@@ -15,7 +15,7 @@ public sealed class AiProposalBehaviourTests
     private static readonly DateTimeOffset Now = new(2026, 12, 17, 9, 0, 0, TimeSpan.Zero);
 
     private static AiProposal Filed(string? claimedVerdict) =>
-        AiProposal.File(Id, Company, Project, null, "{}", "Title", claimedVerdict, null, null, Agent, null, "key", Now);
+        AiProposal.File(Id, Company, Project, null, "{}", "Title", claimedVerdict, null, null, Agent, null, "key", null, null, Now);
 
     [Test]
     public void Should_BeUnverifiedFromNoSource_When_NoVerdictWasClaimed()

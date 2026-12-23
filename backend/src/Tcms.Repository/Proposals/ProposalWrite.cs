@@ -29,6 +29,12 @@ public abstract record ProposalWrite
     /// <summary>The proposal is decided the other way, or accepted into a case that has since been deleted.</summary>
     public sealed record AlreadyDecided(string Status) : ProposalWrite;
 
+    /// <summary>The issue already has this title waiting or rejected.</summary>
+    public sealed record AlreadyProposed : ProposalWrite;
+
+    /// <summary>The issue already has <see cref="ProposalFiling.MaxWaitingPerIssue"/> proposals waiting.</summary>
+    public sealed record TooMany : ProposalWrite;
+
     public sealed record Filed(AiProposalView View) : ProposalWrite;
 
     /// <summary>A retry of a filing that already succeeded: 200 and no <c>Location</c>, since this request filed nothing.</summary>

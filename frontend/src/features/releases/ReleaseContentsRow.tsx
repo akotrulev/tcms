@@ -1,6 +1,7 @@
+import { CircleCheck, CircleDashed, CircleX, Eye, ListChecks } from 'lucide-react';
 import { useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
-import type { NeedLink, ReleaseIssue } from '../../api/types';
+import type { CaseCounts, NeedLink, ReleaseIssue } from '../../api/types';
 import { BehindMark } from '../../components/BehindMark';
 import { Badge } from '../../components/kit';
 import {
@@ -40,6 +41,8 @@ export function ReleaseContentsRow({
   showResult,
   actions,
   move,
+  looking,
+  onShowCases,
 }: {
   issue: ReleaseIssue;
   /** False on a release with no testing to show: one closed by import. */
@@ -47,6 +50,10 @@ export function ReleaseContentsRow({
   /** Absent on a closed release, which is read-only. */
   actions?: RowActions;
   move?: MoveControl;
+  /** A search for cases for this issue is running. */
+  looking: boolean;
+  /** Opens the issue's cases, on a closed release too. */
+  onShowCases: (opener: HTMLElement) => void;
 }) {
   const [tasksShown, setTasksShown] = useState(false);
 
@@ -69,6 +76,7 @@ export function ReleaseContentsRow({
         {issue.proposedArea !== null && (
           <Badge tone="plain">{`Proposed area: ${issue.proposedArea}`}</Badge>
         )}
+        <CasesChip issueKey={issue.key} counts={issue.cases} onShow={onShowCases} />
         <span className="ml-auto text-[11.5px] text-ink-3">
           <span className="sr-only">Assignee: </span>
           {issue.assignee?.displayName ?? 'Unassigned'}
@@ -78,6 +86,11 @@ export function ReleaseContentsRow({
       </div>
       {issue.summary !== null && (
         <p className="m-0 mt-0.5 text-[12px] text-ink-3">{issue.summary}</p>
+      )}
+      {looking && (
+        <p role="status" className="m-0 mt-0.5 text-[12px] text-ink-3">
+          Looking for test cases…
+        </p>
       )}
       {showResult && <RowResult issue={issue} saving={actions?.saving ?? false} />}
       {issue.run && <RunMarks mark={issue.run} saving={actions?.saving ?? false} />}
@@ -116,6 +129,62 @@ export function ReleaseContentsRow({
       )}
     </li>
   );
+}
+
+/** Plan 047, S3: how the issue's linked cases did here and what waits for review. */
+function CasesChip({
+  issueKey,
+  counts,
+  onShow,
+}: {
+  issueKey: string;
+  counts: CaseCounts;
+  onShow: (opener: HTMLElement) => void;
+}) {
+  const words = casesWords(counts);
+  if (words === '') return null;
+  const { Icon, colour } = casesLook(counts);
+
+  return (
+    <button
+      type="button"
+      aria-label={`${words}: test cases of ${issueKey}`}
+      onClick={(event) => onShow(event.currentTarget)}
+      data-testid={`${TEST_ID}.CasesChip`}
+      className="inline-flex min-h-6 cursor-pointer items-center gap-1 rounded-full border border-line bg-transparent px-2 text-[11.5px] text-ink-2 hover:bg-wash-2"
+    >
+      <Icon aria-hidden className="size-3" style={{ color: colour }} />
+      {words}
+    </button>
+  );
+}
+
+function casesWords(counts: CaseCounts): string {
+  const outcomes = [
+    [counts.passed, 'passed'],
+    [counts.failed, 'failed'],
+    [counts.blockedOrSkipped, 'blocked or skipped'],
+    [counts.notRun, 'not run'],
+    [counts.stale, 'before the last change'],
+  ]
+    .filter(([count]) => Number(count) > 0)
+    .map(([count, words]) => `${count} ${words}`)
+    .join(', ');
+  return [
+    counts.linked > 0 && [plural(counts.linked, 'case'), outcomes].filter(Boolean).join(' · '),
+    counts.toReview > 0 && `${counts.toReview} to review`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+function casesLook({ linked, passed, failed }: CaseCounts) {
+  if (failed > 0) return { Icon: CircleX, colour: 'var(--color-failed)' };
+  if (linked === 0) return { Icon: Eye, colour: 'var(--color-steel)' };
+  if (passed === linked) return { Icon: CircleCheck, colour: 'var(--color-passed)' };
+  return passed > 0
+    ? { Icon: ListChecks, colour: 'var(--color-steel)' }
+    : { Icon: CircleDashed, colour: 'var(--color-untested)' };
 }
 
 /** Plan 042, S4: what a row, a task line or a sheet entry needs, and where each of those stands. */

@@ -33,6 +33,8 @@ const UNCHECKED: AiProposalSummary = {
   createdBy: { id: 'user-1', displayName: 'A. Author', email: 'a@acme.test', avatarUrl: null },
   filedByAgent: true,
   stepCount: 4,
+  issueKey: null,
+  reason: null,
 }
 
 /** The dangerous one: an agent asserting its own work is grounded. */

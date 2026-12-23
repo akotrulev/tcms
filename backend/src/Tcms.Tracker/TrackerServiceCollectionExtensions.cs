@@ -15,6 +15,7 @@ using Tcms.Tracker.Issues;
 using Tcms.Tracker.PullRequests;
 using Tcms.Tracker.Refinement;
 using Tcms.Tracker.Releases;
+using Tcms.Tracker.Releases.Cases;
 using Tcms.Tracker.Releases.Packs;
 using Tcms.Tracker.Releases.Runbooks;
 using Tcms.Tracker.Releases.Runs;
@@ -80,6 +81,8 @@ public static class TrackerServiceCollectionExtensions
         services.AddScoped<IPullRequestSeed, PullRequestSeed>();
         services.AddScoped<ReleaseService>();
         services.AddScoped<IReleaseService>(provider => provider.GetRequiredService<ReleaseService>());
+        services.AddScoped<ReleaseCaseReader>();
+        services.AddScoped<ReleaseCaseService>();
         services.AddScoped<ReleaseContentsReader>();
         services.AddScoped<ReleaseCutService>();
         services.AddScoped<ReleaseAreaService>();
@@ -97,7 +100,11 @@ public static class TrackerServiceCollectionExtensions
         services.AddScoped<PackWriteRequests>();
         services.AddScoped<PackService>();
         services.AddOutboxHandler<PackJobFinished, PackWriteContinuation>(OutboxEvents.PackJobFinished);
+        services.AddScoped<IssueCaseLinks>();
+        services.AddOutboxHandler<ProposedCaseAccepted, LinkProposedCaseHandler>(OutboxEvents.ProposalAccepted);
         services.AddScoped<IVerificationService, VerificationService>();
+        services.AddScoped<SuggestionMaterialReader>();
+        services.AddScoped<CaseSuggestionService>();
         services.AddScoped<RefinementViews>();
         services.AddScoped<RefinementMaterialReader>();
         services.AddScoped<RefinementService>();

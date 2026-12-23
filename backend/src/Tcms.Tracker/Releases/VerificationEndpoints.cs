@@ -21,6 +21,7 @@ public static class VerificationEndpoints
         ArgumentNullException.ThrowIfNull(api);
         api.MapGet(IssueCases, ListAsync);
         api.MapPut(IssueCases, ReplaceAsync);
+        api.MapPost(IssueCases, AddAsync);
         api.MapGet("/projects/{projectId}/case-verifications", VerificationsInAsync);
         return api;
     }
@@ -41,19 +42,32 @@ public static class VerificationEndpoints
         CancellationToken cancellationToken)
     {
         var input = new IssueTestCasesInput(body.CaseIds ?? []);
-        return await verifications.ReplaceAsync(http.User.UserId(), key, input, cancellationToken) switch
-        {
-            TrackerGate<VerificationOutcome>.Allowed allowed => allowed.Value switch
-            {
-                VerificationOutcome.Replaced replaced => Results.Ok(replaced.Views),
-                VerificationOutcome.Invalid invalid => ProblemResults.BadRequest(invalid.Errors),
-                VerificationOutcome.Stale => ProblemResults.Stale("issue"),
-                var outcome => throw new InvalidOperationException($"{outcome.GetType().Name} has no answer."),
-            },
-            TrackerGate<VerificationOutcome>.Denied => ProblemResults.Forbidden(MayNotEdit),
-            _ => Results.NotFound(),
-        };
+        return Written(await verifications.ReplaceAsync(http.User.UserId(), key, input, cancellationToken));
     }
+
+    internal static async Task<IResult> AddAsync(
+        string key,
+        IssueTestCasesBody body,
+        HttpContext http,
+        IVerificationService verifications,
+        CancellationToken cancellationToken)
+    {
+        var input = new IssueTestCasesInput(body.CaseIds ?? []);
+        return Written(await verifications.AddAsync(http.User.UserId(), key, input, cancellationToken));
+    }
+
+    private static IResult Written(TrackerGate<VerificationOutcome> gate) => gate switch
+    {
+        TrackerGate<VerificationOutcome>.Allowed allowed => allowed.Value switch
+        {
+            VerificationOutcome.Replaced replaced => Results.Ok(replaced.Views),
+            VerificationOutcome.Invalid invalid => ProblemResults.BadRequest(invalid.Errors),
+            VerificationOutcome.Stale => ProblemResults.Stale("issue"),
+            var outcome => throw new InvalidOperationException($"{outcome.GetType().Name} has no answer."),
+        },
+        TrackerGate<VerificationOutcome>.Denied => ProblemResults.Forbidden(MayNotEdit),
+        _ => Results.NotFound(),
+    };
 
     private static IResult Read<T>(TrackerGate<T> gate) => gate switch
     {
