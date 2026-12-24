@@ -1,0 +1,1328 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-viewport="desktop">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="prototype-plan" content="Five concepts of the sprint-and-testing workspace, each as two screens (sprint, testing), states loaded / loading / empty / failed, light and dark, desktop / tablet / phone. Taken unattended: five variants as asked, the default states and viewports.">
+<meta name="prototype-language" content="frontend/src/index.css (palette, status set, elevation, both themes); frontend/src/index.css @theme (IBM Plex Sans + Mono, breakpoints); frontend/src/components/ui/buttonVariants.ts (radius 8px, 13px controls, 32px min height); docs/specs/2026-08-28-design-language.md §2 (mono for identity and quantity, status owns saturation); lucide-react 16px stroke 2 (icons, redrawn inline)">
+<meta name="prototype-verdict" content="2026-12-25: undecided. Five concepts shown to the product owner, no pick yet. Open questions: which concept or combination; and whether the sprint is the stack's open release with its dates, or a timebox of its own.">
+<title>Prototype: sprint and testing, five concepts</title>
+<meta name="claude:search" content="A design prototype with five alternative layouts for a sprint board and test execution workspace in a test management tool. A bar at the bottom switches between the five concepts, two screens (sprint and testing), four data states, light and dark themes and three viewport widths. Each concept is drawn with fictional demo data from a web shop project.">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ---------------------------------------------------------------------------------------------
+   Tokens: the product's own, by the product's own names (frontend/src/index.css).
+   --------------------------------------------------------------------------------------------- */
+:root {
+  --color-surface-ground: #dbe2eb; --color-surface: #f7f9fc; --color-surface-sunken: #e9edf4;
+  --color-surface-raised: #ffffff; --color-surface-field: #eef1f7; --color-surface-rail: #e6ebf3;
+  --color-surface-bar: #ffffff;
+  --color-text: #16202e; --color-text-muted: #4a586c; --color-text-faint: #5d6b7f; --color-text-ghost: #7d8798;
+  --color-rule: rgb(22 32 46 / 14%); --color-rule-strong: rgb(22 32 46 / 24%);
+  --color-overlay-1: rgb(22 32 46 / 4%); --color-overlay-2: rgb(22 32 46 / 7%); --color-overlay-3: rgb(22 32 46 / 11%);
+  --color-action-primary: #2b6883; --color-action-primary-hover: #1f5169; --color-on-action: #ffffff;
+  --color-action-line: rgb(43 104 131 / 22%); --color-action-glow: rgb(43 104 131 / 28%);
+  --color-passed: #2c7a58; --color-failed: #bd3a2b; --color-blocked: #623c00; --color-skipped: #5c6674;
+  --color-untested: #646d7a; --color-retest: #3d57a0; --color-given: #2c7a58;
+  --color-wip: #2159d4; --color-warning: #8a5f0d; --color-progress-done: #4b5b73;
+  --color-project-1: #2f6f8f; --color-project-3: #1f6f6a; --color-project-6: #8a5a1b; --color-project-8: #7a3f73;
+  --elevation-1: 0 1px 2px rgb(22 32 46 / 9%); --elevation-2: 0 6px 16px -6px rgb(22 32 46 / 15%);
+  --elevation-3: 0 16px 32px -8px rgb(22 32 46 / 20%);
+  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', monospace;
+  --scrim: rgb(22 32 46 / 32%);
+}
+:root[data-theme="dark"] {
+  --color-surface-ground: #0a0e14; --color-surface: #151b24; --color-surface-sunken: #0f141b;
+  --color-surface-raised: #1c242f; --color-surface-field: #0e141c; --color-surface-rail: #0c1119;
+  --color-surface-bar: #0c1119;
+  --color-text: #e8edf3; --color-text-muted: #9aa8ba; --color-text-faint: #6b7a8d; --color-text-ghost: #4a5566;
+  --color-rule: rgb(255 255 255 / 8%); --color-rule-strong: rgb(255 255 255 / 14%);
+  --color-overlay-1: rgb(255 255 255 / 4%); --color-overlay-2: rgb(255 255 255 / 5%); --color-overlay-3: rgb(255 255 255 / 8%);
+  --color-action-primary: #6ba8c4; --color-action-primary-hover: #83bad4; --color-on-action: #0f141b;
+  --color-action-line: rgb(107 168 196 / 22%); --color-action-glow: rgb(107 168 196 / 28%);
+  --color-passed: #7ec8a0; --color-failed: #e07568; --color-blocked: #e0b95f; --color-skipped: #8b94a3;
+  --color-untested: #6b7280; --color-retest: #8fa9e0; --color-given: #7ec8a0;
+  --color-wip: #6ba0f0; --color-warning: #d9a441; --color-progress-done: #93a3ba;
+  --elevation-1: 0 1px 2px rgb(0 0 0 / 40%); --elevation-2: 0 6px 16px -6px rgb(0 0 0 / 50%);
+  --elevation-3: 0 16px 32px -8px rgb(0 0 0 / 60%);
+  --scrim: rgb(0 0 0 / 55%);
+}
+
+/* ---------------------------------------------------------------------------------------------
+   The stage: caption, frame, switcher. Styled apart from the design on purpose.
+   --------------------------------------------------------------------------------------------- */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: #23272e; font-family: var(--font-sans); padding-bottom: 76px; }
+[hidden] { display: none !important; }
+.cap { background: #111418; color: #e9edf2; font: 13px/1.45 system-ui, -apple-system, sans-serif; padding: 12px 16px 14px; }
+.cap-in { max-width: 1440px; margin: 0 auto; display: grid; gap: 10px; }
+.cap-row { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
+.cap-tab { appearance: none; border: 1px solid #3a4250; background: transparent; color: #c5ccd6; font: inherit;
+  padding: 7px 12px; border-radius: 999px; cursor: pointer; min-height: 34px; }
+.cap-tab b { font-weight: 700; margin-right: 6px; color: #fff; }
+.cap-tab[aria-pressed="true"] { background: #f2f4f7; color: #111418; border-color: #f2f4f7; }
+.cap-tab[aria-pressed="true"] b { color: #111418; }
+.cap-tab:focus-visible, .switcher select:focus-visible { outline: 2px solid #8fd0ff; outline-offset: 2px; }
+.cap-sep { width: 1px; height: 22px; background: #3a4250; margin: 0 4px; }
+.cap-note { margin: 0; color: #c5ccd6; max-width: 110ch; }
+.cap-note strong { color: #fff; font-weight: 600; }
+.cap-note em { font-style: normal; color: #9fb0c3; }
+.frame { position: relative; container-type: inline-size; container-name: frame; margin: 0 auto; min-height: 100vh;
+  background: var(--color-surface-ground); color: var(--color-text); font: 14px/1.5 var(--font-sans);
+  -webkit-font-smoothing: antialiased; overflow: hidden; }
+[data-viewport="desktop"] .frame { max-width: 1440px; }
+[data-viewport="tablet"] .frame { max-width: 834px; }
+[data-viewport="phone"] .frame { max-width: 390px; }
+.switcher { position: fixed; z-index: 50; bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 12px;
+  padding: 8px 16px; border-radius: 999px; background: #0b0d10; color: #fff; font: 12px system-ui, sans-serif;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.45); border: 1px solid #3a4250; max-width: calc(100vw - 16px); overflow-x: auto; }
+.switcher label { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.switcher select { font: inherit; background: #1d222a; color: #fff; border: 1px solid #3a4250; border-radius: 6px; padding: 3px 4px; }
+
+/* ---------------------------------------------------------------------------------------------
+   Shared atoms. Every concept is built from these and differs in layout only.
+   --------------------------------------------------------------------------------------------- */
+/* :where() keeps the reset at element specificity, so a component class always wins over it */
+:where(.frame) :is(h1, h2, h3, h4, p, ul, ol, dl, dd) { margin: 0; padding: 0; }
+:where(.frame) :is(ul, ol) { list-style: none; }
+:where(.frame) a { color: inherit; }
+:where(.frame) :is(button, input, textarea, select) { font: inherit; color: inherit; }
+.frame :focus-visible { outline: 2px solid var(--color-given); outline-offset: 2px; }
+.i { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.i-sm { width: 14px; height: 14px; } .i-lg { width: 20px; height: 20px; } .i-xl { width: 28px; height: 28px; }
+.c-passed { color: var(--color-passed); } .c-failed { color: var(--color-failed); } .c-blocked { color: var(--color-blocked); }
+.c-notrun { color: var(--color-untested); } .c-retest { color: var(--color-retest); } .c-wip { color: var(--color-wip); }
+.c-warn { color: var(--color-warning); } .c-done { color: var(--color-progress-done); } .c-ghost { color: var(--color-text-faint); }
+.key { font-family: var(--font-mono); font-size: 12px; letter-spacing: -0.01em; color: var(--color-text-faint);
+  white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.muted { color: var(--color-text-muted); } .faint { color: var(--color-text-faint); }
+.eyebrow { font: 500 11px/1.3 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-muted); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 32px; padding: 6px 13px;
+  border-radius: 8px; border: 1px solid var(--color-rule-strong); background: transparent; color: var(--color-text-muted);
+  font: 500 13px/1.2 var(--font-sans); cursor: pointer; white-space: nowrap; text-decoration: none; }
+.btn:hover { background: var(--color-overlay-2); color: var(--color-text); }
+.btn-primary { background: var(--color-action-primary); color: var(--color-on-action); border-color: transparent; font-weight: 600;
+  box-shadow: 0 0 0 1px var(--color-action-line), 0 4px 14px -4px var(--color-action-glow); }
+.btn-primary:hover { background: var(--color-action-primary-hover); color: var(--color-on-action); }
+.btn-quiet { border-color: transparent; }
+.btn-sm { min-height: 28px; padding: 4px 10px; font-size: 12px; }
+.btn-lg { min-height: 44px; padding: 10px 20px; font-size: 15px; border-radius: 10px; }
+.btn-icon { width: 32px; padding: 0; }
+.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 3px 10px; border-radius: 999px;
+  border: 1px solid var(--color-rule-strong); background: transparent; color: var(--color-text-muted); font: 500 12px/1.2 var(--font-sans);
+  cursor: pointer; white-space: nowrap; }
+.chip:hover { background: var(--color-overlay-2); }
+.chip[aria-pressed="true"] { background: var(--color-text); color: var(--color-surface); border-color: transparent; }
+.chip .mono { font-size: 11px; }
+.badge { display: inline-flex; align-items: center; gap: 5px; font: 500 12px/1.2 var(--font-sans); padding: 3px 8px 3px 6px;
+  border-radius: 999px; background: var(--color-overlay-2); color: var(--color-text); white-space: nowrap; }
+.count { font: 500 11px/1 var(--font-mono); background: var(--color-overlay-3); border-radius: 999px; padding: 3px 6px; color: var(--color-text-muted); }
+.av { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; flex: none;
+  font: 600 10px/1 var(--font-sans); color: #fff; letter-spacing: 0.02em; }
+.av-AT { background: var(--color-project-3); } .av-MF { background: var(--color-project-1); }
+.av-PR { background: var(--color-project-8); } .av-DW { background: var(--color-project-6); }
+.av-none { background: transparent; border: 1.5px dashed var(--color-rule-strong); color: var(--color-text-faint); }
+.av-lg { width: 30px; height: 30px; font-size: 11px; }
+kbd { font: 500 11px/1 var(--font-mono); border: 1px solid var(--color-rule-strong); border-bottom-width: 2px; border-radius: 5px;
+  padding: 2px 5px; color: var(--color-text-muted); background: var(--color-surface-raised); }
+.rbar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--color-overlay-3); min-width: 40px; gap: 1px; }
+.rbar i { display: block; height: 100%; }
+.rbar .p { background: var(--color-passed); } .rbar .f { background: var(--color-failed); } .rbar .b { background: var(--color-blocked); }
+.rbar .n { background: transparent; }
+.rbar .s-done { background: var(--color-progress-done); } .rbar .s-review { background: var(--color-warning); }
+.rbar .s-working { background: var(--color-wip); } .rbar .s-todo { background: transparent; }
+.rbar-lg { height: 8px; border-radius: 4px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--color-text-muted); }
+.legend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.legend b { font: 500 12px var(--font-mono); color: var(--color-text); }
+.dot { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+.dot.p { background: var(--color-passed); } .dot.f { background: var(--color-failed); } .dot.b { background: var(--color-blocked); }
+.dot.n { border: 1.5px dashed var(--color-untested); } .dot.s-done { background: var(--color-progress-done); }
+.dot.s-review { background: var(--color-warning); } .dot.s-working { background: var(--color-wip); } .dot.s-todo { border: 1.5px dashed var(--color-untested); }
+.tp { display: inline-flex; align-items: center; gap: 7px; font: 500 12px/1 var(--font-mono); color: var(--color-text-muted); white-space: nowrap; }
+.tp .rbar { width: 44px; }
+.tp-none { font: 500 12px/1.2 var(--font-sans); color: var(--color-warning); display: inline-flex; gap: 5px; align-items: center; }
+.brand { display: inline-flex; align-items: center; gap: 8px; font: 600 14px/1 var(--font-sans); color: var(--color-text);
+  background: none; border: 0; cursor: pointer; padding: 6px 8px 6px 4px; border-radius: 8px; white-space: nowrap; }
+.brand:hover { background: var(--color-overlay-2); }
+.brand-mark { width: 24px; height: 24px; border-radius: 7px; background: var(--color-project-1); color: #fff; display: grid;
+  place-items: center; font: 600 11px/1 var(--font-mono); }
+.field { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 10px; border: 1px solid var(--color-rule-strong);
+  border-radius: 8px; background: var(--color-surface-field); color: var(--color-text-faint); font-size: 13px; cursor: text; }
+textarea.note { width: 100%; min-height: 72px; resize: vertical; border: 1px solid var(--color-rule-strong); border-radius: 8px;
+  background: var(--color-surface-field); padding: 10px 12px; font: 14px/1.5 var(--font-sans); color: var(--color-text); }
+textarea.note::placeholder { color: var(--color-text-faint); }
+.lbl { display: block; font: 500 12px/1.3 var(--font-sans); color: var(--color-text-muted); margin-bottom: 6px; }
+
+/* steps: the procedure, shared by every runner */
+.steps { border-bottom: 1px solid var(--color-rule); }
+.step { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 2px 12px; padding: 14px 12px; border-top: 1px solid var(--color-rule);
+  align-items: start; border-radius: 0; }
+.step-n { font: 500 12px/1.7 var(--font-mono); color: var(--color-text-faint); }
+.step-do { font-weight: 500; color: var(--color-text); }
+.step-exp { color: var(--color-text-muted); margin-top: 2px; }
+.step-exp-l { font: 500 11px/1 var(--font-mono); text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-then, var(--color-retest)); margin-right: 6px; }
+.step-data { font: 12px/1 var(--font-mono); background: var(--color-overlay-2); padding: 3px 6px; border-radius: 4px; white-space: nowrap; color: var(--color-text); }
+.step-btns { display: flex; gap: 6px; }
+.step.is-current { background: color-mix(in srgb, var(--color-wip) 7%, transparent); }
+.step.is-p .step-do, .step.is-p .step-exp { color: var(--color-text-muted); }
+.tick { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--color-rule-strong); display: grid; place-items: center;
+  background: var(--color-surface-raised); color: var(--color-text-muted); cursor: pointer; }
+.tick:hover { background: var(--color-overlay-2); }
+.tick.on-p { background: var(--color-passed); border-color: transparent; color: var(--color-on-action); }
+.tick.on-f { background: var(--color-failed); border-color: transparent; color: var(--color-on-action); }
+.steps-compact .step { padding: 10px 8px; }
+.steps-compact .tick { width: 30px; height: 30px; }
+
+/* the four verdicts */
+.vbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.v { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px; border-radius: 10px;
+  border: 1px solid var(--color-rule-strong); background: var(--color-surface-raised); font: 600 14px/1 var(--font-sans);
+  color: var(--color-text); cursor: pointer; }
+.v:hover { background: var(--color-overlay-2); }
+.v-pass .i { color: var(--color-passed); } .v-fail .i { color: var(--color-failed); } .v-block .i { color: var(--color-blocked); }
+.v-pass.is-main { background: var(--color-passed); color: var(--color-on-action); border-color: transparent; }
+.v-pass.is-main .i, .v-fail.is-main .i { color: inherit; }
+.v-fail.is-main { background: var(--color-failed); color: var(--color-on-action); border-color: transparent; }
+.v-fail.is-main kbd { background: transparent; color: inherit; border-color: currentColor; opacity: 0.85; }
+.v-pass.is-main kbd { background: transparent; color: inherit; border-color: currentColor; opacity: 0.85; }
+.v[aria-pressed="true"] { outline: 2px solid var(--color-text); outline-offset: 2px; }
+.v-sm { min-height: 34px; padding: 5px 12px; font-size: 13px; border-radius: 8px; }
+.recorded { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 8px; background: var(--color-overlay-2);
+  font-size: 13px; color: var(--color-text); }
+
+/* icon-only verdict control for dense rows */
+.seg { display: inline-flex; border: 1px solid var(--color-rule-strong); border-radius: 8px; overflow: hidden; background: var(--color-surface-raised); }
+.seg button { width: 34px; height: 30px; border: 0; border-right: 1px solid var(--color-rule); background: transparent; display: grid;
+  place-items: center; color: var(--color-text-muted); cursor: pointer; }
+.seg button:last-child { border-right: 0; }
+.seg button:hover { background: var(--color-overlay-2); }
+.seg button[aria-pressed="true"].p { background: var(--color-passed); color: var(--color-on-action); }
+.seg button[aria-pressed="true"].f { background: var(--color-failed); color: var(--color-on-action); }
+.seg button[aria-pressed="true"].b { background: var(--color-blocked); color: var(--color-surface-raised); }
+
+/* states */
+.state { display: grid; justify-items: center; text-align: center; gap: 8px; padding: 56px 24px; color: var(--color-text-muted); }
+.state > .i { width: 28px; height: 28px; color: var(--color-text-faint); }
+.state h2 { font: 600 16px/1.3 var(--font-sans); color: var(--color-text); }
+.state p { max-width: 48ch; }
+.state .state-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; }
+.state.is-failed > .i { color: var(--color-failed); }
+.state .ref { font: 12px/1.4 var(--font-mono); color: var(--color-text-muted); }
+.sk { background: var(--color-overlay-3); border-radius: 6px; min-height: 12px; }
+.sk-line { height: 12px; } .sk-title { height: 22px; } .sk-row { height: 56px; border-radius: 10px; }
+.sk-card { height: 96px; border-radius: 10px; } .sk-hero { height: 184px; border-radius: 14px; }
+.sk-item { height: 30px; }
+.sk-stack { display: grid; gap: 10px; }
+@media (prefers-reduced-motion: no-preference) { .sk { animation: pulse 1.4s ease-in-out infinite; } }
+@keyframes pulse { 50% { opacity: 0.45; } }
+.notice { position: absolute; z-index: 30; top: 64px; right: 16px; width: min(360px, calc(100% - 32px)); display: grid;
+  grid-template-columns: auto 1fr auto; gap: 10px; align-items: start; padding: 12px; border-radius: 10px;
+  border: 1px solid var(--color-failed); background: var(--color-surface-raised); box-shadow: var(--elevation-3); font-size: 13px; }
+.notice .i { color: var(--color-failed); margin-top: 2px; }
+.notice strong { display: block; font-weight: 600; }
+.notice .ref { font: 12px var(--font-mono); color: var(--color-text-muted); }
+
+/* ---------------------------------------------------------------------------------------------
+   A. Today: one queue, one next action.
+   --------------------------------------------------------------------------------------------- */
+.top { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 0 16px; background: var(--color-surface-bar);
+  border-bottom: 1px solid var(--color-rule); }
+.top-end { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.a-shell { background: var(--color-surface); min-height: 100vh; }
+.a-nav { display: flex; gap: 2px; margin-inline: auto; background: var(--color-overlay-2); padding: 3px; border-radius: 10px; }
+.a-nav a { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 8px; color: var(--color-text-muted);
+  text-decoration: none; font: 500 13px/1.2 var(--font-sans); }
+.a-nav a[aria-current] { background: var(--color-surface-raised); color: var(--color-text); box-shadow: var(--elevation-1); }
+.a-wrap { display: grid; grid-template-columns: minmax(0, 720px) 288px; gap: 48px; justify-content: center; padding: 36px 24px 24px; }
+.a-hello { font: 600 24px/1.25 var(--font-sans); margin: 4px 0 20px; letter-spacing: -0.01em; }
+.a-next { background: var(--color-surface-raised); border: 1px solid var(--color-rule); border-radius: 14px; padding: 24px;
+  box-shadow: var(--elevation-2); display: grid; gap: 12px; }
+.a-next h2 { font: 600 20px/1.3 var(--font-sans); }
+.a-next h2 .key { font-size: 14px; margin-right: 6px; }
+.a-next-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.a-next-meta .rbar { width: 120px; }
+.a-next-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.a-sec { margin-top: 32px; }
+.a-sec > h3 { font: 600 14px/1.3 var(--font-sans); display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.a-queue { border: 1px solid var(--color-rule); border-radius: 12px; background: var(--color-surface-raised); overflow: hidden; }
+.a-item { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 14px;
+  border-top: 1px solid var(--color-rule); }
+.a-item:first-child { border-top: 0; }
+.a-ico { width: 36px; height: 36px; border-radius: 10px; background: var(--color-overlay-2); display: grid; place-items: center; }
+.a-item-t { font-weight: 500; overflow-wrap: anywhere; }
+.a-item-t b { font-weight: 600; }
+.a-item-why { font-size: 13px; color: var(--color-text-muted); }
+.a-later .a-item { grid-template-columns: 20px minmax(0, 1fr) auto; padding: 10px 14px; }
+.a-pulse { padding-top: 58px; display: grid; gap: 22px; align-content: start; }
+.a-pulse h3 { font: 600 14px/1.3 var(--font-sans); }
+.a-pulse-b { display: grid; gap: 8px; }
+.a-pulse-h { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; }
+.a-pulse-h b { font: 600 13px var(--font-mono); }
+.a-risk li { display: grid; grid-template-columns: 16px 1fr; gap: 8px; font-size: 13px; padding: 6px 0; border-top: 1px solid var(--color-rule); }
+.a-risk li .i { margin-top: 3px; }
+.a-link { font-size: 13px; font-weight: 500; color: var(--color-action-primary); text-decoration: none; display: inline-flex; gap: 6px; align-items: center; }
+.a-link:hover { text-decoration: underline; }
+.a-run { max-width: 800px; margin: 0 auto; padding: 16px 24px 24px; }
+.a-run-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 4px 0 16px; }
+.a-run-ctx { font-size: 13px; color: var(--color-text-muted); min-width: 0; flex: 1 1 240px; }
+.a-dots { display: flex; gap: 5px; align-items: center; }
+.a-dots i { width: 28px; height: 6px; border-radius: 3px; background: var(--color-overlay-3); }
+.a-dots i.p { background: var(--color-passed); } .a-dots i.f { background: var(--color-failed); }
+.a-dots i.cur { background: var(--color-wip); }
+.a-case { background: var(--color-surface-raised); border: 1px solid var(--color-rule); border-radius: 14px; padding: 28px;
+  box-shadow: var(--elevation-2); display: grid; gap: 18px; }
+.a-case h1 { font: 600 24px/1.25 var(--font-sans); letter-spacing: -0.01em; max-width: 34ch; }
+.a-pre { background: var(--color-overlay-1); border-radius: 10px; padding: 12px 14px; display: grid; gap: 4px; font-size: 13px; }
+.a-pre li { display: flex; gap: 8px; align-items: baseline; }
+.a-foot { display: grid; gap: 12px; padding-top: 4px; }
+.a-nextcase { font-size: 13px; color: var(--color-text-muted); }
+
+/* ---------------------------------------------------------------------------------------------
+   B. Story board: a board whose cards carry their tests, and a drawer.
+   --------------------------------------------------------------------------------------------- */
+.tabs { display: flex; gap: 20px; align-self: stretch; margin-left: 8px; }
+.tabs a { display: inline-flex; align-items: center; min-height: 52px; gap: 6px; border-bottom: 2px solid transparent; border-top: 2px solid transparent;
+  color: var(--color-text-muted); text-decoration: none; font: 500 13px/1.2 var(--font-sans); white-space: nowrap; }
+.tabs a[aria-current] { border-bottom-color: var(--color-action-primary); color: var(--color-text); }
+.b-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; padding: 14px 20px; background: var(--color-surface);
+  border-bottom: 1px solid var(--color-rule); }
+.b-sprint h1 { font: 600 16px/1.3 var(--font-sans); }
+.b-sprint p { font-size: 12px; color: var(--color-text-muted); }
+.b-tests { display: grid; gap: 6px; min-width: 240px; flex: 0 1 380px; }
+.b-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.b-board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; padding: 16px 20px 24px; align-items: start; }
+.b-col { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.b-col-h { display: flex; align-items: center; gap: 8px; font: 600 13px/1.2 var(--font-sans); padding: 0 2px; min-height: 32px; }
+.b-col-h .mono { font-weight: 500; color: var(--color-text-muted); }
+.b-col-h .btn { margin-left: auto; }
+.b-group { font-size: 12px; color: var(--color-text-muted); padding: 2px 2px 0; display: flex; align-items: center; gap: 6px; }
+.b-card { background: var(--color-surface-raised); border: 1px solid var(--color-rule); border-radius: 10px; padding: 12px;
+  box-shadow: var(--elevation-1); display: grid; gap: 8px; }
+.b-card-h { display: flex; align-items: center; gap: 6px; }
+.b-card-h .av { margin-left: auto; }
+.b-card-t { font: 500 14px/1.35 var(--font-sans); color: var(--color-text); text-decoration: none; overflow-wrap: anywhere; }
+.b-card-t:hover { text-decoration: underline; }
+.b-card-f { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-height: 22px; }
+.b-card-f .meta { display: inline-flex; align-items: center; gap: 4px; font: 500 12px/1 var(--font-mono); color: var(--color-text-muted); }
+.b-blocked { display: grid; grid-template-columns: 14px 1fr; gap: 6px; font-size: 12px; line-height: 1.35; color: var(--color-text);
+  background: color-mix(in srgb, var(--color-warning) 12%, transparent); border-radius: 6px; padding: 6px 8px; }
+.b-blocked .i { margin-top: 1px; }
+.b-card.is-ready { border-color: var(--color-action-primary); box-shadow: 0 0 0 1px var(--color-action-primary), var(--elevation-2); }
+.b-card.is-open { border-color: var(--color-text); box-shadow: 0 0 0 1px var(--color-text), var(--elevation-2); }
+.b-ready { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--color-rule);
+  padding-top: 8px; font-size: 12px; color: var(--color-text-muted); }
+.b-wrap { display: grid; grid-template-columns: minmax(0, 1fr); }
+.b-wrap > * { grid-area: 1 / 1; min-width: 0; }
+.b-scrim { background: var(--scrim); z-index: 10; }
+.b-drawer { z-index: 11; justify-self: end; width: min(540px, 100%); background: var(--color-surface);
+  border-left: 1px solid var(--color-rule); box-shadow: var(--elevation-3); display: grid; align-content: start; }
+.b-dr-h { display: grid; gap: 10px; padding: 16px 20px 0; }
+.b-dr-bar { display: flex; align-items: center; gap: 8px; }
+.b-dr-bar .btn-icon { margin-left: auto; }
+.b-dr-h h2 { font: 600 20px/1.3 var(--font-sans); }
+.b-dr-tabs { display: flex; gap: 20px; border-bottom: 1px solid var(--color-rule); padding: 0 20px; margin-top: 4px; }
+.b-dr-tabs a { padding: 10px 0; border-bottom: 2px solid transparent; color: var(--color-text-muted); text-decoration: none;
+  font: 500 13px/1.2 var(--font-sans); display: inline-flex; gap: 6px; align-items: center; }
+.b-dr-tabs a[aria-current] { border-bottom-color: var(--color-action-primary); color: var(--color-text); }
+.b-dr-b { padding: 16px 20px 24px; display: grid; gap: 14px; }
+.b-dr-sum { display: grid; gap: 8px; }
+.b-dr-sum-r { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.cases { border: 1px solid var(--color-rule); border-radius: 12px; background: var(--color-surface-raised); overflow: hidden; }
+.case { border-top: 1px solid var(--color-rule); }
+.case:first-child { border-top: 0; }
+.case-h { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 12px 14px; }
+.case-t { font-weight: 500; overflow-wrap: anywhere; }
+.case-m { font-size: 12px; color: var(--color-text-muted); }
+.case-b { padding: 0 14px 14px; display: grid; gap: 12px; }
+.case.is-open { background: var(--color-overlay-1); }
+.b-dr-add { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ---------------------------------------------------------------------------------------------
+   C. Sprint sheet: one table, results recorded in the row.
+   --------------------------------------------------------------------------------------------- */
+.c-shell { background: var(--color-surface); min-height: 100vh; }
+.c-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 10px 16px; border-bottom: 1px solid var(--color-rule); }
+.segc { display: inline-flex; background: var(--color-overlay-2); border-radius: 8px; padding: 2px; }
+.segc button { border: 0; background: transparent; padding: 5px 11px; border-radius: 6px; font: 500 12px/1.2 var(--font-sans);
+  color: var(--color-text-muted); cursor: pointer; }
+.segc button[aria-pressed="true"] { background: var(--color-surface-raised); color: var(--color-text); box-shadow: var(--elevation-1); }
+.c-figs { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--color-rule); }
+.c-fig { padding: 14px 24px 14px 16px; border-right: 1px solid var(--color-rule); text-decoration: none; display: grid; gap: 2px; min-width: 132px; }
+.c-fig:hover { background: var(--color-overlay-1); }
+.c-fig b { font: 600 22px/1.15 var(--font-mono); letter-spacing: -0.02em; }
+.c-fig span { font-size: 12px; color: var(--color-text-muted); }
+.c-scroll { overflow-x: auto; }
+.c-table { width: 100%; border-collapse: collapse; }
+.c-table th { font: 500 11px/1.2 var(--font-mono); text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-muted);
+  text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--color-rule-strong); white-space: nowrap; }
+.c-table td { padding: 9px 12px; border-bottom: 1px solid var(--color-rule); vertical-align: middle; }
+.c-table tr.c-grp td { background: var(--color-surface-sunken); font: 600 12px/1.2 var(--font-sans); padding: 7px 12px; color: var(--color-text); }
+.c-table tr.c-grp .mono { color: var(--color-text-muted); font-weight: 500; margin-left: 6px; }
+.c-x { width: 28px; height: 28px; border: 0; background: transparent; border-radius: 6px; display: grid; place-items: center; cursor: pointer; color: var(--color-text-muted); }
+.c-x:hover { background: var(--color-overlay-2); }
+.c-title { font-weight: 500; }
+.c-sub { font-size: 12px; color: var(--color-text-muted); display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.c-who { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 13px; }
+.c-status { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--color-rule); border-radius: 8px; padding: 4px 8px;
+  background: transparent; font: 500 12px/1.2 var(--font-sans); cursor: pointer; white-space: nowrap; }
+.c-status:hover { background: var(--color-overlay-2); }
+.c-tests { display: grid; grid-template-columns: 88px auto; gap: 8px; align-items: center; }
+.c-tests .mono { font-size: 12px; color: var(--color-text-muted); }
+.c-last { font: 12px/1.3 var(--font-mono); color: var(--color-text-muted); white-space: nowrap; }
+.c-row.is-open td { background: var(--color-overlay-1); border-bottom-color: transparent; }
+.c-nest > td { padding: 0 12px 16px 52px; background: var(--color-overlay-1); }
+.c-nest-in { border: 1px solid var(--color-rule); border-radius: 12px; background: var(--color-surface-raised); overflow: hidden; }
+.c-nest-h { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 10px 14px;
+  border-bottom: 1px solid var(--color-rule); font-size: 13px; }
+.c-case { display: grid; grid-template-columns: 20px 62px minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 9px 14px;
+  border-bottom: 1px solid var(--color-rule); }
+.c-case input { width: 16px; height: 16px; accent-color: var(--color-action-primary); margin: 0; }
+.c-case-m { font: 12px/1.3 var(--font-mono); color: var(--color-text-muted); white-space: nowrap; }
+.c-case-steps { padding: 0 14px 12px 108px; border-bottom: 1px solid var(--color-rule); background: var(--color-overlay-1); }
+.c-bulk { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; font-size: 13px; }
+
+/* ---------------------------------------------------------------------------------------------
+   D. Ship room: the verdict first, then what stands in the way.
+   --------------------------------------------------------------------------------------------- */
+.d-shell { display: grid; grid-template-columns: 76px minmax(0, 1fr); min-height: 100vh; background: var(--color-surface); }
+.d-rail { background: var(--color-surface-rail); border-right: 1px solid var(--color-rule); display: flex; flex-direction: column;
+  align-items: center; padding: 12px 0; gap: 4px; }
+.d-rail .brand-mark { margin-bottom: 12px; width: 30px; height: 30px; border-radius: 9px; }
+.d-rail a { display: grid; justify-items: center; gap: 4px; width: 64px; padding: 8px 0; border-radius: 10px; font: 500 11px/1.2 var(--font-sans);
+  color: var(--color-text-muted); text-decoration: none; }
+.d-rail a[aria-current] { background: var(--color-surface-raised); color: var(--color-text); box-shadow: var(--elevation-1); }
+.d-rail .av { margin-top: auto; }
+.d-main { padding: 24px 32px; min-width: 0; display: grid; gap: 24px; align-content: start; }
+.d-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
+.d-head h1 { font: 600 20px/1.3 var(--font-sans); }
+.d-head .btn { margin-left: auto; align-self: center; }
+.d-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 32px; padding: 28px; border: 1px solid var(--color-rule);
+  border-radius: 14px; background: var(--color-surface-raised); box-shadow: var(--elevation-1); align-items: center; }
+.d-verdict { display: grid; gap: 10px; }
+.d-verdict h2 { font: 600 30px/1.15 var(--font-sans); letter-spacing: -0.02em; }
+.d-verdict p { color: var(--color-text-muted); max-width: 44ch; }
+.d-gauges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.d-g { display: grid; gap: 6px; text-decoration: none; }
+.d-g b { font: 600 30px/1 var(--font-mono); letter-spacing: -0.03em; }
+.d-g b small { font-size: 16px; font-weight: 500; color: var(--color-text-muted); }
+.d-g strong { font: 600 13px/1.3 var(--font-sans); }
+.d-g span { font-size: 12px; color: var(--color-text-muted); }
+.d-cols { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 32px; align-items: start; }
+.d-h { font: 600 14px/1.3 var(--font-sans); margin-bottom: 10px; }
+.d-ways { border: 1px solid var(--color-rule); border-radius: 12px; overflow: hidden; background: var(--color-surface-raised); }
+.d-way { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px 16px; border-top: 1px solid var(--color-rule); }
+.d-way:first-child { border-top: 0; }
+.d-way-n { width: 28px; height: 28px; border-radius: 50%; background: var(--color-overlay-2); display: grid; place-items: center; font: 600 12px var(--font-mono); }
+.d-way-t { font-weight: 600; }
+.d-way-s { font-size: 13px; color: var(--color-text-muted); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.d-pipe { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.d-stage { border: 1px solid var(--color-rule); border-radius: 12px; padding: 14px; display: grid; gap: 8px; align-content: start; background: var(--color-surface-raised); text-decoration: none; }
+.d-stage-h { display: flex; align-items: center; gap: 6px; font: 500 13px/1.2 var(--font-sans); color: var(--color-text-muted); }
+.d-stage b { font: 600 26px/1 var(--font-mono); }
+.d-stage-k { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.d-stage-n { font-size: 12px; color: var(--color-text-muted); }
+.d-since li { display: grid; grid-template-columns: 16px 1fr; gap: 8px; padding: 8px 0; border-top: 1px solid var(--color-rule); font-size: 13px; }
+.d-since li:first-child { border-top: 0; padding-top: 0; }
+.d-since li .i { margin-top: 3px; }
+.d-test { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 0; min-height: 100vh; }
+.d-test .d-main { padding-right: 24px; }
+.d-map-bar { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; }
+.d-map-bar .rbar { width: 220px; }
+.d-map { border-top: 1px solid var(--color-rule-strong); }
+.d-row { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr) 56px; gap: 16px; align-items: center; padding: 10px 4px; border-bottom: 1px solid var(--color-rule); }
+.d-row-t { min-width: 0; display: grid; gap: 1px; }
+.d-row-t span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+.d-cells { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.cell { width: 26px; height: 26px; border-radius: 6px; border: 0; padding: 0; display: grid; place-items: center; cursor: pointer; color: var(--color-on-action); }
+.cell .i { width: 14px; height: 14px; stroke-width: 2.6; }
+.cell.p { background: var(--color-passed); } .cell.f { background: var(--color-failed); }
+.cell.b { background: var(--color-blocked); color: var(--color-surface-raised); }
+.cell.n { background: transparent; border: 1.5px dashed var(--color-untested); }
+.cell[aria-pressed="true"] { outline: 2px solid var(--color-text); outline-offset: 2px; }
+.d-row-c { font: 500 12px var(--font-mono); color: var(--color-text-muted); text-align: right; }
+.d-side { border-left: 1px solid var(--color-rule); background: var(--color-surface-raised); padding: 24px 20px; display: grid; gap: 16px; align-content: start; }
+.d-side h2 { font: 600 18px/1.3 var(--font-sans); }
+.d-kv { display: grid; grid-template-columns: 92px 1fr; gap: 6px 12px; font-size: 13px; }
+.d-kv dt { color: var(--color-text-muted); }
+.d-fail { border: 1px solid var(--color-rule); border-radius: 10px; padding: 12px; display: grid; gap: 6px; font-size: 13px; background: var(--color-surface); }
+.d-hist { display: flex; gap: 4px; align-items: center; }
+.d-hist .cell { width: 20px; height: 20px; cursor: default; }
+.file { display: inline-flex; align-items: center; gap: 6px; font: 12px var(--font-mono); border: 1px solid var(--color-rule); border-radius: 6px; padding: 4px 8px; }
+
+/* ---------------------------------------------------------------------------------------------
+   E. Workspace: saved views, a list, a detail, and a command field.
+   --------------------------------------------------------------------------------------------- */
+.e-shell { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 48px minmax(0, 1fr) 34px; min-height: 100vh; background: var(--color-surface); }
+.e-cmd { display: flex; align-items: center; gap: 12px; padding: 0 12px; background: var(--color-surface-bar); border-bottom: 1px solid var(--color-rule); }
+.e-cmd .field { flex: 1; min-width: 0; max-width: 620px; margin-inline: auto; }
+.e-cmd .field span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.e-cmd .field kbd { margin-left: auto; }
+.e-body { display: grid; grid-template-columns: 216px minmax(300px, 400px) minmax(0, 1fr); min-height: 0; }
+.e-side { background: var(--color-surface-rail); border-right: 1px solid var(--color-rule); padding: 10px 8px; display: grid; gap: 2px; align-content: start; }
+.e-side h3 { font: 500 11px/1.2 var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-text-muted); padding: 14px 8px 6px; }
+.e-side a { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; color: var(--color-text-muted); text-decoration: none; font-size: 13px; }
+.e-side a:hover { background: var(--color-overlay-2); }
+.e-side a[aria-current] { background: var(--color-overlay-3); color: var(--color-text); font-weight: 500; }
+.e-side a .mono { margin-left: auto; font-size: 11px; }
+.e-list { border-right: 1px solid var(--color-rule); min-width: 0; }
+.e-list-h { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--color-rule); }
+.e-list-h h1 { font: 600 14px/1.3 var(--font-sans); }
+.e-list-h .btn { margin-left: auto; }
+.e-grp { display: flex; align-items: center; gap: 6px; padding: 6px 14px; background: var(--color-surface-sunken); font: 600 12px/1.3 var(--font-sans); border-bottom: 1px solid var(--color-rule); }
+.e-grp .mono { font-weight: 500; color: var(--color-text-muted); }
+.e-grp .key { margin-right: 2px; }
+.e-row { display: grid; grid-template-columns: 16px 58px minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 9px 14px;
+  border-bottom: 1px solid var(--color-rule); font-size: 13px; text-decoration: none; }
+.e-row:hover { background: var(--color-overlay-1); }
+.e-row[aria-current] { background: color-mix(in srgb, var(--color-action-primary) 12%, transparent); }
+.e-row-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--color-text); }
+.e-detail { min-width: 0; padding: 24px 36px 32px; display: grid; gap: 20px; align-content: start; background: var(--color-surface-raised); }
+.e-crumb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--color-text-muted); min-width: 0; }
+.e-detail h1 { font: 600 24px/1.25 var(--font-sans); letter-spacing: -0.01em; max-width: 32ch; }
+.e-props { display: flex; flex-wrap: wrap; gap: 8px; }
+.e-prop { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--color-rule); border-radius: 8px; padding: 5px 10px;
+  font: 500 12px/1.2 var(--font-sans); background: transparent; cursor: pointer; }
+.e-prop:hover { background: var(--color-overlay-2); }
+.e-prop > span:not(.av) { color: var(--color-text-muted); font-weight: 400; }
+.e-h { font: 600 13px/1.3 var(--font-sans); display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.e-h .btn { margin-left: auto; }
+.e-ac li { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 8px; padding: 8px 0; border-top: 1px solid var(--color-rule); align-items: start; }
+.e-ac li .i { margin-top: 3px; }
+.e-foot { display: flex; align-items: center; gap: 18px; padding: 0 14px; border-top: 1px solid var(--color-rule); background: var(--color-surface-bar);
+  font-size: 12px; color: var(--color-text-muted); overflow: hidden; white-space: nowrap; }
+.e-foot span { display: inline-flex; align-items: center; gap: 6px; }
+.e-tabbar { display: none; }
+.e-run { max-width: 760px; display: grid; gap: 18px; }
+
+/* ---------------------------------------------------------------------------------------------
+   Narrow frames. Container queries, because only the frame narrows.
+   --------------------------------------------------------------------------------------------- */
+@container frame (max-width: 1100px) {
+  .a-wrap { grid-template-columns: minmax(0, 720px); gap: 28px; }
+  .a-pulse { padding-top: 0; order: -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 28px; border: 1px solid var(--color-rule);
+    border-radius: 12px; padding: 16px; background: var(--color-surface-raised); }
+  .a-pulse > :first-child, .a-pulse > .a-risk-w, .a-pulse > .a-link { grid-column: 1 / -1; }
+  .a-pulse > .a-risk-w { display: none; }
+  .b-board { grid-template-columns: repeat(4, minmax(250px, 1fr)); overflow-x: auto; scroll-snap-type: x proximity; }
+  .b-col { scroll-snap-align: start; }
+  .b-filters { margin-left: 0; }
+  .d-hero { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .d-cols { grid-template-columns: minmax(0, 1fr); }
+  .d-test { grid-template-columns: minmax(0, 1fr); }
+  .d-side { border-left: 0; border-top: 1px solid var(--color-rule); }
+  .e-body { grid-template-columns: 56px minmax(260px, 320px) minmax(0, 1fr); }
+  .e-side h3, .e-side a span:not(.mono), .e-side a .mono { display: none; }
+  .e-side a { justify-content: center; padding: 9px 0; }
+  .e-detail { padding: 20px; }
+  .c-hide-md { display: none; }
+}
+@container frame (max-width: 640px) {
+  .top { padding: 0 10px; gap: 8px; }
+  .hide-sm { display: none !important; }
+  .a-nav { margin-inline: 0 auto; }
+  .a-nav a { padding: 6px 10px; }
+  .a-wrap { padding: 20px 14px; }
+  .a-hello { font-size: 20px; }
+  .a-next { padding: 18px; }
+  .a-next h2 { font-size: 18px; }
+  .a-next-actions .btn-lg { flex: 1 1 100%; }
+  .a-item { grid-template-columns: minmax(0, 1fr) auto; }
+  .a-ico { display: none; }
+  .a-later .a-item { grid-template-columns: 20px minmax(0, 1fr); }
+  .a-later .a-item > :last-child { display: none; }
+  .a-pulse { grid-template-columns: minmax(0, 1fr); order: 2; }
+  .a-run { padding: 10px 12px 20px; }
+  .a-case { padding: 18px 16px; border-radius: 12px; }
+  .a-case h1 { font-size: 20px; }
+  .step { grid-template-columns: 20px minmax(0, 1fr); }
+  .step-btns { grid-column: 2; margin-top: 8px; }
+  .tick { width: 44px; height: 40px; }
+  .vbar .v { flex: 1 1 calc(50% - 8px); justify-content: center; }
+  .vbar kbd { display: none; }
+  .tabs { gap: 14px; margin-left: 0; overflow-x: auto; }
+  .b-strip { padding: 12px 14px; }
+  .b-tests { flex-basis: 100%; }
+  .b-filters { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; padding-bottom: 2px; }
+  .b-board { grid-template-columns: repeat(4, 84%); padding: 12px 14px 20px; gap: 10px; scroll-snap-type: x mandatory; }
+  .b-drawer { width: 100%; border-left: 0; }
+  .b-wrap.is-testing > .b-shell, .b-wrap.is-testing > .b-scrim { display: none; }
+  .b-dr-h, .b-dr-b { padding-inline: 14px; }
+  .b-dr-tabs { padding-inline: 14px; }
+  .case-h { grid-template-columns: 20px minmax(0, 1fr); }
+  .case-h > :last-child:not(.case-main) { grid-column: 2; justify-self: start; }
+  .case.is-open .case-h { grid-template-columns: 20px minmax(0, 1fr) auto; }
+  .case.is-open .case-h > :last-child:not(.case-main) { grid-column: auto; }
+  .c-fig { min-width: 50%; padding: 10px 14px; border-bottom: 1px solid var(--color-rule); }
+  .c-fig b { font-size: 18px; }
+  .c-figs { border-bottom: 0; }
+  .c-table thead { display: none; }
+  .c-table, .c-table tbody, .c-table tr, .c-table td { display: block; }
+  .c-table tr.c-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 4px 8px; padding: 10px 12px; border-bottom: 1px solid var(--color-rule); align-items: center; }
+  .c-table tr.c-row td { padding: 0; border: 0; }
+  .c-table tr.c-row td.c-c-x { grid-row: 1 / span 2; align-self: start; }
+  .c-table tr.c-row td.c-c-key { display: none; }
+  .c-table tr.c-row td.c-c-title { grid-column: 2 / -1; }
+  .c-table tr.c-row td.c-c-who, .c-table tr.c-row td.c-c-last { display: none; }
+  .c-table tr.c-row td.c-c-status { grid-column: 2; }
+  .c-table tr.c-row td.c-c-tests { grid-column: 3; justify-self: end; }
+  .c-table tr.c-row td.c-c-next { grid-column: 2 / -1; }
+  .c-table tr.c-row.is-open { background: var(--color-overlay-1); }
+  .c-nest > td { padding: 0 8px 12px; border: 0; }
+  .c-case { grid-template-columns: 20px minmax(0, 1fr); }
+  .c-case > .key, .c-case > .c-case-m { display: none; }
+  .c-case > .seg { grid-column: 2; justify-self: start; }
+  .c-case-steps { padding: 0 8px 10px; }
+  .d-shell { grid-template-columns: minmax(0, 1fr); }
+  .d-rail { flex-direction: row; justify-content: space-around; border-right: 0; border-bottom: 1px solid var(--color-rule); padding: 6px 8px; }
+  .d-rail .brand-mark, .d-rail .av { display: none; }
+  .d-main { padding: 16px 14px; gap: 20px; }
+  .d-test .d-main { padding-right: 14px; }
+  .d-hero { padding: 18px; }
+  .d-verdict h2 { font-size: 24px; }
+  .d-gauges { gap: 12px; }
+  .d-g b { font-size: 22px; } .d-g b small { font-size: 13px; }
+  .d-way { grid-template-columns: 28px minmax(0, 1fr); }
+  .d-way .btn { grid-column: 2; justify-self: start; }
+  .d-pipe { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .d-row { grid-template-columns: minmax(0, 1fr) 44px; }
+  .d-cells { grid-column: 1 / -1; grid-row: 2; }
+  .d-map-bar .rbar { width: 100%; }
+  .e-shell { grid-template-rows: 48px minmax(0, 1fr) auto; }
+  .e-body { grid-template-columns: minmax(0, 1fr); }
+  .e-side, .e-foot { display: none; }
+  .e-tabbar { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--color-rule); background: var(--color-surface-bar); }
+  .e-tabbar a { display: grid; justify-items: center; gap: 3px; padding: 8px 0 10px; font: 500 11px/1.2 var(--font-sans); color: var(--color-text-muted); text-decoration: none; }
+  .e-tabbar a[aria-current] { color: var(--color-text); }
+  .e-shell[data-screen="sprint"] .e-detail { display: none; }
+  .e-shell[data-screen="testing"] .e-list { display: none; }
+  .e-list { border-right: 0; }
+  .e-detail { padding: 16px 14px 24px; }
+  .e-detail h1 { font-size: 20px; }
+  .notice { top: 60px; right: 8px; width: calc(100% - 16px); }
+}
+</style>
+</head>
+<body>
+<header class="cap" aria-label="Concept notes, not part of the design">
+  <div class="cap-in">
+    <div class="cap-row" id="cap-tabs"></div>
+    <p class="cap-note" id="cap-note"></p>
+  </div>
+</header>
+<div class="frame">
+  <section data-variant="A" aria-label="A, Today: one queue and one next action"></section>
+  <section data-variant="B" aria-label="B, Story board: a board whose cards carry their tests, with a drawer"></section>
+  <section data-variant="C" aria-label="C, Sprint sheet: one table with results recorded in the row"></section>
+  <section data-variant="D" aria-label="D, Ship room: the verdict first, then what stands in the way"></section>
+  <section data-variant="E" aria-label="E, Workspace: saved views, a list, a detail and a command field"></section>
+  <div class="notice" role="alert" id="notice" hidden>
+    <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.5 20h19z"/><path d="M12 10v4m0 3v.01"/></svg>
+    <div><strong id="notice-t">The sprint could not be loaded.</strong><span id="notice-b">Nothing was changed. Results already recorded are safe.</span>
+      <div class="ref">Reference 4F2K9C · 25 Dec 10:42</div></div>
+    <button class="btn btn-sm btn-quiet" data-dismiss aria-label="Close notification">Close</button>
+  </div>
+</div>
+<nav class="switcher" aria-label="Prototype controls">
+  <label>Variant <select data-control="variant"><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></select></label>
+  <label>Screen <select data-control="screen"><option>sprint</option><option>testing</option></select></label>
+  <label>State <select data-control="state"><option>loaded</option><option>loading</option><option>empty</option><option>failed</option></select></label>
+  <label>Theme <select data-control="theme"><option>light</option><option>dark</option></select></label>
+  <label>Viewport <select data-control="viewport"><option>desktop</option><option>tablet</option><option>phone</option></select></label>
+</nav>
+<script>
+/* -------------------------------------------------------------------------------------------------
+   Data. The demo company's Storefront Web project, shaped like `seed-demo-data` output
+   (backend/src/Tcms.Server/Seeding/DemoContent.cs, DemoSeedPlan.cs). No real records.
+   The "sprint" is the stack's open release and its dates: the product has no sprint entity.
+   ------------------------------------------------------------------------------------------------- */
+const PEOPLE = { AT: 'Aiko Tanaka', MF: 'Marco Ferreira', PR: 'Priya Raman', DW: 'Dana Whitfield' };
+const STATUS = {
+  review: { l: 'In review', icon: 'eye', c: 'c-warn', dot: 's-review' },
+  working: { l: 'Working', icon: 'half', c: 'c-wip', dot: 's-working' },
+  todo: { l: 'To do', icon: 'todo', c: 'c-notrun', dot: 's-todo' },
+  done: { l: 'Done', icon: 'checkCircle', c: 'c-done', dot: 's-done' },
+};
+const BOARD_ORDER = ['todo', 'working', 'review', 'done'];
+const SHEET_ORDER = ['review', 'working', 'todo', 'done'];
+/* cases: one letter per linked case (p passed, f failed, b blocked, n not run); '' none yet; null not applicable */
+const STORIES = [
+  { k: 'WEB-233', type: 'bug', t: 'Confirmation page shows the wrong last four digits after a card is replaced', st: 'todo', who: null, prio: 'high', epic: 'Checkout', cases: '', last: 'never' },
+  { k: 'WEB-225', type: 'story', t: 'Out-of-stock products show a notify-me form', st: 'todo', who: null, epic: 'Catalogue & Search', cases: '', last: 'never' },
+  { k: 'WEB-228', type: 'story', t: 'Sign-in error does not reveal whether the account exists', st: 'todo', who: 'MF', epic: 'Account', cases: 'nn', last: 'never' },
+  { k: 'WEB-212', type: 'story', t: 'Pay with a saved card in one step', st: 'working', who: 'MF', prio: 'high', epic: 'Checkout', cases: 'pppfnn', pr: '#311 draft', last: 'rc.2 · Thu' },
+  { k: 'WEB-219', type: 'bug', t: 'Free delivery line stays after the basket drops below 50.00', st: 'working', who: 'PR', epic: 'Checkout', cases: 'fn', blocked: 'Waiting on the pricing service fix, PAY-88.', days: 4, last: 'rc.1 · 21 Dec' },
+  { k: 'WEB-223', type: 'task', t: 'Rewrite the search filter cases after the facet change', st: 'working', who: 'AT', epic: 'Catalogue & Search', cases: null, last: '' },
+  { k: 'WEB-230', type: 'task', t: 'Automate the gift-card checkout case', st: 'working', who: 'MF', epic: 'Checkout', cases: 'b', blocked: 'The sandbox does not support partial captures yet.', days: 9, last: 'rc.2 · Thu' },
+  { k: 'WEB-214', type: 'story', t: 'Declined card keeps the basket and says why', st: 'review', who: 'MF', prio: 'high', epic: 'Checkout', cases: 'pnfn', pr: '#318 open', ready: true, last: 'rc.3 · today 09:12' },
+  { k: 'WEB-221', type: 'story', t: 'Search keeps the price filter when sorting', st: 'review', who: 'MF', epic: 'Catalogue & Search', cases: 'ppnnn', pr: '#316 open', last: 'rc.3 · today 08:40' },
+  { k: 'WEB-231', type: 'story', t: 'Order history paginates at ten per page', st: 'review', who: 'PR', epic: 'Account', cases: 'p', pr: '#320 open', last: 'rc.3 · today 08:55' },
+  { k: 'WEB-207', type: 'story', t: 'Expired discount codes are refused at the cart', st: 'done', who: 'MF', epic: 'Checkout', cases: 'ppp', pr: '#305 merged', last: 'rc.2 · Thu' },
+  { k: 'WEB-226', type: 'story', t: 'Password reset link works exactly once', st: 'done', who: 'PR', epic: 'Account', cases: 'ppp', pr: '#309 merged', last: 'rc.2 · Thu' },
+];
+const SMOKE = 'ppppppppbnn';
+const story = (k) => STORIES.find((s) => s.k === k);
+const FOCUS = story('WEB-214');
+const FOCUS_CASES = [
+  { id: 'C-1061', t: 'A card declined for insufficient funds names the reason', r: 'p', meta: 'Passed today 09:12, by you', steps: 2 },
+  { id: 'C-1043', t: 'A declined card leaves the basket intact and says why', r: 'n', meta: 'In progress, step 2 of 3', steps: 3, current: true },
+  { id: 'C-1064', t: 'A declined wallet payment returns to the payment step', r: 'f', meta: 'Failed on rc.2 yesterday. The fix merged this morning.', steps: 4, retest: true },
+  { id: 'C-1062', t: 'Three declines in a row offer another payment method', r: 'n', meta: 'Not run on this build', steps: 3 },
+];
+const CASE = {
+  id: 'C-1043',
+  t: 'A declined card leaves the basket intact and says why',
+  why: 'A failed payment must not cost the shopper their basket. It is the most expensive checkout defect this shop has shipped.',
+  pre: ['A signed-in shopper with a saved card', 'Staging, Chrome 131, build 2.4.0-rc.3'],
+  steps: [
+    { act: 'Reach the payment step with two items in the basket', exp: 'The order summary lists both items.' },
+    { act: 'Pay with the always-declined test card', data: '4000 0000 0000 0002', exp: 'The page stays on the payment step and explains the card was declined.' },
+    { act: 'Open the cart', exp: 'Both items are still there, at the same quantities.' },
+  ],
+};
+const QUEUE = [
+  { verb: 'Retest', icon: 'refresh', c: 'c-retest', key: 'C-1064', t: 'A declined wallet payment returns to the payment step', why: 'Failed on rc.2 yesterday. Marco merged the fix this morning.', go: true },
+  { verb: 'Continue', icon: 'task', c: 'c-wip', key: 'WEB-223', t: 'Rewrite the search filter cases after the facet change', why: 'Your task, in Working. 5 of 9 cases rewritten. Due Mon 28 Dec.', btn: 'Open' },
+  { verb: 'Review', icon: 'eye', c: 'c-warn', key: 'WEB-225', t: '3 suggested cases for the notify-me form', why: 'Drafted from the acceptance criteria. The story has no test case yet.' },
+  { verb: 'Verify', icon: 'checkCircle', c: 'c-passed', key: 'F-31', t: 'Order summary total drifts by 0.01 with two discounts', why: 'You reported it on rc.2. Marco marked it fixed yesterday.' },
+];
+const LATER = [
+  { key: 'WEB-221', why: '3 cases not run. Ready when the review ends.' },
+  { key: 'WEB-212', why: '2 cases not run. Still being built.' },
+  { key: 'WEB-228', why: '2 cases. Not started.' },
+];
+const NEEDS = [
+  { key: 'WEB-214', rows: [['C-1043', 'A declined card leaves the basket intact and says why', 'cur', 3], ['C-1064', 'A declined wallet payment returns to the payment step', 'retest', 4], ['C-1062', 'Three declines in a row offer another payment method', 'n', 3]] },
+  { key: 'WEB-221', rows: [['C-1071', 'Sorting by price keeps the selected price range', 'n', 3], ['C-1072', 'The filter and the sort survive paging', 'n', 3], ['C-1074', 'Clearing the filter keeps the sort', 'n', 2]] },
+  { key: 'WEB-212', rows: [['C-1055', 'The saved card is preselected when the shopper has two', 'n', 4], ['C-1051', 'Free delivery is applied above the threshold and removed below it', 'n', 5]] },
+  { key: 'WEB-219', rows: [['C-1080', 'The delivery line returns to 4.99 below the threshold', 'n', 3]] },
+];
+
+/* ------------------------------------------------------------------------------------------------- */
+const ICONS = {
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  todo: '<circle cx="12" cy="12" r="9" stroke-dasharray="3 3.3"/>',
+  circle: '<circle cx="12" cy="12" r="9"/>',
+  half: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/>',
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  checkCircle: '<circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/>',
+  xCircle: '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/>',
+  ban: '<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>',
+  minusCircle: '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  chevR: '<path d="m9 6 6 6-6 6"/>',
+  chevD: '<path d="m6 9 6 6 6-6"/>',
+  arrowR: '<path d="M5 12h14m-6-6 6 6-6 6"/>',
+  arrowL: '<path d="M19 12H5m6-6-6 6 6 6"/>',
+  play: '<path d="M7 5v14l12-7z"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+  alert: '<path d="M12 4 2.5 20h19z"/><path d="M12 10v4m0 3v.01"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  pr: '<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M6 8.5v7M18 15.5V10a4 4 0 0 0-4-4h-2"/>',
+  flag: '<path d="M5 21V4h12l-2 4 2 4H5"/>',
+  inbox: '<path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5 5h14l2 8v6H3v-6z"/>',
+  board: '<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="10" rx="1"/><rect x="17" y="4" width="4" height="13" rx="1"/>',
+  gauge: '<path d="M4 18a9 9 0 1 1 16 0"/><path d="m12 14 4-5"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
+  listChecks: '<path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17M11 6h10M11 12h10M11 18h10"/>',
+  clip: '<path d="M20 11.5 12 19.5a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L9.7 17.2a1.7 1.7 0 0 1-2.4-2.4L15 7"/>',
+  bug: '<rect x="8" y="7" width="8" height="12" rx="4"/><path d="M12 7V4M4 12h4m8 0h4M5 6l3 2.5M19 6l-3 2.5M5 19l3-2.5M19 19l-3-2.5"/>',
+  book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
+  task: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+  refresh: '<path d="M20 11a8 8 0 0 0-14.5-4M4 4v4h4M4 13a8 8 0 0 0 14.5 4M20 20v-4h-4"/>',
+  layers: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
+};
+const I = (name, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+const initials = (id) => PEOPLE[id].split(' ').map((w) => w[0]).join('');
+const av = (id, cls = '') => id
+  ? `<span class="av av-${id} ${cls}" role="img" aria-label="${PEOPLE[id]}" title="${PEOPLE[id]}">${initials(id)}</span>`
+  : `<span class="av av-none ${cls}" role="img" aria-label="Unassigned" title="Unassigned">?</span>`;
+const tally = (s) => { const t = { p: 0, f: 0, b: 0, n: 0 }; for (const c of s || '') t[c] += 1; t.total = (s || '').length; return t; };
+const sum = (a, b) => ({ p: a.p + b.p, f: a.f + b.f, b: a.b + b.b, n: a.n + b.n, total: a.total + b.total });
+const TOTAL = STORIES.map((s) => tally(s.cases)).reduce(sum, tally(SMOKE));
+const rbar = (t, cls = '') => `<span class="rbar ${cls}" role="img" aria-label="${t.p} passed, ${t.f} failed, ${t.b} blocked, ${t.n} not run">${
+  ['p', 'f', 'b', 'n'].map((k) => (t[k] ? `<i class="${k}" style="flex:${t[k]}"></i>` : '')).join('')}</span>`;
+const legend = (t) => `<span class="legend"><span><i class="dot p"></i><b>${t.p}</b> passed</span><span><i class="dot f"></i><b>${t.f}</b> failed</span>
+  <span><i class="dot b"></i><b>${t.b}</b> blocked</span><span><i class="dot n"></i><b>${t.n}</b> not run</span></span>`;
+const byStatus = (st) => STORIES.filter((s) => s.st === st);
+const statusBar = () => `<span class="rbar" role="img" aria-label="2 done, 3 in review, 4 working, 3 to do">${
+  ['done', 'review', 'working', 'todo'].map((st) => `<i class="${STATUS[st].dot}" style="flex:${byStatus(st).length}"></i>`).join('')}</span>`;
+const statusLegend = () => `<span class="legend">${['done', 'review', 'working', 'todo'].map((st) =>
+  `<span><i class="dot ${STATUS[st].dot}"></i><b>${byStatus(st).length}</b> ${STATUS[st].l.toLowerCase()}</span>`).join('')}</span>`;
+const stIcon = (st, cls = '') => I(STATUS[st].icon, `${STATUS[st].c} ${cls}`);
+const stBadge = (st) => `<span class="badge">${stIcon(st, 'i-sm')}${STATUS[st].l}</span>`;
+const typeIcon = (s) => I(s.type === 'bug' ? 'bug' : s.type === 'task' ? 'task' : 'book', `i-sm ${s.type === 'bug' ? 'c-failed' : 'c-ghost'}`);
+const testPill = (s) => {
+  if (s.cases === null) return '';
+  if (s.cases === '') return `<span class="tp-none">${I('alert', 'i-sm')}No test case</span>`;
+  const t = tally(s.cases);
+  return `<span class="tp">${rbar(t)}<span>${t.p}/${t.total}</span></span>${
+    t.f ? `<span class="tp c-failed">${I('xCircle', 'i-sm')}${t.f} failed</span>` : ''}${
+    t.b ? `<span class="tp c-blocked">${I('ban', 'i-sm')}${t.b} blocked</span>` : ''}`;
+};
+const resultIcon = (r, cls = '') => r === 'p' ? I('checkCircle', `c-passed ${cls}`) : r === 'f' ? I('xCircle', `c-failed ${cls}`)
+  : r === 'b' ? I('ban', `c-blocked ${cls}`) : r === 'retest' ? I('refresh', `c-retest ${cls}`)
+  : r === 'cur' ? I('half', `c-wip ${cls}`) : I('todo', `c-notrun ${cls}`);
+const sk = (cls, n = 1) => Array.from({ length: n }, () => `<div class="sk ${cls}"></div>`).join('');
+const FAILED_COPY = {
+  sprint: { title: 'The sprint could not be loaded', body: 'The server did not answer in time. Nothing was changed.' },
+  testing: { title: 'The test cases could not be loaded', body: 'The server did not answer in time. Results already recorded are safe.' },
+};
+const failedBlock = (screen) => `<div class="state is-failed" data-state="failed">${I('alert')}<h2>${FAILED_COPY[screen].title}</h2>
+  <p>${FAILED_COPY[screen].body}</p><p class="ref">Reference 4F2K9C · 25 Dec 10:42</p>
+  <div class="state-actions"><button class="btn btn-primary" data-set-state="loaded">${I('refresh')}Try again</button></div></div>`;
+const emptyBlock = (o) => `<div class="state" data-state="empty">${I(o.icon || 'inbox')}<h2>${o.title}</h2><p>${o.body}</p>
+  <div class="state-actions">${o.actions || ''}</div></div>`;
+const EMPTY_SPRINT = { icon: 'layers', title: 'No stories in Web 2.4.0 yet', body: 'A sprint starts when the first story is pulled in. The backlog has 23 ranked stories.',
+  actions: '<button class="btn btn-primary">Open the backlog</button><button class="btn">New story</button>' };
+const EMPTY_CASES = { icon: 'listChecks', title: 'WEB-214 has no test case yet', body: 'A story with no test case cannot be proven. Its four acceptance criteria can each become a case.',
+  actions: '<button class="btn btn-primary">Suggest cases from the criteria</button><button class="btn">Write a case</button>' };
+
+/* The one execution every concept shows, so a verdict clicked in one is the same thing in the next. */
+const exec = { steps: ['p', null, null], verdict: null, seg: { 'C-1061': 'p' } };
+const VERDICT_L = { p: 'Passed', f: 'Failed', b: 'Blocked', k: 'Skipped' };
+function stepsBlock(compact) {
+  return `<ol class="steps ${compact ? 'steps-compact' : ''}" aria-label="Steps">${CASE.steps.map((s, i) => {
+    const r = exec.steps[i];
+    const cur = !r && exec.steps.slice(0, i).every(Boolean);
+    return `<li class="step ${r ? `is-${r}` : ''} ${cur ? 'is-current' : ''}"><span class="step-n">${i + 1}</span>
+      <div><p class="step-do">${s.act}${s.data ? ` <code class="step-data">${s.data}</code>` : ''}</p>
+      <p class="step-exp"><span class="step-exp-l">Expect</span>${s.exp}</p></div>
+      <div class="step-btns"><button class="tick ${r === 'p' ? 'on-p' : ''}" data-step="${i}" data-r="p" aria-pressed="${r === 'p'}" aria-label="Step ${i + 1} went as expected">${I('check')}</button>
+      <button class="tick ${r === 'f' ? 'on-f' : ''}" data-step="${i}" data-r="f" aria-pressed="${r === 'f'}" aria-label="Step ${i + 1} went wrong">${I('x')}</button></div></li>`;
+  }).join('')}</ol>`;
+}
+function verdictBar(small) {
+  const main = exec.steps.includes('f') ? 'f' : 'p';
+  const b = (r, cls, icon, k) => `<button class="v ${small ? 'v-sm' : ''} ${cls} ${main === r ? 'is-main' : ''}" data-verdict="${r}" aria-pressed="${exec.verdict === r}">${I(icon)}${VERDICT_L[r]}${k && !small ? ` <kbd>${k}</kbd>` : ''}</button>`;
+  return `<div class="vbar" role="group" aria-label="Record the result">${b('p', 'v-pass', 'check', 'P')}${b('f', 'v-fail', 'x', 'F')}${b('b', 'v-block', 'ban', 'B')}${b('k', 'v-skip', 'minusCircle')}</div>${
+    exec.verdict ? `<p class="recorded" role="status">${resultIcon(exec.verdict === 'k' ? 'n' : exec.verdict)}<span><b>${CASE.id} recorded as ${VERDICT_L[exec.verdict]}.</b> Next: C-1064, a retest.</span></p>` : ''}`;
+}
+const notesField = (id) => `<div><label class="lbl" for="${id}">What actually happened</label>
+  <textarea class="note" id="${id}" placeholder="An error message, the data you used, what you tried."></textarea></div>`;
+const seg = (id) => {
+  const r = exec.seg[id];
+  const b = (k, icon) => `<button class="${k}" aria-pressed="${r === k}" aria-label="${VERDICT_L[k]}" title="${VERDICT_L[k]}" data-seg="${id}:${k}">${I(icon, 'i-sm')}</button>`;
+  return `<span class="seg" role="group" aria-label="Result for ${id}">${b('p', 'check')}${b('f', 'x')}${b('b', 'ban')}${b('k', 'minusCircle')}</span>`;
+};
+/* =================================================================================================
+   A. Today: one queue, one next action. Testing is a focus mode with the app chrome stripped.
+   ================================================================================================= */
+function renderA(screen, state) {
+  if (screen === 'testing') return runnerA(state);
+  const top = `<header class="top">
+      <button class="brand"><span class="brand-mark">SW</span><span class="hide-sm">Storefront Web</span>${I('chevD', 'i-sm c-ghost')}</button>
+      <nav class="a-nav" aria-label="Main"><a href="#" aria-current="page">Today <span class="count">${state === 'empty' ? 0 : 5}</span></a><a href="#">Sprint</a><a href="#">Tests</a></nav>
+      <div class="top-end"><button class="btn btn-quiet btn-icon" aria-label="Search">${I('search')}</button>${av('AT', 'av-lg')}</div>
+    </header>`;
+  const hello = '<p class="eyebrow">Friday 25 December</p>';
+  let main;
+  let pulse = `<aside class="a-pulse" aria-label="Sprint pulse">
+      <div><h3>Sprint · Web 2.4.0</h3><p class="mono muted" style="font-size:12px;margin:2px 0 8px">14 – 30 Dec · 3 working days left</p>
+        <span class="rbar" role="img" aria-label="9 of 12 working days gone"><i class="s-done" style="flex:9"></i><i class="s-todo" style="flex:3"></i></span></div>
+      <div class="a-pulse-b"><div class="a-pulse-h"><span>Stories</span><b>2 of 12 done</b></div>${statusBar()}${statusLegend()}</div>
+      <div class="a-pulse-b"><div class="a-pulse-h"><span>Tests</span><b>${TOTAL.p} of ${TOTAL.total} passed</b></div>${rbar(TOTAL)}${legend(TOTAL)}</div>
+      <div class="a-risk-w"><h3 style="margin-bottom:6px">At risk</h3><ul class="a-risk">
+        <li>${I('ban', 'c-warn')}<span><span class="key">WEB-219</span> blocked 4 days, <span class="key">WEB-230</span> 9 days</span></li>
+        <li>${I('alert', 'c-warn')}<span><span class="key">WEB-225</span> and <span class="key">WEB-233</span> have no test case</span></li>
+        <li>${I('xCircle', 'c-failed')}<span>3 cases failing across 3 stories</span></li></ul></div>
+      <a class="a-link" href="#">Open the sprint ${I('arrowR', 'i-sm')}</a>
+    </aside>`;
+  if (state === 'loading') {
+    main = `<div aria-busy="true" data-state="loading">${hello}<div class="sk sk-title" style="width:70%;margin:10px 0 20px"></div>${sk('sk-hero')}
+      <div class="a-sec sk-stack"><div class="sk sk-line" style="width:140px"></div>${sk('sk-row', 4)}</div></div>`;
+    pulse = `<aside class="a-pulse" aria-busy="true"><div class="sk-stack">${sk('sk-line', 3)}</div><div class="sk-stack">${sk('sk-line', 3)}</div><div class="sk-stack">${sk('sk-line', 3)}</div></aside>`;
+  } else if (state === 'failed') {
+    main = `${hello}<h1 class="a-hello">Good morning, Aiko.</h1>${failedBlock('sprint')}`;
+    pulse = '';
+  } else if (state === 'empty') {
+    main = `${hello}<h1 class="a-hello">Good morning, Aiko. Nothing is waiting on you.</h1>
+      <div class="a-queue">${emptyBlock({ icon: 'checkCircle', title: 'Your queue is clear', body: 'Web 2.4.0 has no stories yet, so there is nothing to test, review or retest. The backlog has 23 ranked stories.',
+        actions: '<button class="btn btn-primary">Open the backlog</button><button class="btn">See what the team is doing</button>' })}</div>`;
+    pulse = `<aside class="a-pulse" aria-label="Sprint pulse"><div><h3>Sprint · Web 2.4.0</h3><p class="mono muted" style="font-size:12px;margin-top:2px">14 – 30 Dec · not started</p></div>
+      <p class="muted" style="font-size:13px">No stories and no cases yet. The pulse appears with the first story.</p></aside>`;
+  } else {
+    const t = tally(FOCUS.cases);
+    main = `<div data-state="loaded">${hello}
+      <h1 class="a-hello">Good morning, Aiko. One story is ready for you.</h1>
+      <section class="a-next" aria-label="Next up">
+        <p class="eyebrow">Next up · ready to test</p>
+        <h2><span class="key">${FOCUS.k}</span>${FOCUS.t}</h2>
+        <p class="muted">Marco opened pull request #318 two hours ago and build rc.3 is on staging. 3 cases to go, about 25 minutes.</p>
+        <div class="a-next-meta">${rbar(t)}<span class="legend"><span><b>${t.p}</b> passed</span><span><b>${t.f}</b> failed on rc.2</span><span><b>${t.n}</b> not run</span></span></div>
+        <div class="a-next-actions"><button class="btn btn-primary btn-lg" data-go="testing">${I('play')}Start testing</button>
+          <button class="btn btn-lg">Open the story</button><button class="btn btn-quiet btn-lg">Not now</button></div>
+      </section>
+      <section class="a-sec"><h3>Waiting on you <span class="count">${QUEUE.length}</span></h3>
+        <ul class="a-queue">${QUEUE.map((q) => `<li class="a-item"><span class="a-ico">${I(q.icon, q.c)}</span>
+          <div><p class="a-item-t"><b>${q.verb}</b> <span class="key">${q.key}</span> ${q.t}</p><p class="a-item-why">${q.why}</p></div>
+          <button class="btn" ${q.go ? 'data-go="testing"' : ''}>${q.btn || q.verb}</button></li>`).join('')}</ul></section>
+      <section class="a-sec a-later"><h3>Later this sprint <span class="count">${LATER.length}</span></h3>
+        <ul class="a-queue">${LATER.map((l) => { const s = story(l.key); return `<li class="a-item">${stIcon(s.st)}
+          <div><p class="a-item-t"><span class="key">${s.k}</span> ${s.t}</p><p class="a-item-why">${l.why}</p></div>${stBadge(s.st)}</li>`; }).join('')}</ul></section>
+    </div>`;
+  }
+  return `<div class="a-shell">${top}<main class="a-wrap"><div>${main}</div>${pulse}</main></div>`;
+}
+function runnerA(state) {
+  const top = `<div class="a-run-top"><button class="btn btn-quiet" data-go="sprint">${I('arrowL')}Today</button>
+      <span class="a-run-ctx"><span class="key">${FOCUS.k}</span> ${FOCUS.t}</span>
+      <span class="mono muted" style="font-size:12px">Case 2 of 4</span>
+      <span class="a-dots" role="img" aria-label="Case 1 passed, case 2 in progress, case 3 to retest, case 4 not run"><i class="p"></i><i class="cur"></i><i class="f"></i><i></i></span></div>`;
+  let body;
+  if (state === 'loading') {
+    body = `<article class="a-case" aria-busy="true" data-state="loading"><div class="sk sk-line" style="width:200px"></div><div class="sk sk-title" style="width:80%"></div>
+      <div class="sk sk-row"></div><div class="sk-stack">${sk('sk-row', 3)}</div><div class="sk" style="height:44px;width:60%"></div></article>`;
+  } else if (state === 'failed') {
+    body = `<article class="a-case">${failedBlock('testing')}</article>`;
+  } else if (state === 'empty') {
+    body = `<article class="a-case">${emptyBlock(EMPTY_CASES)}</article>`;
+  } else {
+    body = `<article class="a-case" data-state="loaded">
+      <p class="eyebrow"><span class="key">${CASE.id}</span> · Checkout · 3 steps · about 6 min</p>
+      <h1>${CASE.t}</h1>
+      <p class="muted">${CASE.why}</p>
+      <div class="a-pre"><p class="eyebrow">Before you start</p><ul>${CASE.pre.map((p) => `<li>${I('check', 'i-sm c-ghost')}<span>${p}</span></li>`).join('')}</ul></div>
+      ${stepsBlock(false)}
+      ${notesField('a-note')}
+      <div class="a-foot">${verdictBar(false)}
+        <div class="a-next-meta"><button class="btn btn-sm">${I('clip', 'i-sm')}Attach evidence</button><button class="btn btn-sm">${I('bug', 'i-sm')}Report a finding</button>
+        <span class="a-nextcase">Next: <span class="key">C-1064</span> A declined wallet payment returns to the payment step</span></div></div>
+    </article>`;
+  }
+  return `<div class="a-shell"><main class="a-run">${top}${body}</main></div>`;
+}
+
+/* =================================================================================================
+   B. Story board: the board, with the tests on the card and the story in a drawer.
+   ================================================================================================= */
+function cardB(s, open) {
+  return `<article class="b-card ${s.ready && !open ? 'is-ready' : ''} ${open ? 'is-open' : ''}">
+    <div class="b-card-h">${typeIcon(s)}<span class="key">${s.k}</span>${s.prio === 'high' ? `<span class="tp c-failed" title="High priority">${I('flag', 'i-sm')}High</span>` : ''}${av(s.who)}</div>
+    <a class="b-card-t" href="#" ${s.k === FOCUS.k ? 'data-go="testing"' : ''}>${s.t}</a>
+    ${s.blocked ? `<p class="b-blocked">${I('ban', 'i-sm c-warn')}<span><b>Blocked ${s.days} days.</b> ${s.blocked}</span></p>` : ''}
+    ${s.cases === null && !s.pr ? `<div class="b-card-f"><span class="meta" style="font-family:var(--font-sans)">${I('listChecks', 'i-sm')}Test-writing task, 5 of 9 cases</span></div>`
+      : `<div class="b-card-f">${testPill(s)}${s.pr ? `<span class="meta">${I('pr', 'i-sm')}${s.pr}</span>` : ''}</div>`}
+    ${s.ready ? `<div class="b-ready"><span>Ready to test on rc.3</span><button class="btn btn-primary btn-sm" data-go="testing">${I('play', 'i-sm')}Test</button></div>` : ''}
+  </article>`;
+}
+function renderB(screen, drawerState) {
+  const state = screen === 'testing' ? 'loaded' : drawerState;
+  const top = `<header class="top">
+      <button class="brand"><span class="brand-mark">SW</span><span class="hide-sm">Storefront Web</span>${I('chevD', 'i-sm c-ghost')}</button>
+      <nav class="tabs" aria-label="Project"><a href="#" aria-current="page">Board</a><a href="#">Backlog</a><a href="#">Test runs</a><a href="#">Cases</a></nav>
+      <div class="top-end"><div class="field hide-sm" style="width:190px">${I('search')}<span>Search</span></div>
+        <button class="btn btn-primary btn-sm">${I('plus', 'i-sm')}New</button>${av('AT', 'av-lg')}</div></header>`;
+  const strip = `<div class="b-strip">
+      <div class="b-sprint"><h1>Web 2.4.0</h1><p class="mono">14 – 30 Dec · 3 working days left</p></div>
+      ${state === 'loaded' ? `<div class="b-tests">${rbar(TOTAL, 'rbar-lg')}${legend(TOTAL)}</div>` : state === 'loading' ? `<div class="b-tests sk-stack">${sk('sk-line', 2)}</div>` : ''}
+      <div class="b-filters" role="group" aria-label="Filters"><button class="chip" aria-pressed="false">${av('AT')}Mine</button>
+        <button class="chip" aria-pressed="false">Ready to test <span class="mono">1</span></button><button class="chip" aria-pressed="false">Failing <span class="mono">3</span></button>
+        <button class="chip" aria-pressed="false">Blocked <span class="mono">2</span></button><button class="chip" aria-pressed="false">No test case <span class="mono">2</span></button></div>
+    </div>`;
+  const colHead = (st, n) => `<div class="b-col-h">${stIcon(st)}<span>${STATUS[st].l}</span><span class="mono">${n}</span>${
+    st === 'todo' ? `<button class="btn btn-quiet btn-sm btn-icon" aria-label="New story in To do">${I('plus', 'i-sm')}</button>` : ''}</div>`;
+  let board;
+  if (state === 'loading') {
+    board = `<div class="b-board" aria-busy="true" data-state="loading">${BOARD_ORDER.map((st, i) => `<div class="b-col">${colHead(st, '')}${sk('sk-card', [3, 4, 3, 2][i])}</div>`).join('')}</div>`;
+  } else if (state === 'failed') {
+    board = failedBlock('sprint');
+  } else if (state === 'empty') {
+    board = `<div class="b-board" data-state="empty">${BOARD_ORDER.map((st) => `<div class="b-col">${colHead(st, 0)}</div>`).join('')}</div>${emptyBlock(EMPTY_SPRINT)}`;
+  } else {
+    board = `<div class="b-board" data-state="loaded">${BOARD_ORDER.map((st) => `<section class="b-col" aria-label="${STATUS[st].l}">${colHead(st, byStatus(st).length)}${
+      st === 'done' ? `<p class="b-group">${I('flag', 'i-sm')}In release Web 2.4.0</p>` : ''}${
+      byStatus(st).map((s) => cardB(s, screen === 'testing' && s.k === FOCUS.k)).join('')}</section>`).join('')}</div>`;
+  }
+  const page = `<div class="b-shell">${top}${strip}<main>${board}</main></div>`;
+  return `<div class="b-wrap ${screen === 'testing' ? 'is-testing' : ''}">${page}${screen === 'testing' ? drawerB(drawerState) : ''}</div>`;
+}
+function drawerB(state) {
+  const t = tally(FOCUS.cases);
+  let body;
+  if (state === 'loading') {
+    body = `<div class="b-dr-b" aria-busy="true" data-state="loading"><div class="sk-stack">${sk('sk-line', 2)}</div><div class="sk-stack">${sk('sk-row', 4)}</div></div>`;
+  } else if (state === 'failed') {
+    body = `<div class="b-dr-b">${failedBlock('testing')}</div>`;
+  } else if (state === 'empty') {
+    body = `<div class="b-dr-b">${emptyBlock(EMPTY_CASES)}</div>`;
+  } else {
+    body = `<div class="b-dr-b" data-state="loaded">
+      <div class="b-dr-sum"><div class="b-dr-sum-r"><span class="legend"><span><b>${t.p}</b> passed</span><span><b>${t.f}</b> failed</span><span><b>${t.n}</b> not run</span></span>
+        <button class="btn btn-primary btn-sm">${I('play', 'i-sm')}Run the 3 that need it</button></div>${rbar(t, 'rbar-lg')}
+        <p class="muted" style="font-size:12px">On Staging, build 2.4.0-rc.3. Results are recorded against this story and this build.</p></div>
+      <ul class="cases">${FOCUS_CASES.map((c) => c.current ? `<li class="case is-open">
+          <div class="case-h">${resultIcon('cur')}<div class="case-main"><p class="case-t"><span class="key">${c.id}</span> ${c.t}</p><p class="case-m">${c.meta}</p></div>
+            <button class="btn btn-quiet btn-sm btn-icon" aria-label="Collapse ${c.id}" aria-expanded="true">${I('chevD', 'i-sm')}</button></div>
+          <div class="case-b">${stepsBlock(true)}${verdictBar(true)}</div></li>`
+        : `<li class="case"><div class="case-h">${resultIcon(c.retest ? 'f' : c.r)}<div class="case-main"><p class="case-t"><span class="key">${c.id}</span> ${c.t}</p><p class="case-m">${c.meta}</p></div>
+            ${c.r === 'p' ? `<button class="btn btn-quiet btn-sm">Run again</button>` : `<button class="btn btn-sm">${I(c.retest ? 'refresh' : 'play', 'i-sm')}${c.retest ? 'Retest' : 'Run'}</button>`}</div></li>`).join('')}</ul>
+      <div class="b-dr-add"><button class="btn btn-sm">${I('plus', 'i-sm')}Add a case</button><button class="btn btn-quiet btn-sm">Suggest cases from the acceptance criteria</button></div>
+    </div>`;
+  }
+  return `<div class="b-scrim" data-go="sprint" aria-hidden="true"></div>
+    <aside class="b-drawer" role="dialog" aria-label="${FOCUS.k}, ${FOCUS.t}">
+      <div class="b-dr-h"><div class="b-dr-bar">${typeIcon(FOCUS)}<span class="key">${FOCUS.k}</span>${stBadge(FOCUS.st)}<span class="badge">${I('pr', 'i-sm')}#318 open</span>
+        <button class="btn btn-quiet btn-icon" data-go="sprint" aria-label="Close">${I('x')}</button></div>
+        <h2>${FOCUS.t}</h2>
+        <div class="b-dr-bar">${av('MF')}<span class="muted" style="font-size:13px">Marco Ferreira · Checkout · High priority</span></div></div>
+      <nav class="b-dr-tabs" aria-label="Story sections"><a href="#" aria-current="page">Tests <span class="count">${state === 'empty' ? 0 : 4}</span></a><a href="#">Details</a><a href="#">Activity <span class="count">6</span></a></nav>
+      ${body}
+    </aside>`;
+}
+
+/* =================================================================================================
+   C. Sprint sheet: one table. A row opens to its cases and results are recorded in the row.
+   ================================================================================================= */
+function nextStepC(s) {
+  const t = tally(s.cases);
+  if (s.blocked) return `<button class="btn btn-sm">Unblock…</button>`;
+  if (s.cases === null) return `<span class="faint">Not a tested item</span>`;
+  if (s.ready) return `<button class="btn btn-primary btn-sm" data-go="testing">${I('play', 'i-sm')}Run 3 cases</button>`;
+  if (s.cases === '') return `<button class="btn btn-sm">${I('plus', 'i-sm')}Write a case</button>`;
+  if (t.f) return `<button class="btn btn-sm">${I('refresh', 'i-sm')}Retest ${t.f}</button>`;
+  if (t.n) return `<button class="btn btn-sm">${I('play', 'i-sm')}Run ${t.n} cases</button>`;
+  return `<span class="tp c-passed">${I('checkCircle', 'i-sm')}<span style="font-family:var(--font-sans)">Proven</span></span>`;
+}
+function rowC(s, open) {
+  const t = tally(s.cases);
+  return `<tr class="c-row ${open ? 'is-open' : ''}">
+    <td class="c-c-x"><button class="c-x" ${s.k === FOCUS.k ? `data-go="${open ? 'sprint' : 'testing'}"` : ''} aria-expanded="${open}" aria-label="${open ? 'Hide' : 'Show'} the cases of ${s.k}">${I(open ? 'chevD' : 'chevR')}</button></td>
+    <td class="c-c-key"><span class="key">${s.k}</span></td>
+    <td class="c-c-title"><p class="c-title">${s.t}</p><p class="c-sub">${typeIcon(s)}<span>${s.epic}</span>${s.pr ? `<span class="mono">${s.pr}</span>` : ''}${
+      s.blocked ? `<span class="c-warn" style="display:inline-flex;gap:4px;align-items:center">${I('ban', 'i-sm')}Blocked ${s.days} days</span>` : ''}</p></td>
+    <td class="c-c-who c-hide-md"><span class="c-who">${av(s.who)}${s.who ? PEOPLE[s.who] : '<span class="muted">Nobody yet</span>'}</span></td>
+    <td class="c-c-status"><button class="c-status" aria-label="Status: ${STATUS[s.st].l}. Change">${stIcon(s.st, 'i-sm')}${STATUS[s.st].l}${I('chevD', 'i-sm c-ghost')}</button></td>
+    <td class="c-c-tests">${s.cases === null ? '<span class="faint">n/a</span>' : s.cases === '' ? `<span class="tp-none">${I('alert', 'i-sm')}None</span>`
+      : `<span class="c-tests">${rbar(t)}<span class="mono">${t.p}/${t.total}</span></span>`}</td>
+    <td class="c-c-last c-hide-md"><span class="c-last">${s.last}</span></td>
+    <td class="c-c-next">${nextStepC(s)}</td>
+  </tr>`;
+}
+function nestC(state) {
+  let inner;
+  if (state === 'loading') inner = `<div class="c-bulk sk-stack" aria-busy="true" data-state="loading" style="display:grid">${sk('sk-row', 4)}</div>`;
+  else if (state === 'failed') inner = failedBlock('testing');
+  else if (state === 'empty') inner = emptyBlock(EMPTY_CASES);
+  else {
+    inner = `<div class="c-nest-h"><span><b>4 cases</b> <span class="muted">on Staging, build 2.4.0-rc.3, Chrome 131</span> <button class="btn btn-quiet btn-sm">Change</button></span>
+        <button class="btn btn-sm">${I('plus', 'i-sm')}Add a case</button></div>
+      ${FOCUS_CASES.map((c, i) => `<div class="c-case"><input type="checkbox" id="c-chk-${i}" aria-label="Select ${c.id}" ${i > 1 ? 'checked' : ''}>
+          <span class="key">${c.id}</span><div><p class="c-title">${c.t}</p><p class="c-sub">${c.meta}</p></div>
+          <span class="c-case-m">${c.steps} steps</span>${seg(c.id)}</div>${c.current ? `<div class="c-case-steps">${stepsBlock(true)}</div>` : ''}`).join('')}
+      <div class="c-bulk"><b>2 selected</b><button class="btn btn-sm">${I('check', 'i-sm c-passed')}Mark passed</button><button class="btn btn-sm">${I('ban', 'i-sm c-blocked')}Mark blocked…</button>
+        <button class="btn btn-sm">Assign…</button><button class="btn btn-quiet btn-sm">Clear</button></div>`;
+  }
+  return `<tr class="c-nest"><td colspan="8"><div class="c-nest-in" ${state === 'loaded' ? 'data-state="loaded"' : ''}>${inner}</div></td></tr>`;
+}
+function renderC(screen, nestState) {
+  const state = screen === 'testing' ? 'loaded' : nestState;
+  const top = `<header class="top">
+      <button class="brand"><span class="brand-mark">SW</span><span class="hide-sm">Storefront Web</span>${I('chevD', 'i-sm c-ghost')}</button>
+      <button class="btn"><b style="color:var(--color-text)">Web 2.4.0</b><span class="mono hide-sm">14 – 30 Dec</span>${I('chevD', 'i-sm c-ghost')}</button>
+      <div class="top-end"><div class="field hide-sm" style="width:220px">${I('search')}<span>Find a story or a case</span></div>${av('AT', 'av-lg')}</div></header>`;
+  const bar = `<div class="c-bar"><span class="segc" role="group" aria-label="Group by"><button aria-pressed="true">By status</button><button aria-pressed="false">By owner</button><button aria-pressed="false">By epic</button></span>
+      <span class="b-filters" style="margin-left:0" role="group" aria-label="Filters"><button class="chip" aria-pressed="false">Mine</button><button class="chip" aria-pressed="false">Failing <span class="mono">3</span></button>
+      <button class="chip" aria-pressed="false">Not run <span class="mono">12</span></button><button class="chip" aria-pressed="false">No test case <span class="mono">2</span></button></span>
+      <button class="btn btn-sm hide-sm" style="margin-left:auto">${I('plus', 'i-sm')}Add a story</button></div>`;
+  const figs = state === 'loaded' ? `<div class="c-figs">
+      <a class="c-fig" href="#"><b>12</b><span>stories, 2 done</span></a><a class="c-fig" href="#"><b>${TOTAL.total}</b><span>cases, ${TOTAL.p} passed</span></a>
+      <a class="c-fig" href="#"><b class="c-failed">${TOTAL.f}</b><span>failing</span></a><a class="c-fig" href="#"><b>${TOTAL.n}</b><span>not run</span></a>
+      <a class="c-fig" href="#"><b class="c-warn">2</b><span>stories with no test case</span></a><a class="c-fig" href="#"><b>3</b><span>working days left</span></a></div>`
+    : state === 'loading' ? `<div class="c-figs" aria-busy="true">${Array.from({ length: 5 }, () => '<div class="c-fig"><div class="sk sk-title" style="width:44px"></div><div class="sk sk-line" style="width:96px"></div></div>').join('')}</div>` : '';
+  const head = `<thead><tr><th><span style="position:absolute;clip-path:inset(50%)">Cases</span></th><th>Key</th><th>Story</th><th class="c-hide-md">Owner</th><th>Status</th><th>Tests</th><th class="c-hide-md">Last run</th><th>Next step</th></tr></thead>`;
+  let body;
+  if (state === 'loading') {
+    body = `<tbody aria-busy="true" data-state="loading">${Array.from({ length: 8 }, () => `<tr class="c-row"><td colspan="8"><div class="sk" style="height:34px"></div></td></tr>`).join('')}</tbody>`;
+  } else if (state === 'failed') {
+    body = `<tbody><tr><td colspan="8">${failedBlock('sprint')}</td></tr></tbody>`;
+  } else if (state === 'empty') {
+    body = `<tbody><tr><td colspan="8">${emptyBlock(EMPTY_SPRINT)}</td></tr></tbody>`;
+  } else {
+    body = `<tbody ${state === 'loaded' ? 'data-state="loaded"' : ''}>${SHEET_ORDER.map((st) => `<tr class="c-grp"><td colspan="8">${stIcon(st, 'i-sm')} <span style="vertical-align:2px">${STATUS[st].l}</span><span class="mono" style="vertical-align:2px">${byStatus(st).length}</span></td></tr>${
+      byStatus(st).map((s) => { const open = screen === 'testing' && s.k === FOCUS.k; return rowC(s, open) + (open ? nestC(nestState) : ''); }).join('')}`).join('')}</tbody>`;
+  }
+  return `<div class="c-shell">${top}${bar}${figs}<main class="c-scroll"><table class="c-table">${head}${body}</table></main></div>`;
+}
+/* =================================================================================================
+   D. Ship room: the verdict first, then what stands in the way. Tests as a story × case map.
+   ================================================================================================= */
+const MAP_ORDER = ['WEB-214', 'WEB-212', 'WEB-219', 'WEB-230', 'WEB-221', 'WEB-228', 'WEB-225', 'WEB-233', 'WEB-231', 'WEB-207', 'WEB-226'];
+const CELL_ICON = { p: 'check', f: 'x', b: 'ban' };
+const cell = (r, label, pressed = false, tag = 'button') => `<${tag} class="cell ${r}" ${tag === 'button' ? `aria-pressed="${pressed}"` : 'role="img"'} aria-label="${label}" title="${label}">${
+  CELL_ICON[r] ? I(CELL_ICON[r]) : ''}</${tag}>`;
+const RESULT_L = { p: 'passed', f: 'failed', b: 'blocked', n: 'not run' };
+function railD(screen) {
+  const a = (icon, label, cur, go) => `<a href="#" ${cur ? 'aria-current="page"' : ''} ${go ? `data-go="${go}"` : ''}>${I(icon, 'i-lg')}<span>${label}</span></a>`;
+  return `<nav class="d-rail" aria-label="Main"><span class="brand-mark">SW</span>${a('gauge', 'Ship room', screen === 'sprint', 'sprint')}${a('list', 'Stories')}${
+    a('grid', 'Tests', screen === 'testing', 'testing')}${a('flag', 'Releases')}${av('AT', 'av-lg')}</nav>`;
+}
+function renderD(screen, state) {
+  if (screen === 'testing') return mapD(state);
+  const head = `<div class="d-head"><h1>Web 2.4.0</h1><span class="mono muted" style="font-size:12px">14 – 30 Dec · cut planned Wed 30 Dec · 3 working days left</span>
+      <button class="btn btn-sm">Share this status</button></div>`;
+  let body;
+  if (state === 'loading') {
+    body = `<div aria-busy="true" data-state="loading" style="display:grid;gap:24px">${sk('sk-hero')}<div class="sk-stack">${sk('sk-row', 4)}</div><div class="d-pipe">${sk('sk-card', 4)}</div></div>`;
+  } else if (state === 'failed') {
+    body = failedBlock('sprint');
+  } else if (state === 'empty') {
+    body = `<section class="d-hero" style="grid-template-columns:minmax(0,1fr)">${emptyBlock(EMPTY_SPRINT)}</section>`;
+  } else {
+    const gauge = (num, den, label, note, cls) => `<a class="d-g" href="#"><b>${num}<small>/${den}</small></b><span class="rbar" aria-hidden="true"><i class="${cls}" style="flex:${num}"></i><i class="n" style="flex:${den - num}"></i></span>
+      <strong>${label}</strong><span>${note}</span></a>`;
+    const way = (n, title, sub, btn, go) => `<li class="d-way"><span class="d-way-n">${n}</span><div><p class="d-way-t">${title}</p><p class="d-way-s">${sub}</p></div>
+      <button class="btn" ${go ? 'data-go="testing"' : ''}>${btn}</button></li>`;
+    const keys = (...ks) => ks.map((k) => `<span class="key">${k}</span>`).join(' ');
+    const stage = (st, note) => `<a class="d-stage" href="#"><span class="d-stage-h">${stIcon(st)}${STATUS[st].l}</span><b>${byStatus(st).length}</b>
+      <span class="d-stage-k">${byStatus(st).map((s) => `<span class="key">${s.k}</span>`).join('')}</span><span class="d-stage-n">${note}</span></a>`;
+    body = `<div data-state="loaded" style="display:grid;gap:24px">
+      <section class="d-hero" aria-label="Verdict">
+        <div class="d-verdict"><span><span class="badge">${I('alert', 'i-sm c-warn')}Not ready to cut</span></span>
+          <h2>4 things stand between this sprint and a release.</h2>
+          <p>At today's pace the testing finishes on Tuesday. The two blocked items are the real risk to Wednesday's cut.</p></div>
+        <div class="d-gauges">${gauge(5, 12, 'Built', 'in review or merged', 's-done')}${gauge(3, 12, 'Proven', 'every case passed', 'p')}${gauge(10, 12, 'Unblocked', '2 are waiting on others', 's-working')}</div>
+      </section>
+      <div class="d-cols">
+        <div style="display:grid;gap:28px">
+          <section><h3 class="d-h">What stands in the way, biggest first</h3><ol class="d-ways">
+            ${way(1, '2 items are blocked', `${keys('WEB-219')} 4 days, on the pricing service. ${keys('WEB-230')} 9 days, on the sandbox.`, 'Open both')}
+            ${way(2, '3 cases are failing', `${keys('WEB-214', 'WEB-212', 'WEB-219')} One already has a fix waiting for a retest.`, 'See the failures', true)}
+            ${way(3, '12 cases have not been run', 'About 1 h 40 min of testing. Aiko is the only tester on this sprint.', 'Plan the run', true)}
+            ${way(4, '2 stories have no test case', `${keys('WEB-225', 'WEB-233')} Neither can be proven until one is written.`, 'Write cases')}
+          </ol></section>
+          <section><h3 class="d-h">Where the work is</h3><div class="d-pipe">${stage('todo', '2 have no test case')}${stage('working', '2 blocked')}${stage('review', '1 ready to test')}${stage('done', 'both proven')}</div></section>
+        </div>
+        <aside aria-label="Since yesterday"><h3 class="d-h">Since yesterday's stand-up</h3><ul class="d-since">
+          <li>${I('checkCircle', 'c-passed')}<span>4 more cases passed, all on rc.3</span></li>
+          <li>${I('xCircle', 'c-failed')}<span><span class="key">C-1064</span> failed on rc.2, and its fix merged this morning</span></li>
+          <li>${I('eye', 'c-warn')}<span><span class="key">WEB-214</span> and <span class="key">WEB-231</span> moved to In review</span></li>
+          <li>${I('ban', 'c-warn')}<span><span class="key">WEB-230</span> is still blocked, day 9</span></li>
+          <li>${I('clock', 'c-ghost')}<span>Nothing was added to the sprint</span></li></ul></aside>
+      </div></div>`;
+  }
+  return `<div class="d-shell">${railD('sprint')}<main class="d-main">${head}${body}</main></div>`;
+}
+function mapD(state) {
+  const head = `<div class="d-head"><h1>Tests in Web 2.4.0</h1><span class="mono muted" style="font-size:12px">build 2.4.0-rc.3 · Staging</span>
+      <span class="segc" role="group" aria-label="View" style="margin-left:auto"><button aria-pressed="true">Map</button><button aria-pressed="false">List</button></span></div>`;
+  let body;
+  let side = '';
+  if (state === 'loading') {
+    body = `<div aria-busy="true" data-state="loading" class="sk-stack"><div class="sk sk-line" style="width:320px"></div>${sk('sk-row', 9)}</div>`;
+    side = `<aside class="d-side" aria-busy="true"><div class="sk-stack">${sk('sk-line', 2)}<div class="sk sk-title"></div>${sk('sk-row', 3)}</div></aside>`;
+  } else if (state === 'failed') {
+    body = failedBlock('testing');
+  } else if (state === 'empty') {
+    body = emptyBlock({ icon: 'grid', title: 'No test case is linked to this sprint yet', body: 'The map draws one square per case, in the row of the story it proves. 12 stories are waiting for their first case.',
+      actions: '<button class="btn btn-primary">Suggest cases for every story</button><button class="btn">Link existing cases</button>' });
+  } else {
+    const row = (s) => {
+      const t = tally(s.cases);
+      const cells = s.cases === '' ? `<span class="tp-none">${I('alert', 'i-sm')}No test case yet</span><button class="btn btn-quiet btn-sm">Write one</button>`
+        : [...s.cases].map((r, i) => { const id = s.k === FOCUS.k ? FOCUS_CASES[i].id : `case ${i + 1}`; return cell(r, `${id}, ${RESULT_L[r]}`, s.k === FOCUS.k && i === 2); }).join('');
+      return `<div class="d-row"><div class="d-row-t"><span class="key">${s.k}</span><span>${s.t}</span></div><div class="d-cells">${cells}</div><span class="d-row-c">${s.cases ? `${t.p}/${t.total}` : ''}</span></div>`;
+    };
+    const smoke = tally(SMOKE);
+    body = `<div data-state="loaded" style="display:grid;gap:16px">
+      <div class="d-map-bar">${rbar(TOTAL, 'rbar-lg')}${legend(TOTAL)}<span class="b-filters" style="margin-left:auto" role="group" aria-label="Order"><button class="chip" aria-pressed="true">Failing first</button><button class="chip" aria-pressed="false">Board order</button></span></div>
+      <div class="d-map" role="group" aria-label="One square per case, in the row of the story it proves">${MAP_ORDER.map((k) => row(story(k))).join('')}
+        <div class="d-row"><div class="d-row-t"><span class="key">Smoke</span><span>Not tied to a story</span></div><div class="d-cells">${[...SMOKE].map((r, i) => cell(r, `smoke case ${i + 1}, ${RESULT_L[r]}`)).join('')}</div><span class="d-row-c">${smoke.p}/${smoke.total}</span></div>
+      </div></div>`;
+    side = `<aside class="d-side" aria-label="Selected case">
+      <p class="eyebrow">Selected case</p>
+      <h2><span class="key">C-1064</span><br>A declined wallet payment returns to the payment step</h2>
+      <div style="display:flex;flex-wrap:wrap;gap:6px"><span class="badge">${I('xCircle', 'i-sm c-failed')}Failed on rc.2</span><span class="badge">${I('refresh', 'i-sm c-retest')}Fix merged, retest due</span></div>
+      <dl class="d-kv"><dt>Proves</dt><dd><span class="key">WEB-214</span> Declined card keeps the basket and says why</dd>
+        <dt>Last run</dt><dd>Thu 24 Dec 16:40, Aiko Tanaka</dd><dt>Build</dt><dd class="mono" style="font-size:12px">2.4.0-rc.2 · 9f2c1ab</dd>
+        <dt>Last 5 runs</dt><dd class="d-hist">${cell('p', 'passed', false, 'span')}${cell('p', 'passed', false, 'span')}${cell('p', 'passed', false, 'span')}${cell('p', 'passed', false, 'span')}${cell('f', 'failed', false, 'span')}</dd></dl>
+      <div class="d-fail"><b>Went wrong at step 3 of 4</b><p><span class="muted">Expected:</span> the page returns to the payment step with the card form open.</p>
+        <p><span class="muted">What happened:</span> a blank page. The console shows “wallet session undefined”.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px"><span class="file">${I('clip', 'i-sm')}failure-notes.txt</span><span class="file">${I('bug', 'i-sm')}Finding F-29</span></div></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn btn-primary">${I('refresh')}Retest now</button><button class="btn">Open the case</button></div>
+    </aside>`;
+  }
+  return `<div class="d-shell">${railD('testing')}<div class="d-test"><main class="d-main">${head}${body}</main>${side}</div></div>`;
+}
+
+/* =================================================================================================
+   E. Workspace: saved views, a list, a detail. Every action is also a command and a key.
+   ================================================================================================= */
+function renderE(screen, state) {
+  const testing = screen === 'testing';
+  const sideLink = (icon, label, n, cur, go) => `<a href="#" ${cur ? 'aria-current="page"' : ''} ${go ? `data-go="${go}"` : ''} title="${label}">${I(icon)}<span>${label}</span>${n !== '' ? `<span class="mono">${n}</span>` : ''}</a>`;
+  const side = `<nav class="e-side" aria-label="Views">
+      ${sideLink('inbox', 'Inbox', 4)}${sideLink('user', 'My work', 3)}
+      <h3>Sprint · Web 2.4.0</h3>
+      ${sideLink('layers', 'All stories', 12, !testing, 'sprint')}${sideLink('play', 'Needs testing', 9, testing, 'testing')}${sideLink('xCircle', 'Failing', 3)}${sideLink('ban', 'Blocked', 2)}${sideLink('alert', 'No test case', 2)}
+      <h3>Testing</h3>${sideLink('listChecks', 'Runs', '')}${sideLink('book', 'Cases', '')}
+      <h3>Project</h3>${sideLink('list', 'Backlog', 23)}${sideLink('flag', 'Releases', '')}</nav>`;
+  const cmd = `<header class="e-cmd"><button class="brand"><span class="brand-mark">SW</span><span class="hide-sm">Storefront Web</span></button>
+      <div class="field" role="search">${I('search')}<span>${testing ? 'Search, or type a command: “fail C-1043”' : 'Search, or type a command: “assign WEB-225 to me”'}</span><kbd>⌘K</kbd></div>${av('AT', 'av-lg')}</header>`;
+  const hint = (k, l) => `<span>${k.map((x) => `<kbd>${x}</kbd>`).join('')}${l}</span>`;
+  const foot = `<footer class="e-foot" aria-label="Keyboard">${testing
+    ? hint(['P'], 'passed') + hint(['F'], 'failed') + hint(['B'], 'blocked') + hint(['J', 'K'], 'next, previous case') + hint(['E'], 'attach evidence') + hint(['⌘K'], 'any command')
+    : hint(['J', 'K'], 'move') + hint(['Enter'], 'open') + hint(['T'], 'test this story') + hint(['M'], 'move to…') + hint(['A'], 'assign') + hint(['⌘K'], 'any command')}</footer>`;
+  const tabbar = `<nav class="e-tabbar" aria-label="Main"><a href="#">${I('inbox', 'i-lg')}Inbox</a><a href="#" data-go="sprint" ${testing ? '' : 'aria-current="page"'}>${I('layers', 'i-lg')}Sprint</a>
+      <a href="#" data-go="testing" ${testing ? 'aria-current="page"' : ''}>${I('play', 'i-lg')}Testing</a><a href="#">${I('search', 'i-lg')}Search</a></nav>`;
+  let list;
+  let detail;
+  const listHead = (title, n) => `<div class="e-list-h"><h1>${title}</h1><span class="count">${n}</span><button class="btn btn-quiet btn-sm">${testing ? 'By story' : 'By status'}${I('chevD', 'i-sm')}</button></div>`;
+  if (state === 'loading') {
+    list = `<section class="e-list" aria-busy="true">${listHead(testing ? 'Needs testing' : 'All stories', '')}<div data-state="loading" class="sk-stack" style="padding:12px 14px">${sk('sk-line', 1)}${sk('sk-item', 9)}</div></section>`;
+    detail = `<section class="e-detail" aria-busy="true"><div class="sk sk-line" style="width:220px"></div><div class="sk sk-title" style="width:70%"></div><div class="sk" style="height:32px;width:60%"></div><div class="sk-stack">${sk('sk-row', 4)}</div></section>`;
+  } else if (state === 'failed') {
+    list = `<section class="e-list">${listHead(testing ? 'Needs testing' : 'All stories', '')}${failedBlock(screen)}</section>`;
+    detail = `<section class="e-detail"><div class="state">${I('layers')}<p>Nothing is selected.</p></div></section>`;
+  } else if (state === 'empty') {
+    list = `<section class="e-list">${listHead(testing ? 'Needs testing' : 'All stories', 0)}${emptyBlock(testing
+      ? { icon: 'checkCircle', title: 'Nothing needs testing', body: 'No story in this sprint has a case waiting for this build. 2 stories have no test case at all.', actions: '<button class="btn btn-primary">Open “No test case”</button>' }
+      : EMPTY_SPRINT)}</section>`;
+    detail = `<section class="e-detail"><div class="state">${I('layers')}<p>Nothing is selected. Pick a row, or press <kbd>⌘K</kbd> and type what you want.</p></div></section>`;
+  } else if (!testing) {
+    list = `<section class="e-list" aria-label="All stories" data-state="loaded">${listHead('All stories', 12)}${SHEET_ORDER.map((st) => `<div class="e-grp">${stIcon(st, 'i-sm')}${STATUS[st].l}<span class="mono">${byStatus(st).length}</span></div>${
+      byStatus(st).map((s) => { const t = tally(s.cases); return `<a class="e-row" href="#" ${s.k === FOCUS.k ? 'aria-current="true"' : ''}>${s.blocked ? I('ban', 'c-warn') : typeIcon(s)}<span class="key">${s.k}</span><span class="e-row-t">${s.t}</span>
+        ${s.cases === null ? '<span></span>' : s.cases === '' ? `<span class="tp-none" title="No test case">${I('alert', 'i-sm')}</span>` : `<span class="tp">${rbar(t)}<span>${t.p}/${t.total}</span></span>`}${av(s.who)}</a>`; }).join('')}`).join('')}</section>`;
+    const t = tally(FOCUS.cases);
+    const ac = [['p', 'The page names the reason the card was declined', 'C-1061'], ['cur', 'The basket keeps every line and quantity after a decline', 'C-1043'],
+      ['f', 'A declined wallet payment returns to the payment step', 'C-1064'], ['n', 'After three declines another payment method is offered', 'C-1062']];
+    detail = `<section class="e-detail" aria-label="${FOCUS.k}" data-state="loaded">
+      <p class="e-crumb">Sprint ${I('chevR', 'i-sm')} Web 2.4.0 ${I('chevR', 'i-sm')} <span class="key">${FOCUS.k}</span></p>
+      <h1>${FOCUS.t}</h1>
+      <div class="e-props"><button class="e-prop">${stIcon('review', 'i-sm')}In review</button><button class="e-prop">${av('MF')}Marco Ferreira</button>
+        <button class="e-prop">${I('flag', 'i-sm c-failed')}High</button><button class="e-prop">${I('layers', 'i-sm')}Web 2.4.0</button><button class="e-prop">${I('pr', 'i-sm')}#318 <span>open</span></button></div>
+      <section><h2 class="e-h">Proof <span class="tp">${rbar(t)}<span>${t.p} of ${t.total} criteria proven</span></span>
+        <button class="btn btn-primary btn-sm" data-go="testing">${I('play', 'i-sm')}Test this story <kbd style="background:transparent;color:inherit;border-color:currentColor">T</kbd></button></h2>
+        <ul class="e-ac">${ac.map(([r, text, id]) => `<li>${resultIcon(r)}<span>${text}</span><span class="key">${id}</span></li>`).join('')}</ul>
+        <p class="muted" style="font-size:12px;margin-top:8px">Each acceptance criterion is proven by a test case. A story is done when every line here is green.</p></section>
+      <section><h2 class="e-h">Activity</h2><ul class="e-ac">
+        <li>${I('checkCircle', 'c-passed')}<span>Aiko passed <span class="key">C-1061</span> on rc.3</span><span class="key">09:12</span></li>
+        <li>${I('pr', 'c-ghost')}<span>Pull request #318 opened, so the card moved to In review</span><span class="key">08:31</span></li>
+        <li>${I('xCircle', 'c-failed')}<span>Aiko failed <span class="key">C-1064</span> on rc.2 and reported finding F-29</span><span class="key">Thu 16:40</span></li></ul></section>
+    </section>`;
+  } else {
+    list = `<section class="e-list" aria-label="Needs testing" data-state="loaded">${listHead('Needs testing', 9)}${NEEDS.map((g) => { const s = story(g.key); return `<div class="e-grp"><span class="key">${s.k}</span><span class="e-row-t">${s.t}</span><span class="mono">${g.rows.length}</span></div>${
+      g.rows.map(([id, title, r, steps]) => `<a class="e-row" href="#" ${r === 'cur' ? 'aria-current="true"' : ''}>${resultIcon(r)}<span class="key">${id}</span><span class="e-row-t">${title}</span><span class="key">${steps} steps</span><span></span></a>`).join('')}`; }).join('')}</section>`;
+    detail = `<section class="e-detail" aria-label="${CASE.id}" data-state="loaded"><div class="e-run">
+      <p class="e-crumb">Needs testing ${I('chevR', 'i-sm')} <span class="key">${FOCUS.k}</span> ${I('chevR', 'i-sm')} <span class="key">${CASE.id}</span><span class="mono" style="margin-left:auto">1 of 9 · rc.3 on Staging</span></p>
+      <h1>${CASE.t}</h1>
+      <p class="muted">${CASE.why}</p>
+      <div class="a-pre"><p class="eyebrow">Before you start</p><ul>${CASE.pre.map((p) => `<li>${I('check', 'i-sm c-ghost')}<span>${p}</span></li>`).join('')}</ul></div>
+      ${stepsBlock(false)}
+      ${notesField('e-note')}
+      ${verdictBar(false)}
+      <div class="a-next-meta"><button class="btn btn-sm">${I('clip', 'i-sm')}Attach evidence</button><button class="btn btn-sm">${I('bug', 'i-sm')}Report a finding</button></div>
+    </div></section>`;
+  }
+  return `<div class="e-shell" data-screen="${screen}">${cmd}<div class="e-body">${side}${list}${detail}</div>${foot}${tabbar}</div>`;
+}
+/* =================================================================================================
+   Wiring: the switcher, the caption, the URL round trip, the keys.
+   ================================================================================================= */
+const CONCEPTS = {
+  A: { name: 'Today', render: renderA, answers: 'What do I do next?',
+    idea: 'One queue across stories, tests, reviews and retests, with one verb per row and the single next thing largest. Testing is a focus mode with the app chrome stripped away.',
+    best: 'the person doing the work', cost: 'the team picture is one click away, not on screen' },
+  B: { name: 'Story board', render: renderB, answers: 'Where is every story?',
+    idea: 'The board you know, but every card carries its tests. A story opens in a drawer where its cases run in place, so nobody leaves the board to test.',
+    best: 'teams that already live on the board', cost: 'testing stays story by story, and a busy sprint makes a tall board' },
+  C: { name: 'Sprint sheet', render: renderC, answers: 'What is the state of everything?',
+    idea: 'One table for the whole sprint. A row opens to its cases, and a result is recorded in the row, several at once. Each row names its own next step.',
+    best: 'leads and fast testers', cost: 'the densest of the five, and it wants a wide screen' },
+  D: { name: 'Ship room', render: renderD, answers: 'Can we ship?',
+    idea: 'The verdict first, then what stands in the way, biggest first. Tests are a map with one square per case in the row of the story it proves.',
+    best: 'managers, and the daily stand-up', cost: 'it is for reading and deciding, and the doing is one click deeper' },
+  E: { name: 'Workspace', render: renderE, answers: 'How fast can I get there?',
+    idea: 'Saved views on the left, a list, a detail. Every action is also a command and a key, and a story shows its acceptance criteria beside the case that proves each.',
+    best: 'people in the tool all day', cost: 'three panes and shortcuts take a week to learn' },
+};
+const variants = [...document.querySelectorAll('[data-variant]')].map((section) => section.dataset.variant);
+const screens = ['sprint', 'testing'];
+const states = ['loaded', 'loading', 'empty', 'failed'];
+const themes = ['light', 'dark'];
+const viewports = ['desktop', 'tablet', 'phone'];
+let params = new URLSearchParams();
+try { params = new URLSearchParams(location.search); } catch { /* a sandboxed frame may refuse */ }
+const pick = (value, allowed) => (allowed.includes(value) ? value : allowed[0]);
+const view = {
+  variant: pick(params.get('variant'), variants),
+  screen: pick(params.get('screen'), screens),
+  state: pick(params.get('state'), states),
+  theme: pick(params.get('theme'), themes),
+  viewport: pick(params.get('viewport'), viewports),
+};
+let noticeClosed = false;
+const notice = document.getElementById('notice');
+
+function render() {
+  document.querySelectorAll('[data-variant]').forEach((section) => {
+    const on = section.dataset.variant === view.variant;
+    section.hidden = !on;
+    section.innerHTML = on ? CONCEPTS[view.variant].render(view.screen, view.state) : '';
+  });
+  notice.hidden = view.state !== 'failed' || noticeClosed;
+  document.getElementById('notice-t').textContent = `${FAILED_COPY[view.screen].title}.`;
+  document.getElementById('notice-b').textContent = view.screen === 'testing' ? 'Results already recorded are safe.' : 'Nothing was changed.';
+  document.documentElement.dataset.theme = view.theme;
+  document.documentElement.dataset.viewport = view.viewport;
+  document.querySelectorAll('[data-control]').forEach((control) => { control.value = view[control.dataset.control]; });
+  const c = CONCEPTS[view.variant];
+  document.getElementById('cap-tabs').innerHTML = variants.map((v) =>
+    `<button class="cap-tab" data-cap-variant="${v}" aria-pressed="${v === view.variant}"><b>${v}</b>${CONCEPTS[v].name}</button>`).join('')
+    + '<span class="cap-sep" aria-hidden="true"></span>'
+    + screens.map((s) => `<button class="cap-tab" data-cap-screen="${s}" aria-pressed="${s === view.screen}">${s === 'sprint' ? 'Sprint screen' : 'Testing screen'}</button>`).join('');
+  document.getElementById('cap-note').innerHTML = `<strong>${view.variant} · ${c.name}. “${c.answers}”</strong> ${c.idea} <em>Best for ${c.best}. The cost: ${c.cost}.</em>`;
+  try { history.replaceState(null, '', `?${new URLSearchParams(view)}`); } catch { /* a sandboxed frame may refuse */ }
+}
+function set(key, value) {
+  if (key === 'state') noticeClosed = false;
+  view[key] = value;
+  render();
+}
+
+document.querySelectorAll('[data-control]').forEach((control) => {
+  control.addEventListener('change', () => set(control.dataset.control, control.value));
+});
+document.addEventListener('click', (event) => {
+  const el = event.target.closest('[data-cap-variant], [data-cap-screen], [data-go], [data-set-state], [data-step], [data-verdict], [data-seg], [data-dismiss], .frame a[href="#"], .chip, .segc button');
+  if (!el) return;
+  if (el.matches('a[href="#"]')) event.preventDefault();
+  if (el.dataset.capVariant) return set('variant', el.dataset.capVariant);
+  if (el.dataset.capScreen) return set('screen', el.dataset.capScreen);
+  if (el.dataset.go) return set('screen', el.dataset.go);
+  if (el.dataset.setState) return set('state', el.dataset.setState);
+  if (el.dataset.step) {
+    const i = Number(el.dataset.step);
+    exec.steps[i] = exec.steps[i] === el.dataset.r ? null : el.dataset.r;
+    return render();
+  }
+  if (el.dataset.verdict) { exec.verdict = exec.verdict === el.dataset.verdict ? null : el.dataset.verdict; return render(); }
+  if (el.dataset.seg) { const [id, r] = el.dataset.seg.split(':'); exec.seg[id] = exec.seg[id] === r ? undefined : r; return render(); }
+  if ('dismiss' in el.dataset) { noticeClosed = true; notice.hidden = true; return undefined; }
+  if (el.matches('.chip')) { el.setAttribute('aria-pressed', String(el.getAttribute('aria-pressed') !== 'true')); return undefined; }
+  if (el.matches('.segc button')) {
+    el.parentElement.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === el)));
+  }
+  return undefined;
+});
+document.addEventListener('keydown', (event) => {
+  const typing = event.target.closest('input, textarea, select, [contenteditable]');
+  if (typing || event.metaKey || event.ctrlKey || event.altKey) return;
+  const chosen = variants[Number(event.key) - 1];
+  if (chosen) return set('variant', chosen);
+  if (event.key === 's') return set('state', states[(states.indexOf(view.state) + 1) % states.length]);
+  if (event.key === 't') return set('screen', view.screen === 'sprint' ? 'testing' : 'sprint');
+  if (view.screen === 'testing' && view.state === 'loaded' && 'pfb'.includes(event.key)) { exec.verdict = event.key; render(); }
+  return undefined;
+});
+render();
+</script>
+</body>
+</html>
