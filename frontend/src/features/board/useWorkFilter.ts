@@ -87,8 +87,10 @@ export interface WorkFilter {
  * like a narrowing because fewer issues are on screen after you press it, and it is not one — it is
  * *which month you are looking at*. A clear that reset it would throw the reader back to today
  * while removing a label chip.
+ *
+ * `stack` and `show` are the Board's stack picker and chips (051): each has its own control.
  */
-const CARRIED = ['view', 'board', 'sort', 'cols', 'month'] as const;
+const CARRIED = ['view', 'board', 'sort', 'cols', 'month', 'stack', 'show'] as const;
 
 export function useWorkFilter(): WorkFilter {
   const [params, setParams] = useSearchParams();

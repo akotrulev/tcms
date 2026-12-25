@@ -24,6 +24,7 @@ import {
   boardContents,
   projectSettings,
 } from '../../test/fixtures'
+import { SprintBoardPage } from '../board/SprintBoardPage'
 import { WorkTablePage } from './WorkTablePage'
 
 /**
@@ -66,6 +67,16 @@ function renderPage(route = '/projects/p1/work') {
           element={
             <>
               <WorkTablePage />
+              <Address />
+            </>
+          }
+        />
+        {/* Where `?view=board` is sent (051). */}
+        <Route
+          path="/projects/:projectId/board"
+          element={
+            <>
+              <SprintBoardPage />
               <Address />
             </>
           }
@@ -262,7 +273,17 @@ describe('The view switcher (D34)', () => {
     expect(screen.queryByTestId('WorkTable.Table')).toBeNull()
   })
 
-  it('carries a filter set on the Board to the Table, in the URL and on the screen', async () => {
+  it('sends the older board address to the Board, with the filters it carried', async () => {
+    mockReads()
+    renderPage('/projects/p1/work?view=board&labelId=lab-1&assigneeId=u1')
+
+    expect(await screen.findByTestId('ProjectBoard.View')).toBeInTheDocument()
+    expect(screen.getByTestId('Address').textContent).toBe(
+      '/projects/p1/board?labelId=lab-1&assigneeId=u1',
+    )
+  })
+
+  it('carries a filter set on the Backlog to the Table, in the URL and on the screen', async () => {
     /*
       D34's whole point and the M2 done-criterion — asserted through the address **as well as** the
       screen, because "shareable as a URL" is the half a test that only checked the chips would
@@ -274,9 +295,9 @@ describe('The view switcher (D34)', () => {
       under test.
     */
     mockReads()
-    renderPage('/projects/p1/work?view=board&labelId=lab-1&assigneeId=u1')
+    renderPage('/projects/p1/work?view=backlog&labelId=lab-1&assigneeId=u1')
 
-    expect(await screen.findByTestId('ProjectBoard.View')).toBeInTheDocument()
+    expect(await screen.findByTestId('Backlog.View')).toBeInTheDocument()
 
     await userEvent.click(screen.getByTestId('WorkTable.View.table'))
 
@@ -310,32 +331,21 @@ describe('The view switcher (D34)', () => {
     expect(screen.queryByTestId('WorkTable.Table')).toBeNull()
   })
 
-  it('renders the board itself now, rather than a panel deferring it', async () => {
-    /*
-      ~~"leaves the board that exists today reachable from the tab that defers it"~~ → **superseded
-      by 012 T7**, which built the board this tab was deferring. The old assertion was that the
-      `M2` panel linked out to `/projects/p1/board`, and both halves of it are gone: the panel is
-      gone because the view exists, and the link with it because the absence it covered is over.
-
-      `/projects/:id/board` still works and is still a different board (D-a) — the *composite* one,
-      over `GET /board`, with four card kinds. It is not this one's predecessor and this tab is no
-      longer the way to it.
-
-      Asserted through the board's own root rather than through its content: what this test is about
-      is the **switcher's** wiring, and the board's behaviour has a file of its own.
-    */
+  it('draws one strip: four view links, the Board no longer among them, and no + Add', async () => {
     mockReads()
-    renderPage('/projects/p1/work?view=board')
+    renderPage('/projects/p1/work')
 
-    expect(await screen.findByTestId('ProjectBoard.View')).toBeInTheDocument()
-    expect(screen.queryByTestId('WorkTable.NotYet.board')).toBeNull()
-    expect(screen.queryByTestId('WorkTable.Table')).toBeNull()
+    const strip = await screen.findByRole('navigation', { name: 'Work views' })
+    expect(
+      within(strip).getAllByRole('link').map((link) => link.textContent),
+    ).toEqual(['Backlog', 'Table', 'Timeline', 'Calendar'])
+    expect(screen.queryByTestId('WorkTable.View.board')).toBeNull()
+    expect(screen.queryByTestId('WorkTable.Add')).toBeNull()
   })
 
-  it('draws one strip: the board picker as its lead, five view links, and no + Add', async () => {
+  it('draws the board picker as the Board’s lead, in the server’s order', async () => {
     /*
-      023 §6.2. The boards are a dropdown in the strip's lead, in the SERVER's position order (`position`; the two seeded boards are served Board, then Refinement), and the views are five links with
-      `Board` among them. `?view=board` with no `board` means the first board.
+      023 §6.2. The boards are a dropdown in the strip's lead, in the SERVER's position order (`position`; the two seeded boards are served Board, then Refinement). An address with no `board` means the first board.
     */
     mockReads(undefined, {}, {
       summaries: [
@@ -347,13 +357,6 @@ describe('The view switcher (D34)', () => {
 
     const picker = await screen.findByTestId('WorkTable.BoardPicker')
     await waitFor(() => expect(picker).toHaveTextContent('Board'))
-    const strip = screen.getByRole('navigation', { name: 'Work views' })
-    expect(
-      within(strip).getAllByRole('link').map((link) => link.textContent),
-    ).toEqual(['Board', 'Backlog', 'Table', 'Timeline', 'Calendar'])
-    expect(screen.getByTestId('WorkTable.View.board')).toHaveAttribute('aria-current', 'page')
-    expect(screen.queryByTestId('WorkTable.Add')).toBeNull()
-    expect(screen.queryByTestId('WorkTable.View.Board.Board')).toBeNull()
 
     await userEvent.click(picker)
     const items = await screen.findAllByRole('menuitem')
@@ -365,7 +368,7 @@ describe('The view switcher (D34)', () => {
     )
   })
 
-  it('shows the picker only on the Board view, and the h1 “Work” everywhere', async () => {
+  it('shows no board picker on Work, and the h1 “Work”', async () => {
     mockReads()
     renderPage('/projects/p1/work')
 
@@ -388,8 +391,8 @@ describe('The view switcher (D34)', () => {
 
     await waitFor(() => {
       const address = screen.getByTestId('Address').textContent ?? ''
+      expect(address).toContain('/projects/p1/board?')
       expect(address).toContain('board=b2')
-      expect(address).toContain('view=board')
       expect(address).toContain('labelId=lab-1')
     })
   })

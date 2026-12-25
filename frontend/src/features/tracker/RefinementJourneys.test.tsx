@@ -85,7 +85,7 @@ const ARRIVES = { timeout: 20_000 }
 const KEY = 'PRJ-2'
 const OTHER_KEY = 'PRJ-4'
 const ISSUE_ROUTE = `/issues/${KEY}`
-const BOARD_ROUTE = '/projects/p1/work?view=board&board=b2'
+const BOARD_ROUTE = '/projects/p1/board?board=b2'
 const REQUEST_PATH = `/issues/${KEY}/refinement/request`
 const ACCEPT_PATH = `/issues/${KEY}/refinement/accept`
 const REJECT_PATH = `/issues/${KEY}/refinement/reject`

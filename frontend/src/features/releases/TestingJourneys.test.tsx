@@ -81,6 +81,7 @@ import {
   aReleaseContents,
   aReleaseIssue,
   aReleaseIssueCases,
+  aReleaseProof,
   aReleaseReadiness,
   aReleaseStepResult,
   aReleaseSummary,
@@ -103,7 +104,7 @@ vi.setConfig({ testTimeout: 60_000 })
 
 const RELEASES_ROUTE = '/projects/p1/releases'
 const RELEASE_ROUTE = `${RELEASES_ROUTE}/rel1`
-const BOARD_ROUTE = '/projects/p1/work?view=board'
+const BOARD_ROUTE = '/projects/p1/board'
 const AT = '2026-12-22T09:00:00Z'
 const WHEN = /2026-12-22|22 Dec|Dec 22|ago|today|yesterday|just now/i
 
@@ -378,6 +379,7 @@ function read(path: string): unknown {
       return aReleaseReadiness({ releaseId, status: contentsOf(releaseId).status })
     }
     if (rest === '/smoke-tests') return world.smokeTests
+    if (rest === '/proof') return aReleaseProof({ releaseId })
     const checked = /^\/issues\/([^/]+)\/verdicts$/.exec(rest)?.[1]
     if (checked) return world.history[checked] ?? []
     if (/^\/issues\/[^/]+\/cases$/.test(rest)) return aReleaseIssueCases()

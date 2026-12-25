@@ -54,6 +54,7 @@ import {
   aReleaseArea,
   aReleaseContents,
   aReleaseIssue,
+  aReleaseProof,
   aReleaseReadiness,
   aReleaseSummary,
   aStack,
@@ -73,7 +74,7 @@ vi.setConfig({ testTimeout: 60_000 })
 const RELEASES_ROUTE = '/projects/p1/releases'
 const RELEASE_ROUTE = `${RELEASES_ROUTE}/rel1`
 const CUT_ROUTE = `${RELEASE_ROUTE}/cut`
-const BOARD_ROUTE = '/projects/p1/work?view=board'
+const BOARD_ROUTE = '/projects/p1/board'
 const CUT_AT = '2026-12-22T09:00:00Z'
 
 const NORA = aUserRef({ id: 'u1', displayName: 'Nora', email: 'nora@acme.test' })
@@ -199,6 +200,7 @@ function read(path: string): unknown {
     return aReleaseReadiness({ releaseId: 'rel1', status: world.release.status })
   }
   if (bare === '/releases/rel1/contents') return world.contents
+  if (bare === '/releases/rel1/proof') return aReleaseProof()
   if (bare === '/releases/rel1/cut-preview') return world.preview
 
   switch (/^\/projects\/p1\/(.+)$/.exec(bare)?.[1]) {

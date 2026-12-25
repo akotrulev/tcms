@@ -18,8 +18,10 @@ import { labelFill } from '../../lib/statusColors';
 import { AiEligibleMarker } from '../tracker/AiEligibleMarker';
 import { TypeIcon } from '../tracker/TypeIcon';
 import { useBlockActions } from './blockActions';
+import { OPENED_FROM_BOARD, useBoardFrame } from './boardFrame';
 import { CardRefinementState } from './CardRefinementState';
 import { MoveToMenu } from './MoveToMenu';
+import { ProofMark } from './ProofMark';
 import { ReadinessSignals } from './ReadinessSignals';
 import { useRefinementCards } from './refinementCards';
 import type { DropTarget, ServerColumn } from './cardMove';
@@ -56,6 +58,10 @@ const BOARD_CARD_ID = 'ProjectBoard.Card';
  *
  * **A waiting merge is a mark too** (plan 038 S3): `Merged · needs a stack | a second person | a move`,
  * the icon and the words, under the Blocked mark, as `ProjectBoard.Card.<key>.MergeWaiting`.
+ *
+ * **On the Board page a story also says where its tests stand** (plan 051), as `Board.Card.Proof`, and
+ * its title opens the story drawer rather than the issue page. Both come from `boardFrame.ts`, so a
+ * card drawn without it is as it was.
  *
  * **Needs are marks too** (plan 042 S2): `Needs API-7` or `Needs 2`, with the word *behind* when any
  * of them is, and `Needed by …` beside it; with two or more, the keys are in `title` and in the
@@ -136,6 +142,9 @@ export function BoardCardFace({
 
   const blockActions = useBlockActions();
   const refinement = useRefinementCards();
+  const frame = useBoardFrame();
+  const proof = frame?.proofOf(card.key);
+  const drawer = frame?.drawerFor(card);
   const moveMenu = (
     <MoveToMenu
       card={card}
@@ -227,7 +236,8 @@ export function BoardCardFace({
       </div>
 
       <RouterLink
-        to={`/issues/${encodeURIComponent(card.key)}`}
+        to={drawer ? { search: drawer } : `/issues/${encodeURIComponent(card.key)}`}
+        state={drawer ? OPENED_FROM_BOARD : undefined}
         data-testid={`${testId}.Title`}
         className="mt-[5px] mb-2 block text-[13.5px] leading-[1.4] font-medium text-ink no-underline hover:text-steel hover:underline"
       >
@@ -296,6 +306,10 @@ export function BoardCardFace({
         data-testid={`${testId}.Meta`}
         className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11.5px] text-ink-3"
       >
+        {proof && (
+          <ProofMark issue={proof} testId={overlay ? `${testId}.Proof` : 'Board.Card.Proof'} />
+        )}
+
         {card.epicTitle && (
           <span data-testid={`${testId}.Epic`} title="Epic" className="max-w-full truncate">
             {card.epicTitle}
