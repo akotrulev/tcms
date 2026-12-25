@@ -578,12 +578,6 @@ describe('Company module switches', () => {
     await switchedOffAt('/clients', 'Clients')
     await switchedOffAt('/clients/cl1', 'Clients')
 
-    const overview = open(`/projects/${PROJECT}`)
-    await find('ProjectOverview.Header')
-    await screen.findAllByText('Acme Storefront')
-    gone('ProjectOverview.Client')
-    overview.unmount()
-
     open(`/projects/${PROJECT}/settings/general`)
     await find('GeneralSettings.Types.Panel')
     gone('GeneralSettings.Client.Panel')
@@ -604,10 +598,10 @@ describe('Company module switches', () => {
     await switchedOffAt('/billing', 'Billing')
     await switchedOffAt('/billing/invoices/inv1', 'Billing')
 
-    const overview = open(`/projects/${PROJECT}`)
-    await find('ProjectOverview.Client')
+    const analytics = open(`/projects/${PROJECT}/analytics`)
+    await find('ProjectOverview.TestHealth')
     gone('ProjectOverview.Budget')
-    overview.unmount()
+    analytics.unmount()
 
     open(`/projects/${PROJECT}/settings/general`)
     await find('GeneralSettings.trackTime')
@@ -691,12 +685,8 @@ describe('Company module switches', () => {
 
     const analytics = open(`/projects/${PROJECT}/analytics`)
     await screen.findByText('Estimate accuracy')
-    analytics.unmount()
-
-    const overview = open(`/projects/${PROJECT}`)
-    expect(await find('ProjectOverview.Client')).toHaveTextContent('Acme Retail')
     await find('ProjectOverview.Budget')
-    overview.unmount()
+    analytics.unmount()
 
     const clientPage = open('/clients/cl1')
     await find('Client.Billing')

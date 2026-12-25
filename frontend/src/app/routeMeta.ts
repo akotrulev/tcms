@@ -176,7 +176,8 @@ export const ROUTE_META: Record<string, CrumbsOf> = {
 
   /* ── The project frame, in the rail's own order (§1, R8) ───────────────── */
 
-  '/projects/:projectId': (q, ctx) => project(q.projectId, ctx),
+  /* Redirects to the project's Today (plan 051). */
+  '/projects/:projectId': inProject('Today'),
 
   '/projects/:projectId/today': inProject('Today'),
   '/projects/:projectId/board': inProject('Board'),

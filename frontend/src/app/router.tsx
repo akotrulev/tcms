@@ -1,6 +1,6 @@
 import { Skeleton } from '../components/ui';
 import { Fragment, Suspense, lazy, type ReactNode } from 'react';
-import { Outlet, Route, Routes, useMatch, useParams } from 'react-router-dom';
+import { Navigate, Outlet, Route, Routes, useMatch, useParams } from 'react-router-dom';
 import { AccessRedirect } from '../features/settings/AccessRedirect';
 import { AppShell } from './AppShell';
 import { useProject } from '../api/queries/projects';
@@ -66,11 +66,6 @@ const CaseHistoryPage = lazy(() =>
 );
 const SuiteHistoryPage = lazy(() =>
   import('../features/history/SuiteHistoryPage').then((m) => ({ default: m.SuiteHistoryPage })),
-);
-const ProjectOverviewPage = lazy(() =>
-  import('../features/projects/ProjectOverviewPage').then((m) => ({
-    default: m.ProjectOverviewPage,
-  })),
 );
 const ActivityPage = lazy(() =>
   import('../features/dashboard/ActivityPage').then((m) => ({ default: m.ActivityPage })),
@@ -724,14 +719,7 @@ function AppRoutes() {
           />
 
           <Route element={<ProjectGuard />}>
-          <Route
-            path="/projects/:projectId"
-            element={
-              <Suspense fallback={<RouteFallback />}>
-                <ProjectOverviewPage />
-              </Suspense>
-            }
-          />
+          <Route path="/projects/:projectId" element={<Navigate to="today" replace />} />
 
           {/* Plan 051: the sprint and testing workspace. */}
           <Route

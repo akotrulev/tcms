@@ -23,10 +23,15 @@ import {
   DropdownMenuTrigger,
 } from '../../components/ui/dropdown-menu';
 import { Button } from '../../components/ui/button';
+import { BacklogPanel } from './BacklogPanel';
+import { BudgetBurnPanel } from './BudgetBurnPanel';
 import { BurnUpFigure } from './BurnUpFigure';
 import { CycleTimeFigure } from './CycleTimeFigure';
+import { EpicsPanel } from './EpicsPanel';
 import { EstimateAccuracyPanel } from './EstimateAccuracyPanel';
 import { FlowFigure } from './FlowFigure';
+import { TestHealthPanel } from './TestHealthPanel';
+import { TestRepositoryPanel } from './TestRepositoryPanel';
 import { burnUpCsv, cycleTimeCsv, download, flowCsv } from './exportCsv';
 
 const TEST_ID = 'AnalyticsPage';
@@ -39,6 +44,11 @@ const TEST_ID = 'AnalyticsPage';
  * The burn-up, cycle time and the flow are three synchronous reads over `issue_fact`. Estimate
  * accuracy is `time`'s own epic rollup, assembled on this screen because both halves of it already
  * belong to that module (020 D-i).
+ *
+ * <h2>Under the figures: what the project Overview held (plan 051, AC25)</h2>
+ *
+ * Epics, the unscheduled backlog, budget burn (with the billing module on), test health and the test
+ * repository. Each does its own read and fails on its own.
  *
  * <h2>Every selection lives in the URL</h2>
  *
@@ -79,7 +89,8 @@ export function AnalyticsPage() {
     return list[0]?.id ?? null;
   }, [chosen, releases.data]);
 
-  const timeOn = useModules().isOn('time');
+  const modules = useModules();
+  const timeOn = modules.isOn('time');
   const burnUp = useBurnUp(projectId, releaseId);
   const cycleTime = useCycleTime(projectId, days);
   const flow = useFlow(projectId, weeks);
@@ -180,6 +191,19 @@ export function AnalyticsPage() {
 
         {timeOn && <EstimateAccuracyPanel projectId={projectId} />}
       </div>
+
+      <div className="mt-3.5 grid gap-3.5 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="flex min-w-0 flex-col gap-3.5">
+          <EpicsPanel projectId={projectId} />
+          <BacklogPanel projectId={projectId} />
+        </div>
+        <div className="flex min-w-0 flex-col gap-3.5">
+          <TestHealthPanel projectId={projectId} />
+          {modules.isOn('billing') && <BudgetBurnPanel projectId={projectId} />}
+        </div>
+      </div>
+
+      <TestRepositoryPanel projectId={projectId} />
     </>
   );
 }

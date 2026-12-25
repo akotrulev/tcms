@@ -35,13 +35,16 @@ import { heldPermissions } from '../../test/permissions'
  * developing my own products, there is no client to bill as the client is me."* So the absence is
  * the common path and the presence is the variant, which is the order they are asserted in.
  *
- * <h2>The fourth surface is asserted next door, and deliberately</h2>
+ * <h2>~~The fourth surface is asserted next door, and deliberately~~ → superseded (plan 051)</h2>
  *
- * `solo-overview.html` versus `project-overview.html` is the named criterion, and both arms of it
- * live in `ProjectOverviewPage.test.tsx` rather than here: that screen makes thirteen reads behind
- * a mock its own file already owns, and a second copy of it in this file would be thirteen more
- * chances for these five assertions to fail for a reason that has nothing to do with clients.
- * Search that file for `ProjectOverview.Client`.
+ * The project Overview is gone, and its client chip with it: the client is asserted on the general
+ * settings page. What follows is the record.
+ *
+ * ~~`solo-overview.html` versus `project-overview.html` is the named criterion, and both arms of it~~
+ * ~~live in `ProjectOverviewPage.test.tsx` rather than here: that screen makes thirteen reads behind~~
+ * ~~a mock its own file already owns, and a second copy of it in this file would be thirteen more~~
+ * ~~chances for these five assertions to fail for a reason that has nothing to do with clients.~~
+ * ~~Search that file for `ProjectOverview.Client`.~~
  */
 
 const ACME: Client = aClient({ id: 'cl-acme', name: 'Acme Retail' })

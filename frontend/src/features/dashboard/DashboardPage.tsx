@@ -22,12 +22,13 @@ import { lifecycleVar, severityVar, statusVar } from '../../lib/statusColors';
  * The repository status dashboard's **regions** (plan §6o).
  *
  * ~~`DashboardPage`, the component mounted at `/projects/:projectId`.~~ → **superseded by 011 T7.**
- * That route is `ProjectOverviewPage` now (D27): opening a project lands on delivery and quality
- * together, and *"the existing DashboardPage regions are reused"* as its quality half. So the page
- * component, its header and its archive button are gone from this file — the header is the
+ * ~~That route is `ProjectOverviewPage` now (D27): opening a project lands on delivery and quality
+ * together, and *"the existing DashboardPage regions are reused"* as its quality half.~~ →
+ * **superseded by plan 051:** the Overview is gone and these regions are mounted by
+ * `TestRepositoryPanel` on the Analytics screen. What 011 T7 did stands as the record: the page
+ * component, its header and its archive button are gone from this file — the header became the
  * overview's, and the archive moved to `settings-general.html`'s Danger zone, where the mockups put
- * it. What is left is what the sentence above names: the regions, exported and mounted by the
- * overview.
+ * it. What is left is the regions, exported.
  *
  * **The file keeps its name deliberately.** `citedFiles.test.ts` fails on a path named in a comment
  * that is not on disk, and `DashboardPage.tsx` is cited from `lib/statusColors.ts`,
