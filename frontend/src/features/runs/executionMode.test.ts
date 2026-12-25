@@ -40,12 +40,13 @@ describe('parseExecutionMode', () => {
 describe('executionModeParam', () => {
   /**
    * The default drops the parameter, so two links to the same screen are the same string. A
-   * reader comparing a pasted `?mode=split` against a bare URL should not have to know they are
+   * reader comparing a pasted `?mode=focus` against a bare URL should not have to know they are
    * the same view.
    */
   it('omits the parameter for the default mode and names the others', () => {
+    expect(DEFAULT_EXECUTION_MODE).toBe('focus')
     expect(executionModeParam(DEFAULT_EXECUTION_MODE)).toBeNull()
-    expect(executionModeParam('focus')).toBe('focus')
+    expect(executionModeParam('split')).toBe('split')
     expect(executionModeParam('grid')).toBe('grid')
   })
 

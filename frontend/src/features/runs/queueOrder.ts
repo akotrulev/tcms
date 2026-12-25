@@ -31,3 +31,19 @@ export function orderedQueue(executions: TestExecutionSummary[]): TestExecutionS
     (a, b) => compareCaseKeys(a.caseKey, b.caseKey) || a.id.localeCompare(b.id),
   );
 }
+
+/**
+ * Where a recorded result goes next (051 AC15): the first case without a result after
+ * `currentExecutionId` in the rail's order, wrapping round to the ones before it, and never the
+ * current case. A null or unknown current case answers the first one without a result, which is
+ * where starting a run lands (AC14). `null` when nothing else is waiting.
+ */
+export function nextWithoutResult(
+  executions: TestExecutionSummary[],
+  currentExecutionId: string | null,
+): TestExecutionSummary | null {
+  const queue = orderedQueue(executions);
+  const at = queue.findIndex((execution) => execution.id === currentExecutionId);
+  const fromHere = [...queue.slice(at + 1), ...queue.slice(0, Math.max(at, 0))];
+  return fromHere.find((execution) => !execution.status || execution.status.kind === 'UNTESTED') ?? null;
+}
