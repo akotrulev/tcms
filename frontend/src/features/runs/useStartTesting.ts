@@ -18,7 +18,7 @@ import type {
 } from '../../api/types';
 import { isRunClosed } from '../../lib/labels';
 import { refusalText } from '../../lib/refusalText';
-import { orderedQueue } from './queueOrder';
+import { orderedQueue, waitsForResult } from './queueOrder';
 
 export interface RunnerTarget {
   projectId: string;
@@ -59,13 +59,9 @@ export interface StartTesting {
   refused: StartRefused | null;
 }
 
-const WITHOUT_RESULT = new Set(['UNTESTED', 'RETEST', 'WIP']);
-
 function firstWithoutResult(executions: TestExecutionSummary[], caseIds: readonly string[]) {
   const wanted = new Set(caseIds);
-  return orderedQueue(executions).find(
-    (row) => wanted.has(row.caseId) && (!row.status || WITHOUT_RESULT.has(row.status.kind)),
-  );
+  return orderedQueue(executions).find((row) => wanted.has(row.caseId) && waitsForResult(row));
 }
 
 export function useStartTesting(): StartTesting {

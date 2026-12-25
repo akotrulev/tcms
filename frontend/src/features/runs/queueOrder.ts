@@ -1,4 +1,4 @@
-import type { TestExecutionSummary } from '../../api/types';
+import type { StatusKind, TestExecutionSummary } from '../../api/types';
 import { compareCaseKeys } from '../../lib/format';
 
 /**
@@ -32,11 +32,22 @@ export function orderedQueue(executions: TestExecutionSummary[]): TestExecutionS
   );
 }
 
+const WAITING_KINDS: ReadonlySet<StatusKind> = new Set<StatusKind>(['UNTESTED', 'RETEST', 'WIP']);
+
 /**
- * Where a recorded result goes next (051 AC15): the first case without a result after
+ * Whether a case in a run still waits for a result: nothing recorded yet, or a status that asks for
+ * the case to be run (again): Untested, Retest, In progress. The one reading of "without a result"
+ * that starting a run and moving on after a result both use.
+ */
+export function waitsForResult(execution: TestExecutionSummary): boolean {
+  return !execution.status || WAITING_KINDS.has(execution.status.kind);
+}
+
+/**
+ * Where a recorded result goes next (051 AC15): the first case that waits for a result after
  * `currentExecutionId` in the rail's order, wrapping round to the ones before it, and never the
- * current case. A null or unknown current case answers the first one without a result, which is
- * where starting a run lands (AC14). `null` when nothing else is waiting.
+ * current case. A null or unknown current case answers the first one that waits, which is where
+ * starting a run lands (AC14). `null` when nothing else is waiting.
  */
 export function nextWithoutResult(
   executions: TestExecutionSummary[],
@@ -45,5 +56,5 @@ export function nextWithoutResult(
   const queue = orderedQueue(executions);
   const at = queue.findIndex((execution) => execution.id === currentExecutionId);
   const fromHere = [...queue.slice(at + 1), ...queue.slice(0, Math.max(at, 0))];
-  return fromHere.find((execution) => !execution.status || execution.status.kind === 'UNTESTED') ?? null;
+  return fromHere.find(waitsForResult) ?? null;
 }

@@ -81,8 +81,12 @@ describe('nextWithoutResult', () => {
     expect(nextWithoutResult(run, current)?.caseKey).toBe(expected)
   })
 
-  it('counts an Untested status as no result', () => {
-    expect(nextWithoutResult([resulted('TC-1'), resulted('TC-2', 'UNTESTED')], 'TC-1')?.caseKey).toBe('TC-2')
+  it.each(['UNTESTED', 'RETEST', 'WIP'] as const)('counts a %s status as waiting for a result', (kind) => {
+    expect(nextWithoutResult([resulted('TC-1'), resulted('TC-2', kind)], 'TC-1')?.caseKey).toBe('TC-2')
+  })
+
+  it.each(['PASSED', 'FAILED', 'BLOCKED', 'SKIPPED'] as const)('counts a %s status as a result', (kind) => {
+    expect(nextWithoutResult([resulted('TC-1'), resulted('TC-2', kind)], 'TC-1')).toBeNull()
   })
 
   it.each([
