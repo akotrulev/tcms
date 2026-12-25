@@ -522,19 +522,19 @@ export const helpSections: HelpSection[] = [
                 'Live pass/fail/blocked counts and progress, plus a What Failed panel putting the run’s failures and their steps on one screen.',
             },
             {
-              term: 'The three boards',
+              term: 'The two boards',
               detail:
-                'A new project is seeded with a PM board, a Dev board and a QA board over one eleven-status workflow — three teams’ folds of the same work, not three workflows. The hand-offs are shared columns: drag a story into Ready for test on the Dev board and it is on the QA board, with no second action, because the move changed the issue’s status and every board is a mapping of statuses. Open them from the Board tab, where the board picker chooses one.',
+                'A new project is seeded with two boards over one six-status workflow: Board, with the columns To do, Working, In review and In release, and Refinement, with New, Refining and Ready. The hand-off is a shared status: drag a story into Ready on Refinement and it is in To do on Board, with no second action, because the move changed the issue’s status and every board is a mapping of statuses. Open them from the Board tab, where the board picker chooses one.',
             },
             {
-              term: 'Blocked, and where a card came from',
+              term: 'Blocked',
               detail:
-                'Every board has a Blocked column. Block… in a card’s ⋮ menu records the status the card left, so the card face reads “⛔ from In test” and a blocked card sitting on somebody else’s board says whose problem it was; Unblock returns it to that status rather than to the front of the board.',
+                'Blocked is a mark on a card, not a column. Block… in a card’s ⋮ menu asks what it is waiting on; the card stays where it is, shows Blocked with that reason, and can still be moved. The issue page also says who marked it and when. Unblock clears the mark and moves nothing. Moving the card into In release clears it too, and a card there cannot be blocked.',
             },
             {
-              term: 'Done is the PM board’s',
+              term: 'Done is In release',
               detail:
-                'Tested is not shipped. Ready to deploy is the tester’s last word; the deploy confirmation is the product owner’s drag into Done, which only the PM board has — collapsed to a count strip that is still a drop target.',
+                'On Board the last column, In release, is the done status: a story moved there joins its stack’s open release, and one moved back out leaves it. Anybody who can write issues can move it, except its own assignee once Require review to close issues is on; a new project has it off. A pull request merged into the default branch can move it too. Cut, at the head of a stack’s group, is a Manager’s: it freezes that release for testing, opens the next one, carries unfinished and held-back work over to it, and the cut stories leave the board.',
             },
             {
               term: 'Epics on a board',
