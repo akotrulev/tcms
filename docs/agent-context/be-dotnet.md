@@ -1610,3 +1610,14 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `Tcms.Tracker/Releases/Proof/ReleaseProofs` throws until B2, scoped in `AddTcmsTracker`. Contract stubs `getReleaseProof`,
   `getReleaseChanges` (B2) and `getToday` (B3): `StubbedUntilPlan051` / `StubbedUntil051B*` in three `Tcms.ContractTests`
   classes, rows deleted by the serving task. Build + format clean; 23 contract-gen, 4 server, 47 contract, 160 architecture.
+
+## 051 backend gate (2026-12-25)
+- 051's API acceptance tests are `Tcms.IntegrationTests/Acceptance/Workspace/` (43); no `Tcms.Acceptance.051Q*` project exists.
+- A story's open run has one rule, `ProofRules.OpenRunOf` through `ProvenIssue.OpenRunAmong`, read by `getReleaseProof` and
+  `IReleaseProofs`. `ReleaseIssueCases.openRun` (047) is still "holds every case".
+- Whole set: 23 projects plus `Tcms.IntegrationTests` (6,662 passed, 0 failed, 16 min under
+  `Storage__MinFreePercent=1`). Under 5% free disk `Tcms.Storage.UnitTests`
+  `Should_ResolveEveryStoreOverItsOwnRoot_When_TheModuleIsRegistered` is red: it builds its own configuration, so no
+  environment variable reaches it.
+- Branches over 051's backend code: Proof 92.0%, Changes 90.0%, Today 85.7%.
+- 2026-12-25 · FIX (051 close) · Cache verdict DELTA (051 B1; fingerprints unchanged). Build + format clean.
