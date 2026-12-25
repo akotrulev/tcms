@@ -40,6 +40,7 @@ import {
   anIssue,
   anIssueComment,
   anIssueTestCase,
+  aLinkedCasesSummary,
   boardContents,
   projectSettings,
 } from '../../test/fixtures'
@@ -116,6 +117,12 @@ const CARDS = [
   }),
   unbuilt('PRJ-9', 'Tidy the logs'),
 ]
+
+/** The same cards, each served a summary that says something the release proof does not. */
+const SERVED_ELSEWHERE = CARDS.map((row) => ({
+  ...row,
+  linkedCases: aLinkedCasesSummary({ total: 7, passing: 0, failing: 7, blocked: 0, notRun: 0 }),
+}))
 
 const caseRow = (n: number, title: string, overrides: Parameters<typeof aProofCase>[0] = {}) =>
   aProofCase({ caseId: `c${n}`, caseKey: `TC-${n}`, title, ...overrides })
@@ -196,6 +203,7 @@ const execution = (n: number, status: null | { kind: 'PASSED' } = null) => ({
 interface World {
   keys: PermissionKey[]
   stacks: Stack[]
+  cards: BoardIssueCard[]
   web: ReleaseProof
   /** Reads that answer with a server failure. */
   down: RegExp | null
@@ -225,7 +233,7 @@ function read(path: string): unknown {
         { stackId: 'st1', stackName: 'Web', releaseId: 'rel1', version: '2.4' },
         { stackId: 'st2', stackName: 'API', releaseId: 'rel2', version: '3.1' },
       ],
-      lanes: [aBoardLane({ cards: CARDS })],
+      lanes: [aBoardLane({ cards: world.cards })],
     })
   }
   if (bare === '/releases/rel1/proof') return world.web
@@ -298,7 +306,15 @@ const sessionRecovery = {
 }
 
 function open(route: string = BOARD_PATH, overrides: Partial<World> = {}) {
-  world = { keys: MEMBER_KEYS, stacks: [WEB, API_STACK], web: webProof(), down: null, hung: null, ...overrides }
+  world = {
+    keys: MEMBER_KEYS,
+    stacks: [WEB, API_STACK],
+    cards: CARDS,
+    web: webProof(),
+    down: null,
+    hung: null,
+    ...overrides,
+  }
   address = route
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => read(path)) as never)
   const user = userEvent.setup()
@@ -353,6 +369,8 @@ async function chooseStack(user: ReturnType<typeof userEvent.setup>, name: strin
 }
 
 const drawer = () => screen.findByRole('dialog', undefined, ARRIVES)
+
+const figureOf = (column: 'Ready' | 'In release') => screen.queryByTestId(`ProjectBoard.Column.${column}.Health`)
 
 beforeEach(() => {
   localStorage.clear()
@@ -458,6 +476,67 @@ describe('the sprint on the Board', () => {
     await waitFor(() => expect(queryOf().has('assigneeId')).toBe(false))
     expect(queryOf().get('stack')).toBe('st1')
     expect(queryOf().get('show')).toBe('blocked')
+  })
+})
+
+describe('a column’s figure on the Board', () => {
+  it('is what the release proof says of its stories, as the strip does, whatever the cards were served', async () => {
+    open(`${BOARD_PATH}?stack=st1`, { cards: SERVED_ELSEWHERE })
+    await arrived()
+
+    const figure = figureOf('In release')!
+    expect(figure).toHaveTextContent('1/4 passing')
+    expect(figure).toHaveAttribute(
+      'title',
+      "Test cases of this column's stories, by their results for the open release. A case linked to two stories here is counted twice.",
+    )
+    const strip = screen.getByTestId('Board.Sprint')
+    expect(strip).toHaveTextContent('1 passed · 1 failed · 0 blocked or skipped · 2 not run')
+    expect(within(figure).getByRole('img')).toHaveAccessibleName('1 passed, 1 failed, 2 untested of 4')
+    expect(within(strip).getByRole('img')).toHaveAccessibleName('1 passed, 1 failed, 2 untested of 4')
+  })
+
+  it('adds nothing for a card that is in no open release', async () => {
+    open(BOARD_PATH, { cards: SERVED_ELSEWHERE })
+    await arrived()
+
+    await waitFor(() => expect(figureOf('In release')).toHaveTextContent('2/5 passing'))
+    expect(figureOf('Ready')).toHaveTextContent('0/1 run')
+  })
+
+  it('is absent from a column none of whose cards is in an open release', async () => {
+    open(BOARD_PATH, { stacks: [WEB], cards: SERVED_ELSEWHERE })
+    await arrived()
+
+    expect(figureOf('In release')).toHaveTextContent('1/4 passing')
+    expect(figureOf('Ready')).toBeNull()
+  })
+
+  it('is absent everywhere when no release is open', async () => {
+    open(BOARD_PATH, { stacks: [{ ...WEB, openRelease: null }], cards: SERVED_ELSEWHERE })
+    await screen.findByText('Web has no open release.', undefined, ARRIVES)
+    await screen.findByTestId('ProjectBoard.Count', undefined, ARRIVES)
+
+    expect(figureOf('In release')).toBeNull()
+    expect(figureOf('Ready')).toBeNull()
+  })
+
+  it('is absent while the proof is being read, with no older figure in its place', async () => {
+    open(`${BOARD_PATH}?stack=st1`, { cards: SERVED_ELSEWHERE, hung: /\/proof$/ })
+    await screen.findByTestId('ProjectBoard.Count', undefined, ARRIVES)
+
+    expect(figureOf('In release')).toBeNull()
+    expect(figureOf('Ready')).toBeNull()
+  })
+
+  it('is absent when one release’s proof did not read, rather than a sum of the others', async () => {
+    drivingAFailedRead()
+    open(BOARD_PATH, { cards: SERVED_ELSEWHERE, down: /\/releases\/rel1\/proof$/ })
+    await screen.findByTestId('Board.Sprint.Region.Error', undefined, ARRIVES)
+    await waitFor(() => expect(markOf('PRJ-4')).not.toBeNull(), ARRIVES)
+
+    expect(figureOf('In release')).toBeNull()
+    expect(figureOf('Ready')).toBeNull()
   })
 })
 

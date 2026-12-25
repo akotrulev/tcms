@@ -13,6 +13,8 @@ export interface BoardFrame {
   stackId: string | undefined;
   /** How the card's story stands in its open release; undefined while that is not known. */
   proofOf: (issueKey: string) => ProofIssue | undefined;
+  /** Whether every open release in view has read: a sum over some of them would pass for all. */
+  proofKnown: boolean;
   /** The query string that opens the card's drawer; undefined for a card that has none. */
   drawerFor: (card: BoardIssueCard) => string | undefined;
 }

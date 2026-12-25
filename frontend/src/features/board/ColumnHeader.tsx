@@ -39,10 +39,15 @@ const HEALTH_INK = {
  * Substituting one for the other would be a figure whose meaning changed with the filter, which is
  * D8's named failure wearing a different hat.
  *
- * **Row two is the column's linked-case health (023 D8).** The cards' summaries summed, so a case
+ * **Row two is the column's linked-case health (023 D8).** ~~The cards' summaries summed, so a case
  * linked to two cards here is counted twice and the title says so. No row at all when no card was
- * served a summary or the sum is empty: `describeLinkedCases` keeps the three zeroes apart and this
- * draws only the one that has something to say.
+ * served a summary or the sum is empty~~ → superseded 2026-12-25 (051 follow-up, owner's decision):
+ * on the Board page the figure is scoped to the open release. It sums the outcomes of the stories'
+ * cases in the release proof, as the sprint strip does, so a case linked to two stories here is
+ * counted twice and the title says so. No row while the proof is not known or the sum is empty. A
+ * refinement board has no release and keeps the cards' summaries summed, with no row when none was
+ * served. `describeLinkedCases` keeps the three zeroes apart and this draws only the one that has
+ * something to say.
  *
  * **The `+` is drawn only when `create` is set (037, AC3).** It opens the new-issue form with this
  * column's default status (`?statusId=`), so a card created there starts there. The column that
@@ -57,6 +62,7 @@ export function ColumnHeader({
   count,
   breach,
   health,
+  ofRelease,
   joined,
   create,
   place,
@@ -67,8 +73,10 @@ export function ColumnHeader({
   count: number;
   /** This column's entry in `BoardContents.breaches`, when it has one. */
   breach: WipBreach | undefined;
-  /** The sum of the summaries of the cards drawn here, or null when none was served. */
+  /** The linked cases of the cards drawn here by result, or null when that is not known. */
   health: LinkedCasesSummary | null;
+  /** True when `health` counts results for the open release rather than the cards' summaries. */
+  ofRelease: boolean;
   /** True when one lane's cell sits directly under this header and the two read as one panel. */
   joined: boolean;
   /** Set on every column a new issue may start in. */
@@ -165,7 +173,11 @@ export function ColumnHeader({
       {showHealth && (
         <div
           data-testid={`${testId}.Health`}
-          title="Linked test cases across this column's cards, counted once per card link."
+          title={
+            ofRelease
+              ? "Test cases of this column's stories, by their results for the open release. A case linked to two stories here is counted twice."
+              : "Linked test cases across this column's cards, counted once per card link."
+          }
           className="flex items-center gap-2 text-[11.5px]"
         >
           <span

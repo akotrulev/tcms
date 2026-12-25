@@ -1257,7 +1257,7 @@ describe('the column header’s health row (023 D8)', () => {
   const inReady = (key: string, linkedCases: ReturnType<typeof aLinkedCasesSummary> | null) =>
     aBoardIssueCard({ key, columnId: 'col-ready', status: READY, linkedCases })
 
-  it('sums the cards’ summaries, in the headline’s tone, with the blocked count and the per-link title', async () => {
+  it('with no board frame, sums the cards’ summaries, in the headline’s tone, with the blocked count and the per-link title', async () => {
     renderView(
       boardContents({
         lanes: [
