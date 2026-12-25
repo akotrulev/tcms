@@ -17,8 +17,6 @@ public sealed class ContractRouteTableTests
         // B2
         "GET /api/v1/releases/{}/proof",
         "GET /api/v1/releases/{}/changes",
-        // B3
-        "GET /api/v1/home/today",
     ];
 
     [Test]

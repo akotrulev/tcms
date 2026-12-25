@@ -36,8 +36,6 @@ public sealed class ContractParameterBindingTests
         // B2
         "GET /releases/{releaseId}/proof",
         "GET /releases/{releaseId}/changes",
-        // B3
-        "GET /home/today",
     ];
 
     /// <summary>Methods that read the request by hand and are no handler's.</summary>
