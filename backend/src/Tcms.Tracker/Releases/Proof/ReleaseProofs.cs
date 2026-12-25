@@ -56,7 +56,7 @@ internal sealed class ReleaseProofs(TcmsDbContext db, ReleaseProofService proofs
             toRun.Count,
             failed.Count,
             ProofRules.EstimatedSecOf(toRun.Select(item => item.Case.EstimatedDurationSec).ToList()),
-            CaseResultRules.HoldingAll(runs, toRun.Select(item => item.Case.Id).ToList())?.RunId,
+            issue.OpenRunAmong(runs)?.RunId,
             DoneAtOf(issue),
             failed.Count == 0 ? null : Instant.Of(failed.Max(item => item.Result!.ExecutedAt)),
             RanBy(issue));

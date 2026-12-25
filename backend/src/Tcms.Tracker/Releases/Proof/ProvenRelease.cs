@@ -13,5 +13,9 @@ internal sealed record ProvenIssue(ScopeRow Row, IssueRow Issue, IReadOnlyList<R
 {
     public bool Built => Issue.ReleaseIncludedAt is not null;
 
+    /// <param name="runs">The release's unfinished runs, newest first.</param>
+    public UnfinishedRun? OpenRunAmong(IEnumerable<UnfinishedRun> runs) =>
+        ProofRules.OpenRunOf(runs, Cases.Select(item => (item.Case.Id, item.Outcome)).ToList());
+
     public ProofFacts Facts() => new(Built, Issue.BlockedAt is not null, State, Cases.Select(item => item.Outcome).ToList());
 }

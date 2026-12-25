@@ -25843,8 +25843,9 @@ export interface components {
             /** @description Ordered by case key. */
             cases: components["schemas"]["ProofCase"][];
             /**
-             * @description The newest unfinished run of the release's version and stack that holds every one of the
-             *     cases; null when there is none.
+             * @description The newest unfinished run of the release's version and stack that holds every case still to
+             *     run, which is every case that has not passed for the release; when no case is left to run,
+             *     the newest one that holds every linked case. Null when there is none.
              */
             openRun: {
                 /** Format: uuid */

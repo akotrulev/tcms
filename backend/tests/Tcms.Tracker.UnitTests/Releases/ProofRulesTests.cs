@@ -154,6 +154,42 @@ public sealed class ProofRulesTests
     public void Should_GiveNoEstimate_When_ThereIsNoCase() =>
         Assert.That(ProofRules.EstimatedSecOf([]), Is.Null);
 
+    private static readonly Guid FirstCase = new(1, 0, 0, new byte[8]);
+
+    private static readonly Guid SecondCase = new(2, 0, 0, new byte[8]);
+
+    private static UnfinishedRun Run(string key, params Guid[] cases) => new(Guid.Empty, key, cases.ToHashSet());
+
+    [TestCase(NotRun)]
+    [TestCase(Stale)]
+    [TestCase(Blocked)]
+    [TestCase(Failed)]
+    public void Should_TakeTheNewestRunHoldingWhatIsLeft_When_AnotherCaseHasPassed(ReleaseCaseOutcome left) =>
+        Assert.That(
+            ProofRules.OpenRunOf(
+                [Run("TR-3", FirstCase), Run("TR-2", SecondCase), Run("TR-1", FirstCase, SecondCase)],
+                [(FirstCase, Passed), (SecondCase, left)])?.RunKey,
+            Is.EqualTo("TR-2"));
+
+    [Test]
+    public void Should_TakeNoRun_When_NoneHoldsEveryCaseLeftToRun() =>
+        Assert.That(
+            ProofRules.OpenRunOf(
+                [Run("TR-2", FirstCase), Run("TR-1", SecondCase)], [(FirstCase, NotRun), (SecondCase, NotRun)]),
+            Is.Null);
+
+    [Test]
+    public void Should_TakeTheNewestRunHoldingEveryLinkedCase_When_NoCaseIsLeftToRun() =>
+        Assert.That(
+            ProofRules.OpenRunOf(
+                [Run("TR-3", FirstCase), Run("TR-2", FirstCase, SecondCase), Run("TR-1", FirstCase, SecondCase)],
+                [(FirstCase, Passed), (SecondCase, Passed)])?.RunKey,
+            Is.EqualTo("TR-2"));
+
+    [Test]
+    public void Should_TakeNoRun_When_TheIssueHasNoCase() =>
+        Assert.That(ProofRules.OpenRunOf([Run("TR-1", FirstCase)], []), Is.Null);
+
     [Test]
     public void Should_TakeTheNewestRunHoldingEveryCase_When_SeveralAreUnfinished()
     {

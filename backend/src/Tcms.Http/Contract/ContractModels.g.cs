@@ -21304,8 +21304,9 @@ namespace Tcms.Http.Contract
         public System.Collections.Generic.IReadOnlyList<ProofCase> Cases { get; init; }
 
         /// <summary>
-        /// The newest unfinished run of the release's version and stack that holds every one of the
-        /// <br/>cases; null when there is none.
+        /// The newest unfinished run of the release's version and stack that holds every case still to
+        /// <br/>run, which is every case that has not passed for the release; when no case is left to run,
+        /// <br/>the newest one that holds every linked case. Null when there is none.
         /// <br/>
         /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("openRun")]

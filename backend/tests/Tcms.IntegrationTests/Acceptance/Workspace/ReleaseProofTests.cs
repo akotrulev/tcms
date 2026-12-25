@@ -94,6 +94,57 @@ public sealed class ReleaseProofTests : ProofTest
         });
     }
 
+    [Test, Category("AC9")]
+    public async Task Should_NameTheRunOfTheCasesLeft_When_OneCaseHasAlreadyPassed()
+    {
+        var done = await ReleaseCaseCreateAsync("Refund a payment");
+        var partial = await ReleaseCaseCreateAsync("Refund a part of a payment");
+        var export = await ReleaseCaseCreateAsync("Export payments");
+        var story = await VerdictDoneAsync("Refunds", Payments);
+        await ReleaseCaseLinkAsync(story, done, partial, export);
+        await ProofRecordAsync(World.Member, await ProofRunAsync("4471", done), done, "PASSED");
+        var rest = await ProofRunAsync("4472", partial, export);
+
+        var served = ProofRow(await ProofReadAsync(Release), story);
+        var today = await new TodayClient(Api, World.Member.Token).GetAsync(World.Project, Cancellation);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(served.Proof, Is.EqualTo(ProofState.TO_TEST));
+            Assert.That((served.OpenRun?.RunId, served.OpenRun?.RunKey), Is.EqualTo(((Guid?)rest.Id, (string?)rest.Key)));
+            Assert.That(
+                today.All().Select(item => (item.IssueKey, item.CasesToRun, item.TestRunId)),
+                Is.EqualTo(new[] { ((string?)story, (int?)2, (Guid?)rest.Id) }));
+        });
+    }
+
+    [Test, Category("AC9")]
+    public async Task Should_NameTheNewestRunOfEveryCase_When_AProvenStoryIsRunAgain()
+    {
+        var full = await ReleaseCaseCreateAsync("Refund a payment");
+        var partial = await ReleaseCaseCreateAsync("Refund a part of a payment");
+        var story = await VerdictDoneAsync("Refunds", Payments);
+        await ReleaseCaseLinkAsync(story, full, partial);
+        var first = await ProofRunAsync("4471", full, partial);
+        await ProofRecordAsync(World.Member, first, full, "PASSED");
+        await ProofRecordAsync(World.Member, first, partial, "PASSED");
+        var again = await ProofRunAsync("4472", full, partial);
+        var one = await ProofRunAsync("4473", full);
+        await ReleaseCaseCreatedAtAsync(first, 1);
+        await ReleaseCaseCreatedAtAsync(again, 2);
+        await ReleaseCaseCreatedAtAsync(one, 3);
+
+        var served = ProofRow(await ProofReadAsync(Release), story);
+        var told = (await ProofOpenReleasesAsync()).Single(release => release.ReleaseId == Release).Issues.Single();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(served.Proof, Is.EqualTo(ProofState.PROVEN));
+            Assert.That(served.OpenRun?.RunId, Is.EqualTo(again.Id), "the newest run holding every linked case");
+            Assert.That((told.CasesToRun, told.OpenRunId), Is.EqualTo((0, (Guid?)again.Id)), "what Work is told");
+        });
+    }
+
     [Test, Category("AC17")]
     public async Task Should_SayNothingIsTested_When_NoCountedIssueHasACountingResult()
     {
@@ -238,7 +289,7 @@ public sealed class ReleaseProofTests : ProofTest
                 (waiting.State, waiting.Built, waiting.CasesToRun, waiting.CasesFailed, waiting.EstimatedSec),
                 Is.EqualTo((ProofStateOf.ToTest, true, 2, 0, (int?)90)));
             Assert.That(waiting.OpenRunId, Is.EqualTo(rest.Id), "the newest run holding every case to run");
-            Assert.That(served.OpenRun?.RunId, Is.EqualTo(whole.Id), "the newest run holding every case");
+            Assert.That(served.OpenRun?.RunId, Is.EqualTo(rest.Id), "the proof names the same run");
             Assert.That(waiting.RanBy, Is.EqualTo(new[] { World.Manager.Id, World.Member.Id }), "the latest first");
             Assert.That(waiting.FailedAt, Is.Null);
             Assert.That(waiting.DoneAt, Is.EqualTo(doneAt));

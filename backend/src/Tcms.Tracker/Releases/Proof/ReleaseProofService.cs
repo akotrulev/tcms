@@ -134,7 +134,7 @@ internal sealed class ReleaseProofService(
     private static ProofIssue ViewOf(
         ProvenIssue issue, IReadOnlyList<UnfinishedRun> runs, IReadOnlyDictionary<Guid, UserRef> known)
     {
-        var open = CaseResultRules.HoldingAll(runs, issue.Cases.Select(item => item.Case.Id).ToList());
+        var open = issue.OpenRunAmong(runs);
         return new ProofIssue(
             assignee: issue.Issue.AssigneeId is { } assignee ? known.GetValueOrDefault(assignee) : null,
             blocked: issue.Issue.BlockedAt is not null,

@@ -1,4 +1,5 @@
 using Tcms.Http.Contract;
+using Tcms.Tracker.Releases.Cases;
 using CaseTotals = Tcms.Http.Contract.Cases;
 
 namespace Tcms.Tracker.Releases.Proof;
@@ -13,6 +14,18 @@ internal static class ProofRules
 {
     /// <summary>A case still needs running until it has passed for the release since the issue's last change.</summary>
     public static bool IsToRun(ReleaseCaseOutcome outcome) => outcome != ReleaseCaseOutcome.PASSED;
+
+    /// <summary>
+    /// The run that goes on with an issue's testing: the first of the runs, which come newest first, holding every case still
+    /// to run; with none left to run, every linked case, so that a proven issue being run again can still be continued. Null
+    /// when no run does or there is no case.
+    /// </summary>
+    public static UnfinishedRun? OpenRunOf(
+        IEnumerable<UnfinishedRun> runs, IReadOnlyCollection<(Guid CaseId, ReleaseCaseOutcome Outcome)> cases)
+    {
+        var toRun = cases.Where(item => IsToRun(item.Outcome)).Select(item => item.CaseId).ToList();
+        return CaseResultRules.HoldingAll(runs, toRun.Count > 0 ? toRun : cases.Select(item => item.CaseId).ToList());
+    }
 
     public static ProofState StateOf(bool built, IReadOnlyCollection<ReleaseCaseOutcome> outcomes)
     {
