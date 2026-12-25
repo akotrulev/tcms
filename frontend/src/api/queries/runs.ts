@@ -52,12 +52,17 @@ export function useRuns(projectId: string, planId?: string): UseQueryResult<Test
   });
 }
 
+/** One run with its executions, for {@link useRun} and for a caller that reads it on a click. */
+export function runQueryOptions(projectId: string, runId: string) {
+  return {
+    queryKey: keys.run(projectId, runId),
+    queryFn: ({ signal }: { signal?: AbortSignal }) =>
+      api.get<TestRunDetail>(`${base(projectId)}/runs/${runId}`, { signal }),
+  };
+}
+
 export function useRun(projectId: string, runId: string | undefined): UseQueryResult<TestRunDetail> {
-  return useQuery({
-    queryKey: keys.run(projectId, runId ?? ''),
-    queryFn: ({ signal }) => api.get<TestRunDetail>(`${base(projectId)}/runs/${runId}`, { signal }),
-    enabled: !!runId,
-  });
+  return useQuery({ ...runQueryOptions(projectId, runId ?? ''), enabled: !!runId });
 }
 
 /**
@@ -110,6 +115,33 @@ export function useCreateRun(projectId: string) {
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: keys.runsRoot(projectId) });
       void client.invalidateQueries({ queryKey: keys.plansRoot(projectId) });
+    },
+  });
+}
+
+/**
+ * {@link useCreateRun} for a screen whose rows belong to several projects and several intents: the
+ * project and the `Idempotency-Key` travel with each call. A key that succeeded replays its run, so
+ * one key per mounted screen would answer the second story with the first story's run.
+ */
+export function useCreateRunAcross() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      projectId,
+      input,
+      idempotencyKey,
+    }: {
+      projectId: string;
+      input: TestRunInput;
+      idempotencyKey: string;
+    }) => api.post<TestRun>(`${base(projectId)}/runs`, input, { idempotencyKey }),
+    meta: { handled: true },
+    onSuccess: (_run, { projectId }) => {
+      void client.invalidateQueries({ queryKey: keys.runsRoot(projectId) });
+      void client.invalidateQueries({ queryKey: keys.plansRoot(projectId) });
+      void client.invalidateQueries({ queryKey: keys.homeRoot });
+      void client.invalidateQueries({ queryKey: keys.releaseRoot });
     },
   });
 }

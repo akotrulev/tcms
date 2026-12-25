@@ -157,6 +157,12 @@ internal static class TrackerTelemetry
     /// <summary>One release issue's linked cases and results read, from the gate's yes to the answer; tagged with its outcome.</summary>
     public const string CaseReleaseReadSpan = "tracker.cases.release_read";
 
+    /// <summary>One release's proof read, from the gate to the answer; tagged with its verdict.</summary>
+    public const string ReleaseProofSpan = "tracker.release.proof";
+
+    /// <summary>One release's changes since the previous working day read, from the gate to the answer.</summary>
+    public const string ReleaseChangesSpan = "tracker.release.changes";
+
     public const string WriterTag = "writer";
 
     public const string PersonWriter = "person";

@@ -101,6 +101,10 @@ import type {
   HomeIssueRole,
   HomePeriod,
   NeedsYouKind,
+  ProofState,
+  ProofVerdict,
+  ReleaseChangeKind,
+  TodayKind,
 } from '../api/types';
 
 /**
@@ -1803,6 +1807,37 @@ export const needsYouWaitingLabels = {
   KEY_REFUSED: 'AI work waits: the server agent’s key was refused',
   BUDGET_SPENT: 'AI work waits: this month’s budget is spent',
 } satisfies Record<AiJobWaitingReason, string>;
+
+/* Sprint and testing workspace (plan 051). */
+
+export const todayKindLabels = {
+  ...needsYouLabels,
+  CASES_TO_RUN: 'Ready to test',
+  CASES_FAILED: 'Failed in testing',
+} satisfies Record<TodayKind, string>;
+
+export const proofStateLabels = {
+  NO_CASES: 'No test case',
+  TO_TEST: 'To test',
+  FAILING: 'Failing',
+  PROVEN: 'Proven',
+} satisfies Record<ProofState, string>;
+
+export const proofVerdictLabels = {
+  READY: 'Ready to cut',
+  NOT_READY: 'Not ready to cut',
+  NOT_TESTED: 'Nothing tested yet',
+} satisfies Record<ProofVerdict, string>;
+
+export const releaseChangeKindLabels = {
+  ISSUE_ADDED: 'Story added',
+  ISSUE_BUILT: 'Story built',
+  ISSUE_REMOVED: 'Story removed',
+  ISSUE_BLOCKED: 'Story blocked',
+  ISSUE_UNBLOCKED: 'Story unblocked',
+  CASE_FAILED: 'Case failed',
+  CASE_PASSED: 'Case passed',
+} satisfies Record<ReleaseChangeKind, string>;
 
 /** Who did something, where no user is named. */
 export const homeActorLabels = {

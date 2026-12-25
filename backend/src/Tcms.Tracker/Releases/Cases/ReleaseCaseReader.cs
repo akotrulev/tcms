@@ -93,7 +93,59 @@ internal sealed class ReleaseCaseReader(TcmsDbContext db, IPeopleDirectory peopl
     private static IssueStatusKind KindOf(IssueRow issue, IssueCatalogue catalogue) =>
         IssueCatalogue.KindOf(catalogue.Statuses[issue.StatusId]);
 
-    /// <summary>Each subject's live linked cases with the result that counts and the outcome it reads as, by case key.</summary>
+    /// <summary>
+    /// Each subject's live linked cases with the result that counts and the outcome it reads as, by case key and by the
+    /// subject's issue id. A fixed number of queries whatever the number of subjects.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<Judged>>> JudgedAsync(
+        ReleaseRow release,
+        string stackName,
+        IReadOnlyList<Subject> subjects,
+        IssueCatalogue catalogue,
+        CancellationToken cancellationToken)
+    {
+        var links = await LinksAsync(subjects, cancellationToken);
+        var live = await LiveCasesAsync(release.ProjectId, links.SelectMany(under => under), cancellationToken);
+        return await JudgeAsync(release, stackName, subjects, links, live, catalogue, cancellationToken);
+    }
+
+    /// <summary>The unfinished runs of the release's version and stack that hold any of the cases, newest first.</summary>
+    public async Task<IReadOnlyList<UnfinishedRun>> UnfinishedRunsAsync(
+        ReleaseRow release, string stackName, IReadOnlyCollection<Guid> caseIds, CancellationToken cancellationToken)
+    {
+        if (caseIds.Count == 0)
+        {
+            return [];
+        }
+
+        var held = await db.Database.SqlQueryRaw<OpenRunRow>(
+            """
+            SELECT r.id AS "RunId", r.key AS "RunKey", r.release_stack AS "RunStack", e.case_id AS "CaseId"
+              FROM test_run r
+              JOIN test_execution e ON e.run_id = r.id
+             WHERE r.project_id = @project
+               AND r.release_version = @version
+               AND r.status IN ('NOT_STARTED', 'IN_PROGRESS')
+               AND r.deleted_at IS NULL
+               AND e.case_id = ANY(@cases)
+             ORDER BY r.created_at DESC, r.id DESC
+            """,
+            new NpgsqlParameter<Guid>("project", release.ProjectId),
+            new NpgsqlParameter<string>("version", release.Version),
+            new NpgsqlParameter<Guid[]>("cases", [.. caseIds])).ToListAsync(cancellationToken);
+        if (held.Count == 0)
+        {
+            return [];
+        }
+
+        var onlyStack = await IsOnlyStackAsync(release, cancellationToken);
+        return held
+            .Where(row => CaseResultRules.IsOfTheStack(row.RunStack, stackName, onlyStack))
+            .GroupBy(row => (row.RunId, row.RunKey))
+            .Select(run => new UnfinishedRun(run.Key.RunId, run.Key.RunKey, run.Select(row => row.CaseId).ToHashSet()))
+            .ToList();
+    }
+
     private async Task<IReadOnlyDictionary<Guid, IReadOnlyList<Judged>>> JudgeAsync(
         ReleaseRow release,
         string stackName,
@@ -119,8 +171,11 @@ internal sealed class ReleaseCaseReader(TcmsDbContext db, IPeopleDirectory peopl
                     .OrderBy(linked => linked.Key, StringComparer.Ordinal)
                     .Select(linked =>
                     {
-                        var result = CaseResultRules.CountedOf(executions[linked.Id], stackName, onlyStack);
-                        return new Judged(linked, result, CaseResultRules.OutcomeOf(result, cutOff));
+                        var ofTheStack = executions[linked.Id]
+                            .Where(execution => CaseResultRules.IsOfTheStack(execution.RunStack, stackName, onlyStack))
+                            .ToList();
+                        var result = CaseResultRules.CountedOf(ofTheStack, stackName, onlyStack);
+                        return new Judged(linked, result, CaseResultRules.OutcomeOf(result, cutOff), ofTheStack);
                     })
                     .ToList();
             });
@@ -180,7 +235,8 @@ internal sealed class ReleaseCaseReader(TcmsDbContext db, IPeopleDirectory peopl
 
         var rows = await db.Database.SqlQuery<LinkedCaseRow>(
             $"""
-            SELECT c.id AS "Id", c.key AS "Key", c.title AS "Title", c.lifecycle_status AS "LifecycleStatus"
+            SELECT c.id AS "Id", c.key AS "Key", c.title AS "Title", c.lifecycle_status AS "LifecycleStatus",
+                   c.estimated_duration_sec AS "EstimatedDurationSec"
               FROM test_case c
              WHERE c.project_id = {projectId}
                AND c.id = ANY({wanted})
@@ -189,7 +245,10 @@ internal sealed class ReleaseCaseReader(TcmsDbContext db, IPeopleDirectory peopl
         return rows.ToDictionary(row => row.Id);
     }
 
-    /// <summary>The newest recorded execution of each case against the release's version, per stack its runs name.</summary>
+    /// <summary>
+    /// The newest recorded execution of each case against the release's version, per stack its runs name and per person who
+    /// recorded one, so the newest of them is the case's result and their people are who ran it.
+    /// </summary>
     private async Task<ILookup<Guid, CaseExecution>> ExecutionsAsync(
         ReleaseRow release, Guid[] caseIds, CancellationToken cancellationToken)
     {
@@ -200,9 +259,10 @@ internal sealed class ReleaseCaseReader(TcmsDbContext db, IPeopleDirectory peopl
 
         var rows = await db.Database.SqlQuery<CaseExecution>(
             $"""
-            SELECT DISTINCT ON (e.case_id, lower(r.release_stack))
+            SELECT DISTINCT ON (e.case_id, lower(r.release_stack), e.executed_by)
                    e.case_id AS "CaseId", e.id AS "ExecutionId", r.release_stack AS "RunStack", s.kind AS "StatusKind",
-                   e.executed_at AS "ExecutedAt", r.id AS "RunId", r.key AS "RunKey", e.executed_by AS "ExecutedBy"
+                   e.executed_at AS "ExecutedAt", r.id AS "RunId", r.key AS "RunKey", e.executed_by AS "ExecutedBy",
+                   r.build_number AS "Build"
               FROM test_execution e
               JOIN test_run r ON r.id = e.run_id
               LEFT JOIN case_status s ON s.id = e.status_id
@@ -211,7 +271,7 @@ internal sealed class ReleaseCaseReader(TcmsDbContext db, IPeopleDirectory peopl
                AND e.executed_at IS NOT NULL
                AND r.project_id = {release.ProjectId}
                AND r.deleted_at IS NULL
-             ORDER BY e.case_id, lower(r.release_stack), e.executed_at DESC, e.id DESC
+             ORDER BY e.case_id, lower(r.release_stack), e.executed_by, e.executed_at DESC, e.id DESC
             """).ToListAsync(cancellationToken);
         return rows.ToLookup(row => row.CaseId);
     }
@@ -235,45 +295,20 @@ internal sealed class ReleaseCaseReader(TcmsDbContext db, IPeopleDirectory peopl
         ReleaseRow release, string stackName, IEnumerable<Guid> caseIds, CancellationToken cancellationToken)
     {
         var wanted = caseIds.ToArray();
-        if (wanted.Length == 0)
-        {
-            return null;
-        }
-
-        var holding = await db.Database.SqlQueryRaw<OpenRunRow>(
-            """
-            SELECT r.id AS "RunId", r.key AS "RunKey", r.release_stack AS "RunStack"
-              FROM test_run r
-             WHERE r.project_id = @project
-               AND r.release_version = @version
-               AND r.status IN ('NOT_STARTED', 'IN_PROGRESS')
-               AND r.deleted_at IS NULL
-               AND (SELECT count(*) FROM test_execution e WHERE e.run_id = r.id AND e.case_id = ANY(@cases)) = @held
-             ORDER BY r.created_at DESC, r.id DESC
-            """,
-            new NpgsqlParameter<Guid>("project", release.ProjectId),
-            new NpgsqlParameter<string>("version", release.Version),
-            new NpgsqlParameter<Guid[]>("cases", wanted),
-            new NpgsqlParameter<long>("held", wanted.Length)).ToListAsync(cancellationToken);
-        if (holding.Count == 0)
-        {
-            return null;
-        }
-
-        var onlyStack = await IsOnlyStackAsync(release, cancellationToken);
-        return holding.FirstOrDefault(run => CaseResultRules.IsOfTheStack(run.RunStack, stackName, onlyStack)) is { } open
-            ? new OpenRun(open.RunId, open.RunKey)
-            : null;
+        var runs = await UnfinishedRunsAsync(release, stackName, wanted, cancellationToken);
+        return CaseResultRules.HoldingAll(runs, wanted) is { } open ? new OpenRun(open.RunId, open.RunKey) : null;
     }
 
     /// <summary>One issue whose cases are wanted, with the tasks listed under it.</summary>
-    private sealed record Subject(IssueRow Issue, IReadOnlyList<IssueRow> Tasks);
+    internal sealed record Subject(IssueRow Issue, IReadOnlyList<IssueRow> Tasks);
 
-    private sealed record Judged(LinkedCaseRow Case, CaseExecution? Result, ReleaseCaseOutcome Outcome);
+    /// <param name="OfTheStack">The case's executions of the release's version and stack, at least one per person who ran it.</param>
+    internal sealed record Judged(
+        LinkedCaseRow Case, CaseExecution? Result, ReleaseCaseOutcome Outcome, IReadOnlyList<CaseExecution> OfTheStack);
 
-    private sealed record LinkedCaseRow(Guid Id, string Key, string Title, string LifecycleStatus);
+    internal sealed record LinkedCaseRow(Guid Id, string Key, string Title, string LifecycleStatus, int? EstimatedDurationSec);
 
     private sealed record ProposalCountRow(Guid IssueId, int Waiting);
 
-    private sealed record OpenRunRow(Guid RunId, string RunKey, string? RunStack);
+    private sealed record OpenRunRow(Guid RunId, string RunKey, string? RunStack, Guid CaseId);
 }

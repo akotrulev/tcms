@@ -365,13 +365,13 @@ describe('The view switcher (D34)', () => {
     )
   })
 
-  it('shows the picker only on the Board view, and the h1 “Work” everywhere', async () => {
+  it('shows the picker only on the Board view, and the h1 “Plan” everywhere', async () => {
     mockReads()
     renderPage('/projects/p1/work')
 
     await waitFor(() => expect(screen.queryByTestId('WorkTable.Table')).not.toBeNull())
     expect(screen.queryByTestId('WorkTable.BoardPicker')).toBeNull()
-    expect(screen.getByRole('heading', { level: 1, name: 'Work' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Plan' })).toBeInTheDocument()
   })
 
   it('choosing a board keeps every other parameter, and the board is not a filter', async () => {

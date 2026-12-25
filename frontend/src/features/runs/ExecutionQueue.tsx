@@ -9,6 +9,7 @@ import { formatDuration, plural } from '../../lib/format';
 import { statusVar } from '../../lib/statusColors';
 import { statusLabels } from '../../lib/labels';
 import { orderedQueue } from './queueOrder';
+import { executionSearch } from './returnAddress';
 
 /**
  * The run's remaining work, beside the case being executed — Split mode's left rail.
@@ -51,6 +52,7 @@ export function ExecutionQueue({
   projectId,
   runId,
   modeParam,
+  from,
 }: {
   executions: TestExecutionSummary[];
   currentExecutionId: string;
@@ -58,10 +60,12 @@ export function ExecutionQueue({
   runId: string;
   /** The `?mode=` to carry onto each row's link, or null when the mode is the default. */
   modeParam: string | null;
+  /** The accepted `?from=`, carried onto each row's link. */
+  from?: string | null;
 }) {
   const ordered = orderedQueue(executions);
   const position = ordered.findIndex((execution) => execution.id === currentExecutionId);
-  const suffix = modeParam ? `?mode=${modeParam}` : '';
+  const suffix = executionSearch(modeParam, from);
 
   /*
     The run's own totals, counted from the rows the queue already has rather than read from the

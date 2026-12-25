@@ -25,6 +25,10 @@ internal static class CaseResultRules
             .ThenByDescending(execution => execution.ExecutionId)
             .FirstOrDefault();
 
+    /// <summary>The first of the runs, which come newest first, that holds every case; null when none does or there is no case.</summary>
+    public static UnfinishedRun? HoldingAll(IEnumerable<UnfinishedRun> runs, IReadOnlyCollection<Guid> caseIds) =>
+        caseIds.Count == 0 ? null : runs.FirstOrDefault(run => caseIds.All(run.CaseIds.Contains));
+
     /// <summary>
     /// The instant a result must not be older than: when a done issue entered its status, unless a verdict's own move is
     /// what put it there. Null cuts nothing off.
@@ -106,4 +110,11 @@ internal sealed record CaseExecution(
     DateTime ExecutedAt,
     Guid RunId,
     string RunKey,
-    Guid? ExecutedBy);
+    Guid? ExecutedBy)
+{
+    /// <summary>The build the run was made against.</summary>
+    public string? Build { get; init; }
+}
+
+/// <summary>A run not yet finished, with those of the wanted cases it holds.</summary>
+internal sealed record UnfinishedRun(Guid RunId, string RunKey, IReadOnlySet<Guid> CaseIds);

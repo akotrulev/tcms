@@ -141,10 +141,12 @@ export {
   executionQueryOptions,
   useAssignExecution,
   useAttachEvidence,
+  runQueryOptions,
   useBulkAssignExecutions,
   useCloneRun,
   useConfigurations,
   useCreateRun,
+  useCreateRunAcross,
   useCreateRunSchedule,
   useDeleteEvidence,
   useDeleteRunSchedule,
@@ -293,6 +295,8 @@ export { type AuditPage, useCompanyAuditEvents, useProjectAuditEvents } from './
 export { useMyWork, usePutCardAnnotation, useTeamBoard } from './board';
 /* Home (plan 049): what waits on the reader, what is in progress and done, the AI share and the digest. */
 export { useAiShare, useAskForDigest, useHomeActivity, useNeedsYou } from './home';
+/* Today (plan 051): what the caller does next. */
+export { useToday } from './today';
 /*
   The PROJECT board (012 M2). `board.ts` above is the composite board, and the two are a different
   endpoint, a different card shape and a different set of columns (D-a) — which is why this module
@@ -325,6 +329,9 @@ export {
   write the edge readiness is computed over — the file that owns readiness owns them.
 */
 export {
+  releaseProofQueryOptions,
+  useReleaseChanges,
+  useReleaseProof,
   useAddedCutPreviews,
   useAddWaitingIssue,
   useCaseVerifications,

@@ -2,6 +2,8 @@ import { Outlet } from 'react-router-dom';
 import { useRouteFocus } from '../a11y/useRouteFocus';
 import { RouteErrorBoundary } from '../components/ErrorBoundaries';
 import { SkipToContentLink } from '../components/SkipToContentLink';
+import { BottomTabs } from './BottomTabs';
+import { useBareShell } from './shellChrome';
 import { ShellFrameProvider } from './shellFrame';
 import { useActiveProject } from './shellNav';
 import { TopBar } from './TopBar';
@@ -24,6 +26,7 @@ export function AppShell() {
   const activeProject = projects.find((project) => project.id === activeProjectId);
 
   const mainRef = useRouteFocus<HTMLElement>();
+  const bare = useBareShell();
 
   return (
       <ShellFrameProvider
@@ -35,7 +38,7 @@ export function AppShell() {
       >
         <div className="flex min-h-full flex-col bg-paper">
           <SkipToContentLink />
-          <TopBar />
+          {!bare && <TopBar />}
           <main
             id="main-content"
             tabIndex={-1}
@@ -46,6 +49,7 @@ export function AppShell() {
               <Outlet />
             </RouteErrorBoundary>
           </main>
+          {!bare && <BottomTabs />}
         </div>
       </ShellFrameProvider>
   );

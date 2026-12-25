@@ -32,6 +32,7 @@ import {
   aStatusRef,
   aTimeRollup,
   aTimesheetPeriod,
+  aToday,
   projectSettings,
   aRefinement,
 } from '../../test/fixtures'
@@ -167,6 +168,7 @@ function answer(world: World, path: string): unknown {
       modules: { ...world.modules },
     }
   }
+  if (/^\/home\/today(\?|$)/.test(path)) return aToday()
   if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
   if (/^\/projects\/p1\/classification$/.test(path)) return []
   if (path === '/users') return []

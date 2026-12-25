@@ -10,7 +10,7 @@ import { accessToken } from '../../auth/accessToken'
 import { AppShell } from '../../app/AppShell'
 import { ColorSchemeProvider } from '../../app/colorScheme'
 import { heldPermissions } from '../../test/permissions'
-import { aProject, anAssistStatus } from '../../test/fixtures'
+import { aProject, aToday, anAssistStatus } from '../../test/fixtures'
 import { createTestQueryClient } from '../../test/queryClient'
 import { TestProviders } from '../../test/TestProviders'
 import { AiKeyPage } from '../account/AiKeyPage'
@@ -46,6 +46,7 @@ beforeEach(() => {
     const request = recording(input, init)
     sent.push(request)
     const path = request.url.replace(/\?.*$/, '')
+    if (path === '/api/v1/home/today') return jsonResponse(aToday())
     if (path === '/api/v1/assist') return jsonResponse(anAssistStatus())
     if (path === '/api/v1/projects') return jsonResponse([aProject({ id: P1 })])
     if (path === '/api/v1/me/permissions') return jsonResponse(heldPermissions([]))
