@@ -33,6 +33,7 @@ public sealed class StorageRootConventionTests
         });
 
     [TestCaseSource(nameof(Roots))]
+    [Ignore("deploy/compose.prod.yaml is not part of the public copy of this repository")]
     public void Should_BeBindMountedInProduction_When_ItIsADefaultRoot(string root) =>
         Assert.That(CodeOf("compose.prod.yaml"), Does.Contain($"- {root}:{root}\n"));
 
