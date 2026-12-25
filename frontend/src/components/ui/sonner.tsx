@@ -8,10 +8,17 @@ import { Toaster as SonnerToaster, type ToasterProps } from 'sonner';
 const ABOVE_THE_BOTTOM_BAR =
   'max-sm:[body:has([data-bottom-bar])_&]:[--mobile-offset-bottom:calc(3.5rem+9px+env(safe-area-inset-bottom))]!';
 
+/**
+ * The runner's result bar is fixed to the bottom of a phone too, with no bottom bar under it. Its
+ * height changes with what it says, so it publishes `--result-bar-height`; 16rem until it has.
+ */
+const ABOVE_THE_RESULT_BAR =
+  'max-sm:[body:has([data-result-bar])_&]:[--mobile-offset-bottom:calc(var(--result-bar-height,16rem)+9px)]!';
+
 function Toaster(props: ToasterProps) {
   return (
     <SonnerToaster
-      className={`toaster group ${ABOVE_THE_BOTTOM_BAR}`}
+      className={`toaster group ${ABOVE_THE_BOTTOM_BAR} ${ABOVE_THE_RESULT_BAR}`}
       toastOptions={{
         classNames: {
           toast:

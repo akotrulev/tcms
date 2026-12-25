@@ -208,6 +208,19 @@ function CaseHeading({ form }: { form: ExecutionFormState }) {
   );
 }
 
+/** Tells the toaster how much of a phone's screen the fixed result bar takes. */
+function publishResultBarHeight(bar: HTMLDivElement) {
+  const root = document.documentElement.style;
+  const observer = new ResizeObserver(() =>
+    root.setProperty('--result-bar-height', `${bar.offsetHeight}px`),
+  );
+  observer.observe(bar, { box: 'border-box' });
+  return () => {
+    observer.disconnect();
+    root.removeProperty('--result-bar-height');
+  };
+}
+
 /** The four results and what recording one opens. Fixed to the bottom of a phone's screen. */
 function RecordResult({
   form,
@@ -222,6 +235,8 @@ function RecordResult({
 
   return (
     <div
+      ref={publishResultBarHeight}
+      data-result-bar
       className={cn(
         'flex flex-col gap-3 border-t border-line pt-4',
         'max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 max-sm:gap-2 max-sm:bg-panel max-sm:px-4 max-sm:pt-3',

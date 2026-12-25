@@ -63,3 +63,17 @@ describe('the transient notification surface', () => {
     );
   });
 });
+
+/* Outside the fake clock above: a fourth toast raised under it after those three is never drawn. */
+describe('the transient notification surface in the bare shell', () => {
+  it("sits above the runner's fixed result bar, at whatever height that publishes", async () => {
+    render(<Toaster />);
+    toast('Recorded Passed for TC-3', { variant: 'success' });
+
+    await screen.findByTestId('Toast.success');
+
+    expect(screen.getByRole('list')).toHaveClass(
+      'max-sm:[body:has([data-result-bar])_&]:[--mobile-offset-bottom:calc(var(--result-bar-height,16rem)+9px)]!',
+    );
+  });
+});

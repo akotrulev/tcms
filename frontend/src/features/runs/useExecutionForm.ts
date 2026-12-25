@@ -151,6 +151,10 @@ export function useExecutionForm({
       : '';
   const failureNeedsDescription = failureAsked && failureDescription.trim() === '';
 
+  /* Another result abandons a failure that no step is marked for, so only a marked one stays owed. */
+  const descriptionOwed = (kind: VerdictKind) =>
+    failureNeedsDescription && (kind === 'FAILED' || markedFailedIndex >= 0);
+
   const setFailureDescription = (value: string) => {
     if (failedStep) {
       setStepComments((previous) => ({ ...previous, [failedStep.stepId ?? '']: value }));
@@ -208,13 +212,20 @@ export function useExecutionForm({
     navigate(from ?? `/projects/${projectId}/runs/${runId}`);
   };
 
-  const record = async (statusId: string | undefined, overrides?: Partial<Record<string, unknown>>) => {
+  /**
+   * `failing` is passed in rather than read from `pendingFailure`, which a `setPendingFailure(false)`
+   * in the same event has not changed yet.
+   */
+  const record = async (
+    statusId: string | undefined,
+    { failing, caseComment = comment }: { failing: boolean; caseComment?: string },
+  ) => {
     setConflict(null);
     let updated: TestExecution;
     try {
       updated = await submit.mutateAsync({
         statusId,
-        comment: comment || null,
+        comment: caseComment || null,
         // Sent on every save: an empty box clears a duration, a typed 0 means instant.
         durationMs: duration ?? null,
         // Travels as `If-Match`, so a second tester's write is rejected rather than overwritten.
@@ -223,7 +234,7 @@ export function useExecutionForm({
         // recorded Failed with no failed step.
         stepResults: Object.entries({
           ...stepResults,
-          ...(pendingFailure && failedStep?.stepId
+          ...(failing && pendingFailure && failedStep?.stepId
             ? { [failedStep.stepId]: (byKind('FAILED')?.id ?? null) }
             : {}),
         })
@@ -231,9 +242,10 @@ export function useExecutionForm({
           .map(([stepId, value]) => ({
             stepId,
             statusId: value ?? undefined,
-            comment: stepComments[stepId] || null,
+            // With another result, only a step marked Failed keeps what was typed as its failure.
+            comment:
+              failing || kindOfStatusId(value) === 'FAILED' ? stepComments[stepId] || null : null,
           })),
-        ...overrides,
       });
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
@@ -267,18 +279,21 @@ export function useExecutionForm({
       announce('Failed. Say what actually happened.');
       return;
     }
-    if (failureNeedsDescription) {
+    if (descriptionOwed(kind)) {
       announce(FAILURE_REFUSAL);
       return;
     }
     announce(`Recording ${statusLabels[kind]} for ${execution.caseKey}.`);
-    void record(statusId);
+    if (kind !== 'FAILED') setPendingFailure(false);
+    void record(statusId, { failing: kind === 'FAILED' });
   };
 
   const recordBlocked = (reason: string) => {
     setBlockedDialog(false);
+    setPendingFailure(false);
     void record(byKind('BLOCKED')?.id, {
-      comment: [comment, reason].filter(Boolean).join('\n\n'),
+      failing: false,
+      caseComment: [comment, reason].filter(Boolean).join('\n\n'),
     });
   };
 
@@ -425,7 +440,7 @@ export function useExecutionForm({
       || submit.isPending
       || frozen
       || durationIsNonsense
-      || (failureNeedsDescription && kind !== 'BLOCKED'),
+      || (kind !== 'BLOCKED' && descriptionOwed(kind)),
     queue,
     position,
     upNext,

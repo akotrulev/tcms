@@ -8,7 +8,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useLocation } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { AnnouncerProvider } from '../../a11y/AnnouncerProvider'
 import { ApiError, api } from '../../api/client'
 import type {
@@ -36,7 +36,7 @@ import {
 } from '../../test/fixtures'
 import { MEMBER_KEYS, heldPermissions } from '../../test/permissions'
 import { createTestQueryClient } from '../../test/queryClient'
-import { drivingAFailedRead } from '../../test/renderFailures'
+import { drivingAFailedRead, drivingAFailedWrite } from '../../test/renderFailures'
 import { TestProviders } from '../../test/TestProviders'
 
 vi.setConfig({ testTimeout: 30_000 })
@@ -661,5 +661,167 @@ describe('Runner journeys', () => {
 
     await waitFor(() => expect(verdict('Passed')).toHaveAttribute('title'))
     expect(verdict('Passed')).toBeDisabled()
+  })
+
+  const DESCRIPTION = 'The basket emptied.'
+
+  async function openTheSecondCase(steps?: typeof STEPS) {
+    serve(steps ? { detail: { steps } } : {})
+    const user = open(address(EX_2))
+    await caseTitled('A declined card leaves the basket intact')
+    await ready()
+    return user
+  }
+
+  async function describeAFailure(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(verdict('Failed'))
+    await user.type(screen.getByTestId('Execution.Failure.Description'), DESCRIPTION)
+  }
+
+  const passedStep = (stepId: string) => ({ stepId, statusId: 'st-passed', comment: null })
+
+  it.each([
+    ['Passed', 'st-passed'],
+    ['Skipped', 'st-skipped'],
+  ] as const)('%s after a described failure sends neither a failed step nor the description', async (name, statusId) => {
+    const user = await openTheSecondCase(STEPS)
+    await user.keyboard('1')
+    await describeAFailure(user)
+
+    await user.click(verdict(name))
+
+    await waitFor(() => expect(sent).toHaveLength(1), ARRIVES)
+    expect(sent[0].body).toMatchObject({ statusId, comment: null })
+    expect(sent[0].body.stepResults).toEqual([passedStep('s1')])
+  })
+
+  it('Blocked after a described failure sends neither a failed step nor the description', async () => {
+    const user = await openTheSecondCase(STEPS)
+    await user.keyboard('1')
+    await describeAFailure(user)
+
+    await user.click(verdict('Blocked'))
+    const dialog = await screen.findByRole('dialog')
+    await user.type(within(dialog).getByRole('textbox', { name: 'What blocked this test' }), 'Staging is down')
+    await user.click(within(dialog).getByTestId('Execution.BlockedDialog.Confirm'))
+
+    await waitFor(() => expect(sent).toHaveLength(1), ARRIVES)
+    expect(sent[0].body).toMatchObject({ statusId: 'st-blocked', comment: 'Staging is down' })
+    expect(sent[0].body.stepResults).toEqual([passedStep('s1')])
+  })
+
+  it('a described failure then Failed sends the adopted step as Failed with its description', async () => {
+    const user = await openTheSecondCase(STEPS)
+    await user.keyboard('1')
+    await describeAFailure(user)
+
+    await user.click(verdict('Failed'))
+
+    await waitFor(() => expect(sent).toHaveLength(1), ARRIVES)
+    expect(sent[0].body.statusId).toBe('st-failed')
+    expect(sent[0].body.stepResults).toEqual([
+      passedStep('s1'),
+      { stepId: 's2', statusId: 'st-failed', comment: DESCRIPTION },
+    ])
+  })
+
+  it('an adopted step the tester had already marked keeps that result, without the description', async () => {
+    const user = await openTheSecondCase(STEPS)
+    await user.keyboard('11')
+    await describeAFailure(user)
+
+    await user.click(verdict('Passed'))
+
+    await waitFor(() => expect(sent).toHaveLength(1), ARRIVES)
+    expect(sent[0].body.stepResults).toEqual([passedStep('s1'), passedStep('s2')])
+  })
+
+  it('a step marked after the panel adopted it is not sent with the description typed there', async () => {
+    const user = await openTheSecondCase(STEPS)
+    await describeAFailure(user)
+    await user.keyboard('{Escape}')
+    await user.keyboard('1')
+
+    await user.click(verdict('Passed'))
+
+    await waitFor(() => expect(sent).toHaveLength(1), ARRIVES)
+    expect(sent[0].body.stepResults).toEqual([passedStep('s1')])
+  })
+
+  it('another result needs no description of an abandoned failure, by key as by button', async () => {
+    const user = await openTheSecondCase(STEPS)
+    await user.keyboard('f')
+    await user.keyboard('{Escape}')
+    expect(verdict('Passed')).toBeEnabled()
+
+    await user.keyboard('p')
+
+    await waitFor(() => expect(sent).toHaveLength(1), ARRIVES)
+    expect(sent[0].body).toMatchObject({ statusId: 'st-passed', stepResults: [] })
+  })
+
+  it('a step the tester marked Failed stays Failed with its description under another result', async () => {
+    const user = await openTheSecondCase(STEPS)
+    await user.keyboard('2')
+    expect(verdict('Passed')).toBeDisabled()
+    await user.type(screen.getByTestId('Execution.Failure.Description'), DESCRIPTION)
+
+    await user.click(verdict('Passed'))
+
+    await waitFor(() => expect(sent).toHaveLength(1), ARRIVES)
+    expect(sent[0].body.statusId).toBe('st-passed')
+    expect(sent[0].body.stepResults).toEqual([{ stepId: 's1', statusId: 'st-failed', comment: DESCRIPTION }])
+  })
+
+  it('a case with no steps keeps the description as its own comment under another result', async () => {
+    const user = await openTheSecondCase()
+    await describeAFailure(user)
+
+    await user.click(verdict('Passed'))
+
+    await waitFor(() => expect(sent).toHaveLength(1), ARRIVES)
+    expect(sent[0].body).toMatchObject({ statusId: 'st-passed', comment: DESCRIPTION, stepResults: [] })
+  })
+
+  it('a save refused after another result was chosen does not bring the failure panel back', async () => {
+    drivingAFailedWrite()
+    const user = await openTheSecondCase(STEPS)
+    vi.mocked(api.patch).mockRejectedValueOnce(new ApiError(409, 'Somebody else recorded this case.'))
+    await describeAFailure(user)
+
+    await user.click(verdict('Passed'))
+
+    expect(await screen.findByTestId('Execution.Conflict')).toHaveTextContent('Somebody else recorded')
+    expect(screen.queryByTestId('Execution.Failure')).not.toBeInTheDocument()
+  })
+
+  it('the fixed result bar publishes its height for the toaster, and takes it back when it goes', async () => {
+    const measures = new Map<Element, () => void>()
+    vi.stubGlobal(
+      'ResizeObserver',
+      class Measured {
+        changed: ResizeObserverCallback
+        constructor(changed: ResizeObserverCallback) {
+          this.changed = changed
+        }
+        observe(target: Element) {
+          measures.set(target, () => this.changed([], this))
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    )
+    onTestFinished(() => void vi.unstubAllGlobals())
+    const published = () => document.documentElement.style.getPropertyValue('--result-bar-height')
+    const user = await openTheSecondCase()
+    const bar = screen.getByTestId('Execution.Actions')
+    expect(bar).toHaveAttribute('data-result-bar')
+    Object.defineProperty(bar, 'offsetHeight', { value: 188 })
+
+    measures.get(bar)?.()
+
+    expect(published()).toBe('188px')
+    await user.click(screen.getByTestId('Runner.ModeSwitch.split'))
+    await waitFor(() => expect(published()).toBe(''))
   })
 })
