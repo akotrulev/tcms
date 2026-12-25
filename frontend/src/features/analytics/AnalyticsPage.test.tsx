@@ -2,15 +2,16 @@ import { render, screen, within } from '@testing-library/react'
 import { Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { api } from '../../api/client'
-import type { PermissionKey } from '../../api/types'
+import type { BudgetBurn, PermissionKey, RepositoryDashboard } from '../../api/types'
 import {
+  aBudgetBurn,
   aBurnUpReport,
   aCumulativeFlowReport,
   aCycleTimeReport,
   aReleaseSummary,
   aReportSufficiency,
 } from '../../test/fixtures'
-import { heldPermissions } from '../../test/permissions'
+import { allModules, heldPermissions } from '../../test/permissions'
 import { TestProviders } from '../../test/TestProviders'
 import { createTestQueryClient } from '../../test/queryClient'
 import { AnalyticsPage } from './AnalyticsPage'
@@ -38,16 +39,41 @@ import { AnalyticsPage } from './AnalyticsPage'
 // one commit away from a TypeError.
 const RELEASE = aReleaseSummary({ id: 'rel-1', version: '2.4' })
 
+const DASHBOARD: RepositoryDashboard = {
+  generatedAt: '2026-08-01T09:00:00Z',
+  lifecycle: [],
+  health: [],
+  healthComputedAt: '2026-08-01T08:00:00Z',
+  byFeature: [],
+  byOwner: [],
+  byLastRun: [],
+  automationCoverage: {
+    automated: 0,
+    toBeAutomated: 0,
+    manual: 0,
+    notAutomatable: 0,
+    coveragePercent: 0,
+  },
+  recentActivity: [],
+}
+
 function mockReads(
   over: {
     burnUp?: ReturnType<typeof aBurnUpReport>
     cycleTime?: ReturnType<typeof aCycleTimeReport>
     flow?: ReturnType<typeof aCumulativeFlowReport>
+    burn?: BudgetBurn
+    billing?: boolean
   } = {},
   permissions: PermissionKey[] = ['project:contribute', 'project:read'],
 ) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
-    if (path.startsWith('/me/permissions')) return heldPermissions(permissions, {}, null)
+    if (path.startsWith('/me/permissions')) {
+      const held = heldPermissions(permissions, {}, null)
+      return { ...held, modules: allModules({ billing: over.billing ?? true }) }
+    }
+    if (/^\/projects\/[^/]+\/dashboard(\?|$)/.test(path)) return DASHBOARD
+    if (/^\/projects\/[^/]+\/budget-burn$/.test(path)) return over.burn ?? aBudgetBurn()
     if (/^\/projects\/[^/]+\/releases(\?|$)/.test(path)) return [RELEASE]
     if (/^\/projects\/[^/]+\/analytics\/burn-up(\?|$)/.test(path)) {
       return over.burnUp ?? aBurnUpReport()
@@ -167,5 +193,38 @@ describe('Delivery analytics', () => {
 
     await screen.findByTestId('cycle-time-figure')
     expect(screen.getByText(/no velocity chart/i)).toBeInTheDocument()
+  })
+})
+
+/** Plan 051, AC25: what the project Overview held is here now. */
+describe('AC25: the panels that moved from the Overview', () => {
+  const ceiling = aBudgetBurn({ basis: 'HOURS', budgetHours: 600, approvedHours: 418, burnPercent: 70 })
+
+  it('shows Epics, Unscheduled backlog, Budget burn, Test health and Test repository', async () => {
+    mockReads({ burn: ceiling })
+    renderPage()
+
+    expect(await screen.findByTestId('ProjectOverview.Budget')).toBeInTheDocument()
+    expect(screen.getByTestId('ProjectOverview.Epics')).toBeInTheDocument()
+    expect(screen.getByTestId('ProjectOverview.Backlog')).toBeInTheDocument()
+    expect(screen.getByTestId('ProjectOverview.TestHealth')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Test repository' })).toBeInTheDocument()
+  })
+
+  it('has none of the Overview’s tiles or open releases', async () => {
+    mockReads()
+    renderPage()
+
+    await screen.findByTestId('ProjectOverview.Epics')
+    expect(screen.queryByTestId('ProjectOverview.Tiles')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('ProjectOverview.Release')).not.toBeInTheDocument()
+  })
+
+  it('asks for no budget with the billing module off', async () => {
+    mockReads({ burn: ceiling, billing: false })
+    renderPage()
+
+    await screen.findByTestId('ProjectOverview.TestHealth.None')
+    expect(screen.queryByTestId('ProjectOverview.Budget')).not.toBeInTheDocument()
   })
 })

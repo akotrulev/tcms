@@ -231,8 +231,7 @@ const SURFACES: Surface[] = [
     drawn: text(/A budget is a ceiling/),
     absent: noText(/A budget is a ceiling/),
   },
-  byTestId('Overview: client', 'clients', '/projects/p1', 'ProjectOverview.Header', 'ProjectOverview.Client'),
-  byTestId('Overview: budget meter', 'billing', '/projects/p1', 'ProjectOverview.Header', 'ProjectOverview.Budget', /budget-burn/),
+  byTestId('Analytics: budget meter', 'billing', '/projects/p1/analytics', 'AnalyticsPage.Header', 'ProjectOverview.Budget', /budget-burn/),
   byTestId('Projects: client filter', 'clients', '/projects', 'Projects.Card', 'Projects.ClientFilter', /^\/clients/),
   byTestId('Projects: client on a card', 'clients', '/projects', 'Projects.Card', 'Projects.Card.Client', /^\/clients/),
   {

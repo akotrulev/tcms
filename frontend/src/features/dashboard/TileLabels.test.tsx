@@ -2,20 +2,20 @@ import { render, screen, within } from '@testing-library/react'
 import { Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../../api/client'
-import type { Project, RepositoryDashboard } from '../../api/types'
+import type { RepositoryDashboard } from '../../api/types'
 import { healthLabels, lifecycleLabels } from '../../lib/labels'
 import { TestProviders } from '../../test/TestProviders'
 import { createTestQueryClient } from '../../test/queryClient'
 import { heldPermissions } from '../../test/permissions'
-import { aBudgetBurn, anIssueSummary, aProjectWorkflow } from '../../test/fixtures'
-import { ProjectOverviewPage } from '../projects/ProjectOverviewPage'
+import { TestRepositoryPanel } from '../analytics/TestRepositoryPanel'
 
 /**
  * The dashboard names things the way the rest of the app does (§180).
  *
- * ~~Rendered through `DashboardPage`.~~ → **011 T7 moved that route to `ProjectOverviewPage`**,
- * which mounts the same regions as its quality half (D27). The assertions are unchanged: they are
- * about the words on a tile, and the tile is the same component reached through a different page.
+ * ~~Rendered through `DashboardPage`, then through `ProjectOverviewPage` (011 T7).~~ → **plan 051
+ * moved these regions to the Test repository panel of the Analytics screen.** The assertions are
+ * unchanged: they are about the words on a tile, and the tile is the same component reached through
+ * a different panel.
  *
  * Every tile and every bar segment on this page used to render **words the server sent**, and six
  * of the ten health signals disagreed with `lib/labels.ts`: the tile *"Outdated — spec changed"*
@@ -33,16 +33,6 @@ import { ProjectOverviewPage } from '../projects/ProjectOverviewPage'
  * composed `var(--color-draft)` from the constant's name while `StatusChip.tsx` kept the identical
  * string in `lifecycleVar`.
  */
-
-const PROJECT: Project = {
-  id: 'p1',
-  key: 'OLB',
-  name: 'Acme Online Banking',
-  archived: false,
-  caseCount: 0,
-  myRole: null,
-  color: 'project-1',
-}
 
 const DASHBOARD: RepositoryDashboard = {
   generatedAt: '2026-08-01T09:00:00Z',
@@ -83,27 +73,13 @@ function renderDashboard(dashboard: RepositoryDashboard = DASHBOARD) {
   vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
     if (path.startsWith('/me/permissions')) return heldPermissions(['project:read'])
     if (path.includes('/dashboard')) return dashboard
-    // The overview's delivery half. Anchored arms, and the issue list answers one epic-less row so
-    // the page renders its tables rather than three empty states — this file is about the tiles.
-    if (path.startsWith('/issues?')) return path.includes('level=EPIC') ? [] : [anIssueSummary()]
-    if (/^\/projects\/[^/]+\/workflow$/.test(path)) return aProjectWorkflow({ projectId: 'p1' })
-    // The release panel 013 T6 added below the delivery half. Empty, because this file is about
-    // the tiles — but answered rather than left to fail, since a failed read renders an error
-    // branch and an assertion pointed elsewhere would never see it.
-    // 036 FE2 made it "Open releases": the open releases and the active stacks they belong to.
-    if (/^\/projects\/[^/]+\/releases(\?status=OPEN)?$/.test(path)) return []
-    if (/^\/projects\/[^/]+\/stacks$/.test(path)) return []
-    // The Budget burn panel 019 T6 added to the same column. A project with no budget, so the
-    // panel does not render at all — answered rather than left to fail, for the reason above.
-    if (/^\/projects\/[^/]+\/budget-burn$/.test(path)) return aBudgetBurn()
-    if (/^\/projects\/[^/]+$/.test(path)) return PROJECT
     throw new Error(`unmocked read: ${path}`)
   }) as never)
 
   return render(
-    <TestProviders client={createTestQueryClient()} userId="user-1" route="/projects/p1">
+    <TestProviders client={createTestQueryClient()} userId="user-1" route="/projects/p1/analytics">
       <Routes>
-        <Route path="/projects/:projectId" element={<ProjectOverviewPage />} />
+        <Route path="/projects/:projectId/analytics" element={<TestRepositoryPanel projectId="p1" />} />
       </Routes>
     </TestProviders>,
   )

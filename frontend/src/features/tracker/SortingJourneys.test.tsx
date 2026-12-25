@@ -32,6 +32,8 @@ import { TooltipProvider } from '../../components/ui'
 import { NotificationsProvider } from '../../notifications/NotificationsProvider'
 import {
   aBudgetBurn,
+  aCumulativeFlowReport,
+  aCycleTimeReport,
   aCaseSummary,
   anAiJob,
   anAiJobPage,
@@ -172,6 +174,10 @@ function read(path: string): unknown {
       return DASHBOARD
     case 'budget-burn':
       return aBudgetBurn()
+    case 'analytics/cycle-time':
+      return aCycleTimeReport()
+    case 'analytics/flow':
+      return aCumulativeFlowReport()
     case 'reports/capabilities':
       return { formats: ['HTML', 'MD'], types: ['aggregate_execution', 'coverage_matrix', 'run_summary'] }
     case 'releases':
@@ -482,7 +488,7 @@ describe('Issue sorting journeys (plan 040)', () => {
     expect(within(classification).queryByRole('tree')).not.toBeInTheDocument()
     form.unmount()
 
-    const dashboard = open('/projects/p1')
+    const dashboard = open('/projects/p1/analytics')
     expect(await screen.findByText('By area')).toBeInTheDocument()
     expect(screen.queryByText('By feature')).not.toBeInTheDocument()
     dashboard.unmount()
