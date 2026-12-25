@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { TestExecutionSummary } from '../../api/types'
-import { orderedQueue } from './queueOrder'
+import type { StatusKind, TestExecutionSummary } from '../../api/types'
+import { nextWithoutResult, orderedQueue } from './queueOrder'
 
 /**
  * Two properties, and the first one is a bug this project had already named without checking
@@ -62,5 +62,33 @@ describe('orderedQueue', () => {
     const rows = [execution('TC-1', 'b'), execution('TC-1', 'a')]
 
     expect(orderedQueue(rows).map((r) => r.id)).toEqual(['a', 'b'])
+  })
+})
+
+describe('nextWithoutResult', () => {
+  const resulted = (caseKey: string, kind: StatusKind = 'PASSED'): TestExecutionSummary => ({
+    ...execution(caseKey),
+    status: { id: kind, name: kind, kind, color: '#000000', countsAsPass: kind === 'PASSED', isFinal: true },
+  })
+  const run = [resulted('TC-1'), execution('TC-10'), execution('TC-2'), resulted('TC-3', 'FAILED'), execution('TC-4')]
+
+  it.each([
+    ['the next one after the current case, in the order the list shows', 'TC-2', 'TC-4'],
+    ['wrapping round to an earlier one after the end', 'TC-10', 'TC-2'],
+    ['the first one when no case is current, which is where a run starts', null, 'TC-2'],
+    ['the first one when the current case is not in the run', 'TC-99', 'TC-2'],
+  ])('answers %s', (_, current, expected) => {
+    expect(nextWithoutResult(run, current)?.caseKey).toBe(expected)
+  })
+
+  it('counts an Untested status as no result', () => {
+    expect(nextWithoutResult([resulted('TC-1'), resulted('TC-2', 'UNTESTED')], 'TC-1')?.caseKey).toBe('TC-2')
+  })
+
+  it.each([
+    ['every other case has a result', [execution('TC-1'), resulted('TC-2')], 'TC-1'],
+    ['the run is empty', [], null],
+  ])('answers none when %s', (_, rows, current) => {
+    expect(nextWithoutResult(rows, current)).toBeNull()
   })
 })

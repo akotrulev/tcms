@@ -44,7 +44,8 @@ const EX_1 = '2c000000-0000-4000-8000-000000000001'
 const EX_2 = '2c000000-0000-4000-8000-000000000002'
 const EX_3 = '2c000000-0000-4000-8000-000000000003'
 
-const ROUTE = `/projects/p1/runs/r1/executions/${EX_2}`
+/* Focus is the default since 051 and is `RunnerJourneys.test.tsx`'s; this file holds the split layout. */
+const ROUTE = `/projects/p1/runs/r1/executions/${EX_2}?mode=split`
 
 function anExecutionSummary(id: string, caseKey: string): TestExecutionSummary {
   return {
@@ -68,7 +69,10 @@ function mockReads({
   runStatus = 'IN_PROGRESS',
   permissions = ['result:submit', 'project:contribute'],
   execution = anExecution({ id: EX_2, caseKey: 'TC-2', caseTitle: 'The TC-2 case', lockVersion: 3 }),
+  recorded = [],
 }: {
+  /** The executions the run already holds a result for. */
+  recorded?: string[]
   runStatus?: RunStatus
   permissions?: string[]
   execution?: TestExecution
@@ -86,7 +90,7 @@ function mockReads({
           anExecutionSummary(EX_1, 'TC-1'),
           anExecutionSummary(EX_2, 'TC-2'),
           anExecutionSummary(EX_3, 'TC-3'),
-        ],
+        ].map((row) => (recorded.includes(row.id) ? { ...row, status: STATUSES[0] } : row)),
       }
     }
     // Keyed on the id in the path, not one execution for every id. `j` and `k` navigate, so an
@@ -132,7 +136,7 @@ function mockSubmit() {
 /** The URL, readable by an assertion — `j` and `k` are navigations and nothing else shows them. */
 function Where() {
   const location = useLocation()
-  return <span data-testid="Where">{location.pathname}</span>
+  return <span data-testid="Where">{`${location.pathname}${location.search}`}</span>
 }
 
 function tree(route: string) {
@@ -271,7 +275,7 @@ describe('ExecutionPage keyboard', () => {
     const user = userEvent.setup()
     mockReads({ execution: anExecution({ id: EX_3, caseKey: 'TC-3', caseTitle: 'The TC-3 case', lockVersion: 1 }) })
     mockSubmit()
-    await renderScreen(`/projects/p1/runs/r1/executions/${EX_3}`)
+    await renderScreen(`/projects/p1/runs/r1/executions/${EX_3}?mode=split`)
 
     await user.keyboard('j')
 
@@ -337,7 +341,32 @@ describe('ExecutionPage keyboard', () => {
     expect(sent[0]).toMatchObject({ statusId: 'st-passed', comment: 'it passed on the third try' })
   })
 
-  it('announces the verdict it recorded', async () => {
+  it('moves to the next case without a result after a verdict, staying in split', async () => {
+    const user = userEvent.setup()
+    mockReads()
+    mockSubmit()
+    await renderScreen()
+
+    await user.keyboard('p')
+
+    await waitFor(() =>
+      expect(screen.getByTestId('Where')).toHaveTextContent(`/executions/${EX_3}?mode=split`),
+    )
+    expect(await screen.findByTestId('Execution.Queue')).toBeInTheDocument()
+  })
+
+  it('returns to the run page once no other case is without a result', async () => {
+    const user = userEvent.setup()
+    mockReads({ recorded: [EX_1, EX_3] })
+    mockSubmit()
+    await renderScreen()
+
+    await user.keyboard('p')
+
+    expect(await screen.findByTestId('RunDetail')).toBeInTheDocument()
+  })
+
+  it('announces the verdict it recorded, again on the case it opens', async () => {
     const user = userEvent.setup()
     mockReads()
     mockSubmit()
@@ -347,7 +376,9 @@ describe('ExecutionPage keyboard', () => {
 
     // The announcer clears and re-sets in a microtask, so this waits rather than reads once.
     await waitFor(() =>
-      expect(screen.getByTestId('Announcer')).toHaveTextContent('Recording Passed for TC-2.'),
+      expect(screen.getByTestId('Announcer')).toHaveTextContent(
+        'Recorded Passed for TC-2. Case 3 of 3. TC-3, The TC-3 case.',
+      ),
     )
   })
 
@@ -672,7 +703,7 @@ describe('the runner holds together, and the queue says what has been recorded',
       nothing.
     */
     mockReads()
-    await renderScreen(`${ROUTE}?mode=split`)
+    await renderScreen()
 
     // `closest` with an escaped `@` is brittle across CSS parsers; walking the ancestors and
     // reading the class list asserts the same thing and says what it is asserting.
@@ -692,7 +723,7 @@ describe('the runner holds together, and the queue says what has been recorded',
     // class at all, so it rendered nothing. A screen reader was told every row's status and a
     // sighted reader none (renders audit 3.4).
     mockReads()
-    await renderScreen(`${ROUTE}?mode=split`)
+    await renderScreen()
 
     expect(await screen.findByTestId('Execution.Queue.ResultBar')).toBeInTheDocument()
     const dot = screen.getAllByTestId('Execution.Queue.Row.Status')[0]

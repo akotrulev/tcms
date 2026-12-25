@@ -12,6 +12,7 @@ import { describeError } from '../../lib/describeError';
 import { statusLabels } from '../../lib/labels';
 import { CaseKeyLink, ExecuteCaseLink } from './ExecutionRowLinks';
 import { orderedQueue } from './queueOrder';
+import { executionSearch } from './returnAddress';
 
 /**
  * Grid mode — every case in the run, verdicts inline.
@@ -76,6 +77,7 @@ export function ExecutionGrid({
   runId,
   currentExecutionId,
   modeParam,
+  from,
   frozen,
   onBlockedRequested,
 }: {
@@ -85,12 +87,14 @@ export function ExecutionGrid({
   runId: string;
   currentExecutionId: string;
   modeParam: string | null;
+  /** The accepted `?from=`, carried onto each row's link. */
+  from?: string | null;
   frozen: boolean;
   /** Blocked needs the precondition dialog, which the page owns — see rule 1. */
   onBlockedRequested: (execution: TestExecutionSummary) => void;
 }) {
   const ordered = orderedQueue(executions);
-  const suffix = modeParam ? `?mode=${modeParam}` : '';
+  const suffix = executionSearch(modeParam, from);
 
   return (
     <div>
