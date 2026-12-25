@@ -105,6 +105,7 @@ export const ROUTE_META: Record<string, CrumbsOf> = {
   /* The You zone (§1). `/projects` is the picker the first crumb of every project trail points back at. */
   '/': () => [{ label: 'Home' }],
   '/projects': () => [{ label: 'Projects' }],
+  '/activity': () => [{ label: 'Activity' }],
   '/my-work': () => [{ label: 'My work' }],
   '/search': () => [{ label: 'Search test cases' }],
   /* Both left the rail for the user menu (R11), so neither has a zone crumb above it. */
@@ -177,6 +178,15 @@ export const ROUTE_META: Record<string, CrumbsOf> = {
 
   '/projects/:projectId': (q, ctx) => project(q.projectId, ctx),
 
+  '/projects/:projectId/today': inProject('Today'),
+  '/projects/:projectId/board': inProject('Board'),
+  '/projects/:projectId/ship-room': inProject('Ship room'),
+  '/projects/:projectId/ship-room/proof': (q, ctx) => [
+    ...project(q.projectId, ctx),
+    { label: 'Ship room', to: `/projects/${q.projectId}/ship-room` },
+    { label: 'Proof map' },
+  ],
+
   '/projects/:projectId/work': inProject('Work'),
   '/projects/:projectId/work/new': (q, ctx) => [
     ...project(q.projectId, ctx),
@@ -189,6 +199,8 @@ export const ROUTE_META: Record<string, CrumbsOf> = {
     **the route is gone (021 R9, T8)**, and so is its entry: `routeMeta.test.ts` derives the key set
     from `router.tsx`, so a trail for a route nobody can reach is a stale entry the test will not
     let stand. The board's trail is `Work`'s, which is where its two halves went.
+
+    → superseded (051): `/projects/:projectId/board` is declared again, as the sprint Board.
   */
 
   /* Test cases and its three tabs. A tab is a sibling of its strip's first tab, not a child of it

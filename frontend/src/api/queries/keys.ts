@@ -27,6 +27,8 @@ export const keys = {
   /** Every Home read, for the moment something they all show has changed. */
   homeRoot: ['home'] as const,
   homeAiShare: (p: string | undefined) => ['home', 'ai-share', p ?? 'ALL'] as const,
+  /** Today (plan 051), under {@link homeRoot}: what starting a run changes on it is swept with Home. */
+  homeToday: (p: string | undefined) => ['home', 'today', p ?? 'ALL'] as const,
   homeNeedsYou: (p: string | undefined) => ['home', 'needs-you', p ?? 'ALL'] as const,
   homeActivity: (p: string | undefined, since: HomePeriod) =>
     ['home', 'activity', p ?? 'ALL', since] as const,
@@ -672,6 +674,9 @@ export const keys = {
   releaseIssues: (id: string) => ['releases', id, 'issues'] as const,
   /** What a cut or closed release holds (plan 041), under {@link release}'s prefix. */
   releaseContents: (id: string) => ['releases', id, 'contents'] as const,
+  /** The proof and the changes of one release (plan 051), under {@link release}'s prefix. */
+  releaseProof: (id: string) => ['releases', id, 'proof'] as const,
+  releaseChanges: (id: string) => ['releases', id, 'changes'] as const,
   /** One issue's cases as a release reads them (plan 047), under {@link release}'s prefix. */
   releaseIssueCases: (id: string, key: string) => ['releases', id, 'cases', key] as const,
   /** One runbook run (plan 045), under {@link release}'s prefix, so a verdict reads it again. */

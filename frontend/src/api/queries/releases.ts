@@ -32,7 +32,7 @@ import {
   useQueryClient,
   type UseQueryResult,
 } from '@tanstack/react-query';
-import { TIMEOUTS, api, qs } from '../client';
+import { ApiError, TIMEOUTS, api, qs } from '../client';
 import type {
   CaseVerification,
   CutInput,
@@ -46,10 +46,12 @@ import type {
   Release,
   ReleaseArea,
   ReleaseAreaInput,
+  ReleaseChanges,
   ReleaseContents,
   ReleaseIssue,
   ReleaseIssueCases,
   ReleasePartInput,
+  ReleaseProof,
   ReleaseReadiness,
   ReleaseStepInput,
   ReleaseStepResult,
@@ -143,6 +145,51 @@ export function useReadiness(releaseId: string): UseQueryResult<ReleaseReadiness
         timeoutMs: TIMEOUTS.interactive,
       }),
     enabled: releaseId !== '',
+  });
+}
+
+/**
+ * How a release's stories stand against their test cases (plan 051). Never served stale: a result
+ * recorded in the runner changes it and nothing sweeps it from there.
+ */
+export function releaseProofQueryOptions(releaseId: string) {
+  return queryOptions({
+    queryKey: keys.releaseProof(releaseId),
+    queryFn: async ({ signal }) => {
+      const answer = await api.get<ReleaseProof>(`/releases/${releaseId}/proof`, {
+        signal,
+        timeoutMs: TIMEOUTS.interactive,
+      });
+      // A wrong shape is a failure, never "nothing to test".
+      if (!Array.isArray(answer?.issues) || !answer.totals?.cases) {
+        throw new ApiError(502, 'The answer about what is proven was not understood.');
+      }
+      return answer;
+    },
+    staleTime: 0,
+  });
+}
+
+export function useReleaseProof(releaseId: string | undefined): UseQueryResult<ReleaseProof> {
+  return useQuery({ ...releaseProofQueryOptions(releaseId ?? ''), enabled: !!releaseId });
+}
+
+/** What changed in a release since the start of the previous working day (plan 051). */
+export function useReleaseChanges(releaseId: string | undefined): UseQueryResult<ReleaseChanges> {
+  return useQuery({
+    queryKey: keys.releaseChanges(releaseId ?? ''),
+    queryFn: async ({ signal }) => {
+      const answer = await api.get<ReleaseChanges>(`/releases/${releaseId}/changes`, {
+        signal,
+        timeoutMs: TIMEOUTS.interactive,
+      });
+      if (!Array.isArray(answer?.items)) {
+        throw new ApiError(502, 'The answer about what changed was not understood.');
+      }
+      return answer;
+    },
+    staleTime: 0,
+    enabled: !!releaseId,
   });
 }
 

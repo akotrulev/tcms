@@ -1,5 +1,10 @@
 # fe-react — orientation cache
 
+**051 FE0 seams (2026-12-25; EXTEND on `5a41b2ba`, no version-lane change; built and unverified against a server).**
+- Reads: `useToday(projectId?)` (`api/queries/today.ts`, `keys.homeToday`), `useReleaseProof` / `useReleaseChanges` / `releaseProofQueryOptions` (`releases.ts`); `runQueryOptions` and `useCreateRunAcross` (`runs.ts`: project and `Idempotency-Key` per call, for a screen spanning projects).
+- Testing a story before the cut is `features/runs/useStartTesting.ts` (`start`, `runnerAddress`, `casesToRun`); the sprint is `features/releases/useSprint.ts` (`?stack=`) with `SprintStackPicker.tsx`.
+- Stub routes, each replaced by its screen task: `/activity`, `/projects/:projectId/{today,board,ship-room,ship-room/proof}` (`features/{dashboard/ActivityPage,today/TodayPage,board/SprintBoardPage,shiproom/ShipRoomPage,shiproom/ProofMapPage}.tsx`).
+
 **049 FE2 seams (2026-12-23; EXTEND on `b6f61062` + 049's uncommitted files, no version-lane change; built and unverified against a server).**
 - Home's `DigestRegion.tsx` (a card per digest, plus the picked project's; Summarise behind `/assist` and `project:contribute`) and `AiShareRegion.tsx`; `useRequestDigest(projectId, followedJobId?, onFollow?)` asks, runs on the person's key and follows the job with `useAiJob(projectId, jobId, pollUntil)`, which now takes `pollUntil`. `useAiShare`, `useAskForDigest`, `keys.homeRoot`, `keys.homeAiShare`.
 - A test that renders `HomePage` also answers `/home/ai-share` and `/assist`; with AI on, `/me/permissions` too.

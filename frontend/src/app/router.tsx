@@ -72,6 +72,21 @@ const ProjectOverviewPage = lazy(() =>
     default: m.ProjectOverviewPage,
   })),
 );
+const ActivityPage = lazy(() =>
+  import('../features/dashboard/ActivityPage').then((m) => ({ default: m.ActivityPage })),
+);
+const TodayPage = lazy(() =>
+  import('../features/today/TodayPage').then((m) => ({ default: m.TodayPage })),
+);
+const SprintBoardPage = lazy(() =>
+  import('../features/board/SprintBoardPage').then((m) => ({ default: m.SprintBoardPage })),
+);
+const ShipRoomPage = lazy(() =>
+  import('../features/shiproom/ShipRoomPage').then((m) => ({ default: m.ShipRoomPage })),
+);
+const ProofMapPage = lazy(() =>
+  import('../features/shiproom/ProofMapPage').then((m) => ({ default: m.ProofMapPage })),
+);
 const PlanListPage = lazy(() =>
   import('../features/plans/PlanListPage').then((m) => ({ default: m.PlanListPage })),
 );
@@ -449,6 +464,15 @@ function AppRoutes() {
           {/* Plan 049: Home is where a sign-in lands; the project picker is one click away. */}
           <Route path="/" element={<HomePage />} />
           <Route path="/projects" element={<ProjectsPage />} />
+          {/* Plan 051: what happened, across projects, one click from Today. */}
+          <Route
+            path="/activity"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <ActivityPage />
+              </Suspense>
+            }
+          />
 
           {/*
             §6l's cross-project board (§83), and the one feature route with **no project segment**.
@@ -709,6 +733,40 @@ function AppRoutes() {
             }
           />
 
+          {/* Plan 051: the sprint and testing workspace. */}
+          <Route
+            path="/projects/:projectId/today"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <TodayPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/projects/:projectId/board"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <SprintBoardPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/projects/:projectId/ship-room"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <ShipRoomPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/projects/:projectId/ship-room/proof"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <ProofMapPage />
+              </Suspense>
+            }
+          />
+
           {/* Repository */}
           <Route
             path="/projects/:projectId/cases"
@@ -865,6 +923,9 @@ function AppRoutes() {
             }
           />
           {/*
+            → `…/board` superseded (051): the address is declared above again, as the sprint Board,
+            which is not the composite screen this records the end of.
+
             ~~`/projects/:projectId/board` — the **composite** board (`GET /board`, four card
             kinds), which stayed reachable because a link that leads nowhere is worse than a tab
             that explains itself.~~ → **retired (021 R9, D-n, T8).** It was one screen making two
