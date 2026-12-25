@@ -539,7 +539,7 @@ export const helpSections: HelpSection[] = [
             {
               term: 'Epics on a board',
               detail:
-                'An epic has a status of its own and is a card you can move, in a column like any other. Its completion percentage is still derived from its stories. When every counted story under an epic is finished and the epic is not, the epic card says so — a nudge, not an automatic move: nothing ships without a person’s drag. A lane is an epic: one band with the epic’s card in it, one row per story, and that story’s tasks as the cards in the row.',
+                'An epic has a status of its own and is a card you can move, but only Refinement draws it: Board lists stories and tasks, never epics. Its completion percentage is still derived from its stories. When every counted story under an epic is finished and the epic is not, the epic card says so. That is a nudge, not an automatic move. Group a board by epic and each lane is an epic: one band with its stories in their columns, and a row of its own for each story whose tasks are cards on the board. On Board the lane’s bar links to the epic and says it is not on this board.',
             },
             {
               term: 'What a card face tells you',
@@ -838,7 +838,7 @@ tcms issue attach ACME-1 shot.png            # or: issue comment ACME-1 --body T
 tcms issue file-remove ACME-1 <fileId>       # yours, or anybody's for a Manager
 tcms comment edit ACME-1 <commentId> --body TEXT # your own comment only
 tcms comment delete ACME-1 <commentId>       # takes its files with it
-tcms board move ACME-1 --column "In flight"  # a card to a column; a WIP breach prints and exits 0
+tcms board move ACME-1 --column "Working"    # a card to a column; a WIP breach prints and exits 0
 tcms board move ACME-1 --column "In release" --stack Backend  # the stack whose release an unstacked card joins
 tcms rank ACME-1 --after ACME-9              # exactly one of --after or --before
 tcms label add | label set
