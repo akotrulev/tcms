@@ -6,9 +6,10 @@
  *
  * Written before Home exists: the app's own router at `/` and `/projects`, controls found by the spec's test
  * ids, the API played by `api` doubles that `contractDoubles` checks against the contract, the gateway's run
- * by a `fetch` double. The doubles stand in for the server, so every state they serve is staged. Read-only to
- * FE1 (`AC1`, `J1`, `J3 done`) and FE2 (`J2`, `J3 share`), which repair wiring only (a label, a role or a
- * control they chose differently from the spec).
+ * by a `fetch` double. The doubles stand in for the server, so every state they serve is staged. ~~Read-only to
+ * FE1 (`AC1`, `J1`, `J3 done`) and FE2 (`J2`, `J3 share`).~~ → plan 051 D7: Home is split, so `AC1`, `J1` and
+ * the last part of `J2` now read what waits on Today (`/`, `GET /home/today`), and the digest, Done and AI share
+ * on `/activity`. Below, `Home.NeedsYou*` names are history.
  *
  * Where neither the spec nor the cases name a control or a wording, these tests assume:
  * - `Home.NeedsYou`, `Home.Digest`, `Home.InProgress`, `Home.Done` and `Home.AiShare` are on the regions,
@@ -53,7 +54,8 @@ import {
   aDoneItem,
   aHomeActivity,
   aHomeActor,
-  aNeedsYou,
+  aToday,
+  aTodayItem,
   aNeedsYouItem,
   aProject,
   aProjectAiShare,
@@ -219,6 +221,21 @@ const WAITING_ITEM = aNeedsYouItem({
 const RUNNING: Partial<AiJob> = { state: 'RUNNING', waitingReason: null, payer: 'PERSON', paidBy: NORA, startedAt: NOW }
 const FINISHED_JOB: Partial<AiJob> = { ...RUNNING, state: 'DONE', finishedAt: NOW }
 
+/** What waits, as Today serves it: the first of the reader's is next. */
+function todayOf(items: NeedsYouItem[]) {
+  const waiting = items.map((item) => aTodayItem({ ...item }))
+  const yours = waiting.filter((item) => item.owner === 'YOU')
+  const open = waiting.filter((item) => item.owner === 'ANYONE')
+  const nextUp = yours[0] ?? open[0] ?? null
+  return aToday({
+    nextUp,
+    yours: yours.filter((item) => item !== nextUp),
+    open: open.filter((item) => item !== nextUp),
+    yoursTotal: yours.length,
+    openTotal: open.length,
+  })
+}
+
 // ── the server double ───────────────────────────────────────────────────────
 
 interface World {
@@ -268,10 +285,9 @@ function read(path: string): unknown {
   const inView = <T extends { projectId: string }>(items: T[]) =>
     items.filter((item) => only === null || item.projectId === only)
 
-  if (bare === '/home/needs-you') {
+  if (bare === '/home/today') {
     const waiting = world.jobs.some((job) => job.state === 'WAITING') ? [WAITING_ITEM] : []
-    const items = inView([...world.needsYou, ...waiting])
-    return aNeedsYou({ items, total: items.length })
+    return todayOf(inView([...world.needsYou, ...waiting]))
   }
   if (bare === '/home/activity') {
     const since = (url.searchParams.get('since') ?? '7d') as HomePeriod
@@ -412,20 +428,9 @@ const region = (testId: string) => screen.getByTestId(testId)
 const regionReads = (testId: string, words: string | RegExp) =>
   waitFor(() => expect(region(testId)).toHaveTextContent(words), ARRIVES)
 
-const needsYouRows = () => screen.queryAllByTestId('Home.NeedsYouRow')
+const nextUpReads = (words: string) => regionReads('Today.NextUp', words)
 
-const needsYouArrives = (count: number) => waitFor(() => expect(needsYouRows()).toHaveLength(count), ARRIVES)
-
-function needsYouRow(subject: string): HTMLElement {
-  const found = needsYouRows().find((row) => row.textContent?.includes(subject))
-  if (!found) throw new Error(`no row for ${subject}`)
-  return found
-}
-
-const linkOfRow = (subject: string) => {
-  const row = needsYouRow(subject)
-  return row.closest('a') ?? within(row).getByRole('link')
-}
+const linkNamed = (name: string) => screen.getByRole('link', { name })
 
 const goHome = (user: User) => user.click(screen.getByTestId('Nav.Wordmark'))
 
@@ -481,76 +486,75 @@ afterEach(() => {
   forgetModelKey(NORA.id)
 })
 
-describe('Home journeys', () => {
-  it('AC1 TP-001: opening the product shows Home, and the list of projects is at Projects, one click away', async () => {
+describe('Home journeys, on Today and Activity', () => {
+  it('AC1 TP-001: opening the product shows Today, and the list of projects is at Projects, one click away', async () => {
     serve({ needsYou: SPLIT })
     const { user } = open('/')
 
-    await needsYouArrives(3)
-    expect(region('Home.InProgress')).toBeInTheDocument()
-    expect(region('Home.Done')).toBeInTheDocument()
+    await nextUpReads('HM-4')
+    expect(region('Today.Yours')).toBeInTheDocument()
     expect(screen.queryByTestId('Projects.Header')).not.toBeInTheDocument()
 
     await user.click(screen.getByTestId('Nav.Launcher'))
     const you = within(await screen.findByTestId('Nav.Launcher.You'))
-    expect(you.getAllByRole('menuitem')[0]).toBe(you.getByTestId('Nav.Link.Home'))
-    expect(you.getByTestId('Nav.Link.Home')).toHaveAttribute('href', '/')
+    expect(you.getAllByRole('menuitem')[0]).toHaveAttribute('href', '/')
     expect(you.getByTestId('Nav.Link.Projects')).toHaveAttribute('href', '/projects')
 
     await user.click(you.getByTestId('Nav.Link.Projects'))
 
     await waitFor(() => expect(screen.getAllByTestId('Projects.Card')).toHaveLength(2), ARRIVES)
     expect(address()).toBe('/projects')
-    expect(screen.queryByTestId('Home.NeedsYou')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('Today.NextUp')).not.toBeInTheDocument()
 
     await goHome(user)
 
-    await needsYouArrives(3)
+    await nextUpReads('HM-4')
     expect(address()).toBe('/')
   })
 
-  it('J1 TP-002 AC2 AC12: what waits is in two groups, a row opens the screen it names, and it is gone once resolved', async () => {
+  it('J1 TP-002 AC2 AC12: what waits is yours or anyone’s, a row opens the screen it names, and it is gone once resolved', async () => {
     // The removed target's screen reads a 404, which is the state under test.
     drivingAFailedRead()
     serve({ needsYou: SPLIT, issues: { 'HM-1': issueNamed(HM_1) } })
     const first = open('/')
 
-    await needsYouArrives(3)
-    expectInOrder(region('Home.NeedsYou'), ['Yours (2)', 'HM-4', 'HM-1', 'Open to anyone (1)', 'HM-3'])
-    expect(needsYouRow('HM-1')).toHaveTextContent(HM_1.title)
-    expect(linkOfRow('HM-1')).toHaveAttribute('href', '/issues/HM-1')
-    expect(within(region('Home.NeedsYou')).queryByRole('button', { name: /dismiss|snooze/i })).not.toBeInTheDocument()
+    await nextUpReads('HM-4')
+    await regionReads('Today.Yours', 'HM-1')
+    expect(region('Today.Yours')).toHaveTextContent(HM_1.title)
+    expect(region('Today.Open')).toHaveTextContent('HM-3')
+    expect(linkNamed('Open: HM-1')).toHaveAttribute('href', '/issues/HM-1')
+    expect(screen.queryByRole('button', { name: /dismiss|snooze/i })).not.toBeInTheDocument()
 
-    await first.user.click(linkOfRow('HM-1'))
+    await first.user.click(linkNamed('Open: HM-1'))
     await waitFor(() => expect(screen.getByTestId('Issue.Header')).toHaveTextContent('HM-1'), ARRIVES)
     world.needsYou = [HM_4, HM_3]
     await goHome(first.user)
 
-    await needsYouArrives(2)
-    expectInOrder(region('Home.NeedsYou'), ['Yours (1)', 'HM-4', 'Open to anyone (1)', 'HM-3'])
-    expect(region('Home.NeedsYou')).not.toHaveTextContent('HM-1')
+    await waitFor(() => expect(region('Today.Yours')).not.toHaveTextContent('HM-1'), ARRIVES)
+    expect(region('Today.NextUp')).toHaveTextContent('HM-4')
+    expect(region('Today.Open')).toHaveTextContent('HM-3')
     first.unmount()
 
     serve({ needsYou: SPLIT })
     const { user } = open('/')
-    await needsYouArrives(3)
+    await nextUpReads('HM-4')
 
-    await user.click(linkOfRow('HM-4'))
+    await user.click(linkNamed('Open: HM-4'))
 
     await waitFor(() => expect(screen.getByTestId('Issue.Content.Error')).toHaveTextContent('Not found'), ARRIVES)
     world.needsYou = [HM_1, HM_3]
     await goHome(user)
 
-    await needsYouArrives(2)
-    expectInOrder(region('Home.NeedsYou'), ['Yours (1)', 'HM-1', 'Open to anyone (1)', 'HM-3'])
-    expect(region('Home.NeedsYou')).not.toHaveTextContent('HM-4')
+    await waitFor(() => expect(region('Today.NextUp')).not.toHaveTextContent('HM-4'), ARRIVES)
+    await nextUpReads('HM-1')
+    expect(region('Today.Open')).toHaveTextContent('HM-3')
   })
 
   it('J2 TP-003 AC21 AC22: Summarise runs on the reader’s key and shows the digest, and with no key offers one while the job waits', async () => {
     const { post } = serve({ ai: true })
     const gateway = gatewayRuns()
     holdMyKey()
-    const first = open('/?project=p1')
+    const first = open('/activity?project=p1')
     const summarise = () => screen.getByTestId('Home.SummariseButton')
 
     await press(first.user, summarise)
@@ -573,7 +577,7 @@ describe('Home journeys', () => {
     forgetModelKey(NORA.id)
     serve({ ai: true })
     const unkeyed = gatewayRuns()
-    const second = open('/?project=p1')
+    const second = open('/activity?project=p1')
 
     await press(second.user, summarise)
 
@@ -583,19 +587,21 @@ describe('Home journeys', () => {
     )
     await second.user.keyboard('{Escape}')
     second.unmount()
-    open('/?project=p1')
+    const third = open('/activity?project=p1')
 
-    await needsYouArrives(1)
-    expect(region('Home.NeedsYou')).toHaveTextContent('Yours (1)')
-    expect(needsYouRow('HM')).toBeInTheDocument()
-    expect(linkOfRow('HM')).toHaveAttribute('href', '/projects/p1/ai')
+    await waitFor(() => expect(summarise()).toBeInTheDocument(), ARRIVES)
     expect(region('Home.Digest')).not.toHaveTextContent(DIGEST_BODY)
+
+    await goHome(third.user)
+
+    await nextUpReads('AI work waits for a person to run it')
+    expect(screen.getByTestId('Today.NextUp.Action')).toHaveAttribute('href', '/projects/p1/ai')
     expect(unkeyed.sent).toEqual([])
   })
 
   it('J3 done TP-004 AC15 AC16: Done follows 7 days, today, 30 days and the project, saying what, when and who', async () => {
     serve({ projects: [HD, QT], done: DONE_ITEMS, aiWork: [REFINED] })
-    const { user } = open('/?project=p1')
+    const { user } = open('/activity?project=p1')
 
     await regionReads('Home.Done', 'HD-4')
     expectInOrder(region('Home.Done'), ['HD-6', 'HD-5', 'HD-4'])
@@ -646,7 +652,7 @@ describe('Home journeys', () => {
 
   it('J3 share TP-005 AC18 AC19: the AI share shows its figure, counts, baseline and 12 weeks, and follows the project', async () => {
     serve()
-    const { user } = open('/')
+    const { user } = open('/activity')
 
     await regionReads('Home.AiShare', '33%')
     expect(region('Home.AiShare')).toHaveTextContent(counted(4, 'AI'))
