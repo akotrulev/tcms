@@ -1603,3 +1603,10 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `npm i --no-save @vitest/coverage-v8@<vitest's version>` and `--coverage.reportOnFailure=true`, or a red test leaves no
   report. `client` `retiredKeys.test.ts` can pass 5 s under load with coverage on.
 - 2026-12-23 · BUILD (049 G1) · Cache verdict TRUST (049 B6; fingerprints unchanged). Build + format clean.
+
+## Sprint workspace: contract and proof port (051 B1)
+
+- 2026-12-25 · BUILD (051 B1) · `Tcms.Project.IReleaseProofs` (records `OpenReleaseProof`, `IssueProof`, enum `ProofStateOf`);
+  `Tcms.Tracker/Releases/Proof/ReleaseProofs` throws until B2, scoped in `AddTcmsTracker`. Contract stubs `getReleaseProof`,
+  `getReleaseChanges` (B2) and `getToday` (B3): `StubbedUntilPlan051` / `StubbedUntil051B*` in three `Tcms.ContractTests`
+  classes, rows deleted by the serving task. Build + format clean; 23 contract-gen, 4 server, 47 contract, 160 architecture.

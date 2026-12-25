@@ -11,6 +11,16 @@ namespace Tcms.ContractTests;
 [TestFixture]
 public sealed class ContractRouteTableTests
 {
+    /// <summary>Plan 051's operations still on the 501 stub. The task that serves one deletes its row.</summary>
+    private static readonly string[] StubbedUntilPlan051 =
+    [
+        // B2
+        "GET /api/v1/releases/{}/proof",
+        "GET /api/v1/releases/{}/changes",
+        // B3
+        "GET /api/v1/home/today",
+    ];
+
     [Test]
     public async Task Should_MapEveryContractOperationExactlyOnce_When_TheAppIsBuilt()
     {
@@ -74,7 +84,7 @@ public sealed class ContractRouteTableTests
         Assert.Multiple(() =>
         {
             Assert.That(api, Has.Count.EqualTo(contract.Count));
-            Assert.That(stubbed, Is.Empty, "every operation of the contract has its own endpoint");
+            Assert.That(stubbed, Is.EquivalentTo(StubbedUntilPlan051), "every other operation of the contract has its own endpoint");
         });
     }
 

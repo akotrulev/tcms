@@ -21019,6 +21019,43 @@ namespace Tcms.Http.Contract
     }
 
     /// <summary>
+    /// Plan 047. How a linked case did for one release. `STALE` is a result from before the issue was
+    /// <br/>last done: shown, and not counted. `NOT_RUN` is no result, or an untested, retest or
+    /// <br/>in-progress one.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum ReleaseCaseOutcome
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"PASSED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"PASSED")]
+        PASSED = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"FAILED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"FAILED")]
+        FAILED = 1,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"BLOCKED_OR_SKIPPED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"BLOCKED_OR_SKIPPED")]
+        BLOCKED_OR_SKIPPED = 2,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"NOT_RUN")]
+        [System.Runtime.Serialization.EnumMember(Value = @"NOT_RUN")]
+        NOT_RUN = 3,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"STALE")]
+        [System.Runtime.Serialization.EnumMember(Value = @"STALE")]
+        STALE = 4,
+
+
+    }
+
+    /// <summary>
     /// Plan 047. A linked case and its result for one release: the newest execution of the release's
     /// <br/>version and stack. The five members from `statusKind` on are null when there is none.
     /// <br/>
@@ -21054,11 +21091,6 @@ namespace Tcms.Http.Contract
         [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<LifecycleStatus>))]
         public LifecycleStatus LifecycleStatus { get; init; }
 
-        /// <summary>
-        /// `STALE` is a result from before the issue was last done: shown, and not counted.
-        /// <br/>`NOT_RUN` is no result, or an untested, retest or in-progress one.
-        /// <br/>
-        /// </summary>
         [System.Text.Json.Serialization.JsonPropertyName("outcome")]
         [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<ReleaseCaseOutcome>))]
         public ReleaseCaseOutcome Outcome { get; init; }
@@ -21078,6 +21110,451 @@ namespace Tcms.Http.Contract
 
         [System.Text.Json.Serialization.JsonPropertyName("executedAt")]
         public System.DateTimeOffset? ExecutedAt { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 051. How a counted issue stands against its linked cases: `NO_CASES` — it has none;
+    /// <br/>`FAILING` — at least one is `FAILED`; `PROVEN` — it is in the release, has at least one case and
+    /// <br/>every case is `PASSED`; `TO_TEST` — everything else.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum ProofState
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"NO_CASES")]
+        [System.Runtime.Serialization.EnumMember(Value = @"NO_CASES")]
+        NO_CASES = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"TO_TEST")]
+        [System.Runtime.Serialization.EnumMember(Value = @"TO_TEST")]
+        TO_TEST = 1,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"FAILING")]
+        [System.Runtime.Serialization.EnumMember(Value = @"FAILING")]
+        FAILING = 2,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"PROVEN")]
+        [System.Runtime.Serialization.EnumMember(Value = @"PROVEN")]
+        PROVEN = 3,
+
+
+    }
+
+    /// <summary>
+    /// Plan 051. `NOT_TESTED` — no counted issue, or no case of any counted issue is `PASSED`,
+    /// <br/>`FAILED` or `BLOCKED_OR_SKIPPED`. `READY` — otherwise, when every counted issue is in the
+    /// <br/>release, none is blocked, none is `FAILING` and none is `TO_TEST`; an issue with no case does
+    /// <br/>not stand in the way. `NOT_READY` — otherwise.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum ProofVerdict
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"READY")]
+        [System.Runtime.Serialization.EnumMember(Value = @"READY")]
+        READY = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"NOT_READY")]
+        [System.Runtime.Serialization.EnumMember(Value = @"NOT_READY")]
+        NOT_READY = 1,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"NOT_TESTED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"NOT_TESTED")]
+        NOT_TESTED = 2,
+
+
+    }
+
+    /// <summary>
+    /// Plan 051. A linked case and its result for the release: the newest execution of the release's
+    /// <br/>version and stack. `runId`, `runKey`, `executionId`, `build`, `executedBy` and `executedAt`
+    /// <br/>are null when there is none.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record ProofCase
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public ProofCase(string? @build, System.Guid @caseId, string @caseKey, int? @estimatedDurationSec, System.DateTimeOffset? @executedAt, UserRef? @executedBy, System.Guid? @executionId, LifecycleStatus @lifecycleStatus, ReleaseCaseOutcome @outcome, System.Guid? @runId, string? @runKey, string @title)
+        {
+            this.CaseId = @caseId;
+            this.CaseKey = @caseKey;
+            this.Title = @title;
+            this.LifecycleStatus = @lifecycleStatus;
+            this.Outcome = @outcome;
+            this.RunId = @runId;
+            this.RunKey = @runKey;
+            this.ExecutionId = @executionId;
+            this.Build = @build;
+            this.ExecutedBy = @executedBy;
+            this.ExecutedAt = @executedAt;
+            this.EstimatedDurationSec = @estimatedDurationSec;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("caseId")]
+        public System.Guid CaseId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("caseKey")]
+        public string CaseKey { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("title")]
+        public string Title { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("lifecycleStatus")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<LifecycleStatus>))]
+        public LifecycleStatus LifecycleStatus { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("outcome")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<ReleaseCaseOutcome>))]
+        public ReleaseCaseOutcome Outcome { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("runId")]
+        public System.Guid? RunId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("runKey")]
+        public string? RunKey { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("executionId")]
+        public System.Guid? ExecutionId { get; init; }
+
+        /// <summary>
+        /// The build that run was made against.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("build")]
+        public string? Build { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("executedBy")]
+        public UserRef? ExecutedBy { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("executedAt")]
+        public System.DateTimeOffset? ExecutedAt { get; init; }
+
+        /// <summary>
+        /// The case's estimate; null when it has none.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("estimatedDurationSec")]
+        public int? EstimatedDurationSec { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 051. One counted issue of a release, its linked cases and its proof state.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record ProofIssue
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public ProofIssue(UserRef? @assignee, bool @blocked, System.Collections.Generic.IReadOnlyList<ProofCase> @cases, string @key, OpenRun2? @openRun, ProofState @proof, IssueReleaseState @releaseState, string @statusName, IssueStatusRole? @statusRole, string @title, string @typeName)
+        {
+            this.Key = @key;
+            this.Title = @title;
+            this.TypeName = @typeName;
+            this.StatusName = @statusName;
+            this.StatusRole = @statusRole;
+            this.Assignee = @assignee;
+            this.Blocked = @blocked;
+            this.ReleaseState = @releaseState;
+            this.Proof = @proof;
+            this.Cases = @cases;
+            this.OpenRun = @openRun;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("key")]
+        public string Key { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("title")]
+        public string Title { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("typeName")]
+        public string TypeName { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("statusName")]
+        public string StatusName { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("statusRole")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<IssueStatusRole>))]
+        public IssueStatusRole? StatusRole { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("assignee")]
+        public UserRef? Assignee { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("blocked")]
+        public bool Blocked { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("releaseState")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<IssueReleaseState>))]
+        public IssueReleaseState ReleaseState { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("proof")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<ProofState>))]
+        public ProofState Proof { get; init; }
+
+        /// <summary>
+        /// Ordered by case key.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("cases")]
+        public System.Collections.Generic.IReadOnlyList<ProofCase> Cases { get; init; }
+
+        /// <summary>
+        /// The newest unfinished run of the release's version and stack that holds every one of the
+        /// <br/>cases; null when there is none.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("openRun")]
+        public OpenRun2? OpenRun { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 051. Counts over the counted issues. `issues` is the total that `built`, `proven` and the
+    /// <br/>other issue counts are shares of.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record ProofTotals
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public ProofTotals(int @blocked, int @built, Cases @cases, int @failing, int @issues, int @noCases, int @proven, int @toTest)
+        {
+            this.Issues = @issues;
+            this.Built = @built;
+            this.Proven = @proven;
+            this.Failing = @failing;
+            this.ToTest = @toTest;
+            this.NoCases = @noCases;
+            this.Blocked = @blocked;
+            this.Cases = @cases;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("issues")]
+        public int Issues { get; init; }
+
+        /// <summary>
+        /// Issues in the release (`releaseState` `IN`).
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("built")]
+        public int Built { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("proven")]
+        public int Proven { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("failing")]
+        public int Failing { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("toTest")]
+        public int ToTest { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("noCases")]
+        public int NoCases { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("blocked")]
+        public int Blocked { get; init; }
+
+        /// <summary>
+        /// The issues' linked cases by outcome.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("cases")]
+        public Cases Cases { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 051. A release's verdict, its totals and every counted issue.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record ReleaseProof
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public ReleaseProof(System.Collections.Generic.IReadOnlyList<ProofIssue> @issues, System.DateTimeOffset @openedAt, System.Guid @projectId, System.Guid @releaseId, System.Guid @stackId, string @stackName, ReleaseStatus @status, System.DateTimeOffset? @targetDate, ProofTotals @totals, ProofVerdict @verdict, string @version)
+        {
+            this.ReleaseId = @releaseId;
+            this.ProjectId = @projectId;
+            this.StackId = @stackId;
+            this.StackName = @stackName;
+            this.Version = @version;
+            this.Status = @status;
+            this.TargetDate = @targetDate;
+            this.OpenedAt = @openedAt;
+            this.Verdict = @verdict;
+            this.Totals = @totals;
+            this.Issues = @issues;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("releaseId")]
+        public System.Guid ReleaseId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("projectId")]
+        public System.Guid ProjectId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("stackId")]
+        public System.Guid StackId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("stackName")]
+        public string StackName { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("version")]
+        public string Version { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("status")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<ReleaseStatus>))]
+        public ReleaseStatus Status { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("targetDate")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(DateFormatConverter))]
+        public System.DateTimeOffset? TargetDate { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("openedAt")]
+        public System.DateTimeOffset OpenedAt { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("verdict")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<ProofVerdict>))]
+        public ProofVerdict Verdict { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("totals")]
+        public ProofTotals Totals { get; init; }
+
+        /// <summary>
+        /// Ordered `FAILING`, `TO_TEST`, `NO_CASES`, `PROVEN`, then by key.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("issues")]
+        public System.Collections.Generic.IReadOnlyList<ProofIssue> Issues { get; init; }
+
+    }
+
+    /// <summary>
+    /// Plan 051. What happened in the window:
+    /// <br/>
+    /// <br/>- `ISSUE_ADDED` — an issue was targeted at the release.
+    /// <br/>- `ISSUE_BUILT` — an issue's work entered the release.
+    /// <br/>- `ISSUE_REMOVED` — an issue left the release, or stopped targeting it.
+    /// <br/>- `ISSUE_BLOCKED` — a counted issue was marked blocked.
+    /// <br/>- `ISSUE_UNBLOCKED` — the mark was removed from a counted issue.
+    /// <br/>- `CASE_FAILED` — a linked case of a counted issue got a failed result for the release.
+    /// <br/>- `CASE_PASSED` — it got a passed one. One item per case, its newest result in the window.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum ReleaseChangeKind
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"ISSUE_ADDED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"ISSUE_ADDED")]
+        ISSUE_ADDED = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"ISSUE_BUILT")]
+        [System.Runtime.Serialization.EnumMember(Value = @"ISSUE_BUILT")]
+        ISSUE_BUILT = 1,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"ISSUE_REMOVED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"ISSUE_REMOVED")]
+        ISSUE_REMOVED = 2,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"ISSUE_BLOCKED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"ISSUE_BLOCKED")]
+        ISSUE_BLOCKED = 3,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"ISSUE_UNBLOCKED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"ISSUE_UNBLOCKED")]
+        ISSUE_UNBLOCKED = 4,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"CASE_FAILED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"CASE_FAILED")]
+        CASE_FAILED = 5,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"CASE_PASSED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"CASE_PASSED")]
+        CASE_PASSED = 6,
+
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record ReleaseChange
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public ReleaseChange(System.DateTimeOffset @at, HomeActor @by, string? @caseKey, string? @issueKey, ReleaseChangeKind @kind, string @title)
+        {
+            this.Kind = @kind;
+            this.At = @at;
+            this.By = @by;
+            this.IssueKey = @issueKey;
+            this.CaseKey = @caseKey;
+            this.Title = @title;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("kind")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<ReleaseChangeKind>))]
+        public ReleaseChangeKind Kind { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("at")]
+        public System.DateTimeOffset At { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("by")]
+        public HomeActor By { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("issueKey")]
+        public string? IssueKey { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("caseKey")]
+        public string? CaseKey { get; init; }
+
+        /// <summary>
+        /// What the item is about.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("title")]
+        public string Title { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record ReleaseChanges
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public ReleaseChanges(System.DateTimeOffset @from, System.Collections.Generic.IReadOnlyList<ReleaseChange> @items, System.DateTimeOffset @to, int @total)
+        {
+            this.From = @from;
+            this.To = @to;
+            this.Items = @items;
+            this.Total = @total;
+        }
+
+        /// <summary>
+        /// 00:00 UTC of the previous working day.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("from")]
+        public System.DateTimeOffset From { get; init; }
+
+        /// <summary>
+        /// When this was read.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("to")]
+        public System.DateTimeOffset To { get; init; }
+
+        /// <summary>
+        /// Newest first.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("items")]
+        public System.Collections.Generic.IReadOnlyList<ReleaseChange> Items { get; init; }
+
+        /// <summary>
+        /// Every change in the window, the ones beyond 100 included.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("total")]
+        public int Total { get; init; }
 
     }
 
@@ -26994,6 +27471,315 @@ namespace Tcms.Http.Contract
     }
 
     /// <summary>
+    /// Plan 051. The kinds of `NeedsYouKind`, and two about open releases:
+    /// <br/>
+    /// <br/>- `CASES_TO_RUN` — an issue in an open release has cases to run: it is in the release and its
+    /// <br/>  proof state is `TO_TEST`. Waits on whoever ran one of its cases for this release before,
+    /// <br/>  else on anyone.
+    /// <br/>- `CASES_FAILED` — the proof state of an issue in an open release is `FAILING`. Waits on its
+    /// <br/>  assignee, else on anyone.
+    /// <br/>
+    /// <br/>Each kind sits in one tier. 1, somebody waits on you: `RETEST`, `CASES_TO_RUN`,
+    /// <br/>`REVIEW_REQUESTED`, `RUN_CHECK`, `RUN_ASSUMPTION`, `FINDING_QUESTION`, `REFINEMENT_QUESTION`.
+    /// <br/>2, your own work is stuck: `VERDICT_FAILED`, `CASES_FAILED`, `ISSUE_BLOCKED`, `MERGE_WAITING`,
+    /// <br/>`FINDING`, `AI_WAITING`, `AI_FAILED`. 3, to pick up: `CASE_REVIEW`, `REFINEMENT_ITEMS`,
+    /// <br/>`AREA_PROPOSED`, `CASE_PROPOSAL`, `AREA_UNOWNED`, `CLOSE_BLOCKED`.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public enum TodayKind
+    {
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"VERDICT_FAILED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"VERDICT_FAILED")]
+        VERDICT_FAILED = 0,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"RETEST")]
+        [System.Runtime.Serialization.EnumMember(Value = @"RETEST")]
+        RETEST = 1,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"RUN_CHECK")]
+        [System.Runtime.Serialization.EnumMember(Value = @"RUN_CHECK")]
+        RUN_CHECK = 2,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"RUN_ASSUMPTION")]
+        [System.Runtime.Serialization.EnumMember(Value = @"RUN_ASSUMPTION")]
+        RUN_ASSUMPTION = 3,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"FINDING")]
+        [System.Runtime.Serialization.EnumMember(Value = @"FINDING")]
+        FINDING = 4,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"FINDING_QUESTION")]
+        [System.Runtime.Serialization.EnumMember(Value = @"FINDING_QUESTION")]
+        FINDING_QUESTION = 5,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"AREA_UNOWNED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"AREA_UNOWNED")]
+        AREA_UNOWNED = 6,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"CLOSE_BLOCKED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"CLOSE_BLOCKED")]
+        CLOSE_BLOCKED = 7,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"ISSUE_BLOCKED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"ISSUE_BLOCKED")]
+        ISSUE_BLOCKED = 8,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"MERGE_WAITING")]
+        [System.Runtime.Serialization.EnumMember(Value = @"MERGE_WAITING")]
+        MERGE_WAITING = 9,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"AREA_PROPOSED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"AREA_PROPOSED")]
+        AREA_PROPOSED = 10,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"REFINEMENT_ITEMS")]
+        [System.Runtime.Serialization.EnumMember(Value = @"REFINEMENT_ITEMS")]
+        REFINEMENT_ITEMS = 11,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"REFINEMENT_QUESTION")]
+        [System.Runtime.Serialization.EnumMember(Value = @"REFINEMENT_QUESTION")]
+        REFINEMENT_QUESTION = 12,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"CASE_REVIEW")]
+        [System.Runtime.Serialization.EnumMember(Value = @"CASE_REVIEW")]
+        CASE_REVIEW = 13,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"CASE_PROPOSAL")]
+        [System.Runtime.Serialization.EnumMember(Value = @"CASE_PROPOSAL")]
+        CASE_PROPOSAL = 14,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"REVIEW_REQUESTED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"REVIEW_REQUESTED")]
+        REVIEW_REQUESTED = 15,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"AI_WAITING")]
+        [System.Runtime.Serialization.EnumMember(Value = @"AI_WAITING")]
+        AI_WAITING = 16,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"AI_FAILED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"AI_FAILED")]
+        AI_FAILED = 17,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"CASES_TO_RUN")]
+        [System.Runtime.Serialization.EnumMember(Value = @"CASES_TO_RUN")]
+        CASES_TO_RUN = 18,
+
+
+        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"CASES_FAILED")]
+        [System.Runtime.Serialization.EnumMember(Value = @"CASES_FAILED")]
+        CASES_FAILED = 19,
+
+
+    }
+
+    /// <summary>
+    /// Plan 051. A `NeedsYouItem`'s members with `kind` widened to `TodayKind`, its tier, the release
+    /// <br/>it belongs to and, for cases to run, what running them takes.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record TodayItem
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public TodayItem(int? @casesToRun, int @count, int? @estimatedSec, System.Guid? @findingId, string? @issueKey, TodayKind @kind, NeedsYouOwner @owner, System.Guid @projectId, string @projectKey, System.Guid? @releaseId, string? @releaseVersion, System.Guid? @reviewId, System.Guid? @runId, System.DateTimeOffset @since, string? @stackName, System.DateTimeOffset? @targetDate, System.Guid? @testRunId, int @tier, string @title, AiJobWaitingReason? @waitingReason)
+        {
+            this.Kind = @kind;
+            this.Owner = @owner;
+            this.ProjectId = @projectId;
+            this.ProjectKey = @projectKey;
+            this.Count = @count;
+            this.Since = @since;
+            this.Title = @title;
+            this.IssueKey = @issueKey;
+            this.ReleaseId = @releaseId;
+            this.RunId = @runId;
+            this.FindingId = @findingId;
+            this.ReviewId = @reviewId;
+            this.WaitingReason = @waitingReason;
+            this.Tier = @tier;
+            this.StackName = @stackName;
+            this.ReleaseVersion = @releaseVersion;
+            this.TargetDate = @targetDate;
+            this.CasesToRun = @casesToRun;
+            this.EstimatedSec = @estimatedSec;
+            this.TestRunId = @testRunId;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("kind")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<TodayKind>))]
+        public TodayKind Kind { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("owner")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<NeedsYouOwner>))]
+        public NeedsYouOwner Owner { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("projectId")]
+        public System.Guid ProjectId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("projectKey")]
+        public string ProjectKey { get; init; }
+
+        /// <summary>
+        /// How many causes the item holds, as on `NeedsYouItem`; the cases to run on `CASES_TO_RUN`
+        /// <br/>and the cases that failed on `CASES_FAILED`.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("count")]
+        public int Count { get; init; }
+
+        /// <summary>
+        /// When the oldest of those causes began: on `CASES_TO_RUN` when the issue was last done, on
+        /// <br/>`CASES_FAILED` when the newest failing result was recorded.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("since")]
+        public System.DateTimeOffset Since { get; init; }
+
+        /// <summary>
+        /// What the item is about. For an issue, its plain summary, else its title.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("title")]
+        public string Title { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("issueKey")]
+        public string? IssueKey { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("releaseId")]
+        public System.Guid? ReleaseId { get; init; }
+
+        /// <summary>
+        /// A runbook run.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("runId")]
+        public System.Guid? RunId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("findingId")]
+        public System.Guid? FindingId { get; init; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("reviewId")]
+        public System.Guid? ReviewId { get; init; }
+
+        /// <summary>
+        /// Why the jobs wait, on `AI_WAITING`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("waitingReason")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<AiJobWaitingReason>))]
+        public AiJobWaitingReason? WaitingReason { get; init; }
+
+        /// <summary>
+        /// 1 somebody waits on you, 2 your own work is stuck, 3 to pick up.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("tier")]
+        public int Tier { get; init; }
+
+        /// <summary>
+        /// Set when `releaseId` is.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("stackName")]
+        public string? StackName { get; init; }
+
+        /// <summary>
+        /// Set when `releaseId` is.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("releaseVersion")]
+        public string? ReleaseVersion { get; init; }
+
+        /// <summary>
+        /// The release's target date; null when `releaseId` is, or the release has none.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("targetDate")]
+        [System.Text.Json.Serialization.JsonConverter(typeof(DateFormatConverter))]
+        public System.DateTimeOffset? TargetDate { get; init; }
+
+        /// <summary>
+        /// The cases there are to run.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("casesToRun")]
+        public int? CasesToRun { get; init; }
+
+        /// <summary>
+        /// The sum of the estimates of the cases to run; null unless every one of them has an
+        /// <br/>estimate.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("estimatedSec")]
+        public int? EstimatedSec { get; init; }
+
+        /// <summary>
+        /// An unfinished test run that holds every case to run.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("testRunId")]
+        public System.Guid? TestRunId { get; init; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record Today
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public Today(TodayItem? @nextUp, System.Collections.Generic.IReadOnlyList<TodayItem> @open, int @openTotal, System.Collections.Generic.IReadOnlyList<TodayItem> @yours, int @yoursTotal)
+        {
+            this.NextUp = @nextUp;
+            this.Yours = @yours;
+            this.Open = @open;
+            this.YoursTotal = @yoursTotal;
+            this.OpenTotal = @openTotal;
+        }
+
+        /// <summary>
+        /// The first of the caller's items, else the first open one; null when nothing is next.
+        /// <br/>
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("nextUp")]
+        public TodayItem? NextUp { get; init; }
+
+        /// <summary>
+        /// What waits on the caller, ranked, without `nextUp`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("yours")]
+        public System.Collections.Generic.IReadOnlyList<TodayItem> Yours { get; init; }
+
+        /// <summary>
+        /// What waits on no one person, ranked, without `nextUp`.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("open")]
+        public System.Collections.Generic.IReadOnlyList<TodayItem> Open { get; init; }
+
+        /// <summary>
+        /// Every item that waits on the caller, `nextUp` included.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("yoursTotal")]
+        public int YoursTotal { get; init; }
+
+        /// <summary>
+        /// Every open item, `nextUp` included.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonPropertyName("openTotal")]
+        public int OpenTotal { get; init; }
+
+    }
+
+    /// <summary>
     /// The status role of an issue in progress.
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
@@ -30057,33 +30843,54 @@ namespace Tcms.Http.Contract
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
-    public enum ReleaseCaseOutcome
+    public partial record OpenRun2
     {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public OpenRun2(System.Guid @runId, string @runKey)
+        {
+            this.RunId = @runId;
+            this.RunKey = @runKey;
+        }
 
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"PASSED")]
-        [System.Runtime.Serialization.EnumMember(Value = @"PASSED")]
-        PASSED = 0,
+        [System.Text.Json.Serialization.JsonPropertyName("runId")]
+        public System.Guid RunId { get; init; }
 
+        [System.Text.Json.Serialization.JsonPropertyName("runKey")]
+        public string RunKey { get; init; }
 
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"FAILED")]
-        [System.Runtime.Serialization.EnumMember(Value = @"FAILED")]
-        FAILED = 1,
+    }
 
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "11.6.2.0 (Newtonsoft.Json v13.0.0.0)")]
+    public partial record Cases
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public Cases(int @blockedOrSkipped, int @failed, int @notRun, int @passed, int @stale, int @total)
+        {
+            this.Total = @total;
+            this.Passed = @passed;
+            this.Failed = @failed;
+            this.BlockedOrSkipped = @blockedOrSkipped;
+            this.NotRun = @notRun;
+            this.Stale = @stale;
+        }
 
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"BLOCKED_OR_SKIPPED")]
-        [System.Runtime.Serialization.EnumMember(Value = @"BLOCKED_OR_SKIPPED")]
-        BLOCKED_OR_SKIPPED = 2,
+        [System.Text.Json.Serialization.JsonPropertyName("total")]
+        public int Total { get; init; }
 
+        [System.Text.Json.Serialization.JsonPropertyName("passed")]
+        public int Passed { get; init; }
 
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"NOT_RUN")]
-        [System.Runtime.Serialization.EnumMember(Value = @"NOT_RUN")]
-        NOT_RUN = 3,
+        [System.Text.Json.Serialization.JsonPropertyName("failed")]
+        public int Failed { get; init; }
 
+        [System.Text.Json.Serialization.JsonPropertyName("blockedOrSkipped")]
+        public int BlockedOrSkipped { get; init; }
 
-        [System.Text.Json.Serialization.JsonStringEnumMemberName(@"STALE")]
-        [System.Runtime.Serialization.EnumMember(Value = @"STALE")]
-        STALE = 4,
+        [System.Text.Json.Serialization.JsonPropertyName("notRun")]
+        public int NotRun { get; init; }
 
+        [System.Text.Json.Serialization.JsonPropertyName("stale")]
+        public int Stale { get; init; }
 
     }
 
