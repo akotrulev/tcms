@@ -1,0 +1,82 @@
+using Tcms.Http.Contract;
+using CaseTotals = Tcms.Http.Contract.Cases;
+
+namespace Tcms.Tracker.Releases.Proof;
+
+/// <summary>One counted issue, as much of it as its release's verdict and totals are computed from.</summary>
+/// <param name="Built">The issue is in the release, not only targeting it.</param>
+/// <param name="Outcomes">The outcome for the release of each linked case.</param>
+internal sealed record ProofFacts(bool Built, bool Blocked, ProofState State, IReadOnlyList<ReleaseCaseOutcome> Outcomes);
+
+/// <summary>What the linked cases prove of an issue and of a release (plan 051 spec, "The rules → Proof"). Pure.</summary>
+internal static class ProofRules
+{
+    /// <summary>A case still needs running until it has passed for the release since the issue's last change.</summary>
+    public static bool IsToRun(ReleaseCaseOutcome outcome) => outcome != ReleaseCaseOutcome.PASSED;
+
+    public static ProofState StateOf(bool built, IReadOnlyCollection<ReleaseCaseOutcome> outcomes)
+    {
+        if (outcomes.Count == 0)
+        {
+            return ProofState.NO_CASES;
+        }
+
+        if (outcomes.Contains(ReleaseCaseOutcome.FAILED))
+        {
+            return ProofState.FAILING;
+        }
+
+        return built && outcomes.All(outcome => outcome == ReleaseCaseOutcome.PASSED) ? ProofState.PROVEN : ProofState.TO_TEST;
+    }
+
+    /// <summary>An issue with no case does not stand in the way of <c>READY</c>.</summary>
+    public static ProofVerdict VerdictOf(IReadOnlyCollection<ProofFacts> issues)
+    {
+        var tested = issues.SelectMany(issue => issue.Outcomes).Any(outcome => outcome
+            is ReleaseCaseOutcome.PASSED or ReleaseCaseOutcome.FAILED or ReleaseCaseOutcome.BLOCKED_OR_SKIPPED);
+        if (!tested)
+        {
+            return ProofVerdict.NOT_TESTED;
+        }
+
+        return issues.All(issue => issue.Built && !issue.Blocked && issue.State is ProofState.PROVEN or ProofState.NO_CASES)
+            ? ProofVerdict.READY
+            : ProofVerdict.NOT_READY;
+    }
+
+    /// <summary>A case linked to two counted issues is counted under each: its outcome can differ between them.</summary>
+    public static ProofTotals TotalsOf(IReadOnlyCollection<ProofFacts> issues)
+    {
+        var outcomes = issues.SelectMany(issue => issue.Outcomes).ToList();
+        int Cases(ReleaseCaseOutcome outcome) => outcomes.Count(item => item == outcome);
+        int Issues(ProofState state) => issues.Count(issue => issue.State == state);
+        return new ProofTotals(
+            blocked: issues.Count(issue => issue.Blocked),
+            built: issues.Count(issue => issue.Built),
+            cases: new CaseTotals(
+                blockedOrSkipped: Cases(ReleaseCaseOutcome.BLOCKED_OR_SKIPPED),
+                failed: Cases(ReleaseCaseOutcome.FAILED),
+                notRun: Cases(ReleaseCaseOutcome.NOT_RUN),
+                passed: Cases(ReleaseCaseOutcome.PASSED),
+                stale: Cases(ReleaseCaseOutcome.STALE),
+                total: outcomes.Count),
+            failing: Issues(ProofState.FAILING),
+            issues: issues.Count,
+            noCases: Issues(ProofState.NO_CASES),
+            proven: Issues(ProofState.PROVEN),
+            toTest: Issues(ProofState.TO_TEST));
+    }
+
+    /// <summary>Where a state stands in the proof's list: what is wrong first, what is proven last.</summary>
+    public static int RankOf(ProofState state) => state switch
+    {
+        ProofState.FAILING => 0,
+        ProofState.TO_TEST => 1,
+        ProofState.NO_CASES => 2,
+        _ => 3,
+    };
+
+    /// <summary>The sum, only when there is a case and every one has an estimate: a part of it would read as the whole.</summary>
+    public static int? EstimatedSecOf(IReadOnlyCollection<int?> estimates) =>
+        estimates.Count > 0 && estimates.All(estimate => estimate is not null) ? estimates.Sum() : null;
+}

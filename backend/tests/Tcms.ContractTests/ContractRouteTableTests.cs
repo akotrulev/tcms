@@ -14,9 +14,6 @@ public sealed class ContractRouteTableTests
     /// <summary>Plan 051's operations still on the 501 stub. The task that serves one deletes its row.</summary>
     private static readonly string[] StubbedUntilPlan051 =
     [
-        // B2
-        "GET /api/v1/releases/{}/proof",
-        "GET /api/v1/releases/{}/changes",
         // B3
         "GET /api/v1/home/today",
     ];

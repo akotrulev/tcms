@@ -16,6 +16,7 @@ using Tcms.Tracker.PullRequests;
 using Tcms.Tracker.Refinement;
 using Tcms.Tracker.Releases;
 using Tcms.Tracker.Releases.Cases;
+using Tcms.Tracker.Releases.Changes;
 using Tcms.Tracker.Releases.Findings;
 using Tcms.Tracker.Releases.Packs;
 using Tcms.Tracker.Releases.Proof;
@@ -77,7 +78,9 @@ public static class TrackerServiceCollectionExtensions
         services.AddScoped<RoadmapService>();
         services.AddScoped<StackService>();
         services.AddScoped<IProjectStacks>(provider => provider.GetRequiredService<StackService>());
+        services.AddScoped<ReleaseProofService>();
         services.AddScoped<IReleaseProofs, ReleaseProofs>();
+        services.AddScoped<ReleaseChangesService>();
         services.AddOutboxHandler<StackChanged, StackChangedNotice>(StackChanged.EventType);
         services.AddOutboxHandler<PullRequestChanged, PullRequestHandler>(OutboxEvents.PullRequestChanged);
         services.AddOutboxHandler<SortingSignal, SortingContinuation>(OutboxEvents.IssuesSorted);
