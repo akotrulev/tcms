@@ -1,4 +1,5 @@
 import {
+  Activity,
   Bot,
   Building2,
   Layers,
@@ -6,13 +7,15 @@ import {
   ClipboardList,
   FileText,
   Folder,
+  Gauge,
   HardDrive,
-  House,
+  Inbox,
   Kanban,
   Key,
   LayoutDashboard,
   LayoutGrid,
   ListChecks,
+  ListOrdered,
   LogIn,
   Network,
   Receipt,
@@ -64,6 +67,13 @@ import type { CompanyModule, PermissionKey } from '../api/types';
  *   3. **`to` is a function of the project id**, because eleven of the twenty rows are inside the
  *      project frame and the other nine are not. A row that ignores its argument is a row outside
  *      the frame, which is a property worth being able to read off the data.
+ *
+ * ## The order (051)
+ *
+ * The project zone reads **Today · Board · Ship room**, then Test cases · Releases, then the More
+ * entries: what waits on the reader, where every story stands, and whether the release can be cut.
+ * The three first are marked {@link NavItem.primary}. ~~`Work` first and `Overview` under More
+ * (021 R8)~~ → **superseded (051):** Work is **Plan** under More and Overview is gone.
  *
  * ## The order is usage order, and that is the change (§1, R8)
  *
@@ -125,6 +135,10 @@ export interface NavItem {
   module?: CompanyModule;
   /** Project zone only: a top-bar tab, or an entry under More (023 §3). */
   placement?: 'tab' | 'more';
+  /** A tab that never folds into More; below `sm` it is in the bottom bar (051). */
+  primary?: boolean;
+  /** The entry carries the count of what waits on the reader in the project (051). */
+  countsWaiting?: boolean;
   /** The launcher's second line for the entry (023 §3). */
   hint?: string;
 }
@@ -164,8 +178,9 @@ export const NAV: NavZone[] = [
     id: 'you',
     label: 'You',
     entries: [
-      /* Plan 049: what waits and what happened, and where a sign-in lands. */
-      { label: 'Home', to: () => '/', icon: House, end: true, hint: 'What waits on you, what happened' },
+      /* Plan 051: what to do next, and where a sign-in lands. What happened is Activity. */
+      { label: 'Today', to: () => '/', icon: Inbox, end: true, hint: 'What to do next' },
+      { label: 'Activity', to: () => '/activity', icon: Activity, end: true, hint: 'What happened, across projects' },
       /*
         The personal board (§6l). It spans every project the caller can see, which is why it is in
         a zone of its own above the switcher rather than under it — listing it below would say that
@@ -179,8 +194,8 @@ export const NAV: NavZone[] = [
         The picker. ~~`All projects`~~ → **`Projects`** (§8.1) — the mockup's word, and the one the
         breadcrumb's first segment uses, so the rail and the trail now agree.
 
-        ~~At `/`, the landing screen.~~ → **superseded (049):** Home is `/`, and the picker is at
-        `/projects`.
+        ~~At `/`, the landing screen.~~ → **superseded (049):** ~~Home~~ Today (051) is `/`, and the
+        picker is at `/projects`.
       */
       { label: 'Projects', to: () => '/projects', icon: LayoutGrid, end: true, hint: 'Every project you can open' },
       /*
@@ -220,19 +235,28 @@ export const NAV: NavZone[] = [
       is a flicker; one that hides the whole frame is the rail rebuilding itself under the cursor.
     */
     entries: [
-      /*
-        First, because the boards are where the day starts and ends. One entry and seven views
-        (011 D34, extended to three boards by 021 §2.4): the views switch on `?view=`/`?board=` so
-        the filter travels between them in the query string rather than in a store the URL cannot
-        restore.
-      */
-      { label: 'Work', to: (p) => `/projects/${p}/work`, icon: Kanban, placement: 'tab' },
+      /* The three that never fold (051); below `sm` they are the bottom bar. */
+      {
+        label: 'Today',
+        to: (p) => `/projects/${p}/today`,
+        icon: Inbox,
+        placement: 'tab',
+        primary: true,
+        countsWaiting: true,
+      },
+      { label: 'Board', to: (p) => `/projects/${p}/board`, icon: Kanban, placement: 'tab', primary: true },
+      { label: 'Ship room', to: (p) => `/projects/${p}/ship-room`, icon: Gauge, placement: 'tab', primary: true },
       /* Three tabs — Cases · Suites · Proposals (see {@link TABS}). */
       { label: 'Test cases', to: (p) => `/projects/${p}/cases`, icon: Folder, placement: 'tab' },
-      { label: 'Test plans', to: (p) => `/projects/${p}/plans`, icon: ClipboardList, placement: 'tab' },
-      /* Three tabs — Runs · Schedules · CI results. */
-      { label: 'Test runs', to: (p) => `/projects/${p}/runs`, icon: ListChecks, placement: 'tab' },
       { label: 'Releases', to: (p) => `/projects/${p}/releases`, icon: Rocket, placement: 'tab' },
+      /*
+        ~~`Work`, the first tab~~ → **`Plan`** under More (051): Backlog, Table, Timeline and
+        Calendar; the board is its own tab. The route is still `/work`.
+      */
+      { label: 'Plan', to: (p) => `/projects/${p}/work`, icon: ListOrdered, placement: 'more' },
+      { label: 'Test plans', to: (p) => `/projects/${p}/plans`, icon: ClipboardList, placement: 'more' },
+      /* Three tabs — Runs · Schedules · CI results. */
+      { label: 'Test runs', to: (p) => `/projects/${p}/runs`, icon: ListChecks, placement: 'more' },
       /*
         ~~`Documentation`~~ → **`Documents`** (§8.1). The old label collided with the user menu's
         `Help & documentation`, so one shell named two destinations the same thing and a reader had
@@ -241,14 +265,7 @@ export const NAV: NavZone[] = [
 
         Two tabs — Pages · Artifacts.
       */
-      { label: 'Documents', to: (p) => `/projects/${p}/docs`, icon: FileText, placement: 'tab' },
-      /*
-        **Seventh, and that is the decision** (R8). ~~First, because it is the project's front
-        door.~~ → **superseded:** it is the project's *dashboard* — read at stand-up, not the place
-        work is done — and the six rows above it are where the day is spent. A screen's position in
-        this list is a claim about how often it is opened, and this one was wrong.
-      */
-      { label: 'Overview', to: (p) => `/projects/${p}`, icon: LayoutDashboard, end: true, placement: 'more' },
+      { label: 'Documents', to: (p) => `/projects/${p}/docs`, icon: FileText, placement: 'more' },
       /*
         Delivery analytics (020 M9). ~~Filed under `Project` where `Reports` is under `Execution`,
         because what a report is *of* is execution results and what this is *of* is whether the

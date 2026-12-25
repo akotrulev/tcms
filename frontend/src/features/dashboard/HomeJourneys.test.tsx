@@ -62,6 +62,7 @@ import {
   aShareWeek,
   aStack,
   aStatusRef,
+  aToday,
   aUserRef,
   anAiJob,
   anAiJobPage,
@@ -290,6 +291,7 @@ function read(path: string): unknown {
     if (only === 'p2') return shareOfOne(QT_SHARE)
     return EVERY_PROJECT_SHARE
   }
+  if (bare === '/home/today') return aToday()
   if (bare === '/assist') return anAssistStatus(world.ai ? {} : { enabled: false, models: [] })
   if (bare === '/me/permissions') return heldPermissions(MEMBER_KEYS, {}, only)
   if (bare === '/projects') return world.projects
@@ -493,8 +495,8 @@ describe('Home journeys', () => {
 
     await user.click(screen.getByTestId('Nav.Launcher'))
     const you = within(await screen.findByTestId('Nav.Launcher.You'))
-    expect(you.getAllByRole('menuitem')[0]).toBe(you.getByTestId('Nav.Link.Home'))
-    expect(you.getByTestId('Nav.Link.Home')).toHaveAttribute('href', '/')
+    expect(you.getAllByRole('menuitem')[0]).toBe(you.getByTestId('Nav.Link.Today'))
+    expect(you.getByTestId('Nav.Link.Today')).toHaveAttribute('href', '/')
     expect(you.getByTestId('Nav.Link.Projects')).toHaveAttribute('href', '/projects')
 
     await user.click(you.getByTestId('Nav.Link.Projects'))

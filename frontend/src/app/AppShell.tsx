@@ -2,6 +2,7 @@ import { Outlet } from 'react-router-dom';
 import { useRouteFocus } from '../a11y/useRouteFocus';
 import { RouteErrorBoundary } from '../components/ErrorBoundaries';
 import { SkipToContentLink } from '../components/SkipToContentLink';
+import { BottomTabs } from './BottomTabs';
 import { ShellFrameProvider } from './shellFrame';
 import { useActiveProject } from './shellNav';
 import { TopBar } from './TopBar';
@@ -46,6 +47,7 @@ export function AppShell() {
               <Outlet />
             </RouteErrorBoundary>
           </main>
+          <BottomTabs />
         </div>
       </ShellFrameProvider>
   );
