@@ -55,7 +55,11 @@ internal sealed class NeedsYouService(
         }
     }
 
-    private async Task<IReadOnlyList<NeedsYouItem>> WaitingAsync(
+    /// <summary>
+    /// Every item of <paramref name="projects"/> that waits on the caller or on anyone, uncapped and unordered; the caller has
+    /// passed the project gate. <see cref="TodayService"/> ranks the same items.
+    /// </summary>
+    internal async Task<IReadOnlyList<NeedsYouItem>> WaitingAsync(
         Guid userId, IReadOnlyList<ProjectEntity> projects, CancellationToken cancellationToken)
     {
         if (projects.Count == 0)

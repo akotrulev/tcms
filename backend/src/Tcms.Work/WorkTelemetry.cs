@@ -21,6 +21,9 @@ internal static class WorkTelemetry
     /// <summary>What waits on one caller, read; tagged with how many items wait and its outcome.</summary>
     public const string HomeNeedsYouSpan = "work.home.needs_you";
 
+    /// <summary>What one caller does next, read; tagged with how many items are listed or next and its outcome.</summary>
+    public const string HomeTodaySpan = "work.home.today";
+
     /// <summary>What is in progress and was done, read for one caller; tagged with how much was done and its outcome.</summary>
     public const string HomeActivitySpan = "work.home.activity";
 

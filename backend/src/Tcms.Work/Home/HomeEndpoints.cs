@@ -16,12 +16,19 @@ public static class HomeEndpoints
     public static RouteGroupBuilder MapHomeEndpoints(this RouteGroupBuilder api)
     {
         ArgumentNullException.ThrowIfNull(api);
+        api.MapGet("/home/today", TodayAsync);
         api.MapGet("/home/needs-you", NeedsYouAsync);
         api.MapGet("/home/activity", ActivityAsync);
         api.MapGet("/home/ai-share", AiShareAsync);
         api.MapPut("/projects/{projectId:guid}/digest", WriteDigestAsync);
         return api;
     }
+
+    private static async Task<IResult> TodayAsync(
+        Guid? projectId, HttpContext http, TodayService today, CancellationToken cancellationToken) =>
+        await today.ReadAsync(http.User.UserId(), projectId, cancellationToken) is { } read
+            ? Results.Ok(read)
+            : ProblemResults.NoSuchProject();
 
     private static async Task<IResult> NeedsYouAsync(
         Guid? projectId, HttpContext http, NeedsYouService needsYou, CancellationToken cancellationToken) =>

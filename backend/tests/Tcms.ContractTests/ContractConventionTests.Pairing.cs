@@ -15,8 +15,6 @@ public sealed partial class ContractConventionTests
 {
     private const string OmittedWhenNull = "Problem leaves this member off the wire when null, so a 409 without it sends the same body";
 
-    private const string StubbedUntil051B3 = "501 until plan 051 B3";
-
 
 
     /// <summary>
@@ -58,7 +56,6 @@ public sealed partial class ContractConventionTests
         ["Problem.permission (PlanHasDocumentProblem)"] = OmittedWhenNull,
         ["Problem.scope (PlanHasDocumentProblem)"] = OmittedWhenNull,
         ["POST /hooks/github/{hookId} (request)"] = "GitHub's payload is not modelled: the receiver checks the signature over the raw bytes before it parses any (plan 038 D18)",
-        ["GET /home/today (200)"] = StubbedUntil051B3,
     };
 
     /// <summary>

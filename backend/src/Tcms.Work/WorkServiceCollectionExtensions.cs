@@ -19,6 +19,8 @@ public static class WorkServiceCollectionExtensions
         services.AddScoped<BoardService>();
         services.AddScoped<NeedsYouFacts>();
         services.AddScoped<NeedsYouService>();
+        services.AddScoped<TodayFacts>();
+        services.AddScoped<TodayService>();
         services.AddScoped<ActivityFacts>();
         services.AddScoped<ActivityService>();
         services.AddScoped<ShareFacts>();

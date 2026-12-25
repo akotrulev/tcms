@@ -13,8 +13,8 @@ namespace Tcms.Work.UnitTests;
 
 /// <summary>
 /// <see cref="WorkServiceCollectionExtensions.AddTcmsWork"/> as the host wires it: beside <c>AddTcmsTenancy()</c> and the
-/// <c>AddTcmsHttp()</c> seams it expects, over a connection string nothing opens. The three ports <c>Tcms.Project</c> and
-/// <c>Tcms.Identity</c> answer in the host are substitutes.
+/// <c>AddTcmsHttp()</c> seams it expects, over a connection string nothing opens. The four ports <c>Tcms.Project</c>,
+/// <c>Tcms.Identity</c> and <c>Tcms.Tracker</c> answer in the host are substitutes.
 /// </summary>
 internal static class WorkServices
 {
@@ -32,6 +32,7 @@ internal static class WorkServices
         services.AddSingleton(Substitute.For<IProjectAccess>());
         services.AddSingleton(Substitute.For<IPeopleDirectory>());
         services.AddSingleton(Substitute.For<ITeamDirectory>());
+        services.AddSingleton(Substitute.For<IReleaseProofs>());
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
     }
 }
