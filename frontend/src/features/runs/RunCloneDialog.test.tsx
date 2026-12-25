@@ -6,7 +6,7 @@ import type { PermissionKey, TestRun } from '../../api/types'
 import { TestProviders } from '../../test/TestProviders'
 import { createTestQueryClient } from '../../test/queryClient'
 import { heldPermissions } from '../../test/permissions'
-import { aRun } from '../../test/fixtures'
+import { aConfiguration, aRun, aUserRef } from '../../test/fixtures'
 import { RunCloneDialog } from './RunCloneDialog'
 import { drivingAFailedWrite } from '../../test/renderFailures'
 
@@ -197,5 +197,125 @@ describe('RunCloneDialog', () => {
       expect(await screen.findByTestId('RunDetail.Clone.OverrideGate')).toBeInTheDocument()
       await waitFor(() => expect(screen.getByTestId('RunDetail.Clone.OverrideGate')).toBeDisabled())
     })
+  })
+})
+
+describe('RunCloneDialog — the choices the source offers', () => {
+  const STAGING = aConfiguration({ id: 'cfg-2', name: 'Safari / iOS', isDefault: false })
+  const DANA = aUserRef({ id: 'u-dana', displayName: 'Dana' })
+
+  beforeEach(() => {
+    vi.restoreAllMocks()
+    vi.spyOn(api, 'get').mockImplementation((async (path: string) => {
+      if (path.includes('/me/permissions')) return heldPermissions(['project:contribute'], {}, PROJECT)
+      if (/\/configurations$/.test(path)) return [sourceRun().configuration, STAGING]
+      if (/\/members$/.test(path)) return [DANA]
+      throw new Error(`unmocked read: ${path}`)
+    }) as never)
+  })
+
+  it('sends the configuration and the assignee that were picked, listing the source’s configuration once', async () => {
+    const post = vi.spyOn(api, 'post').mockResolvedValue(aRun({ id: 'run-2' }) as never)
+    renderDialog()
+
+    await screen.findByRole('option', { name: 'Safari / iOS' })
+    await screen.findByRole('option', { name: 'Dana' })
+    expect(screen.getAllByRole('option', { name: /Chrome \/ Linux/ })).toHaveLength(1)
+    await userEvent.selectOptions(screen.getByLabelText('Configuration'), 'cfg-2')
+    await userEvent.selectOptions(screen.getByLabelText('Assign to'), 'u-dana')
+    await userEvent.click(screen.getByRole('button', { name: 'Clone run' }))
+
+    await waitFor(() => expect(post).toHaveBeenCalled())
+    expect(post.mock.calls[0]?.[1]).toEqual({
+      name: 'Copy of Regression 4.3.0',
+      configurationId: 'cfg-2',
+      assigneeId: 'u-dana',
+    })
+  })
+
+  it('says so when the source names no release or build', async () => {
+    renderDialog(sourceRun({ releaseVersion: null, buildNumber: null }))
+
+    expect(await screen.findAllByText('The source names none.')).toHaveLength(2)
+  })
+
+  it.each([
+    [{ planId: 'plan-1', caseIds: [], suiteIds: ['s1'], tags: [] }, "Runs the plan's scope and 1 suite again"],
+    [{ planId: null, caseIds: [], suiteIds: ['s1', 's2'], tags: ['smoke', 'ui'] }, 'Runs 2 suites and tags smoke, ui again'],
+  ])('offers to re-resolve the recorded request %o, and sends that only when ticked', async (scopeRequest, sentence) => {
+    const post = vi.spyOn(api, 'post').mockResolvedValue(aRun({ id: 'run-2' }) as never)
+    renderDialog(sourceRun({ scopeRequest }))
+
+    expect(await screen.findByText(sentence, { exact: false })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('checkbox', { name: /Re-resolve the original scope/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Clone run' }))
+
+    await waitFor(() => expect(post).toHaveBeenCalled())
+    expect(post.mock.calls[0]?.[1]).toEqual({ name: 'Copy of Regression 4.3.0', rescope: true })
+  })
+
+  it('withholds the re-resolve choice from a request that only listed cases', async () => {
+    renderDialog(sourceRun({ scopeRequest: { planId: null, caseIds: ['c1'], suiteIds: [], tags: [] } }))
+
+    expect(await screen.findByTestId('RunDetail.Clone.Name')).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+  })
+
+  it('puts each refused field’s sentence on that field, with no banner', async () => {
+    drivingAFailedWrite()
+    vi.spyOn(api, 'post').mockRejectedValue(
+      new ApiError(400, 'Check the highlighted fields.', {
+        name: ['That name is taken.'],
+        releaseVersion: ['No such release.'],
+        buildNumber: ['No such build.'],
+        configurationId: ['That configuration is retired.'],
+        assigneeId: ['That person left the project.'],
+      }),
+    )
+    renderDialog()
+
+    await screen.findByTestId('RunDetail.Clone.Name')
+    await userEvent.click(screen.getByRole('button', { name: 'Clone run' }))
+
+    expect(await screen.findByText('That name is taken.')).toBeInTheDocument()
+    expect(screen.getByText('No such release.')).toBeInTheDocument()
+    expect(screen.getByText('No such build.')).toBeInTheDocument()
+    expect(screen.getByText('That configuration is retired.')).toBeInTheDocument()
+    expect(screen.getByText('That person left the project.')).toBeInTheDocument()
+    expect(screen.queryByTestId('RunDetail.Clone.Error')).not.toBeInTheDocument()
+  })
+
+  it('puts a refusal about a field the dialog does not draw in the banner', async () => {
+    drivingAFailedWrite()
+    vi.spyOn(api, 'post').mockRejectedValue(
+      new ApiError(400, 'Check the highlighted fields.', {
+        rescope: ['This run records no request to re-resolve.'],
+      }),
+    )
+    renderDialog()
+
+    await screen.findByTestId('RunDetail.Clone.Name')
+    await userEvent.click(screen.getByRole('button', { name: 'Clone run' }))
+
+    expect(await screen.findByTestId('RunDetail.Clone.Error')).toHaveTextContent(
+      'This run records no request to re-resolve.',
+    )
+  })
+
+  it('does not offer the override again once the override itself was refused', async () => {
+    drivingAFailedWrite()
+    const post = vi.spyOn(api, 'post').mockRejectedValue(gateRefusal())
+    renderDialog()
+
+    await screen.findByTestId('RunDetail.Clone.Name')
+    await userEvent.click(screen.getByRole('button', { name: 'Clone run' }))
+    await waitFor(() => expect(screen.getByTestId('RunDetail.Clone.OverrideGate')).toBeEnabled())
+    await userEvent.click(screen.getByRole('button', { name: 'Clone it anyway' }))
+
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(2))
+    await waitFor(() =>
+      expect(screen.queryByTestId('RunDetail.Clone.OverrideGate')).not.toBeInTheDocument(),
+    )
+    expect(screen.getByTestId('RunDetail.Clone.Error')).toHaveTextContent('TC-4, TC-9')
   })
 })
