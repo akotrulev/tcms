@@ -388,3 +388,31 @@ question was asked. ~~Not built yet~~ → built (plan 050); spec `docs/specs/202
 - **Switched off** (an operations module) — nobody in the company sees or uses it, and nothing it holds is
   deleted. Avoid: removed, uninstalled, disabled for a user (that is a permission). Called `module-off` (the refusal's
   type), `ModuleEndpointFilter` on the server and `useModules().isOn` in the web app.
+
+## Settled 2026-12-25 — the sprint and testing workspace interview
+
+Settled in the `/product:plan-feature` session of 2026-12-25 with the product owner, who answered every
+direction question. Not built yet; spec `docs/specs/2026-12-25-sprint-and-testing-workspace-design.md`.
+
+- **Sprint** — not a thing of its own: a stack's **open release**, from its opening to its cut. The screens
+  name the stack and the version (`Web 2.4.0`). Avoid: iteration, timebox (no such entity exists).
+- **Today** — the landing screen: one thing to do next, then what waits on the reader, then what is open to
+  anyone. It replaces Home's *Needs you*. Avoid: inbox, queue, dashboard.
+- **Next up** — the one item Today names first, chosen by tier, target date and age. Avoid: top task.
+- **Activity** — the screen holding what Home showed about what happened: digest, in progress, done and
+  the AI share. Avoid: Home (retired as a screen name), feed.
+- **Proven** — a story that is in its open release and whose linked cases all passed for that release
+  since its last change. Not a verdict, which a tester records after the cut. Avoid: verified, passed (a
+  verdict's or a case's), covered.
+- **Proof** (of a release) — every counted issue of a release with its linked cases' results for it, and
+  what they add up to: proven, failing, to test or no test case. Avoid: coverage, readiness (the older
+  read on the release page, which counts results from before a story's last change).
+- **Ready to test** — a story in an open release with linked cases that still need running. Not *ready to
+  re-test*, which is a failed issue of a cut release that is done again.
+- **Ship room** — the screen that says whether a stack's open release can be cut, and what stands in the
+  way. It replaces the project Overview. Avoid: release dashboard, war room.
+- **Proof map** — the Ship room's view with one row per story and one mark per linked case.
+- **Focus runner** — the execution screen's focus mode: one case, no navigation bar. Avoid: test player.
+- **Story drawer** — the side sheet a board card opens: the story's tests, details and activity.
+- **Plan** (under More) — the Work screen's Backlog, Table, Timeline and Calendar views. Not a *test plan*
+  and not an implementation plan in `docs/plans/`. Avoid: Work (retired as the entry's name).

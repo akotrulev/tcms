@@ -1,0 +1,127 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Ship room</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f7f9fc}
+*{box-sizing:border-box}
+button,textarea{font:inherit;color:inherit}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0}
+ul,ol{padding:0;list-style:none}
+a{color:#2b6883}a:hover{color:#1f5169}
+</style>
+</head><body><div style="background: #f7f9fc; color: #16202e; font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif; font-size: 14px; line-height: 1.5">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; min-height: 52px; padding: 0 20px; background: #ffffff; border-bottom: 1px solid rgba(22, 32, 46, 0.14)">
+<button type="button" aria-label="Project: Storefront Web. Switch project" style="display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 8px 0 0; border: 0; background: transparent; font-size: 14px; font-weight: 600; color: #16202e; cursor: pointer"><span style="display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: #2f6f8f; color: #ffffff; font-size: 10px; font-weight: 600">SW</span>Storefront Web<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5d6b7f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="m6 9 6 6 6-6"></path></svg></button>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px">
+<a href="Main.html" style="display: inline-flex; align-items: center; gap: 6px; min-height: 52px; border-top: 2px solid transparent; border-bottom: 2px solid transparent; color: #4a586c; font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap">Today<span style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 11px; font-weight: 500; line-height: 1; background: rgba(22, 32, 46, 0.11); border-radius: 999px; padding: 3px 6px; color: #4a586c">5</span></a>
+<a href="Board.html" style="display: inline-flex; align-items: center; gap: 6px; min-height: 52px; border-top: 2px solid transparent; border-bottom: 2px solid transparent; color: #4a586c; font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap">Board</a>
+<a href="ShipRoom.html" aria-current="page" style="display: inline-flex; align-items: center; gap: 6px; min-height: 52px; border-top: 2px solid transparent; border-bottom: 2px solid #2b6883; color: #16202e; font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap">Ship room</a>
+<span aria-hidden="true" style="width: 1px; height: 20px; background: rgba(22, 32, 46, 0.14)"></span>
+<a href="#" style="display: inline-flex; align-items: center; min-height: 52px; color: #4a586c; font-size: 14px; font-weight: 400; text-decoration: none; white-space: nowrap">Test cases</a>
+<a href="#" style="display: inline-flex; align-items: center; min-height: 52px; color: #4a586c; font-size: 14px; font-weight: 400; text-decoration: none; white-space: nowrap">Releases</a>
+<a href="#" style="display: inline-flex; align-items: center; min-height: 52px; color: #4a586c; font-size: 14px; font-weight: 400; text-decoration: none; white-space: nowrap">More</a>
+</nav>
+<div style="margin-left: auto; display: flex; align-items: center; gap: 10px; min-height: 52px">
+<button type="button" style="display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 8px 0 10px; border: 1px solid rgba(22, 32, 46, 0.24); border-radius: 8px; background: #eef1f7; color: #5d6b7f; font-size: 13px; cursor: pointer"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>Search or jump to<span style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 11px; border: 1px solid rgba(22, 32, 46, 0.24); border-radius: 4px; padding: 1px 5px; color: #4a586c; margin-left: 14px">⌘K</span></button>
+<span role="img" aria-label="Aiko Tanaka" style="display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #1f6f6a; color: #ffffff; font-size: 11px; font-weight: 600; line-height: 1; flex: none">AT</span>
+</div>
+</header>
+<main style="max-width: 1200px; margin: 0 auto; padding: 24px 24px 48px; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px">
+<h1 style="font-size: 20px; font-weight: 600; line-height: 1.3">Web 2.4.0</h1>
+<span style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; color: #4a586c; white-space: nowrap">14 – 30 Dec · cut planned Wed 30 Dec · 3 working days left</span>
+<span style="margin-left: auto; display: inline-flex"><button type="button" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 28px; padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(22, 32, 46, 0.24); background: transparent; color: #16202e; font-size: 12px; font-weight: 500; line-height: 1.2; white-space: nowrap; text-decoration: none; cursor: pointer"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 15V4m-4 4 4-4 4 4"></path><path d="M5 13v6h14v-6"></path></svg>Share this status</button></span>
+</div>
+<section aria-label="Verdict" style="display: flex; flex-wrap: wrap; align-items: center; gap: 28px 48px; padding: 28px; border: 1px solid rgba(22, 32, 46, 0.14); border-radius: 16px; background: #ffffff; box-shadow: 0 6px 16px -6px rgba(22, 32, 46, 0.15)">
+<div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 12px">
+<span style="display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; line-height: 1.2; padding: 3px 8px 3px 6px; border: 1px solid rgba(22, 32, 46, 0.14); border-radius: 6px; background: #ffffff; color: #16202e; white-space: nowrap"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8a5f0d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 4 2.5 20h19z"></path><path d="M12 10v4m0 3v.01"></path></svg>Not ready to cut</span>
+<h2 style="font-size: 30px; font-weight: 600; line-height: 1.15; letter-spacing: -0.02em">4 things stand between this sprint and a release.</h2>
+<p style="color: #4a586c; max-width: 52ch">At today's pace the testing finishes on Tuesday. The two blocked items are the real risk to Wednesday's cut.</p>
+</div>
+<div style="flex: 1.15 1 420px; min-width: 0; display: flex; flex-wrap: wrap; gap: 20px 24px">
+<a href="Board.html" style="flex: 1 1 130px; min-width: 0; display: flex; flex-direction: column; gap: 8px; color: #16202e; text-decoration: none">
+<b style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 30px; font-weight: 600; line-height: 1; letter-spacing: -0.03em">5<span style="font-size: 16px; font-weight: 500; color: #4a586c">/12</span></b>
+<span role="img" aria-label="5 of 12" style="display: flex; gap: 1px; width: 100%; height: 8px; border-radius: 4px; overflow: hidden; background: rgba(22, 32, 46, 0.11); flex: none"><span style="flex: 5 1 0; background: #4b5b73"></span><span style="flex: 7 1 0; background: transparent"></span></span>
+<span style="display: flex; flex-direction: column"><strong style="font-size: 13px; font-weight: 600; line-height: 1.3">Built</strong><span style="font-size: 12px; color: #4a586c">in review or merged</span></span>
+</a>
+<a href="Proof.html" style="flex: 1 1 130px; min-width: 0; display: flex; flex-direction: column; gap: 8px; color: #16202e; text-decoration: none">
+<b style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 30px; font-weight: 600; line-height: 1; letter-spacing: -0.03em">3<span style="font-size: 16px; font-weight: 500; color: #4a586c">/12</span></b>
+<span role="img" aria-label="3 of 12" style="display: flex; gap: 1px; width: 100%; height: 8px; border-radius: 4px; overflow: hidden; background: rgba(22, 32, 46, 0.11); flex: none"><span style="flex: 3 1 0; background: #2c7a58"></span><span style="flex: 9 1 0; background: transparent"></span></span>
+<span style="display: flex; flex-direction: column"><strong style="font-size: 13px; font-weight: 600; line-height: 1.3">Proven</strong><span style="font-size: 12px; color: #4a586c">every case passed</span></span>
+</a>
+<a href="Board.html" style="flex: 1 1 130px; min-width: 0; display: flex; flex-direction: column; gap: 8px; color: #16202e; text-decoration: none">
+<b style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 30px; font-weight: 600; line-height: 1; letter-spacing: -0.03em">10<span style="font-size: 16px; font-weight: 500; color: #4a586c">/12</span></b>
+<span role="img" aria-label="10 of 12" style="display: flex; gap: 1px; width: 100%; height: 8px; border-radius: 4px; overflow: hidden; background: rgba(22, 32, 46, 0.11); flex: none"><span style="flex: 10 1 0; background: #2159d4"></span><span style="flex: 2 1 0; background: transparent"></span></span>
+<span style="display: flex; flex-direction: column"><strong style="font-size: 13px; font-weight: 600; line-height: 1.3">Unblocked</strong><span style="font-size: 12px; color: #4a586c">2 are waiting on others</span></span>
+</a>
+</div>
+</section>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 28px 40px">
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 28px">
+<section>
+<h3 style="font-size: 14px; font-weight: 600; line-height: 1.3; margin-bottom: 10px">What stands in the way, biggest first</h3>
+<ol style="background: #ffffff; border: 1px solid rgba(22, 32, 46, 0.14); border-radius: 12px; overflow: hidden">
+<li style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 14px 16px">
+<span style="display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: rgba(22, 32, 46, 0.07); font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; font-weight: 600; flex: none">1</span>
+<div style="flex: 1 1 260px; min-width: 0"><p style="font-weight: 600">2 items are blocked</p><p style="font-size: 13px; color: #4a586c"><span style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; color: #5d6b7f; white-space: nowrap">WEB-219</span> 4 days, on the pricing service. <span style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; color: #5d6b7f; white-space: nowrap">WEB-230</span> 9 days, on the sandbox.</p></div>
+<a href="Board.html" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 32px; padding: 6px 13px; border-radius: 8px; border: 1px solid rgba(22, 32, 46, 0.24); background: transparent; color: #16202e; font-size: 13px; font-weight: 500; line-height: 1.2; white-space: nowrap; text-decoration: none; cursor: pointer">Open both</a>
+</li>
+<li style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 14px 16px; border-top: 1px solid rgba(22, 32, 46, 0.14)">
+<span style="display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: rgba(22, 32, 46, 0.07); font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; font-weight: 600; flex: none">2</span>
+<div style="flex: 1 1 260px; min-width: 0"><p style="font-weight: 600">3 cases are failing</p><p style="font-size: 13px; color: #4a586c"><span style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; color: #5d6b7f; white-space: nowrap">WEB-214</span> <span style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; color: #5d6b7f; white-space: nowrap">WEB-212</span> <span style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; color: #5d6b7f; white-space: nowrap">WEB-219</span> One already has a fix waiting for a retest.</p></div>
+<a href="Proof.html" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 32px; padding: 6px 13px; border-radius: 8px; border: 1px solid rgba(22, 32, 46, 0.24); background: transparent; color: #16202e; font-size: 13px; font-weight: 500; line-height: 1.2; white-space: nowrap; text-decoration: none; cursor: pointer">See the failures</a>
+</li>
+<li style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 14px 16px; border-top: 1px solid rgba(22, 32, 46, 0.14)">
+<span style="display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: rgba(22, 32, 46, 0.07); font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; font-weight: 600; flex: none">3</span>
+<div style="flex: 1 1 260px; min-width: 0"><p style="font-weight: 600">12 cases have not been run</p><p style="font-size: 13px; color: #4a586c">About 1 h 40 min of testing. Aiko is the only tester on this sprint.</p></div>
+<a href="Proof.html" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 32px; padding: 6px 13px; border-radius: 8px; border: 1px solid rgba(22, 32, 46, 0.24); background: transparent; color: #16202e; font-size: 13px; font-weight: 500; line-height: 1.2; white-space: nowrap; text-decoration: none; cursor: pointer">Plan the run</a>
+</li>
+<li style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 14px 16px; border-top: 1px solid rgba(22, 32, 46, 0.14)">
+<span style="display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: rgba(22, 32, 46, 0.07); font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; font-weight: 600; flex: none">4</span>
+<div style="flex: 1 1 260px; min-width: 0"><p style="font-weight: 600">2 stories have no test case</p><p style="font-size: 13px; color: #4a586c"><span style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; color: #5d6b7f; white-space: nowrap">WEB-225</span> <span style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; color: #5d6b7f; white-space: nowrap">WEB-233</span> Neither can be proven until one is written.</p></div>
+<button type="button" style="display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 32px; padding: 6px 13px; border-radius: 8px; border: 1px solid rgba(22, 32, 46, 0.24); background: transparent; color: #16202e; font-size: 13px; font-weight: 500; line-height: 1.2; white-space: nowrap; text-decoration: none; cursor: pointer">Write cases</button>
+</li>
+</ol>
+</section>
+<section>
+<h3 style="font-size: 14px; font-weight: 600; line-height: 1.3; margin-bottom: 10px">Where the work is</h3>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<a href="Board.html" style="flex: 1 1 170px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid rgba(22, 32, 46, 0.14); border-radius: 12px; background: #ffffff; color: #16202e; text-decoration: none">
+<span style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; line-height: 1.2; color: #4a586c"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#646d7a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><circle cx="12" cy="12" r="9" stroke-dasharray="3 3.3"></circle></svg>To do</span>
+<b style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 26px; font-weight: 600; line-height: 1">3</b>
+<span style="display: flex; flex-wrap: wrap; gap: 2px 8px"><span style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; color: #5d6b7f; white-space: nowrap">WEB-233</span><span style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; color: #5d6b7f; white-space: nowrap">WEB-225</span><span style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; color: #5d6b7f; white-space: nowrap">WEB-228</span></span>
+<span style="font-size: 12px; color: #4a586c">2 have no test case</span>
+</a>
+<a href="Board.html" style="flex: 1 1 170px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid rgba(22, 32, 46, 0.14); border-radius: 12px; background: #ffffff; color: #16202e; text-decoration: none">
+<span style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; line-height: 1.2; color: #4a586c"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2159d4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><circle cx="12" cy="12" r="9"></circle><path d="M12 3a9 9 0 0 1 0 18z" fill="#2159d4" stroke="none"></path></svg>Working</span>
+<b style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 26px; font-weight: 600; line-height: 1">4</b>
+<span style="display: flex; flex-wrap: wrap; gap: 2px 8px"><span style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; color: #5d6b7f; white-space: nowrap">WEB-212</span><span style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; color: #5d6b7f; white-space: nowrap">WEB-219</span><span style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; color: #5d6b7f; white-space: nowrap">WEB-223</span><span style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; color: #5d6b7f; white-space: nowrap">WEB-230</span></span>
+<span style="font-size: 12px; color: #4a586c">2 blocked</span>
+</a>
+<a href="Board.html" style="flex: 1 1 170px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid rgba(22, 32, 46, 0.14); border-radius: 12px; background: #ffffff; color: #16202e; text-decoration: none">
+<span style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; line-height: 1.2; color: #4a586c"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a5f0d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>In review</span>
+<b style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 26px; font-weight: 600; line-height: 1">3</b>
+<span style="display: flex; flex-wrap: wrap; gap: 2px 8px"><span style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; color: #5d6b7f; white-space: nowrap">WEB-214</span><span style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; color: #5d6b7f; white-space: nowrap">WEB-221</span><span style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; color: #5d6b7f; white-space: nowrap">WEB-231</span></span>
+<span style="font-size: 12px; color: #4a586c">1 ready to test</span>
+</a>
+<a href="Board.html" style="flex: 1 1 170px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid rgba(22, 32, 46, 0.14); border-radius: 12px; background: #ffffff; color: #16202e; text-decoration: none">
+<span style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; line-height: 1.2; color: #4a586c"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4b5b73" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12.5 2.5 2.5 4.5-5"></path></svg>Done</span>
+<b style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 26px; font-weight: 600; line-height: 1">2</b>
+<span style="display: flex; flex-wrap: wrap; gap: 2px 8px"><span style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; color: #5d6b7f; white-space: nowrap">WEB-207</span><span style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; color: #5d6b7f; white-space: nowrap">WEB-226</span></span>
+<span style="font-size: 12px; color: #4a586c">both proven</span>
+</a>
+</div>
+</section>
+</div>
+<aside aria-label="Since yesterday" style="flex: 1 1 280px; min-width: 0">
+<h3 style="font-size: 14px; font-weight: 600; line-height: 1.3; margin-bottom: 10px">Since yesterday's stand-up</h3>
+<ul>
+<li style="display: flex; gap: 8px; align-items: flex-start; padding: 0 0 8px; font-size: 13px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2c7a58" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12.5 2.5 2.5 4.5-5"></path></svg><span>4 more cases passed, all on rc.3</span></li>
+<li style="display: flex; gap: 8px; align-items: flex-start; padding: 8px 0; border-top: 1px solid rgba(22, 32, 46, 0.14); font-size: 13px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#bd3a2b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><circle cx="12" cy="12" r="9"></circle><path d="m9 9 6 6m0-6-6 6"></path></svg><span><span style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; color: #5d6b7f; white-space: nowrap">C-1064</span> failed on rc.2, and its fix merged this morning</span></li>
+<li style="display: flex; gap: 8px; align-items: flex-start; padding: 8px 0; border-top: 1px solid rgba(22, 32, 46, 0.14); font-size: 13px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a5f0d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg><span><span style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; color: #5d6b7f; white-space: nowrap">WEB-214</span> and <span style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; color: #5d6b7f; white-space: nowrap">WEB-231</span> moved to In review</span></li>
+<li style="display: flex; gap: 8px; align-items: flex-start; padding: 8px 0; border-top: 1px solid rgba(22, 32, 46, 0.14); font-size: 13px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8a5f0d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><circle cx="12" cy="12" r="9"></circle><path d="m5.6 5.6 12.8 12.8"></path></svg><span><span style="font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 12px; color: #5d6b7f; white-space: nowrap">WEB-230</span> is still blocked, day 9</span></li>
+<li style="display: flex; gap: 8px; align-items: flex-start; padding: 8px 0; border-top: 1px solid rgba(22, 32, 46, 0.14); font-size: 13px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5d6b7f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg><span>Nothing was added to the sprint</span></li>
+</ul>
+</aside>
+</div>
+</main>
+</div></body></html>
