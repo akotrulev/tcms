@@ -93,6 +93,7 @@ function Board({ projectId }: { projectId: string }) {
       shows: (card) => inStack(card) && (!applied || matchesChip(applied, card, facts)),
       stackId,
       proofOf: facts.proofOf,
+      proofKnown,
       drawerFor: (card) => {
         if (card.typeLevel === 'EPIC') return undefined;
         const next = new URLSearchParams(params);
@@ -100,7 +101,7 @@ function Board({ projectId }: { projectId: string }) {
         return `?${next.toString()}`;
       },
     }),
-    [inStack, applied, facts, stackId, params],
+    [inStack, applied, facts, proofKnown, stackId, params],
   );
 
   const inView = [...cardByKey.values()].filter(inStack);

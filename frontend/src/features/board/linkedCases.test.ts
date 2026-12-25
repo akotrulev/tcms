@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { aLinkedCasesSummary } from '../../test/fixtures'
-import { describeLinkedCases, sumLinkedCases } from './linkedCases'
+import { aLinkedCasesSummary, aProofCase, aProofIssue } from '../../test/fixtures'
+import { describeLinkedCases, sumLinkedCases, sumProofCases } from './linkedCases'
 
 /**
  * 021 §2.7 and render note 22 — the three zeroes.
@@ -124,5 +124,53 @@ describe('A column’s summed linked cases (023 D8)', () => {
       aLinkedCasesSummary({ total: 2, passing: 0, failing: 0, blocked: 0, notRun: 2 }),
     ])
     expect(describeLinkedCases(sum)?.headline).toBe('0/5 run')
+  })
+})
+
+describe('A column’s figure from the release proof', () => {
+  const storyWith = (key: string, ...outcomes: Parameters<typeof aProofCase>[0][]) =>
+    aProofIssue({ key, cases: outcomes.map((overrides) => aProofCase(overrides)) })
+
+  it.each([
+    ['PASSED', 'passing'],
+    ['FAILED', 'failing'],
+    ['BLOCKED_OR_SKIPPED', 'blocked'],
+    ['NOT_RUN', 'notRun'],
+    ['STALE', 'notRun'],
+  ] as const)('counts a %s case as %s', (outcome, bucket) => {
+    expect(sumProofCases([storyWith('PRJ-1', { outcome })])).toEqual({
+      total: 1,
+      passing: 0,
+      failing: 0,
+      blocked: 0,
+      notRun: 0,
+      [bucket]: 1,
+    })
+  })
+
+  it('adds nothing for a story with no case', () => {
+    expect(sumProofCases([storyWith('PRJ-1'), storyWith('PRJ-2', { outcome: 'PASSED' })])).toEqual({
+      total: 1,
+      passing: 1,
+      failing: 0,
+      blocked: 0,
+      notRun: 0,
+    })
+  })
+
+  it('counts a case two stories share under each of them', () => {
+    const shared = { caseId: 'c1', caseKey: 'TC-1', outcome: 'PASSED' } as const
+
+    expect(sumProofCases([storyWith('PRJ-1', shared), storyWith('PRJ-2', shared)])).toEqual({
+      total: 2,
+      passing: 2,
+      failing: 0,
+      blocked: 0,
+      notRun: 0,
+    })
+  })
+
+  it('is an empty sum for no story, which draws no row', () => {
+    expect(sumProofCases([])).toEqual({ total: 0, passing: 0, failing: 0, blocked: 0, notRun: 0 })
   })
 })

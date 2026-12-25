@@ -1,5 +1,5 @@
 import type { BadgeTone } from '../../components/kit';
-import type { LinkedCasesSummary } from '../../api/types';
+import type { LinkedCasesSummary, ProofCase, ProofIssue } from '../../api/types';
 
 /**
  * How a card's linked-case roll-up reads — the QA card face's line (021 §2.7, T8, render note 22).
@@ -100,4 +100,26 @@ export function sumLinkedCases(
     }),
     { total: 0, passing: 0, failing: 0, blocked: 0, notRun: 0 },
   );
+}
+
+/** The buckets the sprint strip's totals draw: a result from before the last change is not run. */
+const BUCKET_OF = {
+  PASSED: 'passing',
+  FAILED: 'failing',
+  BLOCKED_OR_SKIPPED: 'blocked',
+  NOT_RUN: 'notRun',
+  STALE: 'notRun',
+} satisfies Record<ProofCase['outcome'], keyof LinkedCasesSummary>;
+
+/**
+ * A column's figure on the Board page (051 follow-up): the stories' cases by their results for the
+ * open release. A case linked to two stories is counted under each, as the release's totals are.
+ */
+export function sumProofCases(issues: readonly ProofIssue[]): LinkedCasesSummary {
+  const sum = { total: 0, passing: 0, failing: 0, blocked: 0, notRun: 0 };
+  for (const { outcome } of issues.flatMap((issue) => issue.cases)) {
+    sum.total += 1;
+    sum[BUCKET_OF[outcome]] += 1;
+  }
+  return sum;
 }

@@ -36,7 +36,7 @@ import { toast } from '../../notifications/toast';
 import { AskProposalDialog } from './AskProposalDialog';
 import { BlockDialog } from './BlockDialog';
 import { BoardCardFace } from './BoardCardFace';
-import { useBoardFrame } from './boardFrame';
+import { useBoardFrame, type BoardFrame } from './boardFrame';
 import { BlockActionsContext, type BlockActions } from './blockActions';
 import { ColumnHeader } from './ColumnHeader';
 import { CutButton } from './CutButton';
@@ -45,7 +45,7 @@ import { PickStackDialog } from './PickStackDialog';
 import { RefinementCardsContext } from './refinementCards';
 import { Swimlane } from './Swimlane';
 import { useBoardRefinement } from './useBoardRefinement';
-import { sumLinkedCases } from './linkedCases';
+import { sumLinkedCases, sumProofCases } from './linkedCases';
 import { groupFirst } from './boardCollision';
 import { boardKeyboardCoordinates } from './boardKeyboard';
 import { groomsWork, inProgressRuns, planMove, serverColumnsOf, type DropTarget } from './cardMove';
@@ -686,9 +686,8 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
                               breach={contents.breaches.find(
                                 (breach) => breach.columnId === column.id,
                               )}
-                              health={sumLinkedCases(
-                                healthCardsIn(column.id, open).map((card) => card.linkedCases),
-                              )}
+                              health={healthOf(healthCardsIn(column.id, open), frame)}
+                              ofRelease={frame !== null}
                               joined={contents.swimlaneBy === 'NONE'}
                               create={column.release || column.intoRelease ? undefined : { projectId }}
                               place={runs.length > 0 ? { gridRow: 2 } : undefined}
@@ -831,6 +830,16 @@ function rowsShutIn(shut: ReadonlySet<string>, laneId: string): ReadonlySet<stri
 /** The cards drawn in one column across the expanded lanes. */
 function healthCardsIn(columnId: string, open: readonly OpenLane[]): BoardIssueCard[] {
   return open.flatMap((entry) => entry.cards.filter((card) => card.columnId === columnId));
+}
+
+/**
+ * A column's figure. Inside the Board page's frame it comes from the release proof and from nothing
+ * else; a refinement board has no release, so it sums what the cards were served.
+ */
+function healthOf(cards: readonly BoardIssueCard[], frame: BoardFrame | null) {
+  if (frame === null) return sumLinkedCases(cards.map((card) => card.linkedCases));
+  if (!frame.proofKnown) return null;
+  return sumProofCases(cards.flatMap((card) => frame.proofOf(card.key) ?? []));
 }
 
 /** Cards drawn in one column across the expanded lanes, or every drawn card when `columnId` is null. */
