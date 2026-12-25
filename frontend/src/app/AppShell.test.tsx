@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useLocation } from 'react-router-dom'
+import { Route, Routes, useLocation } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { api } from '../api/client'
 import type { PermissionKey, Project } from '../api/types'
@@ -425,6 +425,44 @@ describe('AppShell — the project switcher', () => {
     await user.click(screen.getByTestId('Nav.ProjectSwitcher'))
     await user.click(await screen.findByTestId('Nav.ProjectSwitcher.AllProjects'))
     await waitFor(() => expect(screen.getByTestId('Probe.Location')).toHaveTextContent(/^\/projects$/))
+  })
+})
+
+describe('AppShell — the project an address that names none is framed by', () => {
+  const archived = (value: Project): Project => ({ ...value, archived: true })
+  const OLD = archived(PROJECTS[0])
+  const switcherNames = (name: string) =>
+    waitFor(() =>
+      expect(screen.getByTestId('Nav.ProjectSwitcher')).toHaveAccessibleName(`Project: ${name}. Switch project`),
+    )
+
+  it('skips an archived project listed first', async () => {
+    renderShell('/', [], [OLD, PROJECTS[1]])
+    await barReady()
+
+    await switcherNames('Mobile App')
+    expect(tabs().getByRole('link', { name: 'Board' })).toHaveAttribute('href', `/projects/${MOB}/board`)
+  })
+
+  it('takes the first when every project is archived', async () => {
+    renderShell('/', [], [OLD, archived(PROJECTS[1])])
+    await barReady()
+
+    await switcherNames('Online Banking')
+  })
+
+  it('keeps an archived project the address names', async () => {
+    mockReads([], [PROJECTS[1], OLD])
+    render(
+      <TestProviders client={createTestQueryClient()} route={`/projects/${OLB}/cases`} userId="user-1">
+        <Routes>
+          <Route path="/projects/:projectId/*" element={<AppShell />} />
+        </Routes>
+      </TestProviders>,
+    )
+    await barReady()
+
+    await switcherNames('Online Banking')
   })
 })
 

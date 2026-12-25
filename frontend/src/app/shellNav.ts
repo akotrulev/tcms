@@ -73,16 +73,20 @@ export function visibleEntries(
  * render a complete project that was never there. `ProjectGuard` diverts a wrong address before
  * the pages render; this is the other half, because the shell draws outside the routed area and
  * would otherwise still be asserting it while the not-found screen says the opposite.
+ *
+ * An address that names no project frames the first one that is not archived, and the first one only
+ * when all are. An archived project the address names is still the one framed.
  */
 export function useActiveProject(): { projects: Project[]; activeProjectId: string | undefined } {
   const { projectId } = useParams();
   const projects = useProjects();
 
   const known = projects.data?.some((p) => p.id === projectId) ?? true;
+  const fallback = projects.data?.find((p) => !p.archived) ?? projects.data?.[0];
 
   return {
     projects: projects.data ?? [],
-    activeProjectId: (known ? projectId : undefined) ?? projects.data?.[0]?.id,
+    activeProjectId: (known ? projectId : undefined) ?? fallback?.id,
   };
 }
 
