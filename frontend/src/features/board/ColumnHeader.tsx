@@ -189,7 +189,9 @@ export function ColumnHeader({
             {line.headline}
           </span>
           {line.blocked > 0 && (
-            <span className="text-[color:var(--color-blocked)]">{`${line.blocked} blocked`}</span>
+            <span className="text-[color:var(--color-blocked)]">
+              {`${line.blocked} ${ofRelease ? 'blocked or skipped' : 'blocked'}`}
+            </span>
           )}
           <ResultBar
             className="min-w-0 flex-1"

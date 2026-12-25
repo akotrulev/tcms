@@ -496,6 +496,21 @@ describe('a column’s figure on the Board', () => {
     expect(within(strip).getByRole('img')).toHaveAccessibleName('1 passed, 1 failed, 2 untested of 4')
   })
 
+  it('names a blocked or skipped case as the strip does', async () => {
+    open(`${BOARD_PATH}?stack=st1`, {
+      cards: SERVED_ELSEWHERE,
+      web: webProof({
+        cases: [
+          caseRow(1, 'A saved card pays', { outcome: 'PASSED' }),
+          caseRow(2, 'An expired card is refused', { outcome: 'BLOCKED_OR_SKIPPED' }),
+        ],
+      }),
+    })
+    await arrived()
+
+    expect(figureOf('In release')).toHaveTextContent('1 blocked or skipped')
+  })
+
   it('adds nothing for a card that is in no open release', async () => {
     open(BOARD_PATH, { cards: SERVED_ELSEWHERE })
     await arrived()
