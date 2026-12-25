@@ -3668,3 +3668,134 @@ export function aiShare(overrides: Partial<Schemas['AiShare']> = {}): Schemas['A
     ...overrides,
   };
 }
+
+// --- sprint and testing workspace (plan 051) ---
+
+/** A failed issue that waits on the reader, as Today reads it: no cases to run. */
+export function todayItem(overrides: Partial<Schemas['TodayItem']> = {}): Schemas['TodayItem'] {
+  return {
+    ...needsYouItem(),
+    kind: 'VERDICT_FAILED',
+    tier: 2,
+    stackName: 'Web',
+    releaseVersion: '2.4',
+    targetDate: null,
+    casesToRun: null,
+    estimatedSec: null,
+    testRunId: null,
+    ...overrides,
+  };
+}
+
+/** Nothing is next. */
+export function today(overrides: Partial<Schemas['Today']> = {}): Schemas['Today'] {
+  return {
+    nextUp: null,
+    yours: [],
+    open: [],
+    yoursTotal: 0,
+    openTotal: 0,
+    ...overrides,
+  };
+}
+
+/** A linked case with no result for the release: the result members are null together. */
+export function proofCase(overrides: Partial<Schemas['ProofCase']> = {}): Schemas['ProofCase'] {
+  return {
+    caseId: IDS.case,
+    caseKey: 'TC-42',
+    title: 'Login works',
+    lifecycleStatus: 'APPROVED',
+    outcome: 'NOT_RUN',
+    runId: null,
+    runKey: null,
+    executionId: null,
+    build: null,
+    executedBy: null,
+    executedAt: null,
+    estimatedDurationSec: null,
+    ...overrides,
+  };
+}
+
+/** A counted issue with no linked case. */
+export function proofIssue(overrides: Partial<Schemas['ProofIssue']> = {}): Schemas['ProofIssue'] {
+  return {
+    key: 'OLB-12',
+    title: 'Sign-out clears the session',
+    typeName: 'Story',
+    statusName: 'To do',
+    statusRole: null,
+    assignee: null,
+    blocked: false,
+    releaseState: 'TARGETING',
+    proof: 'NO_CASES',
+    cases: [],
+    openRun: null,
+    ...overrides,
+  };
+}
+
+export function proofTotals(
+  overrides: Partial<Schemas['ProofTotals']> = {},
+): Schemas['ProofTotals'] {
+  return {
+    issues: 0,
+    built: 0,
+    proven: 0,
+    failing: 0,
+    toTest: 0,
+    noCases: 0,
+    blocked: 0,
+    cases: { total: 0, passed: 0, failed: 0, blockedOrSkipped: 0, notRun: 0, stale: 0 },
+    ...overrides,
+  };
+}
+
+/** An open release with no counted issue, so not tested. */
+export function releaseProof(
+  overrides: Partial<Schemas['ReleaseProof']> = {},
+): Schemas['ReleaseProof'] {
+  return {
+    releaseId: IDS.release,
+    projectId: IDS.project,
+    stackId: IDS.stack,
+    stackName: 'Web',
+    version: '2.4',
+    status: 'OPEN',
+    targetDate: null,
+    openedAt: NOW,
+    verdict: 'NOT_TESTED',
+    totals: proofTotals(),
+    issues: [],
+    ...overrides,
+  };
+}
+
+/** An issue targeted at the release. */
+export function releaseChange(
+  overrides: Partial<Schemas['ReleaseChange']> = {},
+): Schemas['ReleaseChange'] {
+  return {
+    kind: 'ISSUE_ADDED',
+    at: NOW,
+    by: homeActor(),
+    issueKey: 'OLB-12',
+    caseKey: null,
+    title: 'Sign-out clears the session',
+    ...overrides,
+  };
+}
+
+/** Nothing changed since the previous working day. */
+export function releaseChanges(
+  overrides: Partial<Schemas['ReleaseChanges']> = {},
+): Schemas['ReleaseChanges'] {
+  return {
+    from: '2026-08-07T00:00:00Z',
+    to: NOW,
+    items: [],
+    total: 0,
+    ...overrides,
+  };
+}

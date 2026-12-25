@@ -1493,3 +1493,18 @@ export type ShareWeek = S['ShareWeek'];
 export type Baseline = S['Baseline'];
 export type ProjectAiShare = S['ProjectAiShare'];
 export type AiShare = S['AiShare'];
+
+// --- sprint and testing workspace (plan 051) ---
+export type TodayKind = S['TodayKind'];
+export type TodayItem = S['TodayItem'];
+export type Today = S['Today'];
+export type ProofState = S['ProofState'];
+export type ProofVerdict = S['ProofVerdict'];
+export type ReleaseCaseOutcome = S['ReleaseCaseOutcome'];
+export type ProofCase = S['ProofCase'];
+export type ProofIssue = S['ProofIssue'];
+export type ProofTotals = S['ProofTotals'];
+export type ReleaseProof = S['ReleaseProof'];
+export type ReleaseChangeKind = S['ReleaseChangeKind'];
+export type ReleaseChange = S['ReleaseChange'];
+export type ReleaseChanges = S['ReleaseChanges'];

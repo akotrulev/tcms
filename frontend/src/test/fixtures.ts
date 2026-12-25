@@ -120,6 +120,14 @@ import type {
   HomeActor,
   NeedsYouItem,
   NeedsYou,
+  TodayItem,
+  Today,
+  ProofCase,
+  ProofIssue,
+  ProofTotals,
+  ReleaseProof,
+  ReleaseChange,
+  ReleaseChanges,
   HomeIssue,
   HomeRelease,
   HomeRun,
@@ -4296,6 +4304,129 @@ export function anAiShare(overrides: Partial<AiShare> = {}): AiShare {
     last30Days: aChangeCounts(),
     weeks: twelveShareWeeks(),
     projects: [],
+    ...overrides,
+  }
+}
+
+/* ------------------------------------- sprint and testing workspace (051) ---- */
+
+/** A failed issue that waits on the reader, as Today reads it: no cases to run. */
+export function aTodayItem(overrides: Partial<TodayItem> = {}): TodayItem {
+  return {
+    ...aNeedsYouItem(),
+    kind: 'VERDICT_FAILED',
+    tier: 2,
+    stackName: 'Web',
+    releaseVersion: '1.0',
+    targetDate: null,
+    casesToRun: null,
+    estimatedSec: null,
+    testRunId: null,
+    ...overrides,
+  }
+}
+
+/** Nothing is next. */
+export function aToday(overrides: Partial<Today> = {}): Today {
+  return {
+    nextUp: null,
+    yours: [],
+    open: [],
+    yoursTotal: 0,
+    openTotal: 0,
+    ...overrides,
+  }
+}
+
+/** A linked case with no result for the release: the result members are null together. */
+export function aProofCase(overrides: Partial<ProofCase> = {}): ProofCase {
+  return {
+    caseId: 'c1',
+    caseKey: 'TC-1',
+    title: 'A case',
+    lifecycleStatus: 'APPROVED',
+    outcome: 'NOT_RUN',
+    runId: null,
+    runKey: null,
+    executionId: null,
+    build: null,
+    executedBy: null,
+    executedAt: null,
+    estimatedDurationSec: null,
+    ...overrides,
+  }
+}
+
+/** A counted issue with no linked case. */
+export function aProofIssue(overrides: Partial<ProofIssue> = {}): ProofIssue {
+  return {
+    key: 'PRJ-1',
+    title: 'Sign-out clears the session',
+    typeName: 'Story',
+    statusName: 'To do',
+    statusRole: null,
+    assignee: null,
+    blocked: false,
+    releaseState: 'TARGETING',
+    proof: 'NO_CASES',
+    cases: [],
+    openRun: null,
+    ...overrides,
+  }
+}
+
+export function aProofTotals(overrides: Partial<ProofTotals> = {}): ProofTotals {
+  return {
+    issues: 0,
+    built: 0,
+    proven: 0,
+    failing: 0,
+    toTest: 0,
+    noCases: 0,
+    blocked: 0,
+    cases: { total: 0, passed: 0, failed: 0, blockedOrSkipped: 0, notRun: 0, stale: 0 },
+    ...overrides,
+  }
+}
+
+/** An open release with no counted issue, so not tested. */
+export function aReleaseProof(overrides: Partial<ReleaseProof> = {}): ReleaseProof {
+  return {
+    releaseId: 'rel1',
+    projectId: 'p1',
+    stackId: 'st1',
+    stackName: 'Web',
+    version: '1.0',
+    status: 'OPEN',
+    targetDate: null,
+    openedAt: AT,
+    verdict: 'NOT_TESTED',
+    totals: aProofTotals(),
+    issues: [],
+    ...overrides,
+  }
+}
+
+/** An issue targeted at the release. */
+export function aReleaseChange(overrides: Partial<ReleaseChange> = {}): ReleaseChange {
+  return {
+    kind: 'ISSUE_ADDED',
+    at: AT,
+    by: aHomeActor(),
+    issueKey: 'PRJ-1',
+    caseKey: null,
+    title: 'Sign-out clears the session',
+    ...overrides,
+  }
+}
+
+/** Nothing changed since the previous working day. */
+export function aReleaseChanges(overrides: Partial<ReleaseChanges> = {}): ReleaseChanges {
+  return {
+    from: '2025-12-31T00:00:00Z',
+    to: AT,
+    items: [],
+    total: 0,
     ...overrides,
   }
 }

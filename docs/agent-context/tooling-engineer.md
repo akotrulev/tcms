@@ -1,5 +1,11 @@
 # tooling-engineer — orientation cache
 
+2026-12-25, 051 C1 (on `442fba58`): `openapi.yaml` carries `getToday`, `getReleaseProof`, `getReleaseChanges`; 13 schemas
+(the 12 plus `ReleaseCaseOutcome`, lifted out of `ReleaseCase.outcome` under the name ContractGen already gave the C#
+enum). No adapter change (plan 051 D8: no CLI or MCP tool). Factories `today…` / `proof…` / `releaseProof` / `releaseChange…`
+in the packages' fixtures, `aToday…` / `aProof…` in the web's. SDK and parser not re-read. `Tcms.ContractGen.Tests` red
+until 051 B1 regenerates.
+
 2026-12-23, 049 T1 (on `b6f61062`, uncommitted tree): `tcms_read_home` / `tcms_write_digest` in `mcp/src/home.ts`,
 `tcms home` in `cli/src/{reads,home}.ts`, `HOME_PERIODS` in `client/src/core/home.ts`; 65 tools, 124 commands.
 `@modelcontextprotocol/sdk` 1.32.1. A new tool also moves: `writes.test.ts`'s tool count, `writeConformance`'s
