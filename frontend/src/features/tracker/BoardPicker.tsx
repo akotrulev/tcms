@@ -16,7 +16,7 @@ import { useWorkFilter } from '../board/useWorkFilter';
 const TEST_ID = 'WorkTable.BoardPicker';
 
 /**
- * The Work page's lead on the Board view: which board, and what is waiting on the others.
+ * The Board page's lead: which board, and what is waiting on the others.
  *
  * The badge is the count of cards in a board's first column, never a total. A board with no answer
  * yet has no entry in `waiting`, so it draws nothing rather than a zero that turns into a number.
@@ -59,7 +59,6 @@ export function BoardPicker({ projectId, activeBoardId }: { projectId: string; a
       <DropdownMenuContent align="start" className="min-w-[240px]">
         {(boards.data ?? []).map((board) => {
           const to = new URLSearchParams(params);
-          to.set('view', 'board');
           to.set('board', board.id);
           const on = board.id === activeBoardId;
           const waiting = doors.waiting[board.id] ?? 0;

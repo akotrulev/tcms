@@ -36,6 +36,7 @@ import { toast } from '../../notifications/toast';
 import { AskProposalDialog } from './AskProposalDialog';
 import { BlockDialog } from './BlockDialog';
 import { BoardCardFace } from './BoardCardFace';
+import { useBoardFrame } from './boardFrame';
 import { BlockActionsContext, type BlockActions } from './blockActions';
 import { ColumnHeader } from './ColumnHeader';
 import { CutButton } from './CutButton';
@@ -200,6 +201,8 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
   const members = useProjectMembers(projectId, true);
   const move = useMoveCard(boardId, projectId);
   const unblock = useUnblockIssue();
+  /* Plan 051: the Board page's stack and chip narrowing; null on a refinement board. */
+  const frame = useBoardFrame();
 
   const stacks = useStacks(projectId);
   const stackChips = (stacks.data?.length ?? 0) > 1;
@@ -237,14 +240,15 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
       const mine = lane.key !== null && epics.has(lane.key)
         ? [epics.get(lane.key) as BoardIssueCard, ...own]
         : own;
+      const drawn = frame ? mine.filter(frame.shows) : mine;
       return {
         lane,
         id: lane.key ?? NO_LANE,
-        cards: mine,
-        shape: laneRowsOf(mine, contents.swimlaneBy),
+        cards: drawn,
+        shape: laneRowsOf(drawn, contents.swimlaneBy),
       };
     });
-  }, [cards.data]);
+  }, [cards.data, frame]);
 
   const open = useMemo(() => lanes.filter((entry) => !collapsed.has(entry.id)), [lanes, collapsed]);
 
@@ -413,7 +417,8 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
 
   /*
     Plan 041. A group is one lane's share of the stack, so "nothing to cut" is asked of every lane;
-    and never under a filter, where an empty group may only be a hidden one.
+    and never under a filter, where an empty group may only be a hidden one. Every card the server
+    answered is asked, not the ones a chip leaves drawn (051).
   */
   const cutAction = (release: BoardOpenRelease) => (
     <CutButton
@@ -421,8 +426,8 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
       release={release}
       empty={
         applied.length === 0
-        && !lanes.some((entry) =>
-          entry.cards.some((card) => card.releaseState === 'IN' && card.stack?.id === release.stackId),
+        && !cards.data?.lanes.some((lane) =>
+          lane.cards.some((card) => card.releaseState === 'IN' && card.stack?.id === release.stackId),
         )
       }
     />
@@ -702,7 +707,11 @@ export function ProjectBoardView({ projectId }: { projectId: string }) {
                                 swimlaneBy={contents.swimlaneBy}
                                 shape={entry.shape}
                                 columns={columns}
-                                openReleases={contents.openReleases}
+                                openReleases={
+                                  frame?.stackId
+                                    ? contents.openReleases.filter((r) => r.stackId === frame.stackId)
+                                    : contents.openReleases
+                                }
                                 groupAction={mayCut ? cutAction : undefined}
                                 cellId={cellId}
                                 groupCellId={groupCellId}

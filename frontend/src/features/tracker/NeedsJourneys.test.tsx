@@ -61,6 +61,7 @@ import {
   aProjectWorkflow,
   aRelease,
   aReleaseContents,
+  aReleaseProof,
   aReleaseIssue,
   aReleaseReadiness,
   aReleaseSummary,
@@ -257,6 +258,8 @@ function read(path: string): unknown {
     return aReleaseReadiness({ releaseId: 'rel1', status: world.release.status })
   }
   if (bare === '/releases/rel1/contents') return world.contents
+  const proven = /^\/releases\/(rel\d)\/proof$/.exec(bare)?.[1]
+  if (proven) return aReleaseProof({ releaseId: proven })
   const previewed = /^\/releases\/(rel\d)\/cut-preview$/.exec(bare)?.[1] as ReleaseId | undefined
   if (previewed && world.previews[previewed]) return world.previews[previewed]
 
@@ -541,7 +544,7 @@ describe('Issues that ship together (plan 042)', () => {
         card('API-8', { neededBy: [aCardNeed({ key: 'WEB-13' }), aCardNeed({ key: 'WEB-14' })] }),
       ],
     })
-    open('/projects/p1/work?view=board')
+    open('/projects/p1/board')
 
     const one = await screen.findByTestId('ProjectBoard.Card.WEB-12.Needs')
     expect(one).toHaveTextContent('Needs API-7')

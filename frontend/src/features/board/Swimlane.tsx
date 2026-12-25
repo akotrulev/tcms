@@ -498,7 +498,7 @@ function Elsewhere({
 }) {
   if (elsewhere.length === 0) return null;
   const total = elsewhere.reduce((sum, entry) => sum + entry.count, 0);
-  const link = (boardId: string) => `/projects/${projectId}/work?view=board&board=${boardId}`;
+  const link = (boardId: string) => `/projects/${projectId}/board?board=${boardId}`;
 
   if (elsewhere.length === 1) {
     return (

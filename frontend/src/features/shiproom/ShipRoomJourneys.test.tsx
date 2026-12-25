@@ -82,6 +82,7 @@ function read(path: string): unknown {
   if (bare === '/projects') return [PROJECT]
   if (bare === '/projects/p1') return PROJECT
   if (bare === '/projects/p1/stacks') return world.stacks
+  if (bare === '/projects/p1/boards' || bare === '/projects/p1/members' || bare === '/projects/p1/labels') return []
   if (bare === '/projects/p1/runs/r9') return MADE
   if (bare === '/releases/rel1/proof') {
     if (world.proof === 'failing') throw new ApiError(500, 'Server Error')

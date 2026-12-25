@@ -1,8 +1,7 @@
-import { CalendarDays, GanttChart, Kanban, ListOrdered, Table2 } from 'lucide-react';
+import { CalendarDays, GanttChart, ListOrdered, Table2 } from 'lucide-react';
 import { useMemo } from 'react';
-import { Link as RouterLink, useParams, useSearchParams } from 'react-router-dom';
+import { Link as RouterLink, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import {
-  useBoards,
   useIssueTimeRollups,
   useIssues,
   useProject,
@@ -43,14 +42,12 @@ import { formatHours, plural } from '../../lib/format';
 import { issueLevels } from '../../lib/labels';
 import { NativeSelect } from '../../components/ui/native-select';
 import { BacklogView } from '../board/BacklogView';
-import { ProjectBoardView } from '../board/ProjectBoardView';
 import { useIssueFilterChips, useWorkFilter } from '../board/useWorkFilter';
 import { CalendarView } from '../releases/CalendarView';
 import { RoadmapView } from '../releases/RoadmapView';
 import { StatusBadge } from './StatusBadge';
 import { AiEligibleMarker } from './AiEligibleMarker';
 import { TypeIcon } from './TypeIcon';
-import { BoardPicker } from './BoardPicker';
 import {
   WorkStripActions,
   WorkStripActionsProvider,
@@ -110,9 +107,11 @@ const TEST_ID = 'WorkTable';
  * boards gets three segments and a project with one gets one, because a board is a thing somebody
  * configured rather than a fixed view of the product — and nothing here spells "PM", "Dev" or "QA",
  * which are the names §2.4's seed happens to use.
+ *
+ * → superseded (051): the board has a page of its own, `features/board/SprintBoardPage.tsx`, and
+ * `?view=board` redirects there.
  */
 const VIEWS = [
-  { id: 'board', label: 'Board', icon: Kanban },
   { id: 'backlog', label: 'Backlog', icon: ListOrdered },
   { id: 'table', label: 'Table', icon: Table2 },
   { id: 'timeline', label: 'Timeline', icon: GanttChart },
@@ -149,6 +148,20 @@ type ColumnId = (typeof COLUMNS)[number]['id'];
 const ALL_COLUMNS = COLUMNS.map((column) => column.id);
 
 export function WorkTablePage() {
+  const { projectId = '' } = useParams();
+  const [params] = useSearchParams();
+
+  if (params.get('view') === 'board') {
+    const rest = new URLSearchParams(params);
+    rest.delete('view');
+    return (
+      <Navigate
+        replace
+        to={{ pathname: `/projects/${projectId}/board`, search: rest.toString() }}
+      />
+    );
+  }
+
   return (
     <WorkStripActionsProvider>
       <WorkTableBody />
@@ -240,16 +253,7 @@ function WorkTableBody() {
     [rollups.data],
   );
 
-  /*
-    021 D-f — the strip's first segments are the project's boards. `listBoards` orders by the
-    `position` V13 added (it had none, and alphabetical would have put Dev before PM), so the order
-    here is the order the server sent and nothing re-sorts it.
-  */
-  const boards = useBoards(projectId);
-  const activeBoardId =
-    view === 'board' ? params.get('board') ?? boards.data?.[0]?.id ?? '' : '';
-
-  const current = VIEWS.find((entry) => entry.id === view) ?? VIEWS[2];
+  const current = VIEWS.find((entry) => entry.id === view) ?? VIEWS[1];
 
   return (
     <div>
@@ -257,14 +261,13 @@ function WorkTableBody() {
         title="Plan"
         documentTitle={project.data ? `Plan · ${project.data.name}` : 'Plan'}
         testId={`${TEST_ID}.Header`}
-        lead={view === 'board' ? <BoardPicker projectId={projectId} activeBoardId={activeBoardId} /> : undefined}
         views={
           <nav aria-label="Work views" data-testid={`${TEST_ID}.Views`} className={segmentTrackClass}>
             {VIEWS.map((entry) => {
               const to = new URLSearchParams(params);
               to.set('view', entry.id);
               /* A view is not a board, so the board a reader last looked at does not travel with it. */
-              if (entry.id !== 'board') to.delete('board');
+              to.delete('board');
               const on = entry.id === current.id;
               const Icon = entry.icon;
               return (
@@ -285,15 +288,7 @@ function WorkTableBody() {
         actions={<WorkStripActionsTarget />}
       />
 
-      {/*
-        The board is a view of this screen, not a screen of its own — D34, and the reason the filter
-        lives in the query string: switching to it keeps every chip. `ProjectBoardView` reads the
-        same URL and maps it onto `BoardFilters`, which is a different parameter set from the table's
-        (D-v) rather than the same one narrowed.
-      */}
-      {view === 'board' ? (
-        <ProjectBoardView projectId={projectId} />
-      ) : current.id === 'backlog' ? (
+      {current.id === 'backlog' ? (
         <BacklogView projectId={projectId} />
       ) : current.id === 'timeline' ? (
         /*
