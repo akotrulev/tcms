@@ -17,7 +17,7 @@ export const runPath = (projectId: string, releaseId: string, runId: string) =>
 export function needsYouHref(item: NeedsYouItem): string {
   const { kind, projectId, releaseId, issueKey, runId, findingId } = item;
   const project = projectPath(projectId);
-  const issue = issueKey === null ? project : issuePath(issueKey);
+  const issue = issueKey === null ? `${project}/today` : issuePath(issueKey);
 
   switch (kind) {
     case 'VERDICT_FAILED':

@@ -275,7 +275,11 @@ function CutForm({
       ))}
 
       {/* The notices are in the bar with the button: a long list leaves the top of the page unseen. */}
-      <div className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t border-line bg-panel px-3.5 py-2.5">
+      {/* Below `sm` it stops above the bottom bar, which is fixed there (051). */}
+      <div
+        data-testid={`${TEST_ID}.Bar`}
+        className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t border-line bg-panel px-3.5 py-2.5 max-sm:[body:has([data-bottom-bar])_&]:bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))]"
+      >
         {notice && (
           <Banner tone="warn" className="basis-full" data-testid={`${TEST_ID}.Changed`}>
             <span role="alert">{notice}</span>

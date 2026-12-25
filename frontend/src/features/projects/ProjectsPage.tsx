@@ -209,7 +209,7 @@ export function ProjectsPage() {
             picker they would otherwise land back on now has one more card on it that they would
             have to find and click.
           */
-          onCreated={(project) => void navigate(`/projects/${project.id}`)}
+          onCreated={(project) => void navigate(`/projects/${project.id}/today`)}
         />
       )}
 
@@ -265,7 +265,7 @@ export function ProjectsPage() {
             {rows.map((project) => (
               <RouterLink
                 key={project.id}
-                to={`/projects/${project.id}`}
+                to={`/projects/${project.id}/today`}
                 data-testid="Projects.Card"
                 className="block h-full rounded-lg border border-line bg-raised p-4 shadow-e1 no-underline transition-colors hover:border-steel/35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--color-given)]"
               >

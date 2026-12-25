@@ -45,6 +45,20 @@ export function matchesChip(chip: BoardChip, card: BoardIssueCard, facts: ChipFa
   return issue.proof === (chip === 'failing' ? 'FAILING' : 'NO_CASES');
 }
 
+/**
+ * The cards still to test whose story is not in the release. The Ship room counts them as still to
+ * test and the Ready to test chip does not, so the Board names them beside it (AC19).
+ */
+export function toTestNotBuilt(
+  cards: readonly BoardIssueCard[],
+  facts: ChipFacts,
+): BoardIssueCard[] {
+  return cards.filter((card) => {
+    const issue = facts.proofOf(card.key);
+    return issue?.proof === 'TO_TEST' && issue.releaseState !== 'IN';
+  });
+}
+
 export function chipCounts(
   cards: readonly BoardIssueCard[],
   facts: ChipFacts,

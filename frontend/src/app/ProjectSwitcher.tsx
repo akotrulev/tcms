@@ -98,7 +98,7 @@ export function ProjectSwitcher() {
                 <CommandItem
                   key={project.id}
                   value={`${project.key} ${project.name}`}
-                  onSelect={() => go(`/projects/${project.id}`)}
+                  onSelect={() => go(`/projects/${project.id}/today`)}
                   data-testid={`Nav.ProjectSwitcher.Option.${project.key}`}
                   aria-current={project.id === activeProjectId ? 'true' : undefined}
                 >

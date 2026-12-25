@@ -306,7 +306,7 @@ function AgentForm({ projectId, agent, models }: { projectId: string; agent: Ser
             Daily digest
           </label>
           <p id="agent-digest-help" className="m-0 text-[12px] text-ink-3">
-            Each day with changes, writes a short summary of them for Home, on this key.
+            Each day with changes, writes a short summary of them for Activity, on this key.
           </p>
         </div>
         {errors.root && (

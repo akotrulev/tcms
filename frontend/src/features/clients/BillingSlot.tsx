@@ -141,7 +141,7 @@ export function BillingSlot({ clientId }: { clientId: string }) {
                     <TableCell>
                       <RouterLink
                         className="text-ink underline-offset-2 hover:underline"
-                        to={`/projects/${row.projectId}`}
+                        to={`/projects/${row.projectId}/today`}
                       >
                         {row.projectName}
                       </RouterLink>

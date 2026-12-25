@@ -103,4 +103,24 @@ describe('the chips', () => {
 
     expect(screen.queryByRole('status')).toBeNull()
   })
+
+  it('names the stories still to test that are not built, whether or not the board has a card left', () => {
+    render(
+      <TestProviders client={createTestQueryClient()} route="/projects/p1/board?show=to-test">
+        <BoardChipNote
+          pressed="to-test"
+          waiting={false}
+          nothing={false}
+          notBuilt={[{ key: 'PRJ-5', drawer: '?show=to-test&issue=PRJ-5' }]}
+          onClear={() => {}}
+        />
+      </TestProviders>,
+    )
+
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.getByRole('link', { name: 'PRJ-5' })).toHaveAttribute(
+      'href',
+      '/projects/p1/board?show=to-test&issue=PRJ-5',
+    )
+  })
 })

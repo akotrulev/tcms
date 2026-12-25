@@ -23,6 +23,7 @@ import {
   chipCounts,
   matchesChip,
   stackOf,
+  toTestNotBuilt,
   type BoardChip,
 } from './boardChips';
 import { BoardFrameContext, type BoardFrame } from './boardFrame';
@@ -117,6 +118,14 @@ function Board({ projectId }: { projectId: string }) {
       else held.set('show', next);
     });
 
+  const notBuilt =
+    applied === 'to-test'
+      ? toTestNotBuilt(inView, facts).flatMap((card) => {
+          const drawer = frame.drawerFor(card);
+          return drawer ? [{ key: card.key, drawer }] : [];
+        })
+      : [];
+
   const issueKey = tested ? params.get('issue') : null;
   const opened = issueKey ? cardByKey.get(issueKey) : undefined;
   const openedStack = opened && stackOf(opened, cardByKey);
@@ -156,6 +165,7 @@ function Board({ projectId }: { projectId: string }) {
             nothing={Boolean(
               applied && cards.data && !inView.some((card) => matchesChip(applied, card, facts)),
             )}
+            notBuilt={notBuilt}
             onClear={() => setParam((held) => held.delete('show'))}
           />
         </div>

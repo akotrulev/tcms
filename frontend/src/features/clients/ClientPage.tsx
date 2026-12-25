@@ -122,7 +122,7 @@ export function ClientPage() {
                             <TableCell>
                               <RouterLink
                                 className="text-ink underline-offset-2 hover:underline"
-                                to={`/projects/${project.id}`}
+                                to={`/projects/${project.id}/today`}
                               >
                                 {project.name}
                               </RouterLink>

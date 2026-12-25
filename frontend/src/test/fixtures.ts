@@ -119,7 +119,6 @@ import type {
   UserRef,
   HomeActor,
   NeedsYouItem,
-  NeedsYou,
   TodayItem,
   Today,
   ProofCase,
@@ -4109,15 +4108,6 @@ export function aNeedsYouItem(overrides: Partial<NeedsYouItem> = {}): NeedsYouIt
     findingId: null,
     reviewId: null,
     waitingReason: null,
-    ...overrides,
-  }
-}
-
-/** Nothing waits. */
-export function aNeedsYou(overrides: Partial<NeedsYou> = {}): NeedsYou {
-  return {
-    items: [],
-    total: 0,
     ...overrides,
   }
 }

@@ -394,7 +394,7 @@ function BudgetEffectRow({ budget }: { budget: Budget }) {
       <div className="flex items-center justify-between gap-2">
         <RouterLink
           className="text-[12px] text-ink-2 underline-offset-2 hover:underline"
-          to={`/projects/${budget.projectId}`}
+          to={`/projects/${budget.projectId}/analytics`}
         >
           {budget.projectName}
         </RouterLink>

@@ -418,7 +418,7 @@ function PaletteBody({
                 identifier={project.key}
                 label={project.name}
                 where={project.id === projectId ? 'current' : 'switch'}
-                onSelect={() => onGo(`/projects/${project.id}`)}
+                onSelect={() => onGo(`/projects/${project.id}/today`)}
               />
             ))}
           </CommandGroup>

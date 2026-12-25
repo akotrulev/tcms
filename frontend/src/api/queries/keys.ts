@@ -29,7 +29,6 @@ export const keys = {
   homeAiShare: (p: string | undefined) => ['home', 'ai-share', p ?? 'ALL'] as const,
   /** Today (plan 051), under {@link homeRoot}: what starting a run changes on it is swept with Home. */
   homeToday: (p: string | undefined) => ['home', 'today', p ?? 'ALL'] as const,
-  homeNeedsYou: (p: string | undefined) => ['home', 'needs-you', p ?? 'ALL'] as const,
   homeActivity: (p: string | undefined, since: HomePeriod) =>
     ['home', 'activity', p ?? 'ALL', since] as const,
   /** Whether AI is on, and its models. Instance configuration, identical for every caller. */
@@ -657,11 +656,6 @@ export const keys = {
   /** Every stacks read of one project, as a prefix: what any stack write invalidates. */
   stacksRoot: (p: string) => ['projects', p, 'stacks'] as const,
   releases: (p: string) => ['projects', p, 'releases'] as const,
-  /**
-   * The project's `OPEN` releases only — the overview's line per stack. Under {@link releases}'
-   * prefix, so every release write that sweeps the list sweeps this too.
-   */
-  openReleases: (p: string) => ['projects', p, 'releases', 'open'] as const,
   /**
    * One release, outside `keys.releases`' prefix for `keys.issue`'s reason: a detail read must not
    * be swept by a list invalidation. The list is a different payload — `ReleaseSummary`, with its

@@ -84,7 +84,7 @@ export function BudgetPanel({ canRead, canSet, reason }: BudgetPanelProps) {
                     <TableCell>
                       <RouterLink
                         className="text-ink underline-offset-2 hover:underline"
-                        to={`/projects/${budget.projectId}`}
+                        to={`/projects/${budget.projectId}/analytics`}
                       >
                         {budget.projectName}
                       </RouterLink>
@@ -138,7 +138,7 @@ export function BudgetPanel({ canRead, canSet, reason }: BudgetPanelProps) {
           className="m-0 border-t border-line px-3.5 py-2.5 text-[11.5px] leading-[1.55] text-ink-4"
           data-testid={`${TEST_ID}.Note`}
         >
-          A budget can be in hours or in money. Either way the project’s own Overview shows the burn
+          A budget can be in hours or in money. Either way the project’s Analytics shows the burn
           and never the rate.
         </p>
       </Panel>

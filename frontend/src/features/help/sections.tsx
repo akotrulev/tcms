@@ -86,16 +86,17 @@ export const helpSections: HelpSection[] = [
           launcher, the project switcher, the project&apos;s tabs, search, Create, My work, the
           theme toggle and your name. Under it, every page opens with one strip carrying the trail,
           the title, the page&apos;s views, its filter and its actions. The project tabs are ordered
-          by how often a screen gets opened — <strong>Work</strong>, where the boards are, comes
-          first — and <strong>Overview</strong> sits under <strong>More</strong>, because it is the
-          project&apos;s dashboard rather than a place you work in.
+          by how often a screen gets opened — <strong>Today</strong>, what to do next, comes first,
+          then <strong>Board</strong>, where each story and its tests stand, and{' '}
+          <strong>Ship room</strong>, whether the sprint can be cut. <strong>Test cases</strong> and{' '}
+          <strong>Releases</strong> follow, and the rest is under <strong>More</strong>.
         </P>
         <Definitions
           items={[
             {
               term: 'The launcher (⊞)',
               detail:
-                'The grid button at the far left of the bar. It lists what is yours and the company’s screens — Administration, Company and the rest — each with a line saying what it is for. It lists only the entries you can open; “Your access” at its foot explains the rest.',
+                'The grid button at the far left of the bar. It lists what is yours — Today, Activity, My work and Projects — and the company’s screens — Administration, Company and the rest — each with a line saying what it is for. It lists only the entries you can open; “Your access” at its foot explains the rest.',
             },
             {
               term: 'The project switcher',
@@ -105,7 +106,7 @@ export const helpSections: HelpSection[] = [
             {
               term: 'Project tabs and More',
               detail:
-                'Work, Test cases, Test plans, Test runs, Releases and Documents are tabs; Overview, Analytics, Test reports, Team and Settings are under More. On a narrower window the tabs other than Work fold into More, and More is named after the screen you are on when it is one of its entries.',
+                'Today, Board, Ship room, Test cases and Releases are tabs; Plan (the backlog, table, timeline and calendar), Test plans, Test runs, Documents, AI work, Analytics, Test reports, Team and Settings are under More. On a narrower window Test cases and Releases fold into More, and More is named after the screen you are on when it is one of its entries. Below 600px wide Today, Board, Ship room and More are a bar at the bottom of the screen.',
             },
             {
               term: 'Create',
@@ -135,7 +136,7 @@ export const helpSections: HelpSection[] = [
             {
               term: 'My work',
               detail:
-                'An inbox icon in the bar, and the first entry under You in the launcher, so it is not scoped by the switcher: every issue, execution and review assigned to you, across every project you can see. What waits on you across your projects is on Home, where you land after signing in.',
+                'An inbox icon in the bar, and the first entry under You in the launcher, so it is not scoped by the switcher: every issue, execution and review assigned to you, across every project you can see. What waits on you across your projects is on Today, where you land after signing in; what has been happening is on Activity.',
             },
           ]}
         />
@@ -274,11 +275,12 @@ export const helpSections: HelpSection[] = [
           archived when the engagement finishes.
         </P>
         <P>
-          The project <strong>Overview</strong> is where opening a project lands, and it holds
-          delivery and quality together: the epics with their completion and the basis each
-          percentage was computed on, the story-level work that sits under no epic, and test health
-          — then the repository figures underneath, which is what needs attention, how cases break
-          down by lifecycle and by classification, and how execution is trending.
+          Opening a project lands on its <strong>Today</strong>. Delivery and quality together are
+          on <strong>Analytics</strong>, under <strong>More</strong>: the epics with their
+          completion and the basis each percentage was computed on, the story-level work that sits
+          under no epic, and test health — then the repository figures underneath, which is what
+          needs attention, how cases break down by lifecycle and by classification, and how
+          execution is trending.
         </P>
 
         <H>What you configure per project</H>
@@ -505,6 +507,16 @@ export const helpSections: HelpSection[] = [
         <Definitions
           items={[
             {
+              term: 'Today',
+              detail:
+                'The one thing to do next, then everything else that waits on you and what is open to anyone. A story ready to test is started from here, and the last result brings you back. A project’s Today also shows each stack’s open release: built, proven and failing.',
+            },
+            {
+              term: 'Ship room',
+              detail:
+                'Whether a stack’s open release can be cut, what stands in the way, what changed since the previous working day, and the cut releases still being tested. Its proof map shows every story against its test cases.',
+            },
+            {
               term: 'Run detail',
               detail:
                 'Live pass/fail/blocked counts and progress, plus a What Failed panel putting the run’s failures and their steps on one screen.',
@@ -512,7 +524,7 @@ export const helpSections: HelpSection[] = [
             {
               term: 'The three boards',
               detail:
-                'A new project is seeded with a PM board, a Dev board and a QA board over one eleven-status workflow — three teams’ folds of the same work, not three workflows. The hand-offs are shared columns: drag a story into Ready for test on the Dev board and it is on the QA board, with no second action, because the move changed the issue’s status and every board is a mapping of statuses. Find them all under Work, as the first segments of its view switcher.',
+                'A new project is seeded with a PM board, a Dev board and a QA board over one eleven-status workflow — three teams’ folds of the same work, not three workflows. The hand-offs are shared columns: drag a story into Ready for test on the Dev board and it is on the QA board, with no second action, because the move changed the issue’s status and every board is a mapping of statuses. Open them from the Board tab, where the board picker chooses one.',
             },
             {
               term: 'Blocked, and where a card came from',
@@ -532,7 +544,7 @@ export const helpSections: HelpSection[] = [
             {
               term: 'What a card face tells you',
               detail:
-                'On a grooming board, whether a story is ready — acceptance criteria, an estimate, an epic, a task count — and which of those are missing. On a testing board, its linked cases: “4/6 passing”, “1 blocked”, and Run linked cases, which opens the issue where those cases and their results are. A card whose cases have never been run reads “0/6 run”, never “0/6 passing”; one with none reads “no cases linked”.',
+                'What the team needs to pick the work up: type, key, priority, assignee and a Blocked mark with its reason; on a refinement board, whether a story is ready too. On the Board tab a story also says where its tests stand for its stack’s open release: Proven, failing, to test (and Ready to test once it is built) or No test case. Opening it shows its cases beside the board, where you start or continue testing them.',
             },
             {
               term: 'Boards in general',
@@ -542,7 +554,7 @@ export const helpSections: HelpSection[] = [
             {
               term: 'Backlog',
               detail:
-                'Every story-level issue that is not done, in one project-wide order you can drag or move with ↑ ↓. Select rows to set an epic or an assignee on all of them at once, and the result names anything that was refused rather than reporting a partial write as a success. The filter is the same one the board and the table carry, held in the URL.',
+                'Every story-level issue that is not done, in one project-wide order you can drag or move with ↑ ↓. Select rows to set an epic or an assignee on all of them at once, and the result names anything that was refused rather than reporting a partial write as a success. The filter is the same one the board and the table carry, held in the URL. It is under More → Plan.',
             },
             {
               term: 'My work',

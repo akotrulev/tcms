@@ -1,30 +1,15 @@
 /**
- * Home (plan 049): what waits on the reader, what is in progress and done, and the share of changes AI
- * made. Each is read live from the rows that hold the fact, and is its own query, so one failing leaves
- * the others.
+ * Home (plan 049): what is in progress and done, and the share of changes AI made. Each is read live
+ * from the rows that hold the fact, and is its own query, so one failing leaves the others. ~~What
+ * waits on the reader~~ is Today's (`today.ts`, plan 051).
  */
 import { useMutation, useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { ApiError, TIMEOUTS, api, qs } from '../client';
-import type { AiJob, AiShare, HomeActivity, HomePeriod, NeedsYou } from '../types';
+import type { AiJob, AiShare, HomeActivity, HomePeriod } from '../types';
 import { base, keys } from './keys';
 
-/** An item leaves the list once its cause is gone, so a return to Home reads again. */
+/** What happened changes under the reader, so a return to it reads again. */
 const HOME_STALE_MS = 0;
-
-export function useNeedsYou(projectId: string | undefined): UseQueryResult<NeedsYou> {
-  return useQuery({
-    queryKey: keys.homeNeedsYou(projectId),
-    queryFn: async ({ signal }) => {
-      const answer = await api.get<NeedsYou>(`/home/needs-you${qs({ projectId })}`, { signal });
-      // A wrong shape is a failure, never "nothing waits on you".
-      if (!Array.isArray(answer?.items)) {
-        throw new ApiError(502, 'The answer about what waits was not understood.');
-      }
-      return answer;
-    },
-    staleTime: HOME_STALE_MS,
-  });
-}
 
 export function useHomeActivity(
   projectId: string | undefined,

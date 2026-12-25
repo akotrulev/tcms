@@ -113,6 +113,18 @@ describe('who sees it', () => {
 })
 
 describe('what goes', () => {
+  /* jsdom lays nothing out, so this is the condition and not the position (051). */
+  it("keeps its bar above the phone's bottom bar wherever one is drawn", async () => {
+    serve()
+
+    open()
+    await ready()
+
+    expect(screen.getByTestId('CutRelease.Bar')).toHaveClass(
+      'max-sm:[body:has([data-bottom-bar])_&]:bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))]',
+    )
+  })
+
   it('cannot be confirmed with nothing in the release', async () => {
     serve({ contents: contents([]) })
 

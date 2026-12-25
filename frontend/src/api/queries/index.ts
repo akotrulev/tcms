@@ -294,7 +294,7 @@ export {
 export { type AuditPage, useCompanyAuditEvents, useProjectAuditEvents } from './audit';
 export { useMyWork, usePutCardAnnotation, useTeamBoard } from './board';
 /* Home (plan 049): what waits on the reader, what is in progress and done, the AI share and the digest. */
-export { useAiShare, useAskForDigest, useHomeActivity, useNeedsYou } from './home';
+export { useAiShare, useAskForDigest, useHomeActivity } from './home';
 /* Today (plan 051): what the caller does next. */
 export { useToday } from './today';
 /*
@@ -342,7 +342,6 @@ export {
   useIncludeInRelease,
   useIssueTestCases,
   useMoveReleaseIssue,
-  useOpenReleases,
   usePutIssueTestCases,
   useReadiness,
   useRecordVerdict,

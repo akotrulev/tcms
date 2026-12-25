@@ -50,4 +50,16 @@ describe('the transient notification surface', () => {
 
     expect(screen.queryByTestId('Toast.success')).not.toBeInTheDocument();
   });
+
+  /* jsdom lays nothing out, so this is the condition and not the position (051). */
+  it("sits above the phone's bottom bar wherever one is drawn", async () => {
+    render(<Toaster />);
+    toast('Created TC-194', { variant: 'success' });
+
+    await screen.findByTestId('Toast.success');
+
+    expect(screen.getByRole('list')).toHaveClass(
+      'max-sm:[body:has([data-bottom-bar])_&]:[--mobile-offset-bottom:calc(3.5rem+9px+env(safe-area-inset-bottom))]!',
+    );
+  });
 });

@@ -1,5 +1,12 @@
 # fe-react — orientation cache
 
+**051 close-out seams (2026-12-25; EXTEND on `6c9fd891`, no version-lane change; built and unverified against a server or in a browser).**
+- Journeys across the workspace's screens, none mocked: `app/WorkspaceCrossJourneys.test.tsx` (a stateful double: what the runner records is what Today, the Board and the proof map read next).
+- Anything fixed to the bottom of a phone offsets itself by `body:has([data-bottom-bar])` (`BottomTabs` sets it): `components/ui/sonner.tsx`, `CutReleasePage`.
+- A project's address in a link is `/projects/:id/today`; budget rows link `/analytics`. `/projects/:id` and `?view=board` stay as redirects.
+- The Board names the stories still to test that are not built (`boardChips.toTestNotBuilt`): the Ship room counts them, the Ready to test chip does not.
+- Gone: `useNeedsYou`, `useOpenReleases`, `nextRelease`. `useStartTesting` keeps its own first-without-result (it takes RETEST and WIP, within the asked cases); `queueOrder.nextWithoutResult` does not.
+
 **051 FE0 seams (2026-12-25; EXTEND on `5a41b2ba`, no version-lane change; built and unverified against a server).**
 - Reads: `useToday(projectId?)` (`api/queries/today.ts`, `keys.homeToday`), `useReleaseProof` / `useReleaseChanges` / `releaseProofQueryOptions` (`releases.ts`); `runQueryOptions` and `useCreateRunAcross` (`runs.ts`: project and `Idempotency-Key` per call, for a screen spanning projects).
 - Testing a story before the cut is `features/runs/useStartTesting.ts` (`start`, `runnerAddress`, `casesToRun`); the sprint is `features/releases/useSprint.ts` (`?stack=`) with `SprintStackPicker.tsx`.

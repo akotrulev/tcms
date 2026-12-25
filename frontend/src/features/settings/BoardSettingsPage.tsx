@@ -345,13 +345,13 @@ function BoardPanel({
           one the picker last held.
         */}
         <Button asChild size="sm" data-testid={`${testId}.Open`}>
-          <RouterLink to={`/projects/${projectId}/work?view=board&board=${board.id}`}>
+          <RouterLink to={`/projects/${projectId}/board?board=${board.id}`}>
             Open
           </RouterLink>
         </Button>
         {/*
           §31, and it is the server's own 422 said before it is provoked: `deleteBoard` refuses the
-          project's last board, because a project with no board cannot render `?view=board` at all
+          project's last board, because a project with no board has nothing to draw on its Board
           and an empty picker is a dead end rather than a state.
         */}
         <Button

@@ -16,7 +16,7 @@ const itemClass = (active: boolean) =>
 /**
  * The project's primary tabs and More, fixed at the bottom below `sm` (051), where the top bar has no
  * room for them. Drawn only when a project is resolved. Its spacer keeps the end of a page scrollable
- * clear of the bar.
+ * clear of the bar, and `data-bottom-bar` is what anything else fixed to the bottom offsets itself by.
  */
 export function BottomTabs() {
   const { activeProjectId } = useActiveProject();
@@ -34,6 +34,7 @@ function Bar({ projectId }: { projectId: string }) {
       <nav
         aria-label="Main"
         data-testid="Nav.BottomTabs"
+        data-bottom-bar
         className="fixed inset-x-0 bottom-0 z-20 flex gap-1 border-t border-line bg-bar px-2 pb-[env(safe-area-inset-bottom)] sm:hidden"
       >
         {primary.map((tab) => {

@@ -84,22 +84,6 @@ export function useReleases(projectId: string): UseQueryResult<ReleaseSummary[]>
 }
 
 /**
- * The project's `OPEN` releases — one per active stack — each with its counts. `Stack.openRelease`
- * carries no counts, so the overview's line per stack reads them here.
- */
-export function useOpenReleases(projectId: string): UseQueryResult<ReleaseSummary[]> {
-  return useQuery({
-    queryKey: keys.openReleases(projectId),
-    queryFn: ({ signal }) =>
-      api.get<ReleaseSummary[]>(`/projects/${projectId}/releases${qs({ status: 'OPEN' })}`, {
-        signal,
-        timeoutMs: TIMEOUTS.interactive,
-      }),
-    enabled: projectId !== '',
-  });
-}
-
-/**
  * The issues targeting or in one release; `IssueSummary.releaseState` splits them into the
  * release screen's two lists. Under the release's own key prefix, so an include, an exclude or a
  * stack change that sweeps `['releases']` refreshes it.
