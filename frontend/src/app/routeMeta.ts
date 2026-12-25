@@ -187,10 +187,10 @@ export const ROUTE_META: Record<string, CrumbsOf> = {
     { label: 'Proof map' },
   ],
 
-  '/projects/:projectId/work': inProject('Work'),
+  '/projects/:projectId/work': inProject('Plan'),
   '/projects/:projectId/work/new': (q, ctx) => [
     ...project(q.projectId, ctx),
-    { label: 'Work', to: `/projects/${q.projectId}/work` },
+    { label: 'Plan', to: `/projects/${q.projectId}/work` },
     { label: 'New issue' },
   ],
   /*

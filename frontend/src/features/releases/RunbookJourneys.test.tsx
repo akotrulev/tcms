@@ -92,6 +92,7 @@ import {
   anAttachment,
   anIssue,
   projectSettings,
+  aToday,
 } from '../../test/fixtures'
 import { MEMBER_KEYS, heldPermissions } from '../../test/permissions'
 import { createTestQueryClient } from '../../test/queryClient'
@@ -384,6 +385,7 @@ function projectRead(rest: string): unknown {
 function read(path: string): unknown {
   const url = new URL(path, 'http://tcms.test')
   const bare = url.pathname
+  if (bare === '/home/today') return aToday()
   if (bare === '/assist') return anAssistStatus({ enabled: false, models: [] })
   if (bare === '/me/permissions') {
     return heldPermissions(MEMBER_KEYS, {}, url.searchParams.has('projectId') ? 'p1' : null)

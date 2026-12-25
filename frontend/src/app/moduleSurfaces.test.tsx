@@ -26,6 +26,7 @@ import {
   aStatusRef,
   aTimeRollup,
   aTimesheetPeriod,
+  aToday,
   projectSettings,
   aRefinement,
 } from '../test/fixtures'
@@ -100,6 +101,7 @@ function answer(modules: EffectivePermissions['modules'], path: string): unknown
   const summary = (key: string, type: typeof EPIC) => anIssueSummary({ key, title: `Title ${key}`, type })
 
   if (/^\/me\/permissions/.test(path)) return { ...heldPermissions(KEYS), modules }
+  if (/^\/home\/today(\?|$)/.test(path)) return aToday()
   if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
   if (/^\/projects\/p1\/classification$/.test(path)) return []
   if (/^\/projects(\?|$)/.test(path)) return [project]

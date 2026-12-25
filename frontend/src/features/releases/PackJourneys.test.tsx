@@ -76,6 +76,7 @@ import {
   anAiJobPage,
   anAssistStatus,
   projectSettings,
+  aToday,
 } from '../../test/fixtures'
 import { MANAGER_KEYS, MEMBER_KEYS, heldPermissions } from '../../test/permissions'
 import { createTestQueryClient } from '../../test/queryClient'
@@ -208,6 +209,7 @@ function projectRead(rest: string, url: URL): unknown {
 function read(path: string): unknown {
   const url = urlOf(path)
   const bare = url.pathname
+  if (bare === '/home/today') return aToday()
   if (bare === '/assist') return world.ai ? anAssistStatus() : anAssistStatus({ enabled: false, models: [] })
   if (bare === '/me/permissions') {
     return heldPermissions(world.keys, {}, url.searchParams.has('projectId') ? 'p1' : null)

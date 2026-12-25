@@ -4,7 +4,7 @@ import { useLocation } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { api } from '../api/client'
 import type { PermissionKey, Project } from '../api/types'
-import { anAssistStatus } from '../test/fixtures'
+import { aToday, anAssistStatus } from '../test/fixtures'
 import { MANAGER_KEYS, heldPermissions } from '../test/permissions'
 import { createTestQueryClient } from '../test/queryClient'
 import { TestProviders } from '../test/TestProviders'
@@ -17,9 +17,9 @@ import { NAV } from './nav'
  *
  * The failures this file exists to catch:
  *
- * 1. **Home and the picker are reachable from inside a project** — `/` by the wordmark and the
- *    launcher's Home entry, `/projects` by its Projects entry and the switcher's "All projects"
- *    (049). Sign-in lands on Home.
+ * 1. **Today and the picker are reachable from inside a project** — `/` by the wordmark and the
+ *    launcher's Today entry, `/projects` by its Projects entry and the switcher's "All projects"
+ *    (049, 051). Sign-in lands on Today.
  * 2. **The gates did not drift.** A gated entry is ABSENT from the launcher exactly as it was absent
  *    from the rail, and an ungated one is listed for everybody. The nine recorded exceptions are
  *    asserted from both ends, because a one-sided test cannot tell an absent entry from a launcher
@@ -60,6 +60,8 @@ function mockReads(permissions: PermissionKey[], projects: Project[] = PROJECTS)
     if (path === '/projects') return projects
     // AI off: the shell shows no AI entry point (plan 039).
     if (path === '/assist') return anAssistStatus({ enabled: false, models: [] })
+    // The Today tab's count (051).
+    if (path.startsWith('/home/today')) return aToday()
     // Answered with the real shape rather than by the `[]` fallback below, which is an array where
     // the contract declares an object — the contract double catches it, and the failure reads as a
     // navigation defect rather than as a missing arm.
@@ -131,7 +133,7 @@ describe('AppShell — the top bar', () => {
     expect(screen.queryByRole('contentinfo')).toBeNull()
   })
 
-  it('links to Home by wordmark and launcher, and to the project picker by the launcher', async () => {
+  it('links to Today by wordmark and launcher, and to the project picker by the launcher', async () => {
     renderShell(`/projects/${OLB}/cases`)
     await barReady()
 
@@ -139,11 +141,11 @@ describe('AppShell — the top bar', () => {
     // can middle-click and copy.
     expect(screen.getByTestId('Nav.Wordmark')).toHaveAttribute('href', '/')
     const { launcher } = await openLauncher()
-    expect(launcher.getByTestId('Nav.Link.Home')).toHaveAttribute('href', '/')
+    expect(launcher.getByTestId('Nav.Link.Today')).toHaveAttribute('href', '/')
     expect(launcher.getByTestId('Nav.Link.Projects')).toHaveAttribute('href', '/projects')
   })
 
-  it('draws the project tabs in nav.ts order, Work first, and the rest under More', async () => {
+  it('draws the project tabs in nav.ts order, Today first, and the rest under More', async () => {
     renderShell(`/projects/${OLB}/cases`)
     await barReady()
 
@@ -151,13 +153,14 @@ describe('AppShell — the top bar', () => {
       .getAllByRole('link')
       .map((link) => link.textContent)
     expect(rendered).toEqual(labelsOf('project', 'tab'))
-    expect(rendered[0]).toBe('Work')
+    expect(rendered).toEqual(['Today', 'Board', 'Ship room', 'Test cases', 'Releases'])
 
     const { menu } = await openMore()
     const items = menu.getAllByRole('menuitem').map((item) => item.textContent)
     // The folded tabs are in More as `lg:hidden` items, then the `more` entries in model order.
     expect(items).toEqual([
-      ...labelsOf('project', 'tab').filter((label) => label !== 'Work'),
+      'Test cases',
+      'Releases',
       ...labelsOf('project', 'more'),
     ])
     expect(menu.getByTestId('Nav.Link.Settings')).toHaveAttribute(
@@ -181,7 +184,7 @@ describe('AppShell — the top bar', () => {
     await barReady()
 
     expect(tabs().getByTestId('Nav.Link.Testcases')).toHaveAttribute('aria-current', 'page')
-    expect(tabs().getByTestId('Nav.Link.Work')).not.toHaveAttribute('aria-current')
+    expect(tabs().getByTestId('Nav.Link.Today')).not.toHaveAttribute('aria-current')
     expect(screen.getByTestId('Nav.More')).toHaveTextContent('More')
     unmount()
 
@@ -262,7 +265,9 @@ describe('AppShell — the launcher', () => {
     renderShell(`/projects/${OLB}/cases`)
     await barReady()
 
-    expect(tabs().getByRole('link', { name: 'Documents' })).toBeInTheDocument()
+    const { user, menu } = await openMore()
+    expect(menu.getByRole('menuitem', { name: 'Documents' })).toBeInTheDocument()
+    await user.keyboard('{Escape}')
     const { launcher } = await openLauncher()
     expect(launcher.getByRole('menuitem', { name: /^Projects/ })).toBeInTheDocument()
     expect(launcher.getByRole('menuitem', { name: /^Capacity/ })).toBeInTheDocument()

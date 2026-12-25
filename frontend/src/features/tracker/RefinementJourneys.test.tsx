@@ -69,6 +69,7 @@ import {
   anIssueType,
   boardContents,
   projectSettings,
+  aToday,
 } from '../../test/fixtures'
 import { MEMBER_KEYS, heldPermissions } from '../../test/permissions'
 import { createTestQueryClient } from '../../test/queryClient'
@@ -247,6 +248,7 @@ function projectRead(rest: string, url: URL): unknown {
 function read(path: string): unknown {
   const url = new URL(path, 'http://tcms.test')
   const bare = url.pathname
+  if (bare === '/home/today') return aToday()
   if (bare === '/assist') return anAssistStatus(world.ai ? {} : { enabled: false, models: [] })
   if (bare === '/me/permissions') return heldPermissions(MEMBER_KEYS)
   if (bare === '/projects') return [aProject({ id: 'p1' })]

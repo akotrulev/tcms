@@ -29,6 +29,7 @@ import {
   aProject,
   aRun,
   aStepResult,
+  aToday,
   aUserRef,
   anAssistStatus,
   anExecution,
@@ -123,6 +124,7 @@ function read(path: string): unknown {
 
   if (bare === '/me/permissions') return heldPermissions(world.permissions, {}, 'p1')
   if (bare === '/assist') return anAssistStatus({ enabled: false, models: [] })
+  if (bare === '/home/today') return aToday()
   if (bare === '/projects') return [aProject({ id: 'p1' })]
   if (bare === '/projects/p1') return aProject({ id: 'p1' })
   if (bare === '/projects/p1/statuses') return STATUSES

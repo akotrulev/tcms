@@ -1,10 +1,10 @@
 import { useCallback } from 'react';
-import { useParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router-dom';
 import { useAssist, useProjects } from '../api/queries';
 import type { CompanyModule, Project } from '../api/types';
 import { useModules } from '../auth/useModules';
 import { useCan, useCanInCompany } from '../auth/useCan';
-import { gateKeys, isFolder, type NavEntry, type NavGate, type NavZone } from './nav';
+import { NAV, gateKeys, isFolder, type NavEntry, type NavGate, type NavItem, type NavZone } from './nav';
 
 /**
  * The gate behaviour the shell's navigation is drawn from — carried over **unchanged** from the
@@ -87,3 +87,38 @@ export function useActiveProject(): { projects: Project[]; activeProjectId: stri
 }
 
 export const navTestId = (label: string) => `Nav.Link.${label.replace(/[^A-Za-z]/g, '')}`;
+
+/**
+ * The project zone as the top bar and the bottom bar both draw it: the `primary` tabs, then what More
+ * holds (`overflow`: the other tabs, which fold into it on a narrow bar, and the `more` entries).
+ */
+export function useProjectNav(projectId: string) {
+  const { pathname } = useLocation();
+  const allows = useNavGates(projectId);
+  const offered = useOffered();
+  const listed = useProjects().data?.some((project) => project.id === projectId) ?? false;
+
+  const zone = NAV.find((candidate) => candidate.id === 'project');
+  const entries = zone
+    ? visibleEntries(zone, allows, offered).filter((entry): entry is NavItem => !isFolder(entry))
+    : [];
+  const primary = entries.filter((entry) => entry.primary);
+  const folded = entries.filter((entry) => !entry.primary && entry.placement === 'tab');
+  const more = entries.filter((entry) => entry.placement === 'more');
+
+  const isCurrent = (item: NavItem) => {
+    const to = item.to(projectId);
+    return item.end ? pathname === to : pathname === to || pathname.startsWith(`${to}/`);
+  };
+
+  return {
+    primary,
+    folded,
+    overflow: [...folded, ...more],
+    isCurrent,
+    activeInMore: more.find(isCurrent),
+    activeFolded: folded.find(isCurrent),
+    /** The project is one the caller was listed, so a read about it may be made. */
+    listed,
+  };
+}

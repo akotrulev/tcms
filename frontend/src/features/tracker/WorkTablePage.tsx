@@ -254,8 +254,8 @@ function WorkTableBody() {
   return (
     <div>
       <PageHeader
-        title="Work"
-        documentTitle={project.data ? `Work · ${project.data.name}` : 'Work'}
+        title="Plan"
+        documentTitle={project.data ? `Plan · ${project.data.name}` : 'Plan'}
         testId={`${TEST_ID}.Header`}
         lead={view === 'board' ? <BoardPicker projectId={projectId} activeBoardId={activeBoardId} /> : undefined}
         views={

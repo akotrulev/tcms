@@ -93,6 +93,7 @@ import {
   aUserRef,
   boardContents,
   projectSettings,
+  aToday,
 } from '../../test/fixtures'
 import { MEMBER_KEYS, heldPermissions } from '../../test/permissions'
 import { createTestQueryClient } from '../../test/queryClient'
@@ -357,6 +358,7 @@ function changeArea(releaseId: string, areaId: string | null, to: Partial<Releas
 
 function read(path: string): unknown {
   const bare = path.replace(/\?.*$/, '')
+  if (bare === '/home/today') return aToday()
   if (bare === '/assist') return anAssistStatus({ enabled: false, models: [] })
   if (bare === '/me/permissions') {
     return heldPermissions(world.keys, {}, path.includes('projectId=') ? 'p1' : null)

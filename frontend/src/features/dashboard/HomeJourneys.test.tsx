@@ -54,7 +54,6 @@ import {
   aDoneItem,
   aHomeActivity,
   aHomeActor,
-  aToday,
   aTodayItem,
   aNeedsYouItem,
   aProject,
@@ -64,6 +63,7 @@ import {
   aShareWeek,
   aStack,
   aStatusRef,
+  aToday,
   aUserRef,
   anAiJob,
   anAiJobPage,
@@ -497,7 +497,8 @@ describe('Home journeys, on Today and Activity', () => {
 
     await user.click(screen.getByTestId('Nav.Launcher'))
     const you = within(await screen.findByTestId('Nav.Launcher.You'))
-    expect(you.getAllByRole('menuitem')[0]).toHaveAttribute('href', '/')
+    expect(you.getAllByRole('menuitem')[0]).toBe(you.getByTestId('Nav.Link.Today'))
+    expect(you.getByTestId('Nav.Link.Today')).toHaveAttribute('href', '/')
     expect(you.getByTestId('Nav.Link.Projects')).toHaveAttribute('href', '/projects')
 
     await user.click(you.getByTestId('Nav.Link.Projects'))

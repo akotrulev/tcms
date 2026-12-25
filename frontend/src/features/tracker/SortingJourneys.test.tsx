@@ -45,6 +45,7 @@ import {
   aStackRef,
   aUserRef,
   projectSettings,
+  aToday,
 } from '../../test/fixtures'
 import { MANAGER_KEYS, MEMBER_KEYS, heldPermissions } from '../../test/permissions'
 import { openFilters } from '../../test/filters'
@@ -138,6 +139,7 @@ let world: World
 
 function read(path: string): unknown {
   const bare = path.replace(/\?.*$/, '')
+  if (bare === '/home/today') return aToday()
   if (bare === '/assist') return anAssistStatus(world.ai ? {} : { enabled: false, models: [] })
   if (bare === '/me/permissions') return heldPermissions(world.keys)
   if (bare === '/projects') return [PROJECT]
