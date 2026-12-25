@@ -18,6 +18,38 @@ public sealed class ProofRulesTests
 
     private const ReleaseCaseOutcome Stale = ReleaseCaseOutcome.STALE;
 
+    private static readonly DateTime FirstDone = new(2026, 3, 1, 12, 0, 0, DateTimeKind.Utc);
+
+    private static readonly DateTime SecondDone = new(2026, 3, 5, 9, 30, 0, DateTimeKind.Utc);
+
+    private static readonly DateTime EnteredSince = new(2026, 3, 8, 16, 0, 0, DateTimeKind.Utc);
+
+    [Test]
+    public void Should_GiveNoLastDone_When_TheIssueWasNeverDone() =>
+        Assert.That(ProofRules.LastDoneAtOf(IssueStatusKind.IN_PROGRESS, EnteredSince, firstDoneAt: null, []), Is.Null);
+
+    [Test]
+    public void Should_DateTheLastDoneFromTheCurrentStatus_When_TheIssueIsDone() =>
+        Assert.That(
+            ProofRules.LastDoneAtOf(IssueStatusKind.DONE, SecondDone, FirstDone, [FirstDone]), Is.EqualTo(SecondDone));
+
+    [Test]
+    public void Should_DateTheLastDoneFromThatDone_When_TheIssueWasReopenedOnce() =>
+        Assert.That(
+            ProofRules.LastDoneAtOf(IssueStatusKind.IN_PROGRESS, EnteredSince, FirstDone, [FirstDone]),
+            Is.EqualTo(FirstDone));
+
+    [Test]
+    public void Should_DateTheLastDoneFromTheSecondDone_When_TheIssueWasReopenedTwice() =>
+        Assert.That(
+            ProofRules.LastDoneAtOf(IssueStatusKind.IN_PROGRESS, EnteredSince, FirstDone, [SecondDone, FirstDone]),
+            Is.EqualTo(SecondDone));
+
+    [Test]
+    public void Should_KeepTheFirstDone_When_TheHistoryNamesNoMoveIntoADoneStatus() =>
+        Assert.That(
+            ProofRules.LastDoneAtOf(IssueStatusKind.IN_PROGRESS, EnteredSince, FirstDone, []), Is.EqualTo(FirstDone));
+
     private static ProofFacts Issue(
         ProofState state, bool built = true, bool blocked = false, params ReleaseCaseOutcome[] outcomes) =>
         new(built, blocked, state, outcomes);

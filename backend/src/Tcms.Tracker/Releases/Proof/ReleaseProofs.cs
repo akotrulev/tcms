@@ -27,23 +27,52 @@ internal sealed class ReleaseProofs(TcmsDbContext db, ReleaseProofService proofs
                 orderby release.ProjectId, stack.Position, release.Id
                 select new { Release = release, StackName = stack.Name })
             .ToListAsync(cancellationToken);
-        var answer = new List<OpenReleaseProof>(open.Count);
+        var proven = new List<ProvenRelease>(open.Count);
         foreach (var found in open)
         {
-            var proven = await proofs.ProveAsync(found.Release, found.StackName, cancellationToken);
-            answer.Add(new OpenReleaseProof(
+            proven.Add(await proofs.ProveAsync(found.Release, found.StackName, cancellationToken));
+        }
+
+        var movesIntoDone = await MovesIntoDoneAsync(proven.SelectMany(release => release.Issues), cancellationToken);
+        return open.Zip(proven, (found, release) => new OpenReleaseProof(
                 found.Release.ProjectId,
                 found.Release.Id,
                 found.StackName,
                 found.Release.Version,
                 found.Release.TargetDate,
-                proven.Issues.Select(issue => RowOf(issue, proven.Runs)).ToList()));
-        }
-
-        return answer;
+                release.Issues.Select(issue => RowOf(issue, release.Runs, movesIntoDone[issue.Issue.Id])).ToList()))
+            .ToList();
     }
 
-    private static IssueProof RowOf(ProvenIssue issue, IReadOnlyList<UnfinishedRun> runs)
+    /// <summary>
+    /// When the history says each reopened issue moved into a done status, read once for all of them. The history names a
+    /// status, so it is matched to the project's status of that name.
+    /// </summary>
+    private async Task<ILookup<Guid, DateTime>> MovesIntoDoneAsync(
+        IEnumerable<ProvenIssue> issues, CancellationToken cancellationToken)
+    {
+        var reopened = issues
+            .Where(issue => issue.Row.StatusKind() != IssueStatusKind.DONE && issue.Issue.DoneAt is not null)
+            .Select(issue => issue.Issue.Id)
+            .ToArray();
+        if (reopened.Length == 0)
+        {
+            return Array.Empty<MoveIntoDone>().ToLookup(move => move.IssueId, move => move.At);
+        }
+
+        var moves = await db.Database.SqlQuery<MoveIntoDone>(
+            $"""
+            SELECT a.target_ids[1] AS "IssueId", a.occurred_at AS "At"
+              FROM audit_event a
+              JOIN issue_status s ON s.project_id = a.project_id AND s.name = a.changes->>'to' AND s.kind = 'DONE'
+             WHERE a.target_type = 'issue'
+               AND a.action = 'issue.moved'
+               AND a.target_ids && {reopened}
+            """).ToListAsync(cancellationToken);
+        return moves.ToLookup(move => move.IssueId, move => move.At);
+    }
+
+    private static IssueProof RowOf(ProvenIssue issue, IReadOnlyList<UnfinishedRun> runs, IEnumerable<DateTime> movesIntoDone)
     {
         var toRun = issue.Cases.Where(item => ProofRules.IsToRun(item.Outcome)).ToList();
         var failed = issue.Cases.Where(item => item.Outcome == ReleaseCaseOutcome.FAILED).ToList();
@@ -57,17 +86,19 @@ internal sealed class ReleaseProofs(TcmsDbContext db, ReleaseProofService proofs
             failed.Count,
             ProofRules.EstimatedSecOf(toRun.Select(item => item.Case.EstimatedDurationSec).ToList()),
             issue.OpenRunAmong(runs)?.RunId,
-            DoneAtOf(issue),
+            DoneAtOf(issue, movesIntoDone),
             failed.Count == 0 ? null : Instant.Of(failed.Max(item => item.Result!.ExecutedAt)),
             RanBy(issue));
     }
 
     /// <summary>
-    /// When a done issue entered its status, which is what a result must not be older than; for one reopened since, the
-    /// only done instant its row keeps, the first. Null for an issue never done.
+    /// When the issue last entered a done status (<see cref="ProofRules.LastDoneAtOf"/>): for a done one, when it entered its
+    /// status, which is what a result must not be older than; for one reopened since, the last time it became done before
+    /// that. Null for an issue never done.
     /// </summary>
-    private static DateTimeOffset? DoneAtOf(ProvenIssue issue) =>
-        Instant.Of(issue.Row.StatusKind() == IssueStatusKind.DONE ? issue.Issue.StatusEnteredAt : issue.Issue.DoneAt);
+    private static DateTimeOffset? DoneAtOf(ProvenIssue issue, IEnumerable<DateTime> movesIntoDone) =>
+        Instant.Of(ProofRules.LastDoneAtOf(
+            issue.Row.StatusKind(), issue.Issue.StatusEnteredAt, issue.Issue.DoneAt, movesIntoDone));
 
     /// <summary>Everyone who recorded a result of one of the issue's cases for this release, the latest first.</summary>
     private static List<Guid> RanBy(ProvenIssue issue) =>
@@ -88,4 +119,6 @@ internal sealed class ReleaseProofs(TcmsDbContext db, ReleaseProofService proofs
         ProofState.PROVEN => ProofStateOf.Proven,
         _ => throw new ArgumentOutOfRangeException(nameof(state), state, "No such proof state."),
     };
+
+    private sealed record MoveIntoDone(Guid IssueId, DateTime At);
 }

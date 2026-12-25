@@ -79,6 +79,30 @@ public abstract class TodayTest : ReleaseCaseTest
             ("at", at),
             ("key", key));
 
+    /// <summary>The Member moves the issue to Done, and the history says it happened at <paramref name="at"/>.</summary>
+    protected async Task TodayMovedToDoneAsync(string key, DateTimeOffset at)
+    {
+        await VerdictMoveAsync(key, IssueStatusRole.DONE);
+        await SqlAsync(
+            """
+            UPDATE audit_event SET occurred_at = @at
+             WHERE action = 'issue.moved' AND changes->>'to' = 'Done' AND occurred_at > @at
+               AND target_ids @> ARRAY(SELECT id FROM issue WHERE issue_key = @key)
+            """,
+            ("at", at),
+            ("key", key));
+    }
+
+    /// <summary>
+    /// The reopened issue's row keeps <paramref name="firstDoneAt"/> and is still in its release, which a move out of the
+    /// <c>DONE</c> role takes it out of, so SQL puts it back.
+    /// </summary>
+    protected Task TodayReopenedButBuiltAsync(string key, DateTimeOffset firstDoneAt) =>
+        SqlAsync(
+            "UPDATE issue SET done_at = @at, release_included_at = @at WHERE issue_key = @key",
+            ("at", firstDoneAt),
+            ("key", key));
+
     protected Task TodayAssignAsync(string key, Guid userId) =>
         Api.Issues(World.Manager.Token).UpdateAsync(key, new CaseBody().With("assigneeId", userId), Cancellation);
 

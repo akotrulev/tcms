@@ -21,6 +21,11 @@ public sealed record OpenReleaseProof(
     IReadOnlyList<IssueProof> Issues);
 
 /// <summary>One counted issue of an open release: how far its linked cases prove it.</summary>
+/// <param name="DoneAt">
+/// When the issue last entered a done status: for one done now, when it entered the status it is in; for one reopened since,
+/// the last time it became done before that. Its first done instant when its history names no such move. Null for an issue
+/// never done.
+/// </param>
 public sealed record IssueProof(
     string IssueKey,
     string Title,

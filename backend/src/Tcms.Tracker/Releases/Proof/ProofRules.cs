@@ -27,6 +27,18 @@ internal static class ProofRules
         return CaseResultRules.HoldingAll(runs, toRun.Count > 0 ? toRun : cases.Select(item => item.CaseId).ToList());
     }
 
+    /// <summary>
+    /// The instant an issue last entered a done status. One done now: when it entered the status it is in. One reopened since:
+    /// the latest of its moves into a done status; the first done instant its row keeps stands when the history names none
+    /// (a move into a status renamed or removed since). Null for an issue never done.
+    /// </summary>
+    /// <param name="movesIntoDone">When the issue's history says it moved into a status that is now of kind <c>DONE</c>, in any order.</param>
+    public static DateTime? LastDoneAtOf(
+        IssueStatusKind kind, DateTime statusEnteredAt, DateTime? firstDoneAt, IEnumerable<DateTime> movesIntoDone) =>
+        kind == IssueStatusKind.DONE ? statusEnteredAt
+        : firstDoneAt is { } first ? movesIntoDone.Append(first).Max()
+        : null;
+
     public static ProofState StateOf(bool built, IReadOnlyCollection<ReleaseCaseOutcome> outcomes)
     {
         if (outcomes.Count == 0)

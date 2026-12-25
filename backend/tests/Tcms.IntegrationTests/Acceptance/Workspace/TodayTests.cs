@@ -46,6 +46,25 @@ public sealed class TodayTests : TodayTest
     }
 
     [Test, Category("AC4")]
+    public async Task Should_DateTheStoryFromItsSecondDone_When_ItWasReopenedTwiceAndIsStillBuilt()
+    {
+        var full = await TodayCaseAsync("Refund a card payment in full");
+        var key = await TaskInAsync(Backend, "Refund search", Payments);
+        await ReleaseCaseLinkAsync(key, full);
+        await TodayMovedToDoneAsync(key, TodayDaysAgo(5));
+        await VerdictMoveAsync(key, IssueStatusRole.WORKING);
+        await TodayMovedToDoneAsync(key, TodayDaysAgo(2));
+        await VerdictMoveAsync(key, IssueStatusRole.WORKING);
+        await TodayReopenedButBuiltAsync(key, firstDoneAt: TodayDaysAgo(5));
+
+        var milo = await TodayReadAsync(World.Member);
+
+        Assert.That(
+            milo.All().Select(item => (item.Kind, item.IssueKey, item.Since)),
+            Is.EqualTo(new[] { (TodayKind.CASES_TO_RUN, (string?)key, TodayDaysAgo(2)) }));
+    }
+
+    [Test, Category("AC4")]
     public async Task Should_GiveNoEstimate_When_OneCaseToRunHasNone()
     {
         var estimated = await TodayCaseAsync("Refund a card payment in full", 120);
