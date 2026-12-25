@@ -14,7 +14,6 @@ import { AcceptInvitationPage } from '../features/auth/AcceptInvitationPage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { SsoCallbackPage } from '../features/auth/SsoCallbackPage';
 import { NotFoundPage } from '../features/NotFoundPage';
-import { HomePage } from '../features/dashboard/HomePage';
 import { ProjectsPage } from '../features/projects/ProjectsPage';
 
 /**
@@ -461,8 +460,15 @@ function AppRoutes() {
 
       <Route element={<RequireAuth />}>
         <Route element={<AppShell />}>
-          {/* Plan 049: Home is where a sign-in lands; the project picker is one click away. */}
-          <Route path="/" element={<HomePage />} />
+          {/* Plan 051: Today is where a sign-in lands; the project picker is one click away. */}
+          <Route
+            path="/"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <TodayPage />
+              </Suspense>
+            }
+          />
           <Route path="/projects" element={<ProjectsPage />} />
           {/* Plan 051: what happened, across projects, one click from Today. */}
           <Route

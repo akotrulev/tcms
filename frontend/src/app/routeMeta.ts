@@ -103,7 +103,7 @@ export const ROUTE_META: Record<string, CrumbsOf> = {
   '/sso/callback': none,
 
   /* The You zone (§1). `/projects` is the picker the first crumb of every project trail points back at. */
-  '/': () => [{ label: 'Home' }],
+  '/': () => [{ label: 'Today' }],
   '/projects': () => [{ label: 'Projects' }],
   '/activity': () => [{ label: 'Activity' }],
   '/my-work': () => [{ label: 'My work' }],

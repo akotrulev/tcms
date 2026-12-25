@@ -22,7 +22,8 @@ const NO_PROJECT: EmptyStateProps = {
   ),
 };
 
-function HomeSkeleton() {
+/** Also Today's: rows that hold the region's shape, and say so when the wait is long. */
+export function HomeSkeleton() {
   const [slow, setSlow] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setSlow(true), SLOW_AFTER_MS);
@@ -39,7 +40,7 @@ function HomeSkeleton() {
   );
 }
 
-/** One region of Home: its own panel, and its own loading, failed and empty states. */
+/** One region of Activity: its own panel, and its own loading, failed and empty states. */
 export function HomeRegion<T>({
   testId,
   title,
