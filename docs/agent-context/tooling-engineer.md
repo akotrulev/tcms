@@ -1,5 +1,10 @@
 # tooling-engineer — orientation cache
 
+2026-12-26, 052 G1 (on `911797a8`): `cli`, `client` and `mcp` `vitest.config.ts` all set `testTimeout: 30_000`: a file's
+first test through the `fetch` double parses `openapi.yaml` (about 0.3 s here, over 5 s on the CI runner). Green: cli
+595, client 258, mcp 718, gateway 166 + 2 skipped (need `TCMS_GATEWAY_TEST_ADMIN_URL`; its install needs
+`NODE_AUTH_TOKEN`). SDK and parser not re-read.
+
 2026-12-26, 052 T1 (on `97e1b083`): hosted transport is `mcp/src/http.ts` `createHost` / `handle`; a non-`initialize`
 `POST` with an unknown `mcp-session-id` answers `404`, with none `400`. Errors there are `{error}` JSON, not JSON-RPC.
 SDK 1.32.1 (lockfile): its client does not re-initialize on `404`; whether Claude Code does is not run. Smoke: the

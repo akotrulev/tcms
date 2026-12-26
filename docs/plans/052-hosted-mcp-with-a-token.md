@@ -4,11 +4,13 @@
 `https://clearstep.TAILNET.ts.net/mcp` and works, from any network, with nothing to install. The
 sign-in stays what it is today: the token in the `Authorization` header.
 
-**Status:** The MCP server runs on the lab since 2026-12-26 (H1) and answers on the public address; T1 and O1 are
-built and committed, neither deployed. Next: G1, H2 and DOC1. **Unverified:** a connection to the lab with a real
-token (the owner's, H1 step 6); O1's Caddyfile on the lab (H2), tried only in a local Caddy against stubs.
-GitHub's `master` has a red CI run (17 timeouts in `packages`, 2eb63c55), so nothing newer than `gdb7d5fbd`
-reaches the lab until a run is green.
+**Status:** The MCP server runs on the lab since 2026-12-26 (H1) and answers on the public address. T1 and O1 are
+built and G1 ran the whole set green on the finished tree; neither T1 nor O1 is deployed. Next: H2 and DOC1.
+**Unverified:** a connection to the lab with a real token (the owner's, H1 step 6, with revoking the old one); O1's
+Caddyfile on the lab (H2), tried only in a local Caddy against stubs; that a host reconnects to the lab's server
+after a restart (D7 tried Claude Code against a stub); the fix for GitHub's red `master` run (28 timeouts in
+`packages`, 17 in `cli` and 11 in `mcp`, 2eb63c55; D9), which is unproven on the runner until a CI run is green, so
+nothing newer than `gdb7d5fbd` reaches the lab until then.
 
 **Test design:** none, no `TD` or `Q` tasks. No product rule changes: a token's reach, expiry and
 revocation stay the API's. T1 and O1 each write their own tests.
@@ -126,6 +128,16 @@ the way of `packages/gateway/src/edge.test.ts`. That file's suite does not run o
 (`scripts/publish-public/strip-paths.txt`): read as written, the test would turn public CI red. Taken: skip the
 suite when the folder is absent. A renamed or deleted Caddyfile still fails here. It also reads the file without
 its comment lines, so a struck-out directive counts for nothing.
+
+**D9 (2026-12-26, G1) — The `cli` and `mcp` suites wait 30 s for a test, as `client` does.** G1 fixes what its
+gate finds, and the gate is green on this Mac; the red is on GitHub's runner only (`packages` job of run
+51992218262, 2eb63c55): 17 tests in `cli` and 11 in `mcp`, each `Test timed out in 5000ms`. Each was the first
+test in its file to reach the `fetch` double, which parses `openapi.yaml` once per file: here about 310 ms, of
+which 215–290 ms is the parse, and a few ms for the tests after it. Why the runner took over 16 times as long was
+not measured; its host was running the backend build at the time. Nothing under `packages/` had changed since the
+last green run (the coordinating session's reading). Taken, on the coordinating session's decision:
+`testTimeout: 30_000` in both `vitest.config.ts` files; no test skipped, weakened or retried. Parsing the document
+once per run instead is a change to the harness and was not made.
 
 ## Answered questions (2026-12-26)
 
@@ -263,6 +275,15 @@ what is unverified.
 
 - Fix what it finds, reproducing each failure with the narrowest command first.
 - **Not in G1:** feature work, documentation, the lab.
+- **As built (2026-12-26):** the gate, from `npm ci`, on `911797a8` with D9's two config changes; nothing in it
+  failed. In `packages/`: `npm ci`, `npm run build`, `npm run lint --workspaces` exit 0; `test:run` run per
+  workspace, the three at once with 3 workers each, not through `--workspaces`: `cli` 27 files, 595 passed;
+  `client` 22 files, 258 passed; `mcp` 34 files, 718 passed. In `packages/gateway/`: `npm ci`, `npm run build`,
+  `npm run lint` exit 0; `npm test` 7 files, 166 passed, 2 skipped (`Postgres stores`,
+  `packages/gateway/src/runtime.test.ts:184`, which need `TCMS_GATEWAY_TEST_ADMIN_URL`). Both `caddy adapt` runs
+  exit 0. Added beyond the plan: `testTimeout: 30_000` (`packages/cli/vitest.config.ts`,
+  `packages/mcp/vitest.config.ts`, D9); a temporary 6 s test passed in each package, then was removed.
+  **Unverified:** the timeout on the runner, until a CI run is green.
 
 ### H2 — Install the new Caddyfile on the lab
 
