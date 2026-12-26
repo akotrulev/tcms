@@ -3,11 +3,11 @@ paths:
   - "**/*{AppiumTests,MobileTests}/**/*.cs"
 ---
 
-<!-- qa-dotnet rules v2 (2026-11-17): mobile UI. Installed by /qa-dotnet:rules; edit the paths above to where this project keeps its Appium suites. -->
+<!-- qa-dotnet rules v3 (2026-12-26): mobile UI. Installed by /qa-dotnet:rules; edit the paths above to where this project keeps its Appium suites. -->
 
 # .NET mobile test standards (Appium)
 
-Severity tags as in the core rules. The codebase wins where it consistently does otherwise.
+Severity tags, explicit types and "the codebase wins" as in `automation.md`.
 
 - A screen extends `BaseAppiumPage` and takes the driver; every lookup goes through the base finders, never `Driver.FindElement`. No `PageFactory`, `[FindsBy]` or `AppiumBy`. *major*
 - Locator ladder per platform: the test id (iOS `AccessibilityId`, Android `Id`), a native query, then XPath. Each is a `private const string {Element}Id` (a fallback `{Element}XPathFallback`), never inline; a fallback is a `missing-testids.md` row. *major*

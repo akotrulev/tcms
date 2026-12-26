@@ -5,53 +5,66 @@ paths:
   - "backend/tests/Tcms.IntegrationTests/**/*.cs"
 ---
 
-<!-- qa-dotnet rules v3 (2026-12-22): core. Installed by /qa-dotnet:rules; edit the paths above to where this project keeps its automated suites. -->
+<!-- qa-dotnet rules v4 (2026-12-26): core. Installed by /qa-dotnet:rules; edit the paths above to where this project keeps its automated suites. -->
 
 # .NET test-automation standards (NUnit)
 
-Apply these to every C# file of an automated suite. A rule's tag is its review severity: **blocker** ships a bug or breaks a hard rule, **major** is a design or correctness problem, **minor** is style, **nit** is preference. The other rule files load with their own paths.
+A tag is the review severity: **blocker** ships a bug or breaks a hard rule, **major** is a design or correctness problem, **minor** is style, **nit** is preference.
 
-**The codebase wins.** Follow what the suite consistently does; do not flag it. Detect versions first: the TFM (`net10.0` primary, `net8.0`/`net9.0` supported), NUnit 4.x, `Microsoft.Playwright` 1.63 (no 1.64-only API), `Appium.WebDriver` 9 for Appium 3 or 8.x for an Appium 2 device cloud, `FlaUI.UIA3` 5.0.0 for a Windows-only desktop suite. Never up-level a package, the SDK pin or the TFM as a side effect; never flag a down-level suite for lacking a newer API.
+**The codebase wins**: follow what the suite consistently does, do not flag it. It never widens what is automated. Detect versions first: `net10.0` primary, `net8.0`/`net9.0` supported, NUnit 4.x, `Microsoft.Playwright` 1.63 (no 1.64-only API), `Appium.WebDriver` 9 (8.x on an Appium 2 cloud), `FlaUI.UIA3` 5.0.0. Never up-level a package, SDK pin or TFM as a side effect; never flag a down-level suite.
 
-## Test shape
+## What is automated
 
-- Write the simplest test that proves the behaviour: no wrapper or DSL over the runner, driver or HTTP client, no speculative base class. *major*
-- Page objects, components, clients, builders and fixtures are the suite's structure: created at first use, never inlined into a test; a review does not count callers. *major*
-- Names state behaviour: `Should_<Outcome>_When_<Condition>`. *minor*
-- One logical behaviour per test; several assertions on it go in `Assert.Multiple`. *major*
-- Every test asserts something. *blocker*
-- Every assertion states one expected value: no `.Or.`, `Is.AnyOf(...)`, `||` in `Assert.That` or `"a|b"` regex. Split the test or use `[TestCase]`; only a recorded instruction allows more. *major*
-- An expected value is a literal from the case's worked example on staged inputs, one `[TestCase]` row per tier, branch or boundary; never derived by test code that copies the system's formula, rate table or calendar (a calculator shares the bug it should catch). *major*
-- A test body is linear: no `if`, `else`, `switch`, ternary, loop or `try`. `[SetUp]` or a fixture reaches the screen, signs in and seeds; variation is a `[TestCase]` / `[TestCaseSource]` row, a second test or setup. Branching lives only in infrastructure: the base test, env loader, driver factory, platform finder, teardown registry, a row source. *major*
-- Every reusable piece is named for its role (page object, component, client, flow, builder, fixture, seeder, probe, token provider, driver factory, wait condition); no class, folder, file or method named `Helper(s)`, `Util(s)`, `Utility`, `Common` or `Misc` (third-party names stay). A test class holds tests, setup, teardown and fields, never a private method that drives the app or builds data. *major*
-- Tests run alone and in any order: no `[Order]` chains, no shared mutable state, no data another test made; reference data only per `test-data.md`. *blocker*
-- NUnit constraint assertions (`Assert.That`, `Assert.Multiple`), no FluentAssertions. *major*
-- A failure names its subject and carries the evidence: `Is.EqualTo("Active"), $"account {dto.Id}"`. *minor*
-- A skip carries a reason and a ticket (no `[Ignore("")]`, no bare `[Explicit]`); a flaky test is quarantined with `[Category("Flaky")]` plus `[AllureIssue]`, never `[Ignore]`. *minor*
-- `[AllureFeature]`, `[AllureStory]`, `[AllureSeverity]` and one tier category (`smoke`, `critical` or `regression`, placed by `qa-ui-dotnet` or `qa-api-dotnet`) on every test (feature may sit on the class); a TC-ID links to its test case. *minor*
+- A test proves a business rule, or who may do what. Name it first; if there is none, write no test. Only the project's own rule file widens this. *major*
 
-## Errors and cleanup
+| Write | Not here (where it is proven) |
+|---|---|
+| A limit, fee, tier, due date, money gate, rate limit | A field's required, length, format or boundary check (backend unit tests; form messages: frontend) |
+| A state change and what it allows next; a refusal that changes nothing | A create, get or update that echoes; a test per changed field (seen inside a rule's test) |
+| Who may do what: the route walk (`api.md`), whose data, a named permission | A `401` or `403` per endpoint (the route walk) |
+| `404` after a delete, or hiding another customer's record | `404` for an unknown id (backend unit tests) |
+| The filter a person finds a record with | Page size, sort order, filter mechanics (manual) |
+| A journey across screens | One screen's rendering, configuration data, the harness (manual) |
 
-- No `try`, `catch` or `finally` in a test, `[SetUp]`, `[TearDown]` or hook. An expected exception is `Assert.ThrowsAsync<T>`, never `Assert.Throws<T>` around a `Task`; an unexpected one reaches NUnit untouched. *major*
-- Cleanup is registered, not inlined: track what the test created and delete it in `[TearDown]`, which never catches; pre-clean and keep-on-failure: `test-data.md`. *major*
-- Only a client, seeder, probe, base class, driver factory or teardown registry catches: one named type, never `Exception`, logged or rethrown; never a silent default. *major*
-- A failed deserialization names the property path, the target type and the body (attached to the report), inside the client. *major*
+- Variants of one rule are `[TestCase]` rows of plain data, never a client call or delegate. A BDD scenario has no NUnit twin. *major*
+- An existing test this list excludes is reported as a "candidate to delete", never deleted unasked. *minor*
 
-## Async and waiting
+## How a test reads
 
-- Async all the way: every call awaited; never `.Result`, `.Wait()`, `.GetAwaiter().GetResult()` or `async void`. *blocker*
-- No `Thread.Sleep`, `Task.Delay` or `WaitForTimeoutAsync` as a wait; wait on a condition (auto-wait, web-first assertion, `WebDriverWait`, a probe). A job test triggers the job, never waits for its schedule. *blocker*
-- No hand-rolled retry loop; no retry attribute except `[Retry(2)]` on a documented, dated hotspot. *major*
+- **Name:** `Should_<Outcome>_When_<Condition>`, one of each, at most 70 characters: no `_And_`, case id or endpoint path. `Should_RefuseTheOrder_When_QuantityIsAboveTheCap`, not `Should_Return422AndKeepTheStock_When_QuantityIsAboveTheCapForARetailCustomer`. *minor*
+- **Body:** one behaviour: set up, one action, its assertions. `[SetUp]` or a fixture signs in, seeds and reaches the screen. No `if`, `switch`, ternary, loop or `try`; only infrastructure branches (base test, env loader, driver factory, platform finder, teardown registry, row source). *major*
+- **Assertion:** every test has one. *blocker*
+- It compares a named value with one literal from the case's worked example, on staged inputs, never a copy of the system's formula. No query, sum, tuple, cast or arithmetic inside; the client, probe, page or flow returns the value. No `.Or.`, `Is.AnyOf`, `||` or `"a|b"` regex, unless a recorded instruction allows two values. `Has.All.Property(...)` is fine. *major*
 
-## Data, config and secrets
+```csharp bad
+Assert.That(orders.Where(o => o.CustomerId == id).Sum(o => o.Total), Is.EqualTo(120.50m));
+```
 
-- Test data with four or more fields comes from a builder; no literals duplicated across tests; values unique per test. *minor*
-- No hardcoded base URL, host, credential or token: config and environment variables; secrets read lazily (never in a static initializer), never logged, committed or attached. *blocker*
-- Constructor injection; no static mutable state; nullable reference types honoured, no scattered `!`. *major*
-- `System.Text.Json`, not `Newtonsoft.Json`; no `Console.WriteLine`, log with templates or use the trace. *major; minor for logging*
+```csharp
+decimal customerTotal = await orderClient.GetCustomerTotalAsync(id, HttpStatusCode.OK);
+Assert.That(customerTotal, Is.EqualTo(120.50m), $"total of customer {id}");
+```
 
-## Comments
+- **Around it:** at most three attributes beside the data rows: the test, its tier (`smoke`, `critical`, `regression`) and one id. Epic, feature, story and owner sit on the class; severity is not written. *minor*
+- **No comment**, doc comment, banner, `#region`, `TODO`, plan number or case id in prose in a test, page method, step or hook. Allowed: a defect id behind a skip, an instructed deviation, a magic value's source. Elsewhere an XML doc only states a contract the name cannot. *minor; major when wrong*
+- **Types:** every C# local in the suite has its type written, never `var` (anonymous types aside). *minor*
+- **Library:** NUnit constraints, several under `Assert.Multiple`, each naming its subject; no FluentAssertions. *major*
+- **Database:** the API is the evidence (`db-verification.md`). *major*
 
-- No comments in test bodies, page-object methods, steps or hooks: no Arrange/Act/Assert banners, narration, commented-out code or `TODO`. Move the step onto its owning object. *minor; major when the comment is wrong*
-- A test may carry only a linked defect id behind a skip or workaround, an instructed deviation, or the source of a magic value the domain fixes. *minor*
-- XML doc only where the name cannot carry a contract, never on locator fields, DTOs or trivia; a suppression states its reason. *nit*
+## Structure and data
+
+- The simplest test that proves the rule: no DSL or wrapper over the runner, driver or client, no speculative base class. *major*
+- A reusable piece is named for its role (page, component, client, flow, builder, fixture, seeder, probe, token provider, driver factory, wait condition), never `Helper`, `Util`, `Common` or `Misc`; third-party names stay. A test class has no private method that drives the app or builds data. *major*
+- Tests run alone, in any order: no `[Order]`, shared mutable state or another test's data (`test-data.md`). *blocker*
+- No hardcoded URL, host or credential: configuration, with secrets read lazily, never logged, committed or attached. *blocker*
+- Constructor injection; no static mutable state; nullable honoured, no scattered `!`. *major*
+- `System.Text.Json`, not `Newtonsoft.Json` *(major)*; log with templates, no `Console.WriteLine`. *minor*
+- A skip (`[Explicit]` too) has a reason and a ticket; a flaky test gets `[Category("Flaky")]` and `[AllureIssue]`, not `[Ignore]`. *minor*
+
+## Errors, async and waiting
+
+- An expected exception is `Assert.ThrowsAsync<T>`, not `Assert.Throws<T>` around a `Task`; any other reaches NUnit. Hooks never catch; cleanup is registered and runs in `[TearDown]`. *major*
+- Only a client, seeder, probe, base class, driver factory or teardown registry catches: one named type, logged or rethrown, no silent default. *major*
+- Await every call: no `.Result`, `.Wait()`, `.GetAwaiter().GetResult()` or `async void`. *blocker*
+- Wait on a condition, never `Thread.Sleep`, `Task.Delay` or `WaitForTimeoutAsync`; a job test triggers the job. *blocker*
+- No hand-rolled retry; `[Retry(2)]` only on a documented, dated hotspot. *major*
