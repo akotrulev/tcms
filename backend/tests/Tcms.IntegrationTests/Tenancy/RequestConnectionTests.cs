@@ -23,7 +23,11 @@ namespace Tcms.IntegrationTests.Tenancy;
 [OwnDatabase]
 public sealed class RequestConnectionTests : InProcessTest
 {
-    private const int PoolTimeoutSeconds = 5;
+    /// <summary>
+    /// Long enough for a queue of requests on a busy machine: 40 on one connection took more than 5 seconds once. A connection
+    /// that never comes back still times out.
+    /// </summary>
+    private const int PoolTimeoutSeconds = 30;
 
     /// <summary>One for authentication's own scope, one for the request.</summary>
     private const int ConnectionsOfASessionRequest = 2;
