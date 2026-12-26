@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Tcms.Http.Contract;
+using Tcms.Project;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 using Tcms.Time.Persistence;
@@ -20,7 +21,7 @@ internal sealed class RollupService(
     ICompanyContext companyContext,
     TimeProvider time)
 {
-    private const string Read = "project:read";
+    private const string Read = IProjectAccess.ViewProject;
 
     public async Task<TimeOutcome<TimeRollup>> ForIssueAsync(Guid userId, string issueKey, CancellationToken cancellationToken)
     {
@@ -36,22 +37,15 @@ internal sealed class RollupService(
 
     /// <summary>
     /// A row per readable key, in the order asked. An unreadable or unknown key is left out, never refused and never zero: the
-    /// caller draws a column beside rows it already holds. The gate is asked once per project.
+    /// caller draws a column beside rows it already holds. The gate is asked for all the projects at once.
     /// </summary>
     public async Task<IReadOnlyList<TimeRollup>> ForIssuesAsync(
         Guid userId, IReadOnlyList<string> issueKeys, CancellationToken cancellationToken)
     {
         string[] asked = [.. issueKeys.Distinct(StringComparer.Ordinal)];
         var found = await issues.ByKeysAsync(asked, cancellationToken);
-        var readable = new HashSet<Guid>();
-        foreach (var projectId in found.Select(issue => issue.ProjectId).Distinct())
-        {
-            if (await scope.GateAsync(userId, projectId, Read, cancellationToken) == ProjectScope.Gate.Allowed)
-            {
-                readable.Add(projectId);
-            }
-        }
-
+        var readable = await scope.VisibleAmongAsync(
+            userId, [.. found.Select(issue => issue.ProjectId).Distinct()], cancellationToken);
         var allowed = found.Where(issue => readable.Contains(issue.ProjectId))
             .ToDictionary(issue => issue.IssueKey, StringComparer.Ordinal);
         var stored = await StoredAsync([.. allowed.Values.Select(issue => issue.IssueId)], cancellationToken);

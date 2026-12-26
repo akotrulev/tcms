@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Tcms.Identity.Persistence;
 using Tcms.Tenancy.Persistence;
 
 namespace Tcms.Identity;
@@ -8,7 +7,7 @@ namespace Tcms.Identity;
 /// The Java <c>RoleAssignmentRepository</c>'s and <c>InstanceRoleAssignmentRepository</c>'s native queries that the
 /// evaluator and the role names read. Each joins <c>role_permission</c>, which has no mapping (a reference join table),
 /// so each is raw SQL with the Java text kept — the aliases quoted to the record's property names — and parameterized
-/// by interpolation. The one EF can say in LINQ (<see cref="HasProjectScopedAssignmentAsync"/>) is LINQ.
+/// by interpolation.
 /// </summary>
 /// <remarks>
 /// Every company-owned table here is also under <c>FORCE ROW LEVEL SECURITY</c>, so the explicit <c>company_id</c>
@@ -79,96 +78,99 @@ internal static class RoleAssignmentQueries
              LIMIT 3
             """).ToListAsync(cancellationToken);
 
-    /// <summary>The SYSTEM term. backend/src/main/java/com/tcms/identity/InstanceRoleAssignmentRepository.java:38</summary>
-    public static Task<List<HeldPermissionRow>> SystemHeldPermissionsAsync(
-        this TcmsDbContext db, Guid userId, CancellationToken cancellationToken) =>
-        db.Database.SqlQuery<HeldPermissionRow>($"""
-            SELECT DISTINCT rp.permission_key AS "PermissionKey",
+    /// <summary>The SYSTEM term of <paramref name="userIds"/>. backend/src/main/java/com/tcms/identity/InstanceRoleAssignmentRepository.java:38</summary>
+    public static Task<List<UserHeldPermissionRow>> SystemHeldPermissionsAsync(
+        this TcmsDbContext db, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken)
+    {
+        var users = userIds.ToArray();
+        return db.Database.SqlQuery<UserHeldPermissionRow>($"""
+            SELECT DISTINCT ira.user_id     AS "UserId",
+                            'SYSTEM'        AS "Scope",
+                            rp.permission_key AS "PermissionKey",
                             rp.qualifier      AS "Qualifier"
               FROM instance_role_assignment ira
               JOIN role_permission rp ON rp.role_id = ira.role_id
-             WHERE ira.user_id = {userId}
+             WHERE ira.user_id = ANY({users})
             """).ToListAsync(cancellationToken);
+    }
 
     /// <summary>
-    /// The PROJECT term where a grant names the project. backend/src/main/java/com/tcms/identity/RoleAssignmentRepository.java:63
+    /// The PROJECT term where a grant names the project, for each of <paramref name="userIds"/> on each of
+    /// <paramref name="projectIds"/>, direct and through their teams (roles spec §A1.1: such a grant replaces the inherited
+    /// role). The <c>LEFT JOIN</c> keeps a grant of a role that confers nothing, which replaces it too. Served by
+    /// <c>role_assignment_user_idx</c>, <c>role_assignment_team_idx</c> and <c>team_membership_user_idx</c>.
+    /// backend/src/main/java/com/tcms/identity/RoleAssignmentRepository.java:63 and :230
     /// </summary>
-    public static Task<List<HeldPermissionRow>> ProjectScopedHeldPermissionsAsync(
-        this TcmsDbContext db, Guid companyId, Guid userId, Guid projectId, CancellationToken cancellationToken) =>
-        db.Database.SqlQuery<HeldPermissionRow>($"""
-            SELECT DISTINCT rp.permission_key AS "PermissionKey",
-                            rp.qualifier      AS "Qualifier"
-              FROM role_assignment ra
-              JOIN role_permission rp ON rp.role_id = ra.role_id
-             WHERE ra.company_id = {companyId}
-               AND ra.project_id = {projectId}
-               AND (ra.user_id = {userId}
-                    OR ra.team_id IN (SELECT tm.team_id
-                                        FROM team_membership tm
-                                       WHERE tm.user_id = {userId}
-                                         AND tm.company_id = {companyId}))
-            """).ToListAsync(cancellationToken);
-
-    /// <summary>
-    /// The COMPANY term: company-wide grants of COMPANY-scope roles, never overridden by a project grant.
-    /// backend/src/main/java/com/tcms/identity/RoleAssignmentRepository.java:105
-    /// </summary>
-    public static Task<List<HeldPermissionRow>> CompanyRoleHeldPermissionsAsync(
-        this TcmsDbContext db, Guid companyId, Guid userId, CancellationToken cancellationToken) =>
-        db.Database.SqlQuery<HeldPermissionRow>($"""
-            SELECT DISTINCT rp.permission_key AS "PermissionKey",
-                            rp.qualifier      AS "Qualifier"
-              FROM role_assignment ra
-              JOIN role r ON r.id = ra.role_id
-              JOIN role_permission rp ON rp.role_id = ra.role_id
-             WHERE ra.company_id = {companyId}
-               AND ra.project_id IS NULL
-               AND r.scope = 'COMPANY'
-               AND (ra.user_id = {userId}
-                    OR ra.team_id IN (SELECT tm.team_id
-                                        FROM team_membership tm
-                                       WHERE tm.user_id = {userId}
-                                         AND tm.company_id = {companyId}))
-            """).ToListAsync(cancellationToken);
-
-    /// <summary>
-    /// The PROJECT term where no grant names the project: company-wide grants of PROJECT-scope roles, which every
-    /// project inherits. backend/src/main/java/com/tcms/identity/RoleAssignmentRepository.java:140
-    /// </summary>
-    public static Task<List<HeldPermissionRow>> InheritedProjectRoleHeldPermissionsAsync(
-        this TcmsDbContext db, Guid companyId, Guid userId, CancellationToken cancellationToken) =>
-        db.Database.SqlQuery<HeldPermissionRow>($"""
-            SELECT DISTINCT rp.permission_key AS "PermissionKey",
-                            rp.qualifier      AS "Qualifier"
-              FROM role_assignment ra
-              JOIN role r ON r.id = ra.role_id
-              JOIN role_permission rp ON rp.role_id = ra.role_id
-             WHERE ra.company_id = {companyId}
-               AND ra.project_id IS NULL
-               AND r.scope = 'PROJECT'
-               AND (ra.user_id = {userId}
-                    OR ra.team_id IN (SELECT tm.team_id
-                                        FROM team_membership tm
-                                       WHERE tm.user_id = {userId}
-                                         AND tm.company_id = {companyId}))
-            """).ToListAsync(cancellationToken);
-
-    /// <summary>
-    /// Whether any grant, the user's or a team's, names the project — the switch between the named and the inherited
-    /// PROJECT term (roles spec §A1.1: the override replaces, it does not union).
-    /// backend/src/main/java/com/tcms/identity/RoleAssignmentRepository.java:230, as LINQ.
-    /// </summary>
-    public static Task<bool> HasProjectScopedAssignmentAsync(
-        this TcmsDbContext db, Guid companyId, Guid userId, Guid projectId, CancellationToken cancellationToken)
+    public static Task<List<ProjectHeldPermissionRow>> ProjectScopedHeldPermissionsAsync(
+        this TcmsDbContext db,
+        Guid companyId,
+        IReadOnlyCollection<Guid> userIds,
+        IReadOnlyCollection<Guid> projectIds,
+        CancellationToken cancellationToken)
     {
-        var teamsOfUser = db.Set<TeamMembership>()
-            .Where(membership => membership.UserId == userId && membership.CompanyId == companyId)
-            .Select(membership => (Guid?)membership.TeamId);
-        return db.Set<RoleAssignment>().AnyAsync(
-            grant => grant.CompanyId == companyId
-                     && grant.ProjectId == projectId
-                     && (grant.UserId == userId || teamsOfUser.Contains(grant.TeamId)),
-            cancellationToken);
+        var users = userIds.ToArray();
+        var projects = projectIds.ToArray();
+        return db.Database.SqlQuery<ProjectHeldPermissionRow>($"""
+            SELECT ra.user_id        AS "UserId",
+                   ra.project_id     AS "ProjectId",
+                   rp.permission_key AS "PermissionKey",
+                   rp.qualifier      AS "Qualifier"
+              FROM role_assignment ra
+              LEFT JOIN role_permission rp ON rp.role_id = ra.role_id
+             WHERE ra.company_id = {companyId}
+               AND ra.project_id = ANY({projects})
+               AND ra.user_id = ANY({users})
+             UNION
+            SELECT tm.user_id        AS "UserId",
+                   ra.project_id     AS "ProjectId",
+                   rp.permission_key AS "PermissionKey",
+                   rp.qualifier      AS "Qualifier"
+              FROM role_assignment ra
+              JOIN team_membership tm ON tm.team_id = ra.team_id
+                                     AND tm.company_id = {companyId}
+              LEFT JOIN role_permission rp ON rp.role_id = ra.role_id
+             WHERE ra.company_id = {companyId}
+               AND ra.project_id = ANY({projects})
+               AND tm.user_id = ANY({users})
+            """).ToListAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// The company-wide grants of <paramref name="userIds"/>, direct and through their teams, each with its role's scope:
+    /// a COMPANY role is the COMPANY term, never overridden by a project grant, and a PROJECT role is what every project
+    /// inherits. backend/src/main/java/com/tcms/identity/RoleAssignmentRepository.java:105 and :140
+    /// </summary>
+    public static Task<List<UserHeldPermissionRow>> CompanyWideHeldPermissionsAsync(
+        this TcmsDbContext db, Guid companyId, IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken)
+    {
+        var users = userIds.ToArray();
+        return db.Database.SqlQuery<UserHeldPermissionRow>($"""
+            SELECT ra.user_id        AS "UserId",
+                   r.scope           AS "Scope",
+                   rp.permission_key AS "PermissionKey",
+                   rp.qualifier      AS "Qualifier"
+              FROM role_assignment ra
+              JOIN role r ON r.id = ra.role_id
+              JOIN role_permission rp ON rp.role_id = ra.role_id
+             WHERE ra.company_id = {companyId}
+               AND ra.project_id IS NULL
+               AND r.scope IN ('COMPANY', 'PROJECT')
+               AND ra.user_id = ANY({users})
+             UNION
+            SELECT tm.user_id        AS "UserId",
+                   r.scope           AS "Scope",
+                   rp.permission_key AS "PermissionKey",
+                   rp.qualifier      AS "Qualifier"
+              FROM role_assignment ra
+              JOIN role r ON r.id = ra.role_id
+              JOIN role_permission rp ON rp.role_id = ra.role_id
+              JOIN team_membership tm ON tm.team_id = ra.team_id
+                                     AND tm.company_id = {companyId}
+             WHERE ra.company_id = {companyId}
+               AND ra.project_id IS NULL
+               AND r.scope IN ('COMPANY', 'PROJECT')
+               AND tm.user_id = ANY({users})
+            """).ToListAsync(cancellationToken);
     }
 
     /// <summary>

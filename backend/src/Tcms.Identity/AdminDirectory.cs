@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Tcms.Http;
 using Tcms.Http.Contract;
 using Tcms.Identity.Persistence;
+using Tcms.Project;
 using Tcms.Tenancy;
 using Tcms.Tenancy.Persistence;
 using PersistedRole = Tcms.Identity.Persistence.Role;
@@ -32,35 +33,21 @@ internal sealed class AdminDirectory(TcmsDbContext db, IPermissionEvaluator perm
     public const string ManageProjectMembers = "project:members";
     private const string ManageTeams = "company:teams";
     private const string IssueTokens = "token:issue";
-    private const string ReadProject = "project:read";
 
     /// <remarks>
     /// <c>company:read</c> is asked at COMPANY scope, never as "held on any project": a PROJECT-scope Member grant carries
-    /// it in the catalogue and must not answer it company-wide. One evaluation per project, as in the Java: a company
-    /// holds a handful of whole products, and a second resolution path beside the evaluator is the bug class to avoid.
+    /// it in the catalogue and must not answer it company-wide. The projects are asked of the evaluator in one batch: a
+    /// second resolution path beside it is the bug class to avoid.
     /// </remarks>
     public async Task<AdminReach> ReachOfAsync(Guid userId, CancellationToken cancellationToken)
     {
         var companyTerm = await permissions.EvaluateCompanyWideAsync(userId, cancellationToken);
-        var visible = new List<Guid>();
-        var staffable = new List<Guid>();
-        foreach (var projectId in await ProjectIdsByNameAsync(cancellationToken))
-        {
-            var held = await permissions.EvaluateAsync(userId, projectId, cancellationToken);
-            if (held.Has(ReadProject))
-            {
-                visible.Add(projectId);
-            }
-
-            if (held.Has(ManageProjectMembers))
-            {
-                staffable.Add(projectId);
-            }
-        }
+        var projectIds = await ProjectIdsByNameAsync(cancellationToken);
+        var held = await permissions.EvaluateEachProjectAsync(userId, projectIds, cancellationToken);
 
         return new AdminReach(
-            visible,
-            staffable,
+            projectIds.Where(projectId => held[projectId].Has(IProjectAccess.ViewProject)).ToList(),
+            projectIds.Where(projectId => held[projectId].Has(ManageProjectMembers)).ToList(),
             companyTerm.Has(ManageCompanyMembers),
             companyTerm.Has(ManageTeams),
             companyTerm.Has(IssueTokens),

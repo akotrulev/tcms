@@ -183,15 +183,10 @@ internal sealed partial class ImportPreviewService(
 
     private async Task<bool> MayImportSomewhereAsync(Guid userId, CancellationToken cancellationToken)
     {
-        foreach (var project in await scope.AllVisibleAsync(userId, cancellationToken))
-        {
-            if (await access.CanDoAsync(userId, project.Id, Contribute, cancellationToken))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        var visible = await scope.AllVisibleAsync(userId, cancellationToken);
+        var importable = await access.ProjectsWhereCanDoAsync(
+            userId, [.. visible.Select(project => project.Id)], Contribute, cancellationToken);
+        return importable.Count > 0;
     }
 
     [LoggerMessage(Level = LogLevel.Information,

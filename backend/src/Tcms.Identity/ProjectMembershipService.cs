@@ -31,16 +31,12 @@ internal sealed class ProjectMembershipService(
     public async Task<IReadOnlyList<UserRef>> MembersOfAsync(Guid projectId, CancellationToken cancellationToken)
     {
         var people = await directory.PeopleByIdAsync(cancellationToken);
-        var members = new List<UserRef>();
-        foreach (var userId in await ActiveMemberIdsAsync(cancellationToken))
-        {
-            if (people.TryGetValue(userId, out var person) && await access.CanViewAsync(userId, projectId, cancellationToken))
-            {
-                members.Add(person);
-            }
-        }
-
-        return members.OrderBy(person => person.DisplayName, StringComparer.OrdinalIgnoreCase).ToList();
+        var candidates = (await ActiveMemberIdsAsync(cancellationToken)).Where(people.ContainsKey).ToList();
+        var viewers = await access.UsersWhoCanDoAsync(candidates, projectId, IProjectAccess.ViewProject, cancellationToken);
+        return candidates.Where(viewers.Contains)
+            .Select(userId => people[userId])
+            .OrderBy(person => person.DisplayName, StringComparer.OrdinalIgnoreCase)
+            .ToList();
     }
 
     private Task<List<Guid>> ActiveMemberIdsAsync(CancellationToken cancellationToken)

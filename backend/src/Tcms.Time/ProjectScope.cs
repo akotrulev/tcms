@@ -35,38 +35,23 @@ internal sealed class ProjectScope(TcmsDbContext db, IProjectAccess access)
         return await access.CanDoAsync(userId, projectId, permission, cancellationToken) ? Gate.Allowed : Gate.Denied;
     }
 
+    /// <summary>Those of <paramref name="projectIds"/> the caller can see.</summary>
+    public Task<IReadOnlySet<Guid>> VisibleAmongAsync(
+        Guid userId, IReadOnlyCollection<Guid> projectIds, CancellationToken cancellationToken) =>
+        access.ProjectsWhereCanDoAsync(userId, projectIds, IProjectAccess.ViewProject, cancellationToken);
+
     /// <summary>The projects the caller can see and holds <paramref name="permission"/> on, as id to name.</summary>
     public async Task<IReadOnlyDictionary<Guid, string>> GrantingAsync(
         Guid userId, string permission, CancellationToken cancellationToken)
     {
-        var granting = new Dictionary<Guid, string>();
-        foreach (var project in await ProjectsAsync(cancellationToken))
-        {
-            if (await GrantsAsync(userId, project.Id, permission, cancellationToken))
-            {
-                granting.Add(project.Id, project.Name);
-            }
-        }
-
-        return granting;
+        var projects = await ProjectsAsync(cancellationToken);
+        var visible = await VisibleAmongAsync(userId, [.. projects.Select(project => project.Id)], cancellationToken);
+        var granted = await access.ProjectsWhereCanDoAsync(userId, visible, permission, cancellationToken);
+        return projects.Where(project => granted.Contains(project.Id)).ToDictionary(project => project.Id, project => project.Name);
     }
 
-    public async Task<bool> HoldsAnywhereAsync(Guid userId, string permission, CancellationToken cancellationToken)
-    {
-        foreach (var project in await ProjectsAsync(cancellationToken))
-        {
-            if (await GrantsAsync(userId, project.Id, permission, cancellationToken))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private async Task<bool> GrantsAsync(Guid userId, Guid projectId, string permission, CancellationToken cancellationToken) =>
-        await access.CanViewAsync(userId, projectId, cancellationToken)
-        && await access.CanDoAsync(userId, projectId, permission, cancellationToken);
+    public async Task<bool> HoldsAnywhereAsync(Guid userId, string permission, CancellationToken cancellationToken) =>
+        (await GrantingAsync(userId, permission, cancellationToken)).Count > 0;
 
     private Task<List<NamedProject>> ProjectsAsync(CancellationToken cancellationToken) =>
         db.Set<ProjectEntity>()

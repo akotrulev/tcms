@@ -240,11 +240,13 @@ internal sealed class ImportWriter(
         Guid projectId,
         CancellationToken cancellationToken)
     {
+        var matched = issues.Select(issue => ImportWriteRules.UserOf(issue.AssigneeEmail, people)).OfType<Guid>().Distinct();
+        var viewers = await access.UsersWhoCanDoAsync(
+            [.. matched], projectId, IProjectAccess.ViewProject, cancellationToken);
         var assignable = new HashSet<Guid>();
-        foreach (var userId in issues.Select(issue => ImportWriteRules.UserOf(issue.AssigneeEmail, people)).OfType<Guid>().Distinct())
+        foreach (var userId in viewers)
         {
-            if (await memberships.IsActiveMemberAsync(CompanyId, userId, cancellationToken)
-                && await access.CanViewAsync(userId, projectId, cancellationToken))
+            if (await memberships.IsActiveMemberAsync(CompanyId, userId, cancellationToken))
             {
                 assignable.Add(userId);
             }

@@ -38,15 +38,8 @@ internal sealed class ProjectScope(TcmsDbContext db, IProjectAccess access)
     public async Task<IReadOnlyList<ProjectEntity>> AllVisibleAsync(Guid userId, CancellationToken cancellationToken)
     {
         var candidates = await db.Set<ProjectEntity>().AsNoTracking().ToListAsync(cancellationToken);
-        var visible = new List<ProjectEntity>(candidates.Count);
-        foreach (var project in candidates)
-        {
-            if (await access.CanViewAsync(userId, project.Id, cancellationToken))
-            {
-                visible.Add(project);
-            }
-        }
-
-        return visible;
+        var visible = await access.ProjectsWhereCanDoAsync(
+            userId, [.. candidates.Select(project => project.Id)], IProjectAccess.ViewProject, cancellationToken);
+        return candidates.Where(project => visible.Contains(project.Id)).ToList();
     }
 }

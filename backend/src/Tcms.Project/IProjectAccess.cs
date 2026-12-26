@@ -7,12 +7,32 @@ namespace Tcms.Project;
 /// </summary>
 public interface IProjectAccess
 {
+    /// <summary>The key that makes a project visible.</summary>
+    const string ViewProject = "project:read";
+
     /// <summary>Whether <paramref name="userId"/> holds <c>project:read</c> on <paramref name="projectId"/>.</summary>
     Task<bool> CanViewAsync(Guid userId, Guid projectId, CancellationToken cancellationToken);
 
     /// <summary>Whether <paramref name="userId"/> holds <paramref name="permission"/> on <paramref name="projectId"/>.</summary>
     /// <exception cref="ArgumentException">The key is not in the catalogue.</exception>
     Task<bool> CanDoAsync(Guid userId, Guid projectId, string permission, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Those of <paramref name="projectIds"/> <paramref name="userId"/> holds <paramref name="permission"/> on — what
+    /// <see cref="CanDoAsync"/> answers for each, at a cost that does not grow with their number. A list of projects is
+    /// asked here, never one call a project.
+    /// </summary>
+    /// <exception cref="ArgumentException">The key is not in the catalogue.</exception>
+    Task<IReadOnlySet<Guid>> ProjectsWhereCanDoAsync(
+        Guid userId, IReadOnlyCollection<Guid> projectIds, string permission, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Those of <paramref name="userIds"/> who hold <paramref name="permission"/> on <paramref name="projectId"/>, at a cost
+    /// that does not grow with their number.
+    /// </summary>
+    /// <exception cref="ArgumentException">The key is not in the catalogue.</exception>
+    Task<IReadOnlySet<Guid>> UsersWhoCanDoAsync(
+        IReadOnlyCollection<Guid> userIds, Guid projectId, string permission, CancellationToken cancellationToken);
 
     /// <summary>
     /// Whether <paramref name="userId"/> may act with <paramref name="permission"/> on a row <paramref name="authorId"/>

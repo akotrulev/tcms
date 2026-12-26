@@ -26,16 +26,9 @@ internal sealed class ProjectScope(TcmsDbContext db, IProjectAccess access)
         var candidates = await db.Set<ProjectEntity>().AsNoTracking()
             .OrderBy(project => project.Name).ThenBy(project => project.Id)
             .ToListAsync(cancellationToken);
-        var visible = new List<ProjectEntity>(candidates.Count);
-        foreach (var project in candidates)
-        {
-            if (await access.CanViewAsync(userId, project.Id, cancellationToken))
-            {
-                visible.Add(project);
-            }
-        }
-
-        return visible;
+        var visible = await access.ProjectsWhereCanDoAsync(
+            userId, [.. candidates.Select(project => project.Id)], IProjectAccess.ViewProject, cancellationToken);
+        return candidates.Where(project => visible.Contains(project.Id)).ToList();
     }
 
     /// <summary>The gate for a project-scoped write: reach first, then the key.</summary>

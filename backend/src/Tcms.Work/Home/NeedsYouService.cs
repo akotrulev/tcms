@@ -101,20 +101,9 @@ internal sealed class NeedsYouService(
     }
 
     /// <summary>Which of the projects the caller is a Manager of, asked only about those where it decides something.</summary>
-    private async Task<IReadOnlySet<Guid>> ManagedAsync(
-        Guid userId, IEnumerable<Guid> projectIds, CancellationToken cancellationToken)
-    {
-        var managed = new HashSet<Guid>();
-        foreach (var projectId in projectIds.Distinct())
-        {
-            if (await access.CanDoAsync(userId, projectId, ManagerPermission, cancellationToken))
-            {
-                managed.Add(projectId);
-            }
-        }
-
-        return managed;
-    }
+    private Task<IReadOnlySet<Guid>> ManagedAsync(
+        Guid userId, IEnumerable<Guid> projectIds, CancellationToken cancellationToken) =>
+        access.ProjectsWhereCanDoAsync(userId, [.. projectIds.Distinct()], ManagerPermission, cancellationToken);
 
     /// <summary>One caller's reading of the rows: whose each is, and the item it makes.</summary>
     private sealed class Reading(Guid userId, IReadOnlyDictionary<Guid, string> projectKeys)

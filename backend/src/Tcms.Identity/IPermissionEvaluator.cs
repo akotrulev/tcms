@@ -12,6 +12,19 @@ public interface IPermissionEvaluator
     /// <see cref="EvaluateCompanyWideAsync"/>'s.</exception>
     Task<PermissionSet> EvaluateAsync(Guid userId, Guid projectId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// <see cref="EvaluateAsync"/> for each of <paramref name="projectIds"/>, keyed by project, in a fixed number of
+    /// statements. An unknown project, or another company's, holds nothing.
+    /// </summary>
+    /// <exception cref="ArgumentException">A project id is empty.</exception>
+    Task<IReadOnlyDictionary<Guid, PermissionSet>> EvaluateEachProjectAsync(
+        Guid userId, IReadOnlyCollection<Guid> projectIds, CancellationToken cancellationToken);
+
+    /// <summary><see cref="EvaluateAsync"/> for each of <paramref name="userIds"/>, keyed by user, in a fixed number of statements.</summary>
+    /// <exception cref="ArgumentException"><paramref name="projectId"/> is empty.</exception>
+    Task<IReadOnlyDictionary<Guid, PermissionSet>> EvaluateEachUserAsync(
+        IReadOnlyCollection<Guid> userIds, Guid projectId, CancellationToken cancellationToken);
+
     /// <summary>What <paramref name="userId"/> holds company-wide: the SYSTEM and COMPANY terms only.</summary>
     Task<PermissionSet> EvaluateCompanyWideAsync(Guid userId, CancellationToken cancellationToken);
 
@@ -22,6 +35,6 @@ public interface IPermissionEvaluator
     /// <exception cref="ArgumentException">An unknown key, or an empty project id.</exception>
     Task<PermissionQualifier> QualifierOfAsync(Guid userId, Guid projectId, string permissionKey, CancellationToken cancellationToken);
 
-    /// <summary>Drops the scope's memoized answers, so a grant written in the scope is seen by its next question.</summary>
+    /// <summary>Drops everything the scope remembers, so a write made in the scope is seen by its next question.</summary>
     void ForgetMemoizedAnswers();
 }

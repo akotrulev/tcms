@@ -8,13 +8,19 @@ namespace Tcms.Identity;
 internal sealed class IdentityProjectAccess(
     IPermissionEvaluator permissions, TcmsDbContext db, ICompanyContext companyContext) : IProjectAccess
 {
-    private const string ViewProject = "project:read";
-
     public Task<bool> CanViewAsync(Guid userId, Guid projectId, CancellationToken cancellationToken) =>
-        CanDoAsync(userId, projectId, ViewProject, cancellationToken);
+        CanDoAsync(userId, projectId, IProjectAccess.ViewProject, cancellationToken);
 
     public async Task<bool> CanDoAsync(Guid userId, Guid projectId, string permission, CancellationToken cancellationToken) =>
         (await permissions.EvaluateAsync(userId, projectId, cancellationToken)).Has(permission);
+
+    public async Task<IReadOnlySet<Guid>> ProjectsWhereCanDoAsync(
+        Guid userId, IReadOnlyCollection<Guid> projectIds, string permission, CancellationToken cancellationToken) =>
+        Holding(await permissions.EvaluateEachProjectAsync(userId, projectIds, cancellationToken), permission);
+
+    public async Task<IReadOnlySet<Guid>> UsersWhoCanDoAsync(
+        IReadOnlyCollection<Guid> userIds, Guid projectId, string permission, CancellationToken cancellationToken) =>
+        Holding(await permissions.EvaluateEachUserAsync(userIds, projectId, cancellationToken), permission);
 
     public async Task<bool> CanDoInCompanyAsync(Guid userId, string permission, CancellationToken cancellationToken) =>
         (await permissions.EvaluateCompanyWideAsync(userId, cancellationToken)).Has(permission);
@@ -52,4 +58,7 @@ internal sealed class IdentityProjectAccess(
         var inherited = await db.InheritedRoleNamesAsync(companyId, users, cancellationToken);
         return EffectiveRoleNames.Of(named, inherited).ForPerson(userId, projectIds);
     }
+
+    private static IReadOnlySet<Guid> Holding(IReadOnlyDictionary<Guid, PermissionSet> answers, string permission) =>
+        answers.Where(answer => answer.Value.Has(permission)).Select(answer => answer.Key).ToHashSet();
 }

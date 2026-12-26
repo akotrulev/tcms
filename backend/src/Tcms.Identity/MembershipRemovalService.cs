@@ -20,6 +20,7 @@ namespace Tcms.Identity;
 internal sealed partial class MembershipRemovalService(
     TcmsDbContext db,
     AdminDirectory directory,
+    IPermissionEvaluator permissions,
     ICompanyContext companyContext,
     ITokenContext token,
     TimeProvider time,
@@ -82,6 +83,7 @@ internal sealed partial class MembershipRemovalService(
             }.ToJsonString(),
             time.GetUtcNow()));
         await db.SaveChangesAsync(cancellationToken);
+        permissions.ForgetMemoizedAnswers();
         Removed(userId, companyId, callerId, wasPending, invitationCancelled);
         return MembershipRemoval.Removed;
     }
