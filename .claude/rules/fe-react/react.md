@@ -6,6 +6,9 @@ paths:
   - "frontend/**/hooks/**/*.ts"
   - "frontend/**/stores/**/*.ts"
   - "frontend/**/features/*/index.ts"
+  - "frontend/src/api/queries/**/*.ts"
+  - "frontend/src/app/shell*.ts"
+  - "frontend/src/features/**/{keyStore,blockActions,boardFrame,refinementCards,findingPageState}.ts"
 ---
 
 <!-- fe-react rules v2 (2026-12-26): core. Installed by /fe-react:rules; edit to fit this project. -->
