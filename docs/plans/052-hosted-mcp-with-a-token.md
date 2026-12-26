@@ -4,10 +4,11 @@
 `https://clearstep.TAILNET.ts.net/mcp` and works, from any network, with nothing to install. The
 sign-in stays what it is today: the token in the `Authorization` header.
 
-**Status:** The MCP server runs on the lab since 2026-12-26 (H1) and answers on the public address; T1 is built
-and committed, not deployed. Next: O1, then G1, H2 and DOC1. **Unverified:** a connection to the lab with a
-real token (the owner's, H1 step 6). GitHub's `master` has a red CI run (17 timeouts in `packages`, 2eb63c55),
-so nothing newer than `gdb7d5fbd` reaches the lab until a run is green.
+**Status:** The MCP server runs on the lab since 2026-12-26 (H1) and answers on the public address; T1 and O1 are
+built and committed, neither deployed. Next: G1, H2 and DOC1. **Unverified:** a connection to the lab with a real
+token (the owner's, H1 step 6); O1's Caddyfile on the lab (H2), tried only in a local Caddy against stubs.
+GitHub's `master` has a red CI run (17 timeouts in `packages`, 2eb63c55), so nothing newer than `gdb7d5fbd`
+reaches the lab until a run is green.
 
 **Test design:** none, no `TD` or `Q` tasks. No product rule changes: a token's reach, expiry and
 revocation stay the API's. T1 and O1 each write their own tests.
@@ -119,6 +120,13 @@ Code 2.1.358 was run against a stub server that forgot its session after one cal
 with JSON-RPC `-32001`, it reconnected and finished the same call; on the old `400` that call failed first.
 Other MCP clients were not tried.
 
+**D8 (2026-12-26, O1) — The new test skips where `deploy/shanks/` is absent.** The plan asks for a text check in
+the way of `packages/gateway/src/edge.test.ts`. That file's suite does not run on the public copy, but
+`packages/mcp`'s does, and the public copy has no `deploy/shanks/`
+(`scripts/publish-public/strip-paths.txt`): read as written, the test would turn public CI red. Taken: skip the
+suite when the folder is absent. A renamed or deleted Caddyfile still fails here. It also reads the file without
+its comment lines, so a struck-out directive counts for nothing.
+
 ## Answered questions (2026-12-26)
 
 **O1 — Tokens, browser sign-in, or both? Keep the current token sign-in; the goal is reach from any network.**
@@ -226,6 +234,20 @@ output 17k.
   `mcp`. Today's text also removes `mcp`, which would end token access.
 - `docs/specs/client-distribution.md`, the hosted section: on for the lab since this plan; the undo is H1's.
 - **Not in O1:** installing the file on the lab (H2), and any gateway code.
+- **As built (2026-12-26):** §3's snippets are `(mcp_upstream)`, `(mcp_off)` and `(mcp_on)`
+  (`deploy/shanks/Caddyfile:127`), and `handle /mcp` (`:273`) replaces `import gateway_path /mcp`; every other
+  `gateway_path` line stays. `packages/mcp/src/edge.test.ts` has 4 tests (the plan's four assertions, and that
+  `mcp_off` proxies here), and differs as D8 says. `COMPOSE_PROFILES=mcp` is in the new-box env file
+  (`deploy/shanks/provision-host.sh:515`). `compose.prod.yaml`: comments only, its resolved model is unchanged.
+  In `deploy/README.md`, **Off again** also has `up -d` run, so the backend reads that AI is off.
+  Build and lint exit 0, `edge.test.ts` 4 passed, `citedFiles.test.ts` 3 passed, `caddy adapt` exits 0 with the
+  routes `off` and `on`. Beyond the gate, the unmodified file ran in Caddy 2.11.4 with stubs on 8081 and 8787:
+  each row of §3's table reached its upstream (`POST`, `GET`, `DELETE`), and a 1.1 MB body got `413`. A public
+  copy built from a scratch clone skips the 4 tests and passes `citedFiles.test.ts`. .NET, for the two suites that
+  read `deploy/`: `Tcms.Server.UnitTests` 304 passed; `Tcms.Storage.UnitTests` 176 passed and 1 failed,
+  `StorageRegistrationTests`, which reads no changed file: this Mac's disk is 97% full and the store refuses the
+  write (`DiskNearlyFullException`). **Unverified:** the file on the lab (H2), and a real MCP server, token or
+  gateway behind it.
 
 ### G1 — The whole set, once
 
@@ -337,7 +359,7 @@ or deploys: H1 and H2 are the owner's.
 | DOC1 | `docs` | `documenter` | G1 | H2 | ~70k |
 
 T1, O1, G1 and DOC1 run one after another. H1 can be done at any time; H2 waits for H1 and G1. H1 and H2
-have no block: their steps are in §5. T1 has landed; three prompts are live.
+have no block: their steps are in §5. T1 and O1 have landed; two prompts are live.
 
 ---
 

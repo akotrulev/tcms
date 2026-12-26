@@ -57,6 +57,10 @@ session** from the caller's token, so what a session can see is what that token 
 This is the shape to prefer — it is upgraded by the operator, with the instance, and cannot drift
 from the API it adapts.
 
+A token works from any network the instance is reachable from, whether or not AI is switched on. With
+AI on, the same address also takes a browser sign-in, for a request that carries no API token
+(plan 052 D2).
+
 ### The MCP server, local over stdio
 
 For an agent that runs on the user's own machine:
@@ -135,8 +139,15 @@ sudo sh -c 'echo COMPOSE_PROFILES=mcp >> /etc/tcms/tcms.env'
 cd /srv/tcms && sudo docker compose --env-file /etc/tcms/tcms.env up -d
 ```
 
-Turning it **off** again means naming the service — removing the line stops nothing, because compose
-excludes profile-disabled services from orphan handling:
+**On for the lab since 2026-12-26** (plan 052 H1). To undo it there:
+
+```bash
+ssh shanks "sudo docker rm -f tcms-mcp-1"
+ssh shanks "sudo sed -i '/^COMPOSE_PROFILES=mcp$/d' /etc/tcms/tcms.env"
+```
+
+Anywhere else, turning it **off** again means naming the service — removing the line stops nothing,
+because compose excludes profile-disabled services from orphan handling:
 
 ```bash
 docker compose --env-file /etc/tcms/tcms.env rm -sf mcp

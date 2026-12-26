@@ -99,6 +99,10 @@ IPs, hostnames and private paths. `compose.yaml` and the Dockerfile ARE publishe
   `npx anvil doctor http://127.0.0.1:8787` from `packages/gateway` with `TCMS_BASE_URL` set to that URL (only `site-*` fail).
 - DB role `tcms_gateway`: initdb script (NOLOGIN without `TCMS_GATEWAY_DB_PASSWORD`), schema `gateway` granted by V24.
 - Edge: Caddy `(gateway_path)`, one path matcher per `handle`; on with `TCMS_ASSIST_ROUTES=on` on the caddy service.
+  `/mcp` is its own `handle` (plan 052): `Bearer tcms_…` → `mcp` :8081 in both states, anything else → the gateway
+  once the routes are on, else `mcp` too. The lab runs `COMPOSE_PROFILES=mcp` (2026-12-26).
+- A test under `packages/` (not `gateway`) that reads `deploy/shanks/` must skip when it is absent: the public copy
+  runs that suite. Do not name the folder in a comment there (`citedFiles.test.ts` goes red on the public copy).
 - CI: `ci.yml` `gateway` (private repo only); `deploy.yml` `gateway-image`. Both gate the lab delivery.
 - New env names in prod compose use `:-`, never `:?`: a profile's services are interpolated with the profile off.
 
