@@ -2,7 +2,7 @@
 
 Anyone holding a valid token can point their own AI app at the product's address followed by /mcp and work, with nothing to install.
 
-The tools service that answers there was switched on at the lab installation on 2026-12-26, and the owner's token connects to it. Asking an app to start a forgotten connection again is built and not yet confirmed there.
+The tools service that answers there was switched on at the lab installation on 2026-12-26, and the owner's token connects to it. Later that day it was updated to this version and took the edge settings kept with the source. It asks an app to start a forgotten connection again; an app doing so there was not tried.
 
 ## New — what people can do now
 
@@ -26,14 +26,13 @@ This reverses the line "The address outside apps use" in the [Connect AI deliver
 
 | Criterion | What was planned | What the product does today |
 |---|---|---|
-| — | The lab installation takes the edge settings kept with the source | They are not installed there; the owner does it later. A token connects without them |
 | — | A check from a phone on another network | The owner's connection was made from the development computer only |
 
 ## Before anyone outside the team is told
 
 | Check | State |
 |---|---|
-| The lab installation asks an app to start a forgotten connection again | Not confirmed |
+| The lab installation asks an app to start a forgotten connection again | Confirmed on 2026-12-26 over the public address; no app was watched reconnecting there |
 | An AI app other than Claude Code reconnects by itself | Not tried. The client in the standard toolkit for building such apps reports the refusal and does not reconnect |
 | A browser sign-in and a token at the same address on a running installation | Not tried; AI is off on the lab, so the sign-in is off there. The routing was tried with stand-ins |
 

@@ -6,7 +6,7 @@
   say how each way of connecting works; new guide [signing-in](areas/signing-in.md) (AREA-027) takes invitations,
   sign-in, passwords and company setup, because identity-access was at the length limit; delivery note 052. Screenshots
   pending. Found, for the owner: identity-access Q13 and Q14, and a pasted token can delete after the app asks.
-  **Unverified:** nothing was run; H2 and the lab's reconnect are open. Sign-in statements were moved, not re-traced
+  **Unverified:** nothing was run; H2 was done later on 2026-12-26; an app reconnecting to the lab is untried. Sign-in statements were moved, not re-traced
   (auth code has changed since `b4ecdae7`).
 
 - **2026-12-23 · `documenter` · plan 049 DOC1 (Home) @ `93956ae9`.** New guide [home](areas/home.md) (AREA-026),
