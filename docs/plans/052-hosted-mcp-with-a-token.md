@@ -6,7 +6,7 @@ sign-in stays what it is today: the token in the `Authorization` header.
 
 **Status:** The MCP server runs on the lab since 2026-12-26 (H1) and answers on the public address. T1 and O1 are
 built and G1 ran the whole set green on the finished tree; neither T1 nor O1 is deployed. Next: H2 and DOC1.
-**Unverified:** a connection to the lab with a real token (the owner's, H1 step 6, with revoking the old one); O1's
+The owner's current token connects from the development Mac (H1). **Unverified:** the same from a phone hotspot; O1's
 Caddyfile on the lab (H2), tried only in a local Caddy against stubs; that a host reconnects to the lab's server
 after a restart (D7 tried Claude Code against a stub); the fix for GitHub's red `master` run (28 timeouts in
 `packages`, 17 in `cli` and 11 in `mcp`, 2eb63c55; D9), which is unproven on the runner until a CI run is green, so
@@ -191,6 +191,9 @@ connected with a new token.
   answers `401` with `www-authenticate: Bearer` to no token and `401` to a made-up one, and `/` answers `200`.
   That was asked of the public address directly, not from a phone hotspot. Left for the owner: revoking the old
   token, and steps 5 and 6 with a new one.
+- **As built, the owner's part (2026-12-26):** the owner revoked the old token. After that, `claude mcp get tcms` in
+  this project showed `Connected` to the public address with the owner's current token, asked from the
+  development Mac. **Unverified:** the same from a phone hotspot with Tailscale off (step 5's place).
 
 ### T1 — A lost session answers 404, so the client reconnects by itself
 
