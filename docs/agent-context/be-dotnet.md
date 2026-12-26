@@ -1623,3 +1623,12 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   environment variable reaches it.
 - Branches over 051's backend code: Proof 92.0%, Changes 90.0%, Today 85.7%.
 - 2026-12-25 · FIX (051 close) · Cache verdict DELTA (051 B1; fingerprints unchanged). Build + format clean.
+
+## Batch permission checks (2026-12-26)
+- A permission over many projects or people is one batch call, never a loop: `IProjectAccess.ProjectsWhereCanDoAsync` /
+  `UsersWhoCanDoAsync`; visibility is `IProjectAccess.ViewProject`. In `Tcms.Identity`,
+  `IPermissionEvaluator.EvaluateEachProjectAsync` / `EvaluateEachUserAsync`. A single question is a batch of one.
+- The evaluator also remembers, per scope, the account and SYSTEM term, the company gate, the COMPANY and inherited terms
+  and a token's role: a write that changes any of them calls `ForgetMemoizedAnswers()` before the scope asks again.
+- `Identity/PermissionQueryBudgetTests` pins the statement counts as constant (2 against 8 projects or people) with
+  `StatementCounter`; a new per-project query on those reads fails it. `Identity/PermissionBatchTests` pins batch = single.
