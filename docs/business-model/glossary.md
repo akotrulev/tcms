@@ -192,6 +192,12 @@ Called in code: `Tcms.Assist` (`ServerAgent`, `AiJob`), `packages/gateway`.
 - **Gateway** — the service beside the API that connects the model and outside assistants to the
   product's tools. Avoid: proxy, AI server.
 
+## Named 2026-12-26 — plan 052 (the address with a token)
+
+- **Tools service** — the service an AI app reaches at the product's address followed by `/mcp`, with a token; the
+  gateway (in guides, the assistant service) calls it too. Called `mcp` (`packages/mcp`, `deploy/compose.prod.yaml`).
+  Avoid: MCP server in guides. #observed
+
 ## Settled 2026-12-20 — plan 024 F7 (issue sorting)
 
 Built by plan 040. Called in code: *Sorting* `Tcms.Tracker/Sorting`, job `issues.sort`; *Summary* `summary`;

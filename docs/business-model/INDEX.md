@@ -6,10 +6,11 @@ first-pass documentation run covering 6 confirmed functional areas. `work` (kanb
 `/reports` are deliberately parked, not documented. ~~All of `work` parked~~ → its descriptions,
 comments and files are documented since 2026-12-20 (AREA-007, AREA-008); boards, statuses and Blocked since 2026-12-21 (AREA-011); the backlog
 and time are still not. Stacks and releases are documented since 2026-12-20 (AREA-009, AREA-010); pull requests since 2026-12-21 (AREA-012). Connecting AI is documented since 2026-12-22 (AREA-013). The switches for Time, Staffing, Clients and Billing are
-documented since 2026-12-22 (AREA-014); refinement proposals since 2026-12-23 (AREA-021); issue sorting since 2026-12-22 (AREA-015); cutting a release since 2026-12-22 (AREA-016); issues that need each other since 2026-12-22 (AREA-017); testing and closing a cut release since 2026-12-22 (AREA-018, AREA-019); what to check in each area of a cut release since 2026-12-23 (AREA-020); runbooks and runs since 2026-12-23 (AREA-022, AREA-023); test cases for each issue of a release are documented since 2026-12-23 (AREA-024); findings from test runs since 2026-12-23 (AREA-025); Home, what waits on whom, the digest and the AI share since 2026-12-23 (AREA-026); what those four modules do is in no guide (see `docs/features.md`).
+documented since 2026-12-22 (AREA-014); refinement proposals since 2026-12-23 (AREA-021); issue sorting since 2026-12-22 (AREA-015); cutting a release since 2026-12-22 (AREA-016); issues that need each other since 2026-12-22 (AREA-017); testing and closing a cut release since 2026-12-22 (AREA-018, AREA-019); what to check in each area of a cut release since 2026-12-23 (AREA-020); runbooks and runs since 2026-12-23 (AREA-022, AREA-023); test cases for each issue of a release are documented since 2026-12-23 (AREA-024); findings from test runs since 2026-12-23 (AREA-025); connecting an AI app with a token since 2026-12-26 (AREA-001), when signing in and joining a company moved to AREA-027; Home, what waits on whom, the digest and the AI share since 2026-12-23 (AREA-026); what those four modules do is in no guide (see `docs/features.md`).
 
 ## Areas
-- [Identity & Access](areas/identity-access.md) — AREA-001 · Invited people, Everyone signed in, Members, Managers, Company Admins, Operators · Sign in, join a company, staff projects, connect assistants and pipelines · @ `b4ecdae7`
+- [Identity & Access](areas/identity-access.md) — AREA-001 · Everyone signed in, Members, Managers, Company Admins · Staff projects, connect AI apps and pipelines · @ `97d662e7`
+- [Signing in and joining a company](areas/signing-in.md) — AREA-027 · Invited people, Everyone, Operators · Invitations, passwords, company setup · @ `b4ecdae7`
 - [Company & Project Administration](areas/company-project-administration.md) — AREA-002; provisioning, project creation, vocabularies, review policy settings · derived from code
 - [Test Repository](areas/test-repository.md) — AREA-003; suite tree, test cases, bulk actions, shared condition/step libraries · derived from code
 - [Test Execution](areas/test-execution.md) — AREA-004; plans, runs, results, evidence · derived from code
@@ -21,7 +22,7 @@ documented since 2026-12-22 (AREA-014); refinement proposals since 2026-12-23 (A
 - [Stacks: set up and retire](areas/stacks-setup.md) — AREA-010 · Managers · Add, rename, reorder, archive and delete a project's stacks, each with its open release · @ `efbc4415`
 - [Boards: follow the work from To do to In release](areas/boards.md) — AREA-011 · Members, Managers, Build pipelines · Move cards into a stack's open release, block and unblock, refine stories, shape the workflow · @ `81092f46`
 - [Pull requests: cards follow the code](areas/pull-requests.md) — AREA-012 · Managers, Members · Connect GitHub, name an issue in a pull request, read what each change does · @ `2e535040`
-- [Connect AI: the assistant, your key and the server agent](areas/connect-ai.md) — AREA-013 · Everyone, Members, Managers, Operators · Own key, assistant, outside apps, server agent and AI work · @ `d4cacd93`
+- [Connect AI: the assistant, your key and the server agent](areas/connect-ai.md) — AREA-013 · Everyone, Members, Managers, Operators · Own key, assistant, outside apps, server agent and AI work · @ `97d662e7`
 - [Operations modules: switch Time, Staffing, Clients and Billing on or off](areas/operations-modules.md) — AREA-014 · Company Admins, Instance Admins, Everyone · Switch the four modules, and what each hides while off · @ `116487d2`
 - [Issue sorting: area, audience, stack and a plain summary](areas/issue-sorting.md) — AREA-015 · Members, Managers · Set, confirm and queue the four values, keep the lists, decide proposed areas · @ `f642756d`
 - [Releases: cut a release and share out its testing](areas/release-testing.md) — AREA-016 · Managers, Members · Cut a release, hold issues back, take areas and split them into parts · @ `1dc1f4e7`
@@ -70,7 +71,7 @@ documented since 2026-12-22 (AREA-014); refinement proposals since 2026-12-23 (A
 
 ## Cross-cutting
 - [Glossary](glossary.md) — canonical terms; "project" ≠ "feature," "company" not "tenant"
-- [System overview](system-overview.md) — 26 areas documented; parked: the backlog and time of `work`, and `/reports`
+- [System overview](system-overview.md) — 27 areas documented; parked: the backlog and time of `work`, and `/reports`
 - [Active context](active-context.md) — last touched 2026-12-23 (plan 049); open questions in one list, plus each guide's own
 
 No `interaction-map.md` yet — no cross-area conflict sweep has been run against this model

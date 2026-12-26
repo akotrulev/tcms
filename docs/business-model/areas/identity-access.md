@@ -1,6 +1,6 @@
 # Identity & Access
 
-Sign in, join a company, and decide who is on each project and what they, their assistants and their pipelines may do there.
+Decide who is on each project and what they, their assistants and their pipelines may do there, and connect your own AI app.
 
 > [!IMPORTANT]
 > Belonging to a company shows you no project. You see a project only when somebody gives you, your team or everyone in your team a place on it.
@@ -10,19 +10,17 @@ Sign in, join a company, and decide who is on each project and what they, their 
 - A project has two roles: Manager and Member.
 - A Manager also runs the project's settings, people, CI credentials, releases, time approval and audit trail.
 - Every project keeps at least 1 Manager, unless that person is removed from the company.
-- An AI assistant can do no more than a Member, whoever connects it.
+- An AI assistant can do no more than a Member; yours connects with a token from any network that reaches the product.
 - A CI credential can post results and write issues, and cannot delete or edit a test case.
 
 ## Who uses it
 
 | Who | What they do here |
 |---|---|
-| Invited people | Accept an invitation and set a password |
-| Everyone who signs in | Sign in and out, change a password, connect an AI assistant |
+| Everyone who signs in | Connect an AI assistant |
 | Members | See who is on a project |
 | Managers | Add, invite, promote and remove a project's people, and manage its CI credentials |
 | Company Admins | Invite and remove colleagues, create projects, manage teams and company-wide roles |
-| Operators | Set up a company and its first Company Admin |
 
 ## How it fits together
 
@@ -40,88 +38,41 @@ Sign in, join a company, and decide who is on each project and what they, their 
 
 ```mermaid
 flowchart LR
-  operator["Operator sets up the company"] --> admin["Company Admin invites and creates projects"]
-  admin --> manager["Manager adds and invites people"]
-  manager --> invitee["Invited person accepts"]
-  invitee --> member["Member works on the project"]
+  admin["Company Admin invites and creates projects"] --> manager["Manager adds and invites people"]
+  manager --> member["Member works on the project"]
   member --> assistant["AI assistant works as them"]
   manager --> pipeline["CI credential for the pipeline"]
 ```
 
-## For invited people
-
-### Accept an invitation
-
-You were emailed a link. It adds you to a company and, if a Manager invited you, to one project.
-
-1. Open the link.
-2. If you are new, type a password of at least 12 characters.
-3. Choose **Accept invitation**, or **Create the account and sign in**.
-
-**What happens next**
-
-- You belong to the company and can sign in.
-- If a Manager invited you from a project, you see that project as a Member and no other.
-- If an administrator invited you to the company, you see no project until somebody adds you.
-
-**If it doesn't go through**
-
-| Situation | What you see | What to do |
-|---|---|---|
-| The link is used, expired or cancelled | "This link no longer works" | Ask whoever invited you to send a new one |
-| The password is too short | "Use at least 12 characters." | Choose a longer one |
-| You already have an account and typed a password | "This account already has a password. Accept without one, then sign in with your existing password." | Accept without a password |
-
 ## For everyone who signs in
-
-### Sign in and out
-
-**Where:** **Sign in**
-
-1. Type your email address and password.
-2. Choose **Sign in**.
-3. To leave, choose **Sign out** in your user menu.
-
-**What happens next**
-
-- You land in your company.
-- Signing out makes this browser forget you; see *Change your password and end other sessions* to end the others.
-
-**If it doesn't go through**
-
-| Situation | What you see | What to do |
-|---|---|---|
-| The password or address does not match an active account | "That email and password don't match an account." | Check both, or ask an administrator |
-| Too many failed attempts | "Too many sign-in attempts. Wait {wait} and try again." | Wait the time shown |
-
-### Change your password and end other sessions
-
-**Where:** **Security**
-
-1. Under **Change your password**, enter your *Current password* and *New password*, then choose **Change password**.
-2. To end your other sessions, choose **Sign out other sessions** and confirm.
-
-**What happens next**
-
-- Changing a password signs nothing out.
-- Ending other sessions signs you out of every other browser and device; this one keeps working.
 
 ### Connect an AI assistant
 
-Use this to let your own AI app work in the product as you.
+Let your own AI app work in the product as you, from any network that reaches the product, with nothing to install. The operator has to run the tools service.
 
 **Where:** **AI assistants** › **Connect an assistant**
 
-1. Enter a *Name* and choose a *Scope*: **Every project I can see** or one project.
+1. Enter a *Name* and choose a *Scope*: **Every project I can see** or one project. Choose one project if you can see more than one.
 2. Choose **Create and show the snippet**.
 3. Copy the setup command into your own tool.
 
 **What happens next**
 
-- The assistant can do what a Member can on the projects you are on, within the scope you chose.
+- The assistant can do what a Member can on the projects you are on, within the scope you chose. Before it deletes anything, your app must ask you to confirm.
 - A Manager's or Company Admin's assistant is refused settings, people, CI credentials, releases marked released, time approval and the audit trail.
 - When you lose a project, your assistant loses it too.
-- The credential expires after 90 days, and you can revoke it sooner on the same screen.
+- The credential expires after 90 days; **Revoke** on the **AI assistants** screen ends it sooner. An expired one still reads "Active" or "Never used".
+- If the product forgets the connection, after 30 unused minutes or an update, it asks your app to start a new one. Claude Code 2.1.358 then reconnected by itself and finished the request, in a trial against a stand-in for the product; other apps were not tried. If yours shows an error, connect it again in the app.
+
+**If it doesn't go through**
+
+| Situation | What you see | What to do |
+|---|---|---|
+| Your app starts a connection with a revoked, expired or unknown token | "A TCMS API token is required." | Connect a new assistant |
+| The token is revoked or expires while your app is connected, on its next request | "The credential was not accepted. It may be revoked, expired, or for another instance." | Connect a new assistant |
+| Your app cannot ask you to confirm a delete | "Refused: this client cannot ask for confirmation, and deletions on this server require it. Nothing was deleted." | Delete it in the product yourself |
+| Your assistant can see more than one project | "This credential can see {n} projects ({keys}) and this surface takes no project argument by design, so it acts in none of them." | Connect one for a single project |
+| You reuse the name of an assistant that is not revoked | "This company already has a live token called \"{name}\". Revoke it first, or choose another name." | Do as it says |
 
 ## For Members
 
@@ -292,25 +243,11 @@ A Company Admin can do these on every project.
 
 - Everyone in the team, including later joiners, gets the team's role.
 
-## For operators
-
-### Set up a company
-
-You do this from the server, not from a screen.
-
-1. Run the company setup command with the company's name and its first administrator's email.
-2. Hand over the invitation link it prints.
-
-**What happens next**
-
-- The company exists, with an invited Company Admin.
-- Running the setup again adds only what is missing and renames nothing; a link already sent stays valid.
-
 ## Rules and limits
 
 | Rule | Value | Where you meet it | Can it be changed? |
 |---|---|---|---|
-| Company membership alone | Shows no project | *Accept an invitation* | no — fixed in the system |
+| Company membership alone | Shows no project | everywhere | no — fixed in the system |
 | A Member's work | Test cases, suites, plans, runs, results, documents, artifacts and issues (approving and deleting included), backlog order, editing releases, importing issues, reports, their own time | everywhere | no — fixed in the system |
 | Manager only | Project settings, board columns and workflow, people, CI credentials, marking a release released, approving and seeing others' time, staffing, project audit trail | everywhere | no — fixed in the system |
 | One role per person or team on a project | 1 | *Add someone from the company* | no — fixed in the system |
@@ -321,13 +258,16 @@ You do this from the server, not from a screen.
 | Inviting from a project | Always as Member | *Invite someone new by email* | on the People screen afterwards |
 | First Manager of a new project | The person picked, otherwise the creator; none if the creator is not a member of the company | *Create a project with its first Manager* | on the People screen |
 | Approving work you submitted | Refused while the switch is on and review is on for that work; review is off by default | everywhere | on the Review policy settings screen |
-| Invitation link | Valid 7 days, used once; a new one replaces the old | *Accept an invitation* | by a deployment setting |
-| Password | 12 characters or more, 72 bytes at most | *Accept an invitation* | no — fixed in the system |
-| A refused sign-in | Same answer, taking as long, whatever the cause | *Sign in and out* | no — fixed in the system |
 | A project you are not on | Looks as if it does not exist | everywhere | no — fixed in the system |
 | AI assistant | A Member's reach, never more than its owner's; expires after 90 days | *Connect an AI assistant* | no — fixed in the system |
+| Connecting with a token | An assistant's, one from **API tokens** or a CI credential, each with its own reach; only where the operator runs the tools service | *Connect an AI assistant* | by a deployment setting |
+| A connection with no request | Forgotten after 30 minutes | *Connect an AI assistant* | no — fixed in the system |
 | CI credential | One project; optional expiry; stops when its creator loses the project | *Create or revoke a CI credential* | no — fixed in the system |
-| Company setup | Only by an operator; there is no self-service sign-up | *Set up a company* | no — fixed in the system |
+
+## See also
+
+- [Signing in and joining a company](signing-in.md) — invitations, passwords and setting up a company
+- [Connect AI](connect-ai.md) — connect an app by signing in, where AI is on
 
 ## Open questions
 
@@ -335,7 +275,6 @@ Questions for the product owner.
 
 | # | Question | Why it matters | Answer |
 |---|---|---|---|
-| Q2 | Is there meant to be a "forgot my password"? | No screen for it was found | |
 | Q4 | Should a CI credential add cases only into a quarantine folder? | None exists, so it adds them anywhere | |
 | Q5 | Should approving your own work be refused while review is off? | By default nothing refuses it | |
 | Q6 | Should the refusal cover the author, not only the submitter? | An author can approve work a colleague submitted | |
@@ -345,12 +284,14 @@ Questions for the product owner.
 | Q10 | Should an assistant be able to approve work? | Its reach allows it; the assistant tool offers no approval | |
 | Q11 | Should the assistant screens say a Manager's assistant has a Member's reach? | They say "exactly what you can do" | |
 | Q12 | Should an invited Manager count as the remaining Manager? | A project can be left with nobody able to act | |
+| Q13 | Should the assistants screen say that an assistant has expired? | It reads as working after its app is refused | |
+| Q14 | Should the default scope suit people on several projects? | A new assistant for **Every project I can see** can act in none of them | |
 
 ## About this document
 
 **Created:** 2026-08-03
-**Last updated:** 2026-12-20
-**Describes:** the product as it was on 2026-12-20
+**Last updated:** 2026-12-26
+**Describes:** the product as it was on 2026-12-26
 **Screenshots:** pending — no environment serves this version of the product yet
 
-<!-- guide · id: AREA-001 · owner: product:doc-business-model · source: documenter @ b4ecdae7 · models: FLOW-001, DEC-001 · spec: 2026-12-12-two-project-roles · audience: shareable -->
+<!-- guide · id: AREA-001 · owner: product:doc-business-model · source: documenter @ 97d662e7 · models: FLOW-001, DEC-001 · spec: 2026-12-12-two-project-roles · audience: shareable -->

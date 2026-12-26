@@ -4,13 +4,13 @@
 `https://clearstep.TAILNET.ts.net/mcp` and works, from any network, with nothing to install. The
 sign-in stays what it is today: the token in the `Authorization` header.
 
-**Status:** The MCP server runs on the lab since 2026-12-26 (H1) and answers on the public address. T1 and O1 are
-built and G1 ran the whole set green on the finished tree; neither T1 nor O1 is deployed. Next: H2 and DOC1.
-The owner's current token connects from the development Mac (H1). **Unverified:** the same from a phone hotspot; O1's
-Caddyfile on the lab (H2), tried only in a local Caddy against stubs; that a host reconnects to the lab's server
-after a restart (D7 tried Claude Code against a stub); the fix for GitHub's red `master` run (28 timeouts in
-`packages`, 17 in `cli` and 11 in `mcp`, 2eb63c55; D9), which is unproven on the runner until a CI run is green, so
-nothing newer than `gdb7d5fbd` reaches the lab until then.
+**Status:** The MCP server runs on the lab since 2026-12-26 (H1) and answers on the public address; the owner's
+token connects from the development Mac. T1 and O1 are built, G1 ran the whole set green, and DOC1 wrote the guides
+and the delivery note. Next: H2 (the owner).
+**Unverified:** the same from a phone hotspot; O1's Caddyfile on the lab (H2), tried only in a local Caddy against
+stubs; T1's `404` on the lab; that a host reconnects to the lab's server after a restart (D7 tried Claude Code against
+a stub); a host other than Claude Code; a browser sign-in and a token at one address on a running installation; D9's
+timeout on GitHub's runner; screenshots.
 
 **Test design:** none, no `TD` or `Q` tasks. No product rule changes: a token's reach, expiry and
 revocation stay the API's. T1 and O1 each write their own tests.
@@ -138,6 +138,17 @@ not measured; its host was running the backend build at the time. Nothing under 
 last green run (the coordinating session's reading). Taken, on the coordinating session's decision:
 `testTimeout: 30_000` in both `vitest.config.ts` files; no test skipped, weakened or retried. Parsing the document
 once per run instead is a change to the harness and was not made.
+
+**D10 (2026-12-26, DOC1) — A third guide was written.** DOC1 names two guides. `identity-access.md` was at the doc
+lint's limit of 2,500 words, so the additions did not fit. Taken: invitations, sign-in, passwords and company setup
+moved to `docs/business-model/areas/signing-in.md`; no heading a delivery note links to moved. Trimming the guide
+instead would have dropped facts. `connect-ai.md`, also near the limit, was trimmed, because delivery notes link into
+its tasks.
+
+**D11 (2026-12-26, DOC1) — The server does not ask the API about the token on every request.** §1 says it does. The
+code asks when a session opens; a later request is only checked for presenting the same token
+(`packages/mcp/src/http.ts:110`), and revocation and expiry are refused by the API on each call a tool makes. So a
+revoked token keeps its open session, and every call that reaches the API is refused. The guides follow the code.
 
 ## Answered questions (2026-12-26)
 
@@ -334,6 +345,19 @@ ssh -t shanks 'sudo tailscale funnel --bg --yes --tcp 443 tcp://127.0.0.1:443'
 - The delivery note reverses one line of `docs/deliveries/039-connect-ai.md` ("The address outside apps
   use"); say so in the new note and leave 039's as it is.
 - **Not in DOC1:** operator documents (O1).
+- **As built (2026-12-26):** `identity-access.md` "Connect an AI assistant" and `connect-ai.md` "Connect an outside app"
+  say how each way of connecting works; the delivery note is `docs/deliveries/052-hosted-mcp-with-a-token.md` and
+  says it reverses 039's line, which is unchanged. New guide `signing-in.md` (AREA-027, D10), with the glossary term
+  *Tools service*, FLOW-001's references, `INDEX.md`, `system-overview.md`, `active-context.md` and the documenter's
+  cache. The dropped session is worded within D7: Claude Code 2.1.358 against a stand-in, other hosts not tried.
+  Read in the code and written in the guides beyond the task's three facts: a token that sees more than one project
+  acts in none (`packages/mcp/src/session.ts:293`); the assistants screen shows no expiry
+  (`backend/src/Tcms.Identity/AssistantService.cs:72`); a delete asks the person first, and a host that cannot ask is
+  refused (`packages/mcp/src/server.ts:242`); an unrevoked assistant keeps its name
+  (`backend/src/Tcms.Identity/ApiTokenService.cs:163`). Where the code differs from §1, D11. Gate: `doc-lint.py`, 0
+  errors on each document written, on `--dir docs/business-model` and on `--dir docs/deliveries`; its `fact-kept`
+  lines for `identity-access.md` are the statements now in `signing-in.md`. **Unverified:** nothing was run, on the
+  lab or here; screenshots are pending.
 
 ## Close-out — every task
 

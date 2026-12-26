@@ -4,7 +4,8 @@
 **Derived from:** code by `be-documenter` @ `93444b2` on 2026-08-03
 **Last updated:** 2026-12-20 by ba-process-flow-diagram (documenter, plan 034)
 **Derived from:** code by documenter @ `5639f258` on 2026-12-20 (the Manager branches)
-**Areas:** AREA-001 (Identity & Access), AREA-002 (Company & Project Administration)
+**Last updated:** 2026-12-26 by documenter (plan 052: joining and signing in moved to AREA-027)
+**Areas:** AREA-027 (Signing in and joining a company), AREA-001 (Identity & Access), AREA-002 (Company & Project Administration)
 
 ## Happy path + the branches that actually exist in the code
 
@@ -42,7 +43,7 @@ own synthesis.
 ## Key business rules this flow depends on
 
 - A re-run of provisioning is safe and never overwrites or renames anything — see AREA-002.
-- An invitee cannot use this flow to overwrite an existing account's password — see AREA-001.
+- An invitee cannot use this flow to overwrite an existing account's password — see AREA-027.
 - Being staffed (a grant) is separate from being a company member — the two gates of AREA-001's
   access model. ~~Always a later step~~ → a Manager's invitation does both at once
   (`backend/src/Tcms.Identity/ProjectInviteService.cs`).
@@ -51,7 +52,7 @@ own synthesis.
 
 ## Failure branches
 
-- Unknown/expired/reused token → 404, indistinguishable from "never existed" (AREA-001).
-- Password rejected by policy → 422, with the specific reason (AREA-001).
+- Unknown/expired/reused token → 404, indistinguishable from "never existed" (AREA-027).
+- Password rejected by policy → 422, with the specific reason (AREA-027).
 - A colleague's grant request naming an unreachable project → 404 before any permission is
   even evaluated (AREA-001).

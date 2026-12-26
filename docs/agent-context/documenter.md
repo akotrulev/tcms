@@ -1,7 +1,8 @@
 <!-- orientation-cache v1 -->
 # documenter — orientation cache
 
-**Last verified:** 2026-12-23 (049 DOC1; only Home, the digest queue and request, the MCP and CLI additions, the server agent switch, connect-ai and the My work line of boards re-read) · **Baseline commit:** `93956ae9` (049 G1; DOC1's work is committed on top by the queue)
+**Last verified:** 2026-12-26 (052 DOC1; only the address with a token, the assistant token, the delete confirmation and
+  connect-ai's outside-app task re-read) · **Baseline commit:** `97d662e7`
 
 Trust this as a lead, not evidence; `CLAUDE.md` outranks it.
 
@@ -16,7 +17,9 @@ Trust this as a lead, not evidence; `CLAUDE.md` outranks it.
   006 documentation, 007 work (issue descriptions, comments, files), 008 storage (disk use), 009 releases (members and
   pipelines), 010 stacks-setup (Managers), 011 boards (037: Board and Refinement, six statuses, release effect, Blocked), 012 pull-requests (038: connect a GitHub repository, how a pull request names an issue, effects, the waiting mark). Id high water: AREA-012, FLOW-003, ENT-004, DEC-002; questions:
   identity-access Q12, work Q10, storage Q2, releases Q5, stacks-setup Q3, boards Q7, pull-requests Q7.
-- AREA-013 connect-ai (039): guide in the current shape, near the length limit (split managers out before adding); entity ENT-005. High water AREA-013, ENT-005; connect-ai Q7. Screens `frontend/src/features/{assistant,account,settings/ServerAgentPage.tsx}`; rules `backend/src/Tcms.Assist/`, `packages/gateway/src/`.
+- AREA-013 connect-ai (039): guide in the current shape, at the length limit (2,498 words; a split breaks anchors that delivery notes 039, 040 and 049 link, so 052 trimmed prose); entity ENT-005. High water AREA-013, ENT-005; connect-ai Q7. Screens `frontend/src/features/{assistant,account,settings/ServerAgentPage.tsx}`; rules `backend/src/Tcms.Assist/`, `packages/gateway/src/`.
+- AREA-027 signing-in (052): invitations, sign-in, passwords, company setup, split from identity-access (about 2,400 words now); its statements were moved from b4ecdae7 and not re-traced. High water AREA-027; identity-access Q14, signing-in Q1.
+- The address an AI app uses: `packages/mcp/src/{http,session,server}.ts` (30-minute idle, one project per session, delete confirmation), edge `deploy/shanks/Caddyfile` (`mcp_off`, `mcp_on`), setup command `frontend/src/lib/clientSetup.ts`, assistants list `features/account/AssistantsPage.tsx` (no expiry on the wire), name rule `Tcms.Identity/ApiTokenService.cs`.
 - AREA-014 operations-modules (050): the four switches; high water AREA-014. What Time, Staffing, Clients and Billing do is in no guide (only `docs/features.md`). Screens `frontend/src/features/{admin/ModulesPage.tsx,modules/ModuleOffPage.tsx}`; rules `backend/src/Tcms.Identity/CompanyModule*.cs`.
 - Coverage: AREA-001 is in the current guide shape, re-traced for the 034 role changes only (SSO, LDAP, social
   sign-in not described). 002–006 are in the old shape, role statements corrected, not re-traced; `doc-lint.py`
@@ -54,6 +57,7 @@ Trust this as a lead, not evidence; `CLAUDE.md` outranks it.
   needs the patch re-anchored; check with `publish.sh --out` from a scratch clone whose `master` holds the change.
 
 ## Session log
+- 2026-12-26 · 052 DOC1 · identity-access and connect-ai say both ways of connecting; new guide signing-in (length limit), glossary, FLOW-001 references, delivery note 052; screenshots pending; plan filed with H2 open. No app, browser or lab.
 - 2026-12-23 · 049 DOC1 · master already merged; new guide home, DEC-010, DEC-011, connect-ai and boards pointers, glossary, features.md, delivery note 049; screenshots pending; plan filed. No browser or app run.
 - 2026-12-23 · 046 DOC1 · master already merged; new guide release-findings (release-runs is full), ENT-011, DEC-009, pointers in four guides, glossary, features.md, delivery note 046; screenshots pending; plan filed. No browser or app run.
 - 2026-12-23 · 047 DOC1 · master already merged; new guide release-cases (the release guides are full), ENT-010, DEC-008, pointers in seven guides, glossary, features.md, delivery note 047; screenshots pending; plan filed. No browser or app run.

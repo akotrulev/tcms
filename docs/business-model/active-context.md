@@ -2,6 +2,13 @@
 
 ## Session log (newest first)
 
+- **2026-12-26 · `documenter` · plan 052 DOC1 (the address with a token) @ `97d662e7`.** identity-access and connect-ai
+  say how each way of connecting works; new guide [signing-in](areas/signing-in.md) (AREA-027) takes invitations,
+  sign-in, passwords and company setup, because identity-access was at the length limit; delivery note 052. Screenshots
+  pending. Found, for the owner: identity-access Q13 and Q14, and a pasted token can delete after the app asks.
+  **Unverified:** nothing was run; H2 and the lab's reconnect are open. Sign-in statements were moved, not re-traced
+  (auth code has changed since `b4ecdae7`).
+
 - **2026-12-23 · `documenter` · plan 049 DOC1 (Home) @ `93956ae9`.** New guide [home](areas/home.md) (AREA-026),
   DEC-010, DEC-011; connect-ai gains the **Daily digest** switch, boards no longer says My work counts blocked cards;
   glossary F14 rows named in code; features.md; delivery note 049. Screenshots pending. **Unverified:** nothing was
@@ -204,10 +211,10 @@ Q1–Q6 of `areas/story-refinement.md` (a Member cannot read the record, who pay
 item's old wording, the panel gone once done, sorting after an accepted criterion, a need dropped at filing) are held in the guide.
 
 ### Identity & Access
-2. Is there an intended self-service "forgot my password" flow? `areas/identity-access.md`
+2. Is there an intended self-service "forgot my password" flow? `areas/signing-in.md` (Q1)
 
-Q4–Q12 of `areas/identity-access.md` (CI credential reach and lifetime, self-approval, returning
-people, a project with no Manager, assistant reach and wording) are held in the guide. Former 1 and 3
+Q4–Q14 of `areas/identity-access.md` (CI credential reach and lifetime, self-approval, returning
+people, a project with no Manager, assistant reach, wording, expiry display and default scope) are held in the guide. Former 1 and 3
 were answered by the product: **Security** has "Sign out everywhere else" and "Change your password".
 
 ### Company & Project Administration

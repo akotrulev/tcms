@@ -21,11 +21,11 @@ the `company_id`/RLS pattern referenced throughout every controller read this se
 `docs/specs/2026-07-30-tcms-erd.md` §0.1 (authoritative, referenced not re-verified line by
 line this session).
 
-## The ~~six~~ → ~~fourteen~~ → ~~fifteen~~ → ~~sixteen~~ → ~~seventeen~~ → ~~nineteen~~ → ~~twenty~~ → ~~twenty-one~~ → ~~twenty-three~~ → ~~twenty-five~~ → twenty-six functional areas
+## The ~~six~~ → ~~fourteen~~ → ~~fifteen~~ → ~~sixteen~~ → ~~seventeen~~ → ~~nineteen~~ → ~~twenty~~ → ~~twenty-one~~ → ~~twenty-three~~ → ~~twenty-five~~ → ~~twenty-six~~ → twenty-seven functional areas
 
 | Area | File | Covers |
 |---|---|---|
-| AREA-001 | [Identity & Access](areas/identity-access.md) | Sign-in, sessions, invitations, roles/permissions, teams |
+| AREA-001 | [Identity & Access](areas/identity-access.md) | Roles, permissions, teams, who is on a project, connecting AI apps with a token and pipelines |
 | AREA-002 | [Company & Project Administration](areas/company-project-administration.md) | Provisioning, project creation, vocabularies, review policy settings |
 | AREA-003 | [Test Repository](areas/test-repository.md) | Suites, test cases, bulk actions, shared libraries |
 | AREA-004 | [Test Execution](areas/test-execution.md) | Plans, runs, results, evidence |
@@ -37,7 +37,7 @@ line this session).
 | AREA-010 | [Stacks: set up and retire](areas/stacks-setup.md) | A Manager's stacks: add, rename, reorder, archive, delete, each with its one open release; imported releases |
 | AREA-011 | [Boards: follow the work from To do to In release](areas/boards.md) | The Board and Refinement boards, the six statuses, moving a card into and out of a stack's open release, Blocked, a Manager's workflow and columns, from the web, command line and assistants |
 | AREA-012 | [Pull requests: cards follow the code](areas/pull-requests.md) | A Manager connects a GitHub repository; a pull request that names an issue moves its card to In review and into the open release, and a merge that cannot finish the issue marks the card with the reason |
-| AREA-013 | [Connect AI](areas/connect-ai.md) | A person's own model key and the assistant, outside apps connecting by address, a Manager's server agent and the list of AI work, for everyone, Members, Managers and operators; off until an operator switches it on |
+| AREA-013 | [Connect AI](areas/connect-ai.md) | A person's own model key and the assistant, outside apps connecting by address with a sign-in or a pasted token, a Manager's server agent and the list of AI work, for everyone, Members, Managers and operators; off until an operator switches it on |
 | AREA-014 | [Operations modules](areas/operations-modules.md) | A Company Admin or Instance Admin switches Time, Staffing, Clients and Billing on or off; a new company has all four off |
 | AREA-015 | [Issue sorting](areas/issue-sorting.md) | Every issue gets an area, an audience, a stack and a one-line summary, by hand or by AI; a person confirms, and a Manager decides proposed areas |
 | AREA-016 | [Releases: cut a release and share out its testing](areas/release-testing.md) | A Manager cuts a stack's open release and holds issues back; testers get it by audience and area, with an owner for each area and large areas split into parts |
@@ -51,6 +51,7 @@ line this session).
 | AREA-024 | [Releases: test cases for each issue](areas/release-cases.md) | Cases are suggested or proposed for an issue and a person decides; a cut release shows how they did and they can be run from it |
 | AREA-025 | [Releases: findings from testing](areas/release-findings.md) | What a run found is kept as a full report; a person verifies it into a new bug, a failed result or a link to an open issue, or rules and closes it |
 | AREA-026 | [Home: what waits on you and what was done](areas/home.md) | The screen the product opens on: what waits on the reader, what is in progress and done, a daily or requested digest and the share of issue changes AI made; a Manager switches the daily digest off |
+| AREA-027 | [Signing in and joining a company](areas/signing-in.md) | Accepting an invitation, signing in and out, passwords and other sessions, and an operator setting up a company |
 
 **Parked, not documented:** ~~the `work` module (kanban board / work items)~~ → its backlog and time (descriptions, comments and files are AREA-007, 2026-12-20; boards, statuses and Blocked are AREA-011, 2026-12-21; pull requests are AREA-012, 2026-12-21) — flagged by
 the requester as in-flight/uncommitted on 2026-08-03; and `/reports` — designed but not implemented
