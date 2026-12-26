@@ -1,6 +1,7 @@
 <!-- orientation-cache v1 -->
 # be-dotnet — orientation cache
 
+**Last verified:** 2026-12-26 (one connection per request; baseline `6414af59`). Delta: the "Request connection" section at the end.
 **Last verified:** 2026-12-23 (049 G1; baseline `57e206ea` plus G1’s uncommitted changes, the queue commits them). Delta over 049 B6: the "049 whole-set gate" section at the end.
 **Last verified:** 2026-12-23 (049 B6; uncommitted at the time, the queue commits). Delta over 049 B5: the "Home: daily digest queue" section at the end.
 **Last verified:** 2026-12-23 (049 B5; uncommitted at the time, the queue commits). Delta over 049 B4: the "Home: AI share and digest" section at the end.
@@ -1632,3 +1633,10 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   and a token's role: a write that changes any of them calls `ForgetMemoizedAnswers()` before the scope asks again.
 - `Identity/PermissionQueryBudgetTests` pins the statement counts as constant (2 against 8 projects or people) with
   `StatementCounter`; a new per-project query on those reads fails it. `Identity/PermissionBatchTests` pins batch = single.
+
+## Request connection (2026-12-26)
+
+- An authenticated request keeps one connection from its first EF command (`Tcms.Tenancy/Persistence/RequestConnection*.cs`, wired by `UseTcmsRequestConnection()` after `UseTcmsAuth()`). Rules: `docs/specs/tenancy-invariants.md`, "How long a connection is held".
+- New code that waits on something that is not the database must give it back first (`await RequestConnection.ReleaseAsync()`). Already done for factory `HttpClient`s, the request body, the response start, `ChildScopes`, `CompanyJobScope`, DNS guards, LDAP and SMTP. `Tcms.ArchitectureTests/RequestConnectionSeamTests` reads source text for the rest.
+- Tests: `Tcms.IntegrationTests/Tenancy/RequestConnectionTests`; harness `HeldHandler`, `HeldContent`, `QueryingDiskSpace`, `CommandTrap`. Use `host.Server.CreateClient()` when the body must stream.
+- `ImportUrlGuardMirrorsTheOutboundGuardTests` pins the mirrored guard region at 79 lines; repo-only additions go below the END marker.

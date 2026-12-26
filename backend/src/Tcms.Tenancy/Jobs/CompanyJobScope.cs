@@ -43,6 +43,7 @@ public sealed partial class CompanyJobScope(IServiceScopeFactory scopes, ILogger
         Guid companyId, Func<IServiceProvider, CancellationToken, Task> work, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(work);
+        await RequestConnection.ReleaseAsync();
         using var activity = TenancyTelemetry.Source.StartActivity(TenancyTelemetry.JobCompanySpan);
         activity?.SetTag(TelemetryAttributes.CompanyId, companyId);
         try
@@ -98,6 +99,7 @@ public sealed partial class CompanyJobScope(IServiceScopeFactory scopes, ILogger
     /// </summary>
     public async Task<IReadOnlyList<Guid>> CompanyIdsAsync(CancellationToken cancellationToken)
     {
+        await RequestConnection.ReleaseAsync();
         await using var scope = scopes.CreateAsyncScope();
         scope.ServiceProvider.GetRequiredService<CompanyContext>().EnterInstance();
         return await scope.ServiceProvider.GetRequiredService<TcmsDbContext>().Set<Company>()

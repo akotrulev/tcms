@@ -1,5 +1,6 @@
 using System.Data.Common;
 using System.Reflection;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,7 +18,8 @@ public static class TenancyServiceCollectionExtensions
 {
     /// <summary>
     /// The company context and the API-token context, <see cref="TcmsDbContext"/> over the <c>tcms_app</c> pool with the company
-    /// interceptor and <see cref="AfterCommit"/>, <see cref="ChildScopes"/>, the outbox (producer, dispatcher, its hosted loop and <see cref="OutboxOptions"/> from
+    /// interceptor, <see cref="AfterCommit"/> and <see cref="RequestConnection"/> (given back before every
+    /// <see cref="IHttpClientFactory"/> call), <see cref="ChildScopes"/>, the outbox (producer, dispatcher, its hosted loop and <see cref="OutboxOptions"/> from
     /// <c>Tcms:Outbox</c>, validated on start), the company job scope, display keys and <see cref="ICompanyModules"/>, and Npgsql's spans (named by
     /// <see cref="NpgsqlSpanNames"/>) and metrics for <c>AddTcmsTelemetry()</c>'s providers. Reads
     /// <see cref="TcmsConnectionStrings.App"/>, which the host binds and validates. Expects <see cref="TimeProvider"/>
@@ -31,6 +33,9 @@ public static class TenancyServiceCollectionExtensions
         services.AddScoped<ITokenContext>(provider => provider.GetRequiredService<TokenContext>());
         services.AddScoped<CompanyConnectionInterceptor>();
         services.AddScoped<AfterCommit>();
+        services.AddScoped<RequestConnection>();
+        services.AddScoped<RequestConnectionMiddleware>();
+        services.ConfigureHttpClientDefaults(static client => client.AddHttpMessageHandler(static () => new ReleaseConnectionHandler()));
         services.TryAddSingleton<ChildScopes>();
         services.AddSingleton(provider =>
             new NpgsqlDataSourceBuilder(provider.GetRequiredService<IOptions<TcmsConnectionStrings>>().Value.App)
@@ -42,7 +47,8 @@ public static class TenancyServiceCollectionExtensions
         services.AddDbContext<TcmsDbContext>((provider, options) => options
             .UseNpgsql(provider.GetRequiredService<NpgsqlDataSource>())
             .AddInterceptors(
-                provider.GetRequiredService<CompanyConnectionInterceptor>(), provider.GetRequiredService<AfterCommit>())
+                provider.GetRequiredService<CompanyConnectionInterceptor>(), provider.GetRequiredService<AfterCommit>(),
+                provider.GetRequiredService<RequestConnection>())
             .ReplaceService<IModelCacheKeyFactory, TcmsModelCacheKeyFactory>());
         services.RegisterModule(typeof(TcmsDbContext).Assembly);
         services.AddOptions<OutboxOptions>().BindConfiguration(OutboxOptions.SectionName).ValidateOnStart();
@@ -58,6 +64,13 @@ public static class TenancyServiceCollectionExtensions
         services.ConfigureOpenTelemetryMeterProvider(metrics => metrics.AddNpgsqlInstrumentation());
         return services;
     }
+
+    /// <summary>
+    /// An authenticated request keeps one connection for its queries (<see cref="RequestConnection"/>). Goes after
+    /// authentication, which enters the request's company.
+    /// </summary>
+    public static IApplicationBuilder UseTcmsRequestConnection(this IApplicationBuilder app) =>
+        app.UseMiddleware<RequestConnectionMiddleware>();
 
     /// <summary>
     /// Registers <typeparamref name="THandler"/> (scoped) as a handler of <paramref name="eventType"/>, reading each

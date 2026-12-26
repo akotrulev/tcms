@@ -4,6 +4,7 @@ using System.Security.Cryptography.X509Certificates;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Novell.Directory.Ldap;
+using Tcms.Tenancy.Persistence;
 
 namespace Tcms.Auth.Ldap;
 
@@ -116,6 +117,7 @@ internal sealed partial class LdapDirectory : IDisposable
 
     private async Task<LdapConnection> ConnectAsync(LdapTarget target, CancellationToken cancellationToken)
     {
+        await RequestConnection.ReleaseAsync();
         var url = new Uri(target.Url);
         var secure = string.Equals(url.Scheme, "ldaps", StringComparison.OrdinalIgnoreCase);
         var connectionOptions = new LdapConnectionOptions().ConfigureRemoteCertificateValidationCallback(Trusts);

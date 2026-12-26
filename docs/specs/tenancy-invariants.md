@@ -62,8 +62,40 @@ forgets one fails loudly. A job visits companies through `CompanyJobScope` (a fr
 company, one at a time); the outbox dispatcher runs each message's handlers that way, under the
 `CompanyId` of its envelope (`ICompanyScopedEvent`). Code that needs a second scope of its own opens it
 through `ChildScopes`, already entered in a company or the instance: a read before authentication
-(federated sign-in, invitation redemption), or one firing of a run schedule. `AsyncCompanyContextTests`
+(federated sign-in, invitation redemption), or one firing of a run schedule. A request gives its own
+connection back before either opens a scope. `AsyncCompanyContextTests`
 covers child tasks and the all-companies sweep.
+
+## How long a connection is held
+
+**An authenticated request keeps one pooled connection for its queries** (`RequestConnection`,
+`backend/src/Tcms.Tenancy/Persistence/`). ~~The context opened and closed a connection around every
+query outside a transaction, so each query cost a `set_config` and a pool reset of its own~~ →
+superseded 2026-12-26. Isolation does not rest on the lifetime: the connection still opens through the
+interceptor, a scope's company never changes, and Npgsql resets the session when the connection goes
+back (`No Reset On Close` stays off). An anonymous request keeps nothing. Child scopes, jobs, the
+outbox and the operator verbs open a connection per query, as before.
+
+It is taken at the request's first command, not before, and **given back before anything slow that is
+not the database**, after which the next command takes one again. The pool is 20 in production.
+
+| Before this | Who releases |
+|---|---|
+| A call through `IHttpClientFactory` | a handler `AddTcmsTenancy` puts on every client |
+| A read of the request body | the request's body stream |
+| The response, a download included | `Response.OnStarting` |
+| A child scope (`ChildScopes`, `CompanyJobScope`), which needs a second connection | the two classes |
+| A DNS lookup, an LDAP bind, an SMTP session | `OutboundUrlGuard`, `ImportUrlGuard`, `LdapDirectory`, `SmtpRelay` |
+
+No endpoint says anything, so there is nothing to forget on a new one. **A new way of waiting** (another
+socket client, another `CreateScope`) calls `RequestConnection.ReleaseAsync()`;
+`RequestConnectionSeamTests` fails on the constructions it knows.
+
+**A transaction holds its connection whatever is released**, so a slow call inside one still holds it.
+Two do: filing a tracker issue (`TrackerIssueService.FileAsync`, on purpose: a second request with the
+same key waits on the first's row) and the invitation mail, sent after the commit and before the
+transaction is disposed (`InvitationService`). `RequestConnectionTests` pins the rest over pools of one
+and two connections.
 
 ## What this replaced
 

@@ -50,4 +50,7 @@ No request failed, and every compared answer was identical except the dashboard'
   .NET, and about 115% at 585 req/s under Java (one pass each, sampled every 2 s).
 - **Preparing statements is not the fix.** With `Max Auto Prepare=200`, Postgres used about half the CPU
   on `case-detail`, but throughput did not clearly rise, and `case-list` fell to 197–256 req/s from 342 in
-  the pass between them. The cause of the gap has not been found.
+  the pass between them. ~~The cause of the gap has not been found.~~ → superseded
+  2026-12-26: EF Core was opening a connection around every query, each with its own `set_config` and pool
+  reset, and a request now keeps one (`docs/specs/tenancy-invariants.md`). The comparison has not been run
+  again, so how much of the gap this explains is not measured.

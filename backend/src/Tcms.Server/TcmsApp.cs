@@ -120,6 +120,7 @@ public static class TcmsApp
         app.UseTcmsResponseHeaders();
         app.UseTcmsRefusals();
         app.UseTcmsAuth();
+        app.UseTcmsRequestConnection();
         app.MapTcmsHealth();
         app.MapGroup(ApiPrefix)
             .MapAuthEndpoints()

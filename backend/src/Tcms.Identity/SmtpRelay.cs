@@ -1,5 +1,6 @@
 using MailKit.Net.Smtp;
 using MailKit.Security;
+using Tcms.Tenancy.Persistence;
 
 namespace Tcms.Identity;
 
@@ -20,6 +21,7 @@ public static class SmtpRelay
             throw new InvalidOperationException("No SMTP relay is configured (Tcms:Mail:Host is unset).");
         }
 
+        await RequestConnection.ReleaseAsync();
         await client.ConnectAsync(host, relay.Port, relay.Security, cancellationToken);
         if (relay is { HasCredentials: true, Username: { } username })
         {

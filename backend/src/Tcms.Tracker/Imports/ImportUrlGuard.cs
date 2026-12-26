@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Net;
 using System.Net.Sockets;
 using Microsoft.Extensions.Options;
+using Tcms.Tenancy.Persistence;
 
 namespace Tcms.Tracker.Imports;
 
@@ -76,7 +77,7 @@ internal sealed class ImportUrlGuard(IOptions<ImportSettings> options)
         {
             try
             {
-                addresses = await Dns.GetHostAddressesAsync(parsed.IdnHost, cancellationToken);
+                addresses = await ResolveAsync(parsed.IdnHost, cancellationToken);
             }
             catch (Exception unresolvable) when (unresolvable is SocketException or ArgumentException)
             {
@@ -117,4 +118,11 @@ internal sealed class ImportUrlGuard(IOptions<ImportSettings> options)
             || (octets[0] & 0xF0) == 0xE0;
     }
     // ---- END MIRRORED SOURCE ----
+
+    // Below the region on purpose: giving the request's connection back is not part of the address rule.
+    private static async Task<IPAddress[]> ResolveAsync(string host, CancellationToken cancellationToken)
+    {
+        await RequestConnection.ReleaseAsync();
+        return await Dns.GetHostAddressesAsync(host, cancellationToken);
+    }
 }
