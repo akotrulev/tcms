@@ -53,20 +53,23 @@ internal sealed class ReadinessService(
         }
     }
 
-    /// <summary>A release's row in the list. Ungated: the caller has passed the project's <c>project:contribute</c>.</summary>
-    public async Task<ReadinessSummary> SummaryOfAsync(ReleaseRow release, CancellationToken cancellationToken)
-    {
-        var core = await CoreOfAsync(release, cancellationToken);
-        return new ReadinessSummary(
-            casesFailed: core.Tests.Failed,
-            casesPassed: core.Tests.Passed,
-            hasRun: core.Tests.HasRun,
-            linkedCases: core.Tests.LinkedCases,
-            resultsWithoutStack: core.Tests.ResultsWithoutStack,
-            storiesDone: core.Stories.Done,
-            storiesTotal: core.Stories.Total,
-            verdict: core.Verdict);
-    }
+    /// <summary>
+    /// Each release's row in the list, by release id, in the same number of queries for one release as for many. The releases
+    /// are of one project. Ungated: the caller has passed the project's <c>project:contribute</c>.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<Guid, ReadinessSummary>> SummariesOfAsync(
+        IReadOnlyCollection<ReleaseRow> releases, CancellationToken cancellationToken) =>
+        (await CoresOfAsync(releases, cancellationToken)).ToDictionary(
+            core => core.Key,
+            core => new ReadinessSummary(
+                casesFailed: core.Value.Tests.Failed,
+                casesPassed: core.Value.Tests.Passed,
+                hasRun: core.Value.Tests.HasRun,
+                linkedCases: core.Value.Tests.LinkedCases,
+                resultsWithoutStack: core.Value.Tests.ResultsWithoutStack,
+                storiesDone: core.Value.Stories.Done,
+                storiesTotal: core.Value.Stories.Total,
+                verdict: core.Value.Verdict));
 
     /// <summary>Each epic's completion percentage, by epic id. Ungated.</summary>
     public async Task<IReadOnlyDictionary<Guid, int?>> PercentagesOfAsync(
@@ -95,7 +98,7 @@ internal sealed class ReadinessService(
 
     private async Task<ReleaseReadiness> FullAsync(ReleaseRow release, CancellationToken cancellationToken)
     {
-        var core = await CoreOfAsync(release, cancellationToken);
+        var core = (await CoresOfAsync([release], cancellationToken))[release.Id];
         return new ReleaseReadiness(
             blockers: ReadinessRules.Blockers(core.Rows, core.CasesByIssue, core.Cases, core.Results, core.Tests.HasRun),
             epics: await EpicsOfAsync(release, cancellationToken),
@@ -109,36 +112,60 @@ internal sealed class ReadinessService(
     }
 
     /// <summary>
-    /// The two halves and the verdict. A case linked and then deleted keeps its link row, having no foreign key, so only the
-    /// cases that still exist are counted.
+    /// The two halves and the verdict of each release, by release id. A case linked and then deleted keeps its link row, having
+    /// no foreign key, so only the cases that still exist are counted. An issue is in one release, so its links are too; a case
+    /// may be linked from several, and each release reads its own results of it.
     /// </summary>
-    private async Task<Core> CoreOfAsync(ReleaseRow release, CancellationToken cancellationToken)
+    private async Task<IReadOnlyDictionary<Guid, Core>> CoresOfAsync(
+        IReadOnlyCollection<ReleaseRow> releases, CancellationToken cancellationToken)
     {
-        var rows = await db.RowsOfAsync(release, cancellationToken);
-        var casesByIssue = await LinkedCasesOfAsync(rows, cancellationToken);
-        var linked = casesByIssue.SelectMany(issue => issue).ToHashSet();
-        var cases = await facts.CasesOfAsync(release.ProjectId, linked, cancellationToken);
-        var live = cases.Keys.ToList();
-        var resultScope = new ResultScope(release.ProjectId, release.StackId, release.Version);
-        var results = await facts.LatestPerCaseForReleaseAsync(resultScope, live, cancellationToken);
-        var run = results.Count == 0
-            ? null
-            : await facts.LatestRunForReleaseAsync(resultScope, live, cancellationToken);
+        if (releases.Count == 0)
+        {
+            return new Dictionary<Guid, Core>();
+        }
 
-        var stories = ReadinessRules.Stories(rows);
-        var tests = ReadinessRules.Tests(
-            live.Count,
-            results.Values.ToList(),
-            run,
-            await ExecutorOfAsync(run, cancellationToken),
-            await facts.ResultsWithoutStackAsync(resultScope, cancellationToken));
-        return new Core(stories, tests, ReadinessRules.Verdict(stories, tests), rows, results, cases, casesByIssue);
+        var projectId = releases.Select(release => release.ProjectId).Distinct().Single();
+        var rows = await db.RowsOfAsync(releases, cancellationToken);
+        var casesByIssue = await LinkedCasesOfAsync(rows.SelectMany(release => release).ToList(), cancellationToken);
+        var cases = await facts.CasesOfAsync(
+            projectId, casesByIssue.SelectMany(issue => issue).ToHashSet(), cancellationToken);
+        var live = releases
+            .SelectMany(
+                release => rows[release.Id].SelectMany(row => casesByIssue[row.Id]).Where(cases.ContainsKey).Distinct(),
+                (release, caseId) => (ReleaseId: release.Id, CaseId: caseId))
+            .ToLookup(linked => linked.ReleaseId, linked => linked.CaseId);
+        var scopes = releases.Select(release => new ResultScope(release.Id, release.StackId, release.Version)).ToList();
+        var results = await facts.LatestPerCaseForReleasesAsync(projectId, scopes, live, cancellationToken);
+        var runs = results.Count == 0
+            ? new Dictionary<Guid, RunRef>()
+            : await facts.LatestRunForReleasesAsync(projectId, scopes, live, cancellationToken);
+        var executors = await ExecutorsOfAsync(runs.Values, cancellationToken);
+        var withoutStack = await facts.ResultsWithoutStackAsync(projectId, scopes, cancellationToken);
+
+        return releases.ToDictionary(release => release.Id, release =>
+        {
+            var counted = rows[release.Id].ToList();
+            var latest = results[release.Id].ToDictionary(result => result.CaseId);
+            var run = runs.GetValueOrDefault(release.Id);
+            var stories = ReadinessRules.Stories(counted);
+            var tests = ReadinessRules.Tests(
+                live[release.Id].Count(),
+                latest.Values.ToList(),
+                run,
+                run?.ExecutedBy is { } executor ? executors.GetValueOrDefault(executor) : null,
+                withoutStack.GetValueOrDefault(release.Id));
+            return new Core(stories, tests, ReadinessRules.Verdict(stories, tests), counted, latest, cases, casesByIssue);
+        });
     }
 
-    private async Task<UserRef?> ExecutorOfAsync(RunRef? run, CancellationToken cancellationToken) =>
-        run?.ExecutedBy is { } executor
-            ? (await people.ResolveAsync(CompanyId, new HashSet<Guid> { executor }, cancellationToken)).GetValueOrDefault(executor)
-            : null;
+    private async Task<IReadOnlyDictionary<Guid, UserRef>> ExecutorsOfAsync(
+        IEnumerable<RunRef> runs, CancellationToken cancellationToken)
+    {
+        var executors = runs.Select(run => run.ExecutedBy).OfType<Guid>().ToHashSet();
+        return executors.Count == 0
+            ? new Dictionary<Guid, UserRef>()
+            : await people.ResolveAsync(CompanyId, executors, cancellationToken);
+    }
 
     /// <summary>The epics with a descendant targeting or in the release, in roadmap order.</summary>
     private async Task<IReadOnlyList<RoadmapEpic>> EpicsOfAsync(ReleaseRow release, CancellationToken cancellationToken)

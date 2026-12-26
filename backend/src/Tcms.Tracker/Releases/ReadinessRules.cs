@@ -27,6 +27,9 @@ internal sealed record ScopeRow(
     bool Included,
     DateTime? AssignedAt)
 {
+    /// <summary>The release the row is counted in, by which the rows of several releases are told apart.</summary>
+    public Guid ReleaseId { get; init; }
+
     public IssueTypeRef TypeRef() => new(CountsTowardCompletion, TypeId, Enum.Parse<IssueLevel>(Level), TypeName);
 
     public IssueStatusRef StatusRef() => new(StatusId, StatusKind(), StatusName, Position, ContractEnum.ParseOrNull<IssueStatusRole>(Role));

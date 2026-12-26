@@ -405,7 +405,7 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `Releases/ReleaseFacts` (B6 added the version queries) and `LinkedCaseFacts` exist.
   Reuse `Workflow/TransitionRefusals`, `IssueViews.MovesOffered`/`RefOf`. No `Pending` card, move or rank stub remains.
 - Plan 030 B6, `src/Tcms.Tracker/Releases/`: `ReleaseEndpoints`, `ReadinessEndpoints`, `VerificationEndpoints`;
-  `ReleaseService` (`Stale` = 409; the importer's un-gated `ImportReleasesAsync`), `ReadinessService` (`SummaryOfAsync`, `PercentagesOfAsync`),
+  `ReleaseService` (`Stale` = 409; the importer's un-gated `ImportReleasesAsync`), `ReadinessService` (`SummariesOfAsync`, `PercentagesOfAsync`),
   `RoadmapService`, `VerificationService`; pure `ReleaseRules`, `ReadinessRules`, `RoadmapLanes`, `VerificationViews`;
   `ReleaseQueries` (`ReleasesOfAsync`, `ReleaseByIdAsync`); `Release.Behaviour.cs` bumps `LockVersion` by hand.
   `Tcms.Http.Contract.LastResult` collides with `Releases.LastResult` in a test namespace: alias one.
@@ -749,7 +749,9 @@ Trust this as a lead, not evidence. `CLAUDE.md` and `docs/plans/implemented/025-
   `Tcms.Reporting/Analytics/DeliveryFacts.cs` (over an `issue_fact` CTE; the only Reporting file naming it). `Tcms.Tracker.UnitTests`' `CountedSetMirrorsTheBurnUpTests` reads both sources (linked in its csproj) between
   `---- BEGIN/END SHARED COUNTED SET ----`: edit both or neither. Parameters `@project`/`@release`, `SqlQueryRaw` + `NpgsqlParameter<Guid>`; `issue_row … AS NOT MATERIALIZED` (it is referenced twice, else PG materialises the table).
   Done = `release_included_at`; `ExcludedSpikes` 0 (D27). `ScopeRow` carries `Included`/`AssignedAt`. `EpicPlacements` (`EpicPlacementsOfAsync`, `EpicsOfAsync`; recursive CTE over `parent_id`) feeds `RoadmapLanes.Of` and readiness epics.
-  Results: `ReleaseFacts.*ForReleaseAsync(ResultScope(project, stackId, version), …)` joins `test_run` (LEFT, a missing run = stackless and not a "latest run"); `ResultsWithoutStackAsync`. `TestRun.ReleaseStack` is written by
+  Release reads are batched (2026-12-26): the list and roadmap run a fixed number of statements, and one release goes through the same code
+  (`CountedSet`, `ReleaseIssues.ReadEachAsync`, `CurrentVerdictsAsync`, `ReleaseFacts.*ForReleasesAsync`); `ReleaseBatchReadTests` guards it.
+  Results: `ReleaseFacts.*ForReleasesAsync(projectId, ResultScope(releaseId, stackId, version)[], casesByRelease, …)` joins `test_run` (LEFT, a missing run = stackless and not a "latest run"); `ResultsWithoutStackAsync`. `TestRun.ReleaseStack` is written by
   `RunEdit` (≤ 40) from `RunWriteBody`/`IngestionBody.ReleaseStack` (positional, after `ReleaseVersion`; a clone, schedule and the demo seed pass none).
 - **Stubs**: none (`ContractRouteTableTests` expects an empty stub table); `Tcms.ContractTests` is green (47).
 - **Legacy test harness**: `ReleaseFlow.DoneStoryAsync` also includes the story (`Seed.IncludeIssueRowAsync`); `DeliveryIssueRow.ReleaseIncludedAt`. `Seed.TargetIssueRowAsync` only sets `release_id` (no stack, not "in").

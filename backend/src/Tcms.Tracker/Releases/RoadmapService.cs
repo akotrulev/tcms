@@ -24,11 +24,8 @@ internal sealed class RoadmapService(TcmsDbContext db, ProjectScope scope, Readi
         var epics = await db.EpicsOfAsync(projectId, cancellationToken);
         var placements = await db.EpicPlacementsOfAsync(projectId, cancellationToken);
         var percentages = await readiness.PercentagesOfAsync(epics.Select(epic => epic.Id).ToList(), cancellationToken);
-        var verdicts = new Dictionary<Guid, ReleaseVerdict>();
-        foreach (var release in releases)
-        {
-            verdicts[release.Id] = (await readiness.SummaryOfAsync(release, cancellationToken)).Verdict;
-        }
+        var verdicts = (await readiness.SummariesOfAsync(releases, cancellationToken))
+            .ToDictionary(summary => summary.Key, summary => summary.Value.Verdict);
 
         return RoadmapLanes.Of(stacks, releases, epics, placements, percentages, verdicts);
     }

@@ -12,16 +12,33 @@ namespace Tcms.Tracker.Releases;
 /// <param name="Tasks">The other issues in it, by the parent they are listed under.</param>
 internal sealed record ReleaseIssues(IReadOnlyList<IssueRow> Listed, ILookup<Guid, IssueRow> Tasks)
 {
-    public static async Task<ReleaseIssues> ReadAsync(TcmsDbContext db, ReleaseRow release, CancellationToken cancellationToken)
+    public static async Task<ReleaseIssues> ReadAsync(TcmsDbContext db, ReleaseRow release, CancellationToken cancellationToken) =>
+        (await ReadEachAsync(db, [release], cancellationToken))[release.Id];
+
+    /// <summary>The issues of each release, by release id, in two queries whatever their number. The releases are of one project.</summary>
+    public static async Task<IReadOnlyDictionary<Guid, ReleaseIssues>> ReadEachAsync(
+        TcmsDbContext db, IReadOnlyCollection<ReleaseRow> releases, CancellationToken cancellationToken)
     {
-        var listedIds = (await db.InReleaseIdsAsync(release, cancellationToken)).ToHashSet();
-        var included = await db.LiveIssues().AsNoTracking()
-            .Where(issue => issue.ReleaseId == release.Id && issue.ReleaseIncludedAt != null)
-            .OrderBy(issue => issue.KeySeq)
-            .ToListAsync(cancellationToken);
+        var listedIds = await db.InReleaseIdsAsync(releases, cancellationToken);
+        var releaseIds = releases.Select(release => release.Id).ToList();
+        var projectIds = releases.Select(release => release.ProjectId).Distinct().ToList();
+        var included = (await db.LiveIssues().AsNoTracking()
+                .Where(issue => projectIds.Contains(issue.ProjectId)
+                    && issue.ReleaseId != null
+                    && releaseIds.Contains(issue.ReleaseId.Value)
+                    && issue.ReleaseIncludedAt != null)
+                .OrderBy(issue => issue.KeySeq)
+                .ToListAsync(cancellationToken))
+            .ToLookup(issue => issue.ReleaseId.GetValueOrDefault());
+        return releases.ToDictionary(release => release.Id, release => Of(listedIds[release.Id], included[release.Id]));
+    }
+
+    private static ReleaseIssues Of(IEnumerable<Guid> listedIds, IEnumerable<IssueRow> included)
+    {
+        var listed = listedIds.ToHashSet();
         return new ReleaseIssues(
-            included.Where(issue => listedIds.Contains(issue.Id)).ToList(),
-            included.Where(issue => !listedIds.Contains(issue.Id)).ToLookup(issue => issue.ParentId.GetValueOrDefault()));
+            included.Where(issue => listed.Contains(issue.Id)).ToList(),
+            included.Where(issue => !listed.Contains(issue.Id)).ToLookup(issue => issue.ParentId.GetValueOrDefault()));
     }
 
     /// <summary>The listed issues' ids and their tasks'.</summary>

@@ -121,14 +121,10 @@ internal sealed class ReleaseService(
         var figures = await FiguresAsync(releases, cancellationToken);
         var everyone = await NamedOnAsync(releases, cancellationToken);
         var testing = await TestingAsync(releases, cancellationToken);
-        var summaries = new List<ReleaseSummary>();
-        foreach (var release in releases)
-        {
-            summaries.Add(SummaryOf(
-                release, figures(release), await readiness.SummaryOfAsync(release, cancellationToken), everyone, testing(release)));
-        }
-
-        return summaries;
+        var readinessOf = await readiness.SummariesOfAsync(releases, cancellationToken);
+        return releases
+            .Select(release => SummaryOf(release, figures(release), readinessOf[release.Id], everyone, testing(release)))
+            .ToList();
     }
 
     /// <summary>A field not sent stays; one sent as <c>null</c> clears, except the version, which cannot be.</summary>
@@ -276,11 +272,12 @@ internal sealed class ReleaseService(
         {
             var catalogue = await IssueCatalogue.LoadAsync(
                 db, tested.Select(release => release.ProjectId).Distinct().ToList(), cancellationToken);
+            var issues = await ReleaseIssues.ReadEachAsync(db, tested, cancellationToken);
+            var verdicts = await db.CurrentVerdictsAsync(tested.Select(release => release.Id).ToList(), cancellationToken);
             foreach (var release in tested)
             {
-                var issues = await ReleaseIssues.ReadAsync(db, release, cancellationToken);
-                var verdicts = await db.CurrentVerdictsAsync(release.Id, cancellationToken);
-                figures[release.Id] = TestStateRules.TestingOf(issues.ForTesting(verdicts, catalogue));
+                var current = verdicts[release.Id].ToDictionary(check => check.IssueId.GetValueOrDefault());
+                figures[release.Id] = TestStateRules.TestingOf(issues[release.Id].ForTesting(current, catalogue));
             }
         }
 
@@ -298,11 +295,7 @@ internal sealed class ReleaseService(
         var names = await db.Set<StackRow>().AsNoTracking()
             .Where(stack => stackIds.Contains(stack.Id))
             .ToDictionaryAsync(stack => stack.Id, stack => stack.Name, cancellationToken);
-        var counts = new Dictionary<Guid, ReleaseCounts>();
-        foreach (var release in releases)
-        {
-            counts[release.Id] = await db.CountsOfAsync(release, cancellationToken);
-        }
+        var counts = await db.CountsOfAsync(releases, cancellationToken);
 
         return release => (
             names.GetValueOrDefault(release.StackId, string.Empty),

@@ -66,11 +66,20 @@ internal static class ReleaseCheckQueries
     }
 
     /// <summary>The current verdict of every issue the release has one for, by issue, in one query.</summary>
-    public static Task<IReadOnlyDictionary<Guid, ReleaseCheckRow>> CurrentVerdictsAsync(
+    public static async Task<IReadOnlyDictionary<Guid, ReleaseCheckRow>> CurrentVerdictsAsync(
         this TcmsDbContext db, Guid releaseId, CancellationToken cancellationToken) =>
-        NewestByIssueAsync(
-            db.Set<ReleaseCheckRow>().AsNoTracking().Where(check => check.ReleaseId == releaseId && check.IssueId != null),
-            cancellationToken);
+        (await db.CurrentVerdictsAsync([releaseId], cancellationToken))[releaseId]
+            .ToDictionary(check => check.IssueId.GetValueOrDefault());
+
+    /// <summary>The current verdicts of each of the releases, by release id, in one query.</summary>
+    public static async Task<ILookup<Guid, ReleaseCheckRow>> CurrentVerdictsAsync(
+        this TcmsDbContext db, IReadOnlyCollection<Guid> releaseIds, CancellationToken cancellationToken) =>
+        (await db.Set<ReleaseCheckRow>().AsNoTracking()
+                .Where(check => releaseIds.Contains(check.ReleaseId) && check.IssueId != null)
+                .GroupBy(check => new { check.ReleaseId, check.IssueId })
+                .Select(checks => checks.OrderByDescending(check => check.Id).First())
+                .ToListAsync(cancellationToken))
+            .ToLookup(check => check.ReleaseId);
 
     /// <summary>The newest verdict of each of the issues that has one, whichever release it was recorded in, in one query.</summary>
     public static Task<IReadOnlyDictionary<Guid, ReleaseCheckRow>> LatestVerdictsAsync(
