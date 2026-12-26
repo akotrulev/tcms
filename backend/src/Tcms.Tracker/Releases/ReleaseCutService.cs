@@ -383,7 +383,8 @@ internal sealed partial class ReleaseCutService(
             .Where(issue => parentIds.Contains(issue.Id))
             .ToDictionaryAsync(issue => issue.Id, issue => issue.KeySeq, cancellationToken);
         var previous = await PreviousAreasAsync(release, cancellationToken);
-        var works = new Dictionary<Guid, bool>();
+        var contributors = await access.UsersWhoCanDoAsync(
+            [.. previous.Values.OfType<Guid>().Distinct()], release.ProjectId, Contribute, cancellationToken);
         var split = new List<PackWritePart>();
         foreach (var area in tested.GroupBy(issue => lists.LiveArea(issue.AreaId)))
         {
@@ -402,13 +403,8 @@ internal sealed partial class ReleaseCutService(
             foreach (var part in parts.Values.Distinct().Order())
             {
                 var owner = previous.GetValueOrDefault((area.Key, part));
-                if (owner is { } person && !works.ContainsKey(person))
-                {
-                    works[person] = await access.CanDoAsync(person, release.ProjectId, Contribute, cancellationToken);
-                }
-
-                db.Add(ReleaseAreaRow.Create(
-                    ids.NewId(), CompanyId, release.Id, area.Key, part, owner is { } kept && works[kept] ? kept : null, userId, now));
+                var kept = owner is { } person && contributors.Contains(person) ? owner : null;
+                db.Add(ReleaseAreaRow.Create(ids.NewId(), CompanyId, release.Id, area.Key, part, kept, userId, now));
                 split.Add(new PackWritePart(area.Key, part));
             }
         }
