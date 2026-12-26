@@ -23,8 +23,8 @@ import { cn } from '../../lib/cn';
  * is not one.
  */
 export interface ThresholdLayoutProps {
-  /** The instance's own sentence — the largest type on the screen. */
-  headline: ReactNode;
+  /** The instance's own sentence — the largest type on the screen. Absent while a page loads. */
+  headline?: ReactNode;
   /** Two sentences at most, under the headline. */
   blurb?: ReactNode;
   /** The mono line at the foot of the story column: which instance this is. */
@@ -51,9 +51,11 @@ export function ThresholdLayout({ headline, blurb, footnote, children, className
       >
         <span className="font-mono text-[12px] uppercase tracking-[.1em] text-steel">TCMS</span>
         <div>
-          <h2 className="m-0 mb-3 max-w-[22ch] text-[26px] font-[620] leading-[1.25] tracking-[-.022em] text-balance">
-            {headline}
-          </h2>
+          {headline && (
+            <h2 className="m-0 mb-3 max-w-[22ch] text-[26px] font-[620] leading-[1.25] tracking-[-.022em] text-balance">
+              {headline}
+            </h2>
+          )}
           {blurb && <p className="m-0 max-w-[44ch] text-[13px] leading-[1.6] text-ink-3">{blurb}</p>}
         </div>
         <p className="m-0 font-mono text-[11px] text-ink-4">{footnote}</p>

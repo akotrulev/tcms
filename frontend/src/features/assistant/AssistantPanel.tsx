@@ -44,6 +44,14 @@ export function AssistantPanel({
   const end = useRef<HTMLDivElement>(null);
   const announce = useAnnounce();
 
+  // This file loads after the dialog has opened, the first time: move focus on to the field then,
+  // unless the person has already put it somewhere else.
+  useEffect(() => {
+    const field = input.current;
+    const held = document.activeElement;
+    if (held === document.body || field?.closest('[role="dialog"]')?.contains(held)) field?.focus();
+  }, [input]);
+
   const last = exchanges.at(-1);
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'nearest' });

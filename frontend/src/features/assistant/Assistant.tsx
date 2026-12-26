@@ -4,14 +4,19 @@
  */
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Sparkles, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAssist, useProjects } from '../../api/queries';
 import type { AssistModel } from '../../api/types';
-import { Button } from '../../components/ui';
-import { AssistantPanel } from './AssistantPanel';
+import { RegionErrorBoundary } from '../../components/ErrorBoundaries';
+import { Button, Skeleton } from '../../components/ui';
 import { pageContextOf, projectOf } from './pageContext';
 import { useConversations } from './useConversations';
+
+const loadPanel = () => import('./AssistantPanel');
+const AssistantPanel = lazy(() => loadPanel().then((m) => ({ default: m.AssistantPanel })));
+/** A preload that fails says nothing: opening the panel asks again and shows the failure. */
+const preloadPanel = () => void loadPanel().catch(() => {});
 
 export function Assistant() {
   const assist = useAssist();
@@ -25,6 +30,14 @@ function AssistantSheet({ models }: { models: AssistModel[] }) {
   const input = useRef<HTMLTextAreaElement>(null);
   /** Set when the panel closes because the person is being taken elsewhere. */
   const leaving = useRef(false);
+
+  const close = (
+    <DialogPrimitive.Close asChild>
+      <Button variant="ghost" size="sm" aria-label="Close the assistant" data-testid="Assistant.CloseButton">
+        <X className="size-4" />
+      </Button>
+    </DialogPrimitive.Close>
+  );
 
   const projectId = projectOf(location.pathname);
   const projects = useProjects();
@@ -59,6 +72,8 @@ function AssistantSheet({ models }: { models: AssistModel[] }) {
           className="max-md:px-0"
           data-testid="Assistant.OpenButton"
           aria-label="Ask the assistant"
+          onPointerEnter={preloadPanel}
+          onFocus={preloadPanel}
         >
           <Sparkles className="size-4" />
           <span className="hidden md:inline">Ask</span>
@@ -75,35 +90,72 @@ function AssistantSheet({ models }: { models: AssistModel[] }) {
           onInteractOutside={(event) => event.preventDefault()}
           onOpenAutoFocus={(event) => {
             event.preventDefault();
-            input.current?.focus();
+            // Until the panel's code arrives there is no field, so the dialog itself holds focus.
+            (input.current ?? (event.target as HTMLElement)).focus();
           }}
           onCloseAutoFocus={(event) => {
             if (leaving.current) event.preventDefault();
             leaving.current = false;
           }}
         >
-          <AssistantPanel
-            models={models}
-            projectId={projectId}
-            projectName={projectName}
-            page={pageContextOf(location.pathname)}
-            from={`${location.pathname}${location.search}`}
-            conversations={conversations}
-            input={input}
-            onLeave={() => {
-              leaving.current = true;
-              setOpen(false);
-            }}
-            close={
-              <DialogPrimitive.Close asChild>
-                <Button variant="ghost" size="sm" aria-label="Close the assistant" data-testid="Assistant.CloseButton">
-                  <X className="size-4" />
-                </Button>
-              </DialogPrimitive.Close>
-            }
-          />
+          <RegionErrorBoundary
+            testId="Assistant.Content"
+            label="the assistant"
+            frame={(failure) => (
+              <PanelFrame status="Not loaded" close={close}>
+                <div className="px-4">{failure}</div>
+              </PanelFrame>
+            )}
+          >
+            <Suspense fallback={<PanelLoading close={close} />}>
+              <AssistantPanel
+                models={models}
+                projectId={projectId}
+                projectName={projectName}
+                page={pageContextOf(location.pathname)}
+                from={`${location.pathname}${location.search}`}
+                conversations={conversations}
+                input={input}
+                onLeave={() => {
+                  leaving.current = true;
+                  setOpen(false);
+                }}
+                close={close}
+              />
+            </Suspense>
+          </RegionErrorBoundary>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
+  );
+}
+
+/** The panel's header while the panel itself is not here, so the dialog keeps its name and its way out. */
+function PanelFrame({ status, close, children }: { status: string; close: ReactNode; children: ReactNode }) {
+  return (
+    <>
+      <header className="flex items-start gap-2 border-b border-line px-4 py-2.5">
+        <div className="min-w-0 flex-1">
+          <DialogPrimitive.Title className="m-0 text-[15px] font-semibold text-ink">Assistant</DialogPrimitive.Title>
+          <DialogPrimitive.Description className="m-0 truncate text-[12px] text-ink-3">
+            {status}
+          </DialogPrimitive.Description>
+        </div>
+        {close}
+      </header>
+      {children}
+    </>
+  );
+}
+
+function PanelLoading({ close }: { close: ReactNode }) {
+  return (
+    <PanelFrame status="Loading…" close={close}>
+      <div className="min-h-0 flex-1" data-testid="Assistant.Loading" aria-busy="true" />
+      <div className="border-t border-line px-4 py-3">
+        <Skeleton className="mb-2 h-4 w-2/3" />
+        <Skeleton className="h-[54px] rounded-lg" />
+      </div>
+    </PanelFrame>
   );
 }

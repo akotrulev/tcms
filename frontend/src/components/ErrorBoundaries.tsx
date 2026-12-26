@@ -263,35 +263,46 @@ function RegionFailureMarks({ error, testId }: { error: unknown; testId: string 
 export function RegionErrorBoundary({
   testId,
   label,
+  frame = (failure) => failure,
   children,
 }: {
   testId: string;
   /** What failed, in the user's words — "the coverage chart", not "CoverageChart". */
   label: string;
+  /** What must stay around a failure, such as a panel's title and close button. */
+  frame?: (failure: ReactNode) => ReactNode;
   children: ReactNode;
 }) {
   return (
     <ErrorBoundary
       onError={report('region-boundary', { region: testId })}
-      fallbackRender={({ error, resetErrorBoundary }) => (
-        <div className="my-2" data-testid={`${testId}.RenderError`}>
-          <Banner tone="bad">
-            <div className="min-w-0">
-              <p className="m-0">We couldn't display {label}.</p>
-              <Button
-                size="sm"
-                variant="danger"
-                onClick={resetErrorBoundary}
-                data-testid={`${testId}.RenderError.Retry`}
-                className="mt-1"
-              >
-                Try again
-              </Button>
-              <RegionFailureMarks error={error} testId={`${testId}.RenderError`} />
+      fallbackRender={({ error, resetErrorBoundary }) =>
+        frame(
+          // A lazy region cannot be retried, only reloaded, and never on its own: the page around
+          // it still works and may hold unsaved input.
+          isChunkLoadError(error) ? (
+            <SkewFallback mode="manual" testId={testId} />
+          ) : (
+            <div className="my-2" data-testid={`${testId}.RenderError`}>
+              <Banner tone="bad">
+                <div className="min-w-0">
+                  <p className="m-0">We couldn't display {label}.</p>
+                  <Button
+                    size="sm"
+                    variant="danger"
+                    onClick={resetErrorBoundary}
+                    data-testid={`${testId}.RenderError.Retry`}
+                    className="mt-1"
+                  >
+                    Try again
+                  </Button>
+                  <RegionFailureMarks error={error} testId={`${testId}.RenderError`} />
+                </div>
+              </Banner>
             </div>
-          </Banner>
-        </div>
-      )}
+          ),
+        )
+      }
     >
       {children}
     </ErrorBoundary>

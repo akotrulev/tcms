@@ -10,11 +10,9 @@ import { useModules } from '../auth/useModules';
 import type { CompanyModule } from '../api/types';
 import { ModuleOffPage } from '../features/modules/ModuleOffPage';
 import { SessionGate } from '../auth/SessionGate';
-import { AcceptInvitationPage } from '../features/auth/AcceptInvitationPage';
-import { LoginPage } from '../features/auth/LoginPage';
 import { SsoCallbackPage } from '../features/auth/SsoCallbackPage';
+import { ThresholdLayout } from '../features/auth/ThresholdLayout';
 import { NotFoundPage } from '../features/NotFoundPage';
-import { ProjectsPage } from '../features/projects/ProjectsPage';
 
 /**
  * Route topology.
@@ -43,7 +41,19 @@ import { ProjectsPage } from '../features/projects/ProjectsPage';
  * `@dnd-kit`, the dashboard and the statistics page carry their own chart drawing, and the grid
  * carries TanStack Table — none of which belongs in the first load of someone who only reviews
  * plans. The boundaries are the same; only the reason for each is different.
+ *
+ * Sign-in, accepting an invitation and the project list are split for their forms: they were what
+ * put `react-hook-form` and its resolver into the first load of every signed-in visit, on whatever
+ * screen.
  */
+
+const LoginPage = lazy(() => import('../features/auth/LoginPage').then((m) => ({ default: m.LoginPage })));
+const AcceptInvitationPage = lazy(() =>
+  import('../features/auth/AcceptInvitationPage').then((m) => ({ default: m.AcceptInvitationPage })),
+);
+const ProjectsPage = lazy(() =>
+  import('../features/projects/ProjectsPage').then((m) => ({ default: m.ProjectsPage })),
+);
 
 const CaseListPage = lazy(() =>
   import('../features/cases/CaseListPage').then((m) => ({ default: m.CaseListPage })),
@@ -373,6 +383,23 @@ function RouteFallback() {
 }
 
 /**
+ * The public routes' fallback, in the frame both of those pages draw. They have no shell, so a chunk
+ * that fails to load reaches `RootErrorBoundary` (`main.tsx`).
+ */
+function PublicFallback() {
+  return (
+    <ThresholdLayout footnote={window.location.host}>
+      <div className="flex flex-col gap-4" data-testid="Route.Loading" aria-busy="true">
+        <Skeleton className="h-6 w-24 rounded-sm" />
+        <Skeleton className="h-[52px] rounded-sm" />
+        <Skeleton className="h-[52px] rounded-sm" />
+        <Skeleton className="h-9 rounded-sm" />
+      </div>
+    </ThresholdLayout>
+  );
+}
+
+/**
  * Resolves `:projectId` before any project-scoped route renders, and sends a wrong address to the
  * not-found screen instead of into the app.
  *
@@ -431,13 +458,27 @@ export function AppRouter() {
 function AppRoutes() {
   return (
     <Routes>
-      <Route path="/login" element={<LoginPage />} />
+      <Route
+        path="/login"
+        element={
+          <Suspense fallback={<PublicFallback />}>
+            <LoginPage />
+          </Suspense>
+        }
+      />
       {/*
         Public, and it has to be: the holder of an invitation has no account yet, by definition.
         The path matches the backend's `tcms.invitation.accept-path`, and the token arrives in
         the query string exactly as `InvitationProperties` builds the emailed link.
       */}
-      <Route path="/accept-invitation" element={<AcceptInvitationPage />} />
+      <Route
+        path="/accept-invitation"
+        element={
+          <Suspense fallback={<PublicFallback />}>
+            <AcceptInvitationPage />
+          </Suspense>
+        }
+      />
 
       {/*
         Where an external sign-in lands (§6r, §222) — the third public route, and un-prefixed for
@@ -464,7 +505,14 @@ function AppRoutes() {
               </Suspense>
             }
           />
-          <Route path="/projects" element={<ProjectsPage />} />
+          <Route
+            path="/projects"
+            element={
+              <Suspense fallback={<RouteFallback />}>
+                <ProjectsPage />
+              </Suspense>
+            }
+          />
           {/* Plan 051: what happened, across projects, one click from Today. */}
           <Route
             path="/activity"
