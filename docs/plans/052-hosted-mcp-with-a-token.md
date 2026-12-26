@@ -174,6 +174,14 @@ connected with a new token.
   `404`; an `initialize` with a made-up id gets `200` and a different id. The test
   `refuses a POST that is not an initialize and names no session` stays as it is.
 - **Not in T1:** keeping sessions across a restart, and the 30-minute idle limit.
+- **As built (2026-12-26):** as planned. `handle()` answers `404` `No such session` to a `POST` that is not an
+  `initialize` and names a session it does not hold (`packages/mcp/src/http.ts:133`), and keeps the `400`
+  with no id. Two tests in `describe('the endpoint')` (`packages/mcp/src/http.test.ts:289`, `:308`); the
+  `404` one failed on the old code with `400`. Build and lint exit 0, `http.test.ts` 15 passed. The built
+  `dist/main.js --http`, restarted against a stub API, answered the old id `404` and an `initialize`
+  carrying it `200` with a new id. **Unverified:** that an MCP host then reconnects by itself. No host was
+  run; the SDK's own client (1.32.1) does not, it raises the `404` to its caller. To check once this code
+  is on the lab: restart `mcp` under an open Claude Code session and call a tool.
 
 ### O1 — The Caddyfile routes a token to the MCP server
 
@@ -480,6 +488,8 @@ Write:
 Traps:
 - Leave 039's delivery note as it is.
 - Do not call it live on the lab unless H1's `As built` note says so.
+- T1 proved the server's `404`, not that a host then reconnects. Say a dropped session comes back by
+  itself only if a later `As built` note records a host doing it; otherwise say the server asks for it.
 - Screenshots never block this task: `**Screenshots:** pending`.
 
 Gate: your doc lint over the documents you touched and over docs/deliveries.

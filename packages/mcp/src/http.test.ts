@@ -286,6 +286,45 @@ describe('the endpoint', () => {
     expect(response.status).toBe(400);
   });
 
+  it('answers 404 to a session it does not hold, which is what makes a client start a new one', async () => {
+    globalThis.fetch = tcmsByToken();
+    const url = await listen();
+
+    // What a client holds after a restart or an idle sweep: a good token and a dead id.
+    const response = await REAL_FETCH(url, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+        authorization: 'Bearer token-ana',
+        'mcp-session-id': 'made-up',
+      },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list' }),
+    });
+
+    expect(response.status).toBe(404);
+  });
+
+  it('opens a new session for an initialize that still carries an old id', async () => {
+    globalThis.fetch = tcmsByToken();
+    const url = await listen();
+
+    const response = await REAL_FETCH(url, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+        authorization: 'Bearer token-ana',
+        'mcp-session-id': 'made-up',
+      },
+      body: JSON.stringify(INITIALIZE),
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('mcp-session-id')).toBeTruthy();
+    expect(response.headers.get('mcp-session-id')).not.toBe('made-up');
+  });
+
   it('answers an empty POST body with a 400 rather than hanging', async () => {
     globalThis.fetch = tcmsByToken();
     const url = await listen();

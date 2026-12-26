@@ -127,6 +127,10 @@ export function createHost(options: HostOptions): HttpServer {
     const body = await bodyOf(req, res);
     if (body === undefined) return;
     if (!isInitializeRequest(body)) {
+      // MCP tells a client to start a new session on 404 only, and every restart or idle sweep
+      // leaves clients holding an id this process does not. An `initialize` never reaches this, so
+      // one that still carries the old id opens a new session.
+      if (sessionId) return fail(res, 404, 'No such session');
       return fail(res, 400, 'No session. Send an initialize request first.');
     }
 

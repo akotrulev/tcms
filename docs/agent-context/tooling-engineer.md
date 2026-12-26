@@ -1,5 +1,10 @@
 # tooling-engineer — orientation cache
 
+2026-12-26, 052 T1 (on `97e1b083`): hosted transport is `mcp/src/http.ts` `createHost` / `handle`; a non-`initialize`
+`POST` with an unknown `mcp-session-id` answers `404`, with none `400`. Errors there are `{error}` JSON, not JSON-RPC.
+SDK 1.32.1 (lockfile): its client does not re-initialize on `404`; whether Claude Code does is not run. Smoke: the
+`src/http.test.ts` real listener; `node mcp/dist/main.js --http --port N` with `TCMS_URL`.
+
 2026-12-25, 051 C1 (on `442fba58`): `openapi.yaml` carries `getToday`, `getReleaseProof`, `getReleaseChanges`; 13 schemas
 (the 12 plus `ReleaseCaseOutcome`, lifted out of `ReleaseCase.outcome` under the name ContractGen already gave the C#
 enum). No adapter change (plan 051 D8: no CLI or MCP tool). Factories `today…` / `proof…` / `releaseProof` / `releaseChange…`
