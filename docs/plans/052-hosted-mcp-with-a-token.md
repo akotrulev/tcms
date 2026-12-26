@@ -4,9 +4,10 @@
 `https://clearstep.TAILNET.ts.net/mcp` and works, from any network, with nothing to install. The
 sign-in stays what it is today: the token in the `Authorization` header.
 
-**Status:** Nothing built. Next: H1, which makes it work on the lab with no code change, and T1 beside it.
-The routing in §3 was tried in a throwaway `caddy:2.11.4` with stub upstreams (2026-12-26); nothing here
-has run on the lab.
+**Status:** The MCP server runs on the lab since 2026-12-26 (H1) and answers on the public address; T1 is built
+and committed, not deployed. Next: O1, then G1, H2 and DOC1. **Unverified:** a connection to the lab with a
+real token (the owner's, H1 step 6). GitHub's `master` has a red CI run (17 timeouts in `packages`, 2eb63c55),
+so nothing newer than `gdb7d5fbd` reaches the lab until a run is green.
 
 **Test design:** none, no `TD` or `Q` tasks. No product rule changes: a token's reach, expiry and
 revocation stay the API's. T1 and O1 each write their own tests.
@@ -109,6 +110,15 @@ open enough sessions to restart it, which drops everyone's session; T1 makes tha
 
 **D5 — The lab only.** Production's Caddyfile is not in this repository.
 
+**D6 (2026-12-26, H1) — The running version was redeployed, not `master`.** H1 step 3 deploys `master`. Its CI
+run was red, and a dispatched deploy skips that gate. Taken: re-run the last job of the green run for
+`db7d5fbd`, the version already on the lab, whose MCP image existed. It added the container and nothing else.
+
+**D7 (2026-12-26, T1) — The plain `404` body stays.** T1's note asks whether a client reconnects on it. Claude
+Code 2.1.358 was run against a stub server that forgot its session after one call: on `404`, with this body or
+with JSON-RPC `-32001`, it reconnected and finished the same call; on the old `400` that call failed first.
+Other MCP clients were not tried.
+
 ## Answered questions (2026-12-26)
 
 **O1 — Tokens, browser sign-in, or both? Keep the current token sign-in; the goal is reach from any network.**
@@ -156,6 +166,11 @@ connected with a new token.
 `ssh shanks "sudo sed -i '/^COMPOSE_PROFILES=mcp$/d' /etc/tcms/tcms.env"`.
 
 - **Not in H1:** installing the Caddyfile (H2). The live one already routes `/mcp`.
+- **As built (2026-12-26):** done by the coordinating session, on the owner's word. `COMPOSE_PROFILES=mcp` was added;
+  the deploy differed (D6). `tcms-mcp-1` is healthy on `gdb7d5fbd`. Through Funnel's public address, `/mcp`
+  answers `401` with `www-authenticate: Bearer` to no token and `401` to a made-up one, and `/` answers `200`.
+  That was asked of the public address directly, not from a phone hotspot. Left for the owner: revoking the old
+  token, and steps 5 and 6 with a new one.
 
 ### T1 — A lost session answers 404, so the client reconnects by itself
 
