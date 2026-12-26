@@ -322,51 +322,9 @@ or deploys: H1 and H2 are the owner's.
 | DOC1 | `docs` | `documenter` | G1 | H2 | ~70k |
 
 T1, O1, G1 and DOC1 run one after another. H1 can be done at any time; H2 waits for H1 and G1. H1 and H2
-have no block: their steps are in §5. No task has landed; four prompts are live.
+have no block: their steps are in §5. T1 has landed; three prompts are live.
 
 ---
-
-### T1 — A lost session answers 404, so the client reconnects by itself (tooling-engineer, ts)
-
-````
-Depends on: none
-Agent: tooling-engineer · Stack: ts
-
-You are `tooling-engineer`. Task T1 of docs/plans/052-hosted-mcp-with-a-token.md: a POST to /mcp naming a
-session the server does not hold answers 404, and an `initialize` carrying such an id still opens a new
-session.
-
-Why: MCP tells a client to start a new session on 404 only. Today the answer is 400, so every deploy and
-every 30 idle minutes strands a connected client.
-
-Read, in this order:
-1. CLAUDE.md, "Commands" (the packages block) and "Test-harness rules".
-2. The plan: §1, D4.
-3. packages/mcp/src/http.ts, `createHost` and `handle`.
-4. packages/mcp/src/http.test.ts: `listen`, `initialize`, and `describe('the endpoint')`.
-5. The plan's "Close-out — every task".
-
-Build:
-- http.ts, `handle()`: where a body that is not an `initialize` is refused, answer
-  `fail(res, 404, 'No such session')` when the request carried an `mcp-session-id`; keep the 400 when it
-  carried none. Say why in a comment.
-- http.test.ts, in `describe('the endpoint')`: a `tools/list` with a made-up id gets 404; an `initialize`
-  with a made-up id gets 200 and a different id.
-
-Traps:
-- The test "refuses a POST that is not an initialize and names no session" stays, at 400.
-- Do not answer 404 before the `initialize` check: a client may send its old id while it reconnects.
-- A live session with the wrong token stays 401.
-- Use `REAL_FETCH` for the request; `globalThis.fetch` is the stubbed API.
-
-Gate, in packages/:
-  npm run build
-  npm run lint -w @tcms/mcp
-  npx -w @tcms/mcp vitest run src/http.test.ts
-
-Commit: `fix(mcp): a lost session answers 404, so a client reconnects by itself (052 T1)`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### O1 — The Caddyfile routes a token to the MCP server (devops-engineer, infra)
 
