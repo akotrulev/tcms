@@ -2,6 +2,7 @@
 paths:
   - "**/*{Job,Worker,HostedService,BackgroundService,Consumer,Scheduler}.cs"
   - "**/{Jobs,Workers,HostedServices,BackgroundServices,Consumers,Schedulers}/**/*.cs"
+  - "backend/src/**/*{PurgeService,DispatcherService,Sweeper,ImportRunner,StorageRootProbe,TelemetryExportAnnouncement}.cs"
 ---
 
 <!-- be-dotnet rules v3 (2026-12-26): background work. Installed by /be-dotnet:rules; edit the paths above to where this project keeps its hosted services, scheduled jobs and message consumers. -->

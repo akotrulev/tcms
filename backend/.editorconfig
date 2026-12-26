@@ -1,5 +1,5 @@
 # The analyzer severities of the two lint tables: .claude/rules/be-dotnet/dotnet-lint.md and
-# .claude/rules/qa-dotnet/suite-config.md, "Enforced by the build". Turning a row off to pass a gate
+# .claude/rules/qa-dotnet/analyzers.md, "Enforced by the build". Turning a row off to pass a gate
 # is a major finding.
 root = true
 

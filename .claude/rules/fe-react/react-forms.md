@@ -3,6 +3,11 @@ paths:
   - "frontend/**/*Form*.{tsx,jsx}"
   - "frontend/**/forms/**/*.{ts,tsx}"
   - "frontend/**/*.schema.ts"
+  - "frontend/**/*Dialog*.tsx"
+  - "frontend/**/*{EditorPage,NewPage}.tsx"
+  - "frontend/**/features/auth/*Page.tsx"
+  - "frontend/**/features/staffing/*Panel.tsx"
+  - "frontend/**/{AiKeyPage,ServerAgentPage}.tsx"
 ---
 
 <!-- fe-react rules v2 (2026-12-26): forms. Installed by /fe-react:rules; edit the paths above to where this app keeps its forms and their schemas. -->

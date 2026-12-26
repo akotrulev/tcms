@@ -2,6 +2,8 @@
 paths:
   - "**/*{Controller,Endpoints}.cs"
   - "**/{Controllers,Endpoints}/**/*.cs"
+  - "**/*Endpoints.*.cs"
+  - "backend/src/Tcms.Server/TcmsApp.cs"
 ---
 
 <!-- be-dotnet rules v3 (2026-12-26): HTTP API. Installed by /be-dotnet:rules; fit the paths above to this project. -->
