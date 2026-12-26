@@ -4,13 +4,15 @@
 `https://clearstep.TAILNET.ts.net/mcp` and works, from any network, with nothing to install. The
 sign-in stays what it is today: the token in the `Authorization` header.
 
-**Status:** The MCP server runs on the lab since 2026-12-26 (H1) and answers on the public address; the owner's
-token connects from the development Mac. T1 and O1 are built, G1 ran the whole set green, and DOC1 wrote the guides
-and the delivery note. Next: H2 (the owner).
-**Unverified:** the same from a phone hotspot; O1's Caddyfile on the lab (H2), tried only in a local Caddy against
-stubs; T1's `404` on the lab; that a host reconnects to the lab's server after a restart (D7 tried Claude Code against
-a stub); a host other than Claude Code; a browser sign-in and a token at one address on a running installation; D9's
-timeout on GitHub's runner; screenshots.
+**Status:** Filed 2026-12-26. Delivered: the MCP server answers on the public address of the lab (H1) and the owner's
+token connects from the development Mac; a lost session answers `404` (T1) and the repository's Caddyfile routes a
+token to the MCP server beside the browser sign-in (O1), both built and green (G1); the guides and the delivery note
+(DOC1). **H2 is still open:** the owner installs the Caddyfile on the lab later, and token access works without it. AI,
+and so the browser sign-in at this address, is off on the lab.
+**Unverified:** the connection from a phone hotspot; O1's Caddyfile on the lab (H2), tried only in a local Caddy against
+stubs; T1's `404` on the lab; that a host reconnects to the lab's server after a restart (D7 tried Claude Code 2.1.358
+against a stub); a host other than Claude Code; a browser sign-in and a token at one address on a running
+installation; D9's timeout on GitHub's runner; screenshots.
 
 **Test design:** none, no `TD` or `Q` tasks. No product rule changes: a token's reach, expiry and
 revocation stay the API's. T1 and O1 each write their own tests.
@@ -407,46 +409,4 @@ or deploys: H1 and H2 are the owner's.
 | DOC1 | `docs` | `documenter` | G1 | H2 | ~70k |
 
 T1, O1, G1 and DOC1 run one after another. H1 can be done at any time; H2 waits for H1 and G1. H1 and H2
-have no block: their steps are in §5. T1, O1 and G1 have landed; one prompt is live.
-
----
-
-### DOC1 — The guides and the delivery note (documenter, docs)
-
-````
-Depends on: G1
-Agent: documenter · Stack: docs
-
-You are `documenter`. Task DOC1 of docs/plans/052-hosted-mcp-with-a-token.md: the Identity & Access and
-Connect AI guides say how each way of connecting works, and docs/deliveries/052-hosted-mcp-with-a-token.md
-says what people can do now.
-
-Read, in this order:
-1. .claude/rules/product/business-model.md and .claude/rules/product/feature-docs.md.
-2. The plan: the header, §2, §3, D2, D3, and every `As built` note.
-3. docs/business-model/areas/identity-access.md, "Connect an AI assistant";
-   docs/business-model/areas/connect-ai.md, "Connect an outside app".
-4. The code, which is the evidence: packages/mcp/src/http.ts, deploy/shanks/Caddyfile (`mcp_off`,
-   `mcp_on`), frontend/src/features/account/ConnectAssistantPage.tsx.
-5. docs/deliveries/039-connect-ai.md, for the note's shape and the line this plan reverses.
-6. The plan's "Close-out — every task".
-
-Write:
-- identity-access.md: connecting with a token works from any network; what a revoked or expired token
-  looks like; a dropped session comes back by itself.
-- connect-ai.md: the same address takes a pasted token, or a browser sign-in where AI is on.
-- The delivery note, saying that it reverses 039's "The address outside apps use" line.
-
-Traps:
-- Leave 039's delivery note as it is.
-- Do not call it live on the lab unless H1's `As built` note says so.
-- T1 proved the server's `404`, not that a host then reconnects. Say a dropped session comes back by
-  itself only if a later `As built` note records a host doing it; otherwise say the server asks for it.
-- Screenshots never block this task: `**Screenshots:** pending`.
-
-Gate: your doc lint over the documents you touched and over docs/deliveries.
-
-Commit: `docs(connect-ai): connect with a token from any network (052 DOC1)`.
-Deleting this block leaves none, so file the plan. If H1 or H2 is not done, say so in `Status:`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
+have no block: their steps are in §5. T1, O1, G1 and DOC1 have landed; no prompt is live.
