@@ -33,7 +33,6 @@ guess, and don't let code and spec drift: several of these are compared against 
 | `docs/specs/parallel-work-rules.md` | What may run concurrently and what may not. Read before any second lane. |
 | `docs/specs/2026-08-08-mcp-tool-and-command-surface.md` | The CLI/MCP capability surface. |
 | `docs/specs/client-distribution.md` | How `@tcms/cli` and `@tcms/mcp` reach users (tarballs from the instance's `/downloads`, no registry). |
-| `docs/specs/shanks-runner-details.md` | ~~The remote gate runner~~ → superseded 2026-12-16: gates run locally. Kept as the record. |
 | `docs/features.md` | The product's feature inventory, written for a reader deciding what it does. |
 | `docs/business-model/INDEX.md` | Reverse-engineered business model: 6 areas, entity lifecycles, flows, decisions. |
 
@@ -155,29 +154,14 @@ blank page with an empty console.
 commands under "Commands" above. Docker must be running: `Tcms.IntegrationTests` boots Postgres
 through Testcontainers. The backend needs the .NET 10 SDK.
 
-~~Run the gates on `shanks` through `~/bin/tcms-remote`, never locally~~ → superseded 2026-12-16:
-shanks is no longer used for running tests. It was chosen as a Linux observer shaped like
-`tests.yml`; that role is now the nightly `tests.yml` run alone. `docs/specs/shanks-runner-details.md`
-stays as the record. ~~Its fd-limit false red (`Could not write XML test results`, zero assertion
-failures) can recur on any Linux box~~ → superseded 2026-12-19: the symptom was Gradle's.
-
 ### What CI does and does not run
 
-- `ci.yml` (push/PR to master, self-hosted `[self-hosted, tcms-lab]`): `backend` = build,
-  `dotnet format --verify-no-changes` and every test project that needs no Docker (the `*.UnitTests`,
-  `Tcms.ArchitectureTests`, `Tcms.ContractGen.Tests`, `Tcms.ContractTests`); frontend build + lint +
-  **smoke** tests; packages build + lint + full tests + the release-pack gate. A push to master then
-  continuously delivers to the **lab** and publishes the public copy, both gated on those three jobs.
-  A fourth job, `gateway` (build + lint + test of `packages/gateway`, private repository only), gates both too.
-- `tests.yml` (nightly 01:17 UTC): the whole .NET solution, `Tcms.IntegrationTests` included, and the
-  full frontend suite, on Linux. `gh workflow run tests.yml` for on demand. This is the only
-  machine-run of the integration tests.
-- `deploy.yml`: builds and ships both halves. Production is dispatch-only with a real semver.
-
-So `Tcms.IntegrationTests` gates nothing before master. Run it before you push.
-
-~~`ci.yml` only compiles the backend (`./gradlew build -x test`), so the backend suite gates nothing
-before master~~ → superseded 2026-12-19 (033 D8).
+- `ci.yml` (push/PR to master, GitHub-hosted `ubuntu-latest`): the .NET backend's build, format check
+  and every test, Testcontainers included; frontend build + lint + **smoke** tests; packages build +
+  lint + full tests + the release-pack gate.
+- Deployment is not part of this repository. This is the public copy of a private repository,
+  which holds the deploy pipeline and the environments it targets. The backend check that reads the
+  production compose file is `[Ignore]`d here for that reason.
 
 ### Test-harness rules the suites enforce
 
@@ -377,8 +361,7 @@ React Router 7; project-scoped routes under `/projects/:projectId/*`.
 - **Stage only the files your phase touched** (`git add <paths>`, never `git add -A`): concurrent
   sessions happen in this repo, and re-read a shared doc before editing it.
 - **Push after each lane.** Know what it buys: `ci.yml` triggers on push to `master` and on PRs
-  targeting it, and `tests.yml` runs on the default branch only — so a pushed lane branch is
-  *backed up*, not *observed*.
+  targeting it — so a pushed lane branch is *backed up*, not *observed*.
 
 ## Running work in parallel
 
