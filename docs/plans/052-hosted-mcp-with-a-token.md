@@ -380,45 +380,9 @@ or deploys: H1 and H2 are the owner's.
 | DOC1 | `docs` | `documenter` | G1 | H2 | ~70k |
 
 T1, O1, G1 and DOC1 run one after another. H1 can be done at any time; H2 waits for H1 and G1. H1 and H2
-have no block: their steps are in §5. T1 and O1 have landed; two prompts are live.
+have no block: their steps are in §5. T1, O1 and G1 have landed; one prompt is live.
 
 ---
-
-### G1 — The whole set, once (tooling-engineer, ts)
-
-````
-Depends on: T1, O1
-Agent: tooling-engineer · Stack: ts
-
-You are `tooling-engineer`. Task G1 of docs/plans/052-hosted-mcp-with-a-token.md: the packages and gateway
-suites pass together on the finished tree, and `Status:` says what is unverified.
-
-Read, in this order:
-1. CLAUDE.md, "Commands".
-2. The plan: the header, §1, §3, and the `As built` notes of T1 and O1.
-3. The plan's "Close-out — every task".
-
-Gate, once in full:
-  cd packages && npm ci && npm run build && npm run lint --workspaces && npm run test:run --workspaces
-  cd gateway && export NODE_AUTH_TOKEN=$(gh auth token -u akotrulev)
-  npm ci && npm run build && npm run lint && npm test
-Then, from the repository root:
-  for v in off on; do docker run --rm -e TCMS_ASSIST_ROUTES=$v \
-    -v "$PWD/deploy/shanks/Caddyfile:/etc/caddy/Caddyfile:ro" \
-    caddy:2.11.4 caddy adapt --config /etc/caddy/Caddyfile >/dev/null || exit 1; done
-
-Fix what it finds: reproduce with the narrowest command, fix, then run the whole set once more to close.
-
-Traps:
-- Build packages/ before the gateway; its tests run the built MCP server.
-- Never print or commit NODE_AUTH_TOKEN.
-- No .NET or web code changed: do not run those suites.
-- The lab is not yours. In `Status:`, H2 is unverified until the owner does it, and so is H1 unless its
-  `As built` note says otherwise.
-
-Commit fixes as `fix(...)`; with none, commit the plan edits as `docs: 052 G1, the whole set is green`.
-Close out per the plan's "Close-out — every task" before you stop.
-````
 
 ### DOC1 — The guides and the delivery note (documenter, docs)
 
