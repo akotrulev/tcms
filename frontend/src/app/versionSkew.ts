@@ -13,7 +13,9 @@
  *
  *   1. **The reload is guarded by `sessionStorage`.** An unguarded auto-reload against a build
  *      that is genuinely broken is an infinite reload loop — strictly worse than the error it
- *      replaces. One attempt per tab, then show the failure and stop.
+ *      replaces. One attempt per build per tab, then show the failure and stop. The mark holds
+ *      the build's id and is never cleared: a later deploy has another id, so it gets its own
+ *      attempt, and clearing it when the app starts would undo it on every reload.
  *   2. **Unsaved work is prompted, never reloaded over.** Same principle as the 401 ladder:
  *      a recovery that discards what the user typed is not a recovery.
  */
@@ -43,7 +45,7 @@ export function isChunkLoadError(error: unknown): boolean {
   );
 }
 
-/** Whether this tab has already spent its one reload attempt. */
+/** Whether this tab has already spent this build's one reload attempt. */
 function alreadyAttempted(): boolean {
   try {
     return sessionStorage.getItem(RELOAD_GUARD_KEY) === BUILD_ID;
@@ -59,21 +61,6 @@ function markAttempted(): void {
     sessionStorage.setItem(RELOAD_GUARD_KEY, BUILD_ID);
   } catch {
     /* guarded above; nothing to do */
-  }
-}
-
-/**
- * Clears the guard once the app has run successfully on the current build, so a *future*
- * deploy gets its own reload attempt. Without this, the first skew recovery in a tab's life
- * would be the only one it ever gets.
- */
-export function clearSkewGuard(): void {
-  try {
-    if (sessionStorage.getItem(RELOAD_GUARD_KEY) === BUILD_ID) {
-      sessionStorage.removeItem(RELOAD_GUARD_KEY);
-    }
-  } catch {
-    /* nothing to clear */
   }
 }
 

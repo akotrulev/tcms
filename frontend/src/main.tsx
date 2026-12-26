@@ -10,7 +10,6 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { Providers } from './app/Providers';
 import { AppRouter } from './app/router';
-import { clearSkewGuard } from './app/versionSkew';
 import { RootErrorBoundary } from './components/ErrorBoundaries';
 import { installFaultConsole } from './lib/devFaults';
 import { installGlobalErrorHandlers } from './lib/globalErrorHandlers';
@@ -37,11 +36,6 @@ installGlobalErrorHandlers();
   mock layer as a 485 kB production chunk, measured in the build output.
 */
 if (import.meta.env.DEV) installFaultConsole();
-
-// This build got far enough to execute, so any skew reload it performed has done its job.
-// Releasing the guard here means a *future* deploy gets its own single reload attempt, rather
-// than the first recovery in a tab's life being the only one it ever gets.
-clearSkewGuard();
 
 createRoot(document.getElementById('root')!, {
   /**

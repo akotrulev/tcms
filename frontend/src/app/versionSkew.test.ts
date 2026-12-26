@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BUILD_ID } from '../lib/reportClientError'
 import {
-  clearSkewGuard,
   handlePossibleSkew,
   isChunkLoadError,
   reloadOntoCurrentBuild,
@@ -132,36 +131,6 @@ describe('the guard when sessionStorage is unavailable', () => {
     expect(handlePossibleSkew(new Error('Failed to fetch dynamically imported module'), false)).toEqual({
       kind: 'prompt',
     })
-  })
-
-  it('does not throw out of clearSkewGuard', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(brokenStorage)
-    expect(() => clearSkewGuard()).not.toThrow()
-  })
-})
-
-describe('clearSkewGuard', () => {
-  beforeEach(() => {
-    sessionStorage.clear()
-  })
-
-  it('releases the attempt once the app has run successfully on this build', () => {
-    handlePossibleSkew(new Error('Failed to fetch dynamically imported module'), false)
-    expect(sessionStorage.getItem(GUARD_KEY)).toBe(BUILD_ID)
-
-    clearSkewGuard()
-
-    expect(sessionStorage.getItem(GUARD_KEY)).toBeNull()
-    expect(handlePossibleSkew(new Error('Failed to fetch dynamically imported module'), false)).toEqual({
-      kind: 'reloading',
-    })
-  })
-
-  it("leaves another build's mark alone", () => {
-    // Clearing indiscriminately would hand a second attempt to a build that already spent one.
-    sessionStorage.setItem(GUARD_KEY, 'a-different-build')
-    clearSkewGuard()
-    expect(sessionStorage.getItem(GUARD_KEY)).toBe('a-different-build')
   })
 })
 
